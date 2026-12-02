@@ -267,6 +267,16 @@ export default async function adminUpdateAccount(request, env) {
           await admin.from('roster').update({ linked_user_id: null }).eq('id', r.id);
           await admin.from('uniform_sizes').delete().eq('cadet_id', r.id);
         }
+        // Remove them from every team's leadership list (staff below 80
+        // can't edit teams directly, so this runs here with the secret key).
+        if (target.email && target.school_id) {
+          const { data: teams } = await admin.from('special_teams').select('id, leadership').eq('school_id', target.school_id);
+          for (const team of teams || []) {
+            const list = team.leadership || [];
+            const kept = list.filter((l) => l.email !== target.email && l.uid !== targetUid);
+            if (kept.length !== list.length) await admin.from('special_teams').update({ leadership: kept }).eq('id', team.id);
+          }
+        }
       } catch (e) { console.warn('delete-account cleanup failed (non-fatal)', e); }
       const { error } = await admin.auth.admin.deleteUser(targetUid); // profiles row cascades
       if (error) throw error;

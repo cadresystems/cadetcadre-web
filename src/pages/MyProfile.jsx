@@ -86,7 +86,7 @@ const MyProfile = () => {
         // Cadet Challenge — group by cycle, show all cycles with data
         const fitnessByCycle = {};
         fitness.forEach((r) => {
-          const cycle = r.cycleNum ?? r.cycle ?? '?';
+          const cycle = r.cycleNumber ?? r.cycleNum ?? r.cycle ?? '?';
           fitnessByCycle[cycle] = r;
         });
 

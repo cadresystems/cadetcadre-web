@@ -646,19 +646,7 @@ const AdminUsers = ({ hideHeader = false }) => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to remove account');
 
-      // Scrub the deleted email from every special team's leadership array.
-      const deletedEmail = editingRecord.email;
-      if (deletedEmail) {
-        const teams = must(await supabase.from('special_teams').select('id, leadership'));
-        await Promise.all((teams || []).map(team => {
-          const leadership = team.leadership || [];
-          const filtered = leadership.filter(l => l.email !== deletedEmail);
-          return filtered.length !== leadership.length
-            ? supabase.from('special_teams').update({ leadership: filtered }).eq('id', team.id)
-            : null;
-        }));
-      }
-
+      // The account API also removes them from every team's leadership list.
       setEditingRecord(null);
       showStatus(successToast);
       writeLog({
