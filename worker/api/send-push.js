@@ -43,7 +43,7 @@ export default async function sendPush(request, env) {
     const { data: conv } = await adminClient(env)
       .from('conversations').select('*').eq('id', conversationId).eq('school_id', sid).maybeSingle();
     if (!conv) return fail(404, 'Conversation not found');
-    const participants = conv.participant_uids || conv.participant_user_ids || conv.participants || [];
+    const participants = conv.participant_user_ids || [];
     if (!participants.includes(user.id)) return fail(403, 'Not a participant');
     const recipients = participants.filter((u) => u && u !== user.id);
     if (!recipients.length) return json({ sent: 0 });
