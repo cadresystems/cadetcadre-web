@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { db } from '../firebase';
-import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { supabase, profileToUserData } from '../lib/supabase';
+import { fromRow, getCurrentSchoolId } from '../lib/db';
+import { SPECIAL_TEAM_PUBLIC_COLUMNS } from '../lib/teams';
 import {
   ArrowLeft, Shield, Award, Star, BookOpen,
   Loader2, CalendarDays, UserCircle, Users, Clock
@@ -33,10 +34,15 @@ const CommanderInfo = () => {
     const fetchTeamAndLeadership = async () => {
       try {
         const normalizedId = id.toLowerCase().replace(/\s+/g, '-');
-        const teamSnap = await getDoc(doc(db, "specialTeams", normalizedId));
+        const sid = await getCurrentSchoolId();
+        const { data: teamRow, error: teamErr } = sid
+          ? await supabase.from('special_teams').select(SPECIAL_TEAM_PUBLIC_COLUMNS)
+              .eq('school_id', sid).eq('key', normalizedId).maybeSingle()
+          : { data: null, error: null };
+        if (teamErr) throw teamErr;
 
-        if (teamSnap.exists()) {
-          const teamData = teamSnap.data();
+        if (teamRow) {
+          const teamData = fromRow(teamRow);
           setTeam(teamData);
 
           const leaders = teamData.leadership || [];
@@ -45,11 +51,16 @@ const CommanderInfo = () => {
             const emailToSearch = (leader.email || "").toLowerCase().trim();
             let userData = {};
 
-            if (emailToSearch) {
-              const userQuery = query(collection(db, "users"), where("email", "==", emailToSearch));
-              const userSnap = await getDocs(userQuery);
-              if (!userSnap.empty) {
-                userData = userSnap.docs[0].data();
+            // Profiles are only readable to signed-in members; visitors see
+            // what the team record itself holds.
+            if (leader.uid || emailToSearch) {
+              const q = supabase.from('profiles').select('*').limit(1);
+              const { data: rows } = leader.uid
+                ? await q.eq('user_id', leader.uid)
+                : await q.eq('email', emailToSearch);
+              if (rows?.length) {
+                const p = profileToUserData(rows[0]);
+                userData = { ...p, photoURL: p.portrait || p.photoURL };
               }
             }
 

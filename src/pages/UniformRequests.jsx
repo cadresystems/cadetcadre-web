@@ -1,6 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { db, auth } from '../firebase';
-import { collection, onSnapshot, updateDoc, deleteDoc, doc, orderBy, query, where, addDoc, serverTimestamp, getDoc, getDocs } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, must } from '../lib/db';
+import { rowsToDocs, docToRow } from '../lib/rows';
+import { useAuth } from '../contexts/AuthContext';
+
+// Fields a uniform request may hold (see the uniform_requests table).
+const UNIFORM_REQUEST_FIELDS = [
+  'issuedBy', 'cadetName', 'rosterDocId', 'linkedUid', 'company', 'rank', 'item', 'detail',
+  'notes', 'status', 'requestedByUid', 'requestedByEmail', 'autoSubmitted',
+];
 import { Shirt, CheckCircle2, Clock, Trash2, ArrowLeft, Search, BookOpen, Plus, X, Package, Target, UserCheck, ShieldAlert, AlertCircle, Bell, Edit3, ClipboardList, Eye } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -17,6 +25,9 @@ const UniformRequests = () => {
   const { companiesWithBattalion: COMPANIES } = useCompanies();
   const [requests, setRequests] = useState([]);
   const [userProfile, setUserProfile] = useState(null);
+  const { user: authUser, userData: authUserData } = useAuth();
+  // Same shape as Firebase's auth.currentUser (uid, email, getIdToken).
+  const auth = { currentUser: authUser };
   const [filter, setFilter] = useState('Pending');
   const [searchTerm, setSearchTerm] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -78,24 +89,19 @@ const UniformRequests = () => {
   const isCompanyLeadership = userLevel >= 45 && userLevel <= 55;
 
   // --- DATA FETCHING ---
+  // The signed-in user's profile comes from the shared auth context.
   useEffect(() => {
-    const fetchProfile = async () => {
-      if (auth.currentUser) {
-        const userDoc = await getDoc(doc(db, "users", auth.currentUser.uid));
-        if (userDoc.exists()) {
-          const data = userDoc.data();
-          setUserProfile(data);
-
-          setFormData(prev => ({
-            ...prev,
-            issuedBy: canRequest ? (data.fullName || '') : '',
-            company: data.company || COMPANIES[0] || 'Alpha'
-          }));
-        }
-      }
-    };
-    fetchProfile();
-  }, []);
+    if (!authUserData || userProfile) return;
+    const data = authUserData;
+    setUserProfile(data);
+    const role = data.role || 'cadet';
+    const requester = ['company_s4_assistant', 's4_logistics', 'battalion_xo', 'battalion_commander', 'battalion_csm', 'sergeant_major'].includes(role);
+    setFormData(prev => ({
+      ...prev,
+      issuedBy: requester ? (data.fullName || '') : '',
+      company: data.company || COMPANIES[0] || 'Alpha'
+    }));
+  }, [authUserData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Query is scoped server-side to match what each tier is allowed to see,
   // instead of fetching every cadet's requests (names, items, notes) and
@@ -104,31 +110,28 @@ const UniformRequests = () => {
   useEffect(() => {
     if (!userProfile) return;
 
-    let q;
+    let build;
     if (canApprove || isHighCommand) {
       // S4 logistics, battalion XO/BC/CSM, sergeant major, SAI/AI — see everything
-      q = query(collection(db, "uniform_requests"), orderBy("timestamp", "desc"));
+      build = (q) => q;
     } else if (isS4Assistant || isCompanyLeadership) {
       // Company S4 assistant or company CC/XO/1SG — scoped to their company
-      q = query(collection(db, "uniform_requests"), where("company", "==", userProfile.company));
+      build = (q) => q.eq('company', userProfile.company);
     } else {
       // Personal view: any other signed-in user sees only requests for their own name
       if (userProfile.fullName) {
-        q = query(collection(db, "uniform_requests"), where("cadetName", "==", userProfile.fullName));
+        build = (q) => q.eq('cadet_name', userProfile.fullName);
       } else {
         setRequests([]);
         return;
       }
     }
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const reqs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      if (isS4Assistant || isCompanyLeadership) {
-        reqs.sort((a, b) => (b.timestamp?.toMillis?.() || 0) - (a.timestamp?.toMillis?.() || 0));
-      }
-      setRequests(reqs);
-    });
-    return () => unsubscribe();
+    return live(
+      () => build(supabase.from('uniform_requests').select('*')).order('timestamp', { ascending: false }),
+      ['uniform_requests'],
+      rows => setRequests(rowsToDocs(rows, ['timestamp'])),
+    );
   }, [userProfile, canApprove, isHighCommand, isS4Assistant, isCompanyLeadership]);
 
   // Load battalion roster for cadet name autocomplete (only for requesters)
@@ -136,13 +139,12 @@ const UniformRequests = () => {
     if (!userProfile || !canRequest) return;
     const loadRoster = async () => {
       // S4 assistants only see their own company; battalion S4 sees everyone
-      const q = isS4Assistant && userProfile.company
-        ? query(collection(db, 'roster'), where('company', '==', userProfile.company))
-        : query(collection(db, 'roster'));
-      const snap = await getDocs(q);
+      let q = supabase.from('roster').select('*');
+      if (isS4Assistant && userProfile.company) q = q.eq('company', userProfile.company);
+      const { data } = await q;
       setRoster(
-        snap.docs
-          .map(d => ({ id: d.id, ...d.data() }))
+        fromRows(data)
+          .map(c => ({ ...c, linkedUid: c.linkedUserId }))
           .sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''))
       );
     };
@@ -193,7 +195,7 @@ const UniformRequests = () => {
       return;
     }
     if (req.status !== 'Pending') return;
-    await updateDoc(doc(db, "uniform_requests", req.id), { status: 'Approved' });
+    must(await supabase.from('uniform_requests').update({ status: 'Approved' }).eq('id', req.id));
     showNotify("Request marked as Approved");
     writeLog({
       type: 'uniform', action: 'approve',
@@ -231,7 +233,7 @@ const UniformRequests = () => {
       return;
     }
     if (req.status !== 'Approved') return;
-    await updateDoc(doc(db, "uniform_requests", req.id), { status: 'Issued' });
+    must(await supabase.from('uniform_requests').update({ status: 'Issued' }).eq('id', req.id));
     showNotify("Item marked as Received!");
     writeLog({
       type: 'uniform', action: 'issue',
@@ -243,7 +245,7 @@ const UniformRequests = () => {
 
   const handleDelete = async (id) => {
     if (!canApprove) return;
-    await deleteDoc(doc(db, "uniform_requests", id));
+    must(await supabase.from('uniform_requests').delete().eq('id', id));
     setDeleteConfirm(null);
     showNotify("Request permanently deleted", "error");
   };
@@ -260,16 +262,15 @@ const UniformRequests = () => {
     }
 
     try {
-      await addDoc(collection(db, "uniform_requests"), {
+      must(await supabase.from('uniform_requests').insert(docToRow({
         ...formData,
         issuedBy: finalIssuedBy,
         status: 'Pending',
-        timestamp: serverTimestamp(),
         // uid used to gate the "Mark as Issued" button (only the submitter can confirm receipt).
         requestedByUid: auth.currentUser?.uid || null,
         // Email used to notify non-approvers when S4/XO approves their request.
         requestedByEmail: !canApprove ? (userProfile?.email || null) : null
-      });
+      }, UNIFORM_REQUEST_FIELDS)));
       setShowModal(false);
       setFormData(prev => ({
         ...prev,
@@ -334,18 +335,18 @@ const UniformRequests = () => {
 
   useEffect(() => {
     if (!canSeeFormRequests) return;
-    const q = query(collection(db, 'uniformFormRequests'), orderBy('createdAt', 'desc'));
-    const unsub = onSnapshot(q, snap => {
-      setFormRequests(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
-    return () => unsub();
+    return live(
+      () => supabase.from('uniform_form_requests').select('*').order('created_at', { ascending: false }),
+      ['uniform_form_requests'],
+      rows => setFormRequests(rowsToDocs(rows)),
+    );
   }, [canSeeFormRequests]);
 
   const handleFormAction = async (id, action) => {
     setActingOnForm({ id, action });
     try {
       const req = formRequests.find(r => r.id === id);
-      await updateDoc(doc(db, 'uniformFormRequests', id), { status: action });
+      must(await supabase.from('uniform_form_requests').update({ status: action }).eq('id', id));
       writeLog({
         type: 'form', action,
         description: `${action === 'approved' ? 'Approved' : 'Declined'} Google Form uniform request${req?.rosterName ? ' from ' + req.rosterName : ''}`,

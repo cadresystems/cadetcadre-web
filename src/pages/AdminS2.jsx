@@ -15,12 +15,9 @@
 // Photos are stored in Firebase Storage and auto-deleted after 90 days.
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { db, auth } from '../firebase';
-import {
-  collection, doc, addDoc, updateDoc, deleteDoc, setDoc,
-  onSnapshot, query, orderBy, where, serverTimestamp, Timestamp,
-} from 'firebase/firestore';
-import { getIdToken } from 'firebase/auth';
+import { supabase, profileToUserData } from '../lib/supabase';
+import { live, must } from '../lib/db';
+import { rowsToDocs, nowIso } from '../lib/rows';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY, ROLE_LABELS } from '../constants';
@@ -57,7 +54,7 @@ const lc = 'text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 
 function deleteAt90Days() {
   const d = new Date();
   d.setDate(d.getDate() + PHOTO_RETENTION_DAYS);
-  return Timestamp.fromDate(d);
+  return d.toISOString();
 }
 
 const statusColor = (s) =>
@@ -152,12 +149,12 @@ const ItemsTab = ({ user, userData, showToast }) => {
   const [deleteConf,  setDeleteConf]  = useState(null);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      query(collection(db, 's2Items'), where('isActive', '==', true), orderBy('area', 'asc'), orderBy('name', 'asc')),
-      snap => { setItems(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); },
+    return live(
+      () => supabase.from('s2_items').select('*').eq('is_active', true).order('area', { ascending: true }).order('name', { ascending: true }),
+      ['s2_items'],
+      rows => { setItems(rowsToDocs(rows)); setLoading(false); },
       () => setLoading(false),
     );
-    return () => unsub();
   }, []);
 
   const openCreate = () => { setForm({ name: '', area: 'rifle', serialNumber: '' }); setEditing(null); setShowForm(true); };
@@ -172,15 +169,15 @@ const ItemsTab = ({ user, userData, showToast }) => {
       const payload = {
         name: form.name.trim(),
         area: form.area,
-        serialNumber: form.serialNumber.trim() || null,
-        isActive: true,
-        updatedAt: serverTimestamp(),
+        serial_number: form.serialNumber.trim() || null,
+        is_active: true,
+        updated_at: nowIso(),
       };
       if (editing) {
-        await updateDoc(doc(db, 's2Items', editing.id), payload);
+        must(await supabase.from('s2_items').update(payload).eq('id', editing.id));
         showToast('Item updated');
       } else {
-        await addDoc(collection(db, 's2Items'), { ...payload, createdAt: serverTimestamp(), createdByUid: user.uid });
+        must(await supabase.from('s2_items').insert({ ...payload, created_by_uid: user.uid }));
         showToast('Item added');
       }
       closeForm();
@@ -197,7 +194,7 @@ const ItemsTab = ({ user, userData, showToast }) => {
   const handleDelete = async () => {
     if (!deleteConf) return;
     try {
-      await updateDoc(doc(db, 's2Items', deleteConf.id), { isActive: false });
+      must(await supabase.from('s2_items').update({ is_active: false }).eq('id', deleteConf.id));
       setDeleteConf(null); showToast('Item removed');
       writeLog({
         type: 's2', action: 'delete',
@@ -320,12 +317,16 @@ const AssignTab = ({ user, userData, showToast }) => {
   const [saving,        setSaving]        = useState(false);
 
   useEffect(() => {
-    const u1 = onSnapshot(query(collection(db, 'users'), where('role', '==', 'company_s2_assistant'), where('approved', '==', true), orderBy('fullName', 'asc')), snap => {
-      setAssistants(snap.docs.map(d => ({ uid: d.id, ...d.data() })));
-    });
-    const u2 = onSnapshot(query(collection(db, 's2Items'), where('isActive', '==', true), orderBy('area', 'asc'), orderBy('name', 'asc')), snap => {
-      setItems(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
+    const u1 = live(
+      () => supabase.from('profiles').select('*').eq('role', 'company_s2_assistant').eq('approved', true).order('full_name', { ascending: true }),
+      ['profiles'],
+      rows => setAssistants((rows || []).map(profileToUserData)),
+    );
+    const u2 = live(
+      () => supabase.from('s2_items').select('*').eq('is_active', true).order('area', { ascending: true }).order('name', { ascending: true }),
+      ['s2_items'],
+      rows => setItems(rowsToDocs(rows)),
+    );
     return () => { u1(); u2(); };
   }, []);
 
@@ -346,22 +347,15 @@ const AssignTab = ({ user, userData, showToast }) => {
         checked:      false,
         notes:        '',
       }));
-      await addDoc(collection(db, 's2Inspections'), {
-        assignedToUid:  assignTo,
-        assignedToName: assistant?.fullName || '',
-        assignedByUid:  user.uid,
-        assignedByName: userData?.fullName || '',
-        assignedAt:     serverTimestamp(),
-        status:         'pending',
-        itemSnapshots,
-        photoUrl:       null,
-        photoStoragePath: null,
-        photoDeleteAt:  null,
-        submittedAt:    null,
-        approvedAt:     null,
-        approvedByName: null,
-        notes:          '',
-      });
+      must(await supabase.from('s2_inspections').insert({
+        assigned_to_uid:  assignTo,
+        assigned_to_name: assistant?.fullName || '',
+        assigned_by_uid:  user.uid,
+        assigned_by_name: userData?.fullName || '',
+        status:           'pending',
+        item_snapshots:   itemSnapshots,
+        notes:            '',
+      }));
       setSelectedItems([]);
       setAssignTo('');
       showToast(`Inspection assigned to ${assistant?.fullName || 'assistant'}`);
@@ -441,20 +435,20 @@ const ReviewTab = ({ user, userData, showToast, canManage }) => {
   const [viewing,     setViewing]     = useState(null);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      query(collection(db, 's2Inspections'), orderBy('assignedAt', 'desc')),
-      snap => { setInspections(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); },
+    return live(
+      () => supabase.from('s2_inspections').select('*').order('assigned_at', { ascending: false }),
+      ['s2_inspections'],
+      rows => { setInspections(rowsToDocs(rows, ['assignedAt', 'submittedAt', 'approvedAt', 'rejectedAt', 'photoDeleteAt'])); setLoading(false); },
       () => setLoading(false),
     );
-    return () => unsub();
   }, []);
 
   const handleApprove = async (id) => {
     const ins = inspections.find(i => i.id === id);
     try {
-      await updateDoc(doc(db, 's2Inspections', id), {
-        status: 'approved', approvedAt: serverTimestamp(), approvedByName: userData?.fullName || '',
-      });
+      must(await supabase.from('s2_inspections').update({
+        status: 'approved', approved_at: nowIso(), approved_by_name: userData?.fullName || '',
+      }).eq('id', id));
       setViewing(null); showToast('Inspection approved');
       writeLog({
         type: 's2', action: 'approve',
@@ -468,9 +462,9 @@ const ReviewTab = ({ user, userData, showToast, canManage }) => {
   const handleReject = async (id) => {
     const ins = inspections.find(i => i.id === id);
     try {
-      await updateDoc(doc(db, 's2Inspections', id), {
-        status: 'rejected', rejectedAt: serverTimestamp(), rejectedByName: userData?.fullName || '',
-      });
+      must(await supabase.from('s2_inspections').update({
+        status: 'rejected', rejected_at: nowIso(), rejected_by_name: userData?.fullName || '',
+      }).eq('id', id));
       setViewing(null); showToast('Inspection returned');
       writeLog({
         type: 's2', action: 'reject',
@@ -594,12 +588,12 @@ const MyInspectionsTab = ({ user, userData, showToast }) => {
   const [submitForm,  setSubmitForm]  = useState(null); // { inspection, items, notes, photo, uploading, progress }
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      query(collection(db, 's2Inspections'), where('assignedToUid', '==', user.uid), orderBy('assignedAt', 'desc')),
-      snap => { setInspections(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); },
+    return live(
+      () => supabase.from('s2_inspections').select('*').eq('assigned_to_uid', user.uid).order('assigned_at', { ascending: false }),
+      ['s2_inspections'],
+      rows => { setInspections(rowsToDocs(rows, ['assignedAt', 'submittedAt', 'approvedAt', 'rejectedAt', 'photoDeleteAt'])); setLoading(false); },
       () => setLoading(false),
     );
-    return () => unsub();
   }, [user.uid]);
 
   const openSubmit = (ins) => {
@@ -638,15 +632,15 @@ const MyInspectionsTab = ({ user, userData, showToast }) => {
         's2-inspections',
         pct => setSubmitForm(f => ({ ...f, progress: pct })),
       );
-      await updateDoc(doc(db, 's2Inspections', submitForm.inspection.id), {
-        status:           'submitted',
-        itemSnapshots:    submitForm.items,
-        notes:            submitForm.notes.trim(),
-        photoUrl:         url,
-        photoStoragePath: storagePath,
-        photoDeleteAt:    deleteAt90Days(),
-        submittedAt:      serverTimestamp(),
-      });
+      must(await supabase.from('s2_inspections').update({
+        status:             'submitted',
+        item_snapshots:     submitForm.items,
+        notes:              submitForm.notes.trim(),
+        photo_url:          url,
+        photo_storage_path: storagePath,
+        photo_delete_at:    deleteAt90Days(),
+        submitted_at:       nowIso(),
+      }).eq('id', submitForm.inspection.id));
       setSubmitForm(null); showToast('Inspection submitted!');
     } catch (err) { console.error(err); showToast('Submit failed — try again'); }
     finally { setSubmitForm(f => f ? { ...f, uploading: false } : null); }

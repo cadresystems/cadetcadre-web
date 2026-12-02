@@ -18,12 +18,15 @@
 // S6 is notified (via UI banner + manual email remind) when checklists are incomplete.
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { db, auth } from '../firebase';
-import {
-  collection, doc, addDoc, updateDoc, deleteDoc, setDoc, getDoc, getDocs,
-  onSnapshot, query, orderBy, where, serverTimestamp,
-} from 'firebase/firestore';
-import { getIdToken } from 'firebase/auth';
+import { supabase, profileToUserData } from '../lib/supabase';
+import { live, must } from '../lib/db';
+import { rowsToDocs, nowIso } from '../lib/rows';
+
+// Shared queries. Cart ids are the s6_carts uuid; the default carts also keep
+// their old slug ('jrotc-cart') in `key` so seeding never makes duplicates.
+const activeCarts = () => supabase.from('s6_carts').select('*').eq('is_active', true).order('sort_order', { ascending: true });
+const CHECKLIST_TS = ['createdAt', 'submittedAt', 'reviewedAt'];
+const isDuplicate = (e) => e?.code === '23505';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY, ROLE_LABELS } from '../constants';
@@ -156,27 +159,29 @@ const CartsTab = ({ user, showToast }) => {
   const [deleteConf, setDeleteConf] = useState(null);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      query(collection(db, 's6Carts'), where('isActive', '==', true), orderBy('sortOrder', 'asc')),
-      snap => { setCarts(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); },
-      async () => {
-        // If collection is empty, seed default carts
-        await seedDefaultCarts();
+    let seeded = false;
+    return live(
+      activeCarts,
+      ['s6_carts'],
+      rows => {
+        setCarts(rowsToDocs(rows));
         setLoading(false);
+        // If there are no carts yet, seed the default carts once.
+        if (!seeded && (rows || []).length === 0) { seeded = true; seedDefaultCarts(); }
       },
+      () => setLoading(false),
     );
-    return () => unsub();
   }, []);
 
   const seedDefaultCarts = async () => {
-    const existing = await getDocs(collection(db, 's6Carts'));
-    if (existing.empty) {
-      for (let i = 0; i < DEFAULT_CARTS.length; i++) {
-        await setDoc(doc(db, 's6Carts', DEFAULT_CARTS[i].id), {
-          ...DEFAULT_CARTS[i], isActive: true, serialNumber: null, sortOrder: i,
-          createdAt: serverTimestamp(),
-        });
-      }
+    const { count } = await supabase.from('s6_carts').select('id', { count: 'exact', head: true });
+    if (count) return;
+    for (let i = 0; i < DEFAULT_CARTS.length; i++) {
+      const { error } = await supabase.from('s6_carts').insert({
+        key: DEFAULT_CARTS[i].id, name: DEFAULT_CARTS[i].name, is_default: true,
+        is_active: true, serial_number: null, sort_order: i,
+      });
+      if (error && !isDuplicate(error)) { console.error(error); return; }
     }
   };
 
@@ -185,12 +190,12 @@ const CartsTab = ({ user, showToast }) => {
     if (!form.name.trim()) return;
     setSaving(true);
     try {
-      const payload = { name: form.name.trim(), serialNumber: form.serialNumber.trim() || null, updatedAt: serverTimestamp() };
+      const payload = { name: form.name.trim(), serial_number: form.serialNumber.trim() || null, updated_at: nowIso() };
       if (editing) {
-        await updateDoc(doc(db, 's6Carts', editing.id), payload);
+        must(await supabase.from('s6_carts').update(payload).eq('id', editing.id));
         showToast('Cart updated');
       } else {
-        await addDoc(collection(db, 's6Carts'), { ...payload, isDefault: false, isActive: true, sortOrder: carts.length, createdAt: serverTimestamp() });
+        must(await supabase.from('s6_carts').insert({ ...payload, is_default: false, is_active: true, sort_order: carts.length }));
         showToast('Cart added');
       }
       setShowForm(false); setEditing(null); setForm({ name: '', serialNumber: '' });
@@ -207,7 +212,7 @@ const CartsTab = ({ user, showToast }) => {
   const handleDelete = async () => {
     if (!deleteConf) return;
     try {
-      await updateDoc(doc(db, 's6Carts', deleteConf.id), { isActive: false });
+      must(await supabase.from('s6_carts').update({ is_active: false }).eq('id', deleteConf.id));
       setDeleteConf(null); showToast('Cart removed');
       writeLog({
         type: 's6', action: 'delete',
@@ -324,10 +329,11 @@ const TasksTab = ({ user, showToast }) => {
   const [deleteConf, setDeleteConf] = useState(null);
 
   useEffect(() => {
-    const u1 = onSnapshot(query(collection(db, 's6Carts'), where('isActive', '==', true), orderBy('sortOrder', 'asc')),
-      snap => setCarts(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u2 = onSnapshot(query(collection(db, 's6Tasks'), where('isActive', '==', true), orderBy('cartId', 'asc'), orderBy('sortOrder', 'asc')),
-      snap => { setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); },
+    const u1 = live(activeCarts, ['s6_carts'], rows => setCarts(rowsToDocs(rows)));
+    const u2 = live(
+      () => supabase.from('s6_tasks').select('*').eq('is_active', true).order('cart_id', { ascending: true }).order('sort_order', { ascending: true }),
+      ['s6_tasks'],
+      rows => { setTasks(rowsToDocs(rows)); setLoading(false); },
       () => setLoading(false));
     return () => { u1(); u2(); };
   }, []);
@@ -335,18 +341,12 @@ const TasksTab = ({ user, showToast }) => {
   // Seed default tasks when carts load for first time
   useEffect(() => {
     if (carts.length === 0) return;
-    getDocs(query(collection(db, 's6Tasks'), where('isDefault', '==', true))).then(snap => {
-      if (snap.empty) {
-        carts.forEach(async (cart, ci) => {
-          for (let i = 0; i < DEFAULT_TASKS.length; i++) {
-            await addDoc(collection(db, 's6Tasks'), {
-              cartId: cart.id, cartName: cart.name,
-              name: DEFAULT_TASKS[i].name, isDefault: true, isActive: true,
-              sortOrder: i, createdAt: serverTimestamp(),
-            });
-          }
-        });
-      }
+    supabase.from('s6_tasks').select('id', { count: 'exact', head: true }).eq('is_default', true).then(({ count, error }) => {
+      if (error || count) return;
+      supabase.from('s6_tasks').insert(carts.flatMap(cart => DEFAULT_TASKS.map((t, i) => ({
+        cart_id: cart.id, cart_name: cart.name,
+        name: t.name, is_default: true, is_active: true, sort_order: i,
+      })))).then(({ error: e }) => { if (e) console.error(e); });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carts.length]);
@@ -357,12 +357,12 @@ const TasksTab = ({ user, showToast }) => {
     setSaving(true);
     const cart = carts.find(c => c.id === form.cartId);
     try {
-      await addDoc(collection(db, 's6Tasks'), {
-        cartId: form.cartId, cartName: cart?.name || '',
-        name: form.name.trim(), isDefault: false, isActive: true,
-        sortOrder: tasks.filter(t => t.cartId === form.cartId).length,
-        createdAt: serverTimestamp(), createdByUid: user.uid,
-      });
+      must(await supabase.from('s6_tasks').insert({
+        cart_id: form.cartId, cart_name: cart?.name || '',
+        name: form.name.trim(), is_default: false, is_active: true,
+        sort_order: tasks.filter(t => t.cartId === form.cartId).length,
+        created_by_uid: user.uid,
+      }));
       showToast('Task added');
       setShowForm(false); setForm({ name: '', cartId: '' });
       writeLog({
@@ -378,7 +378,7 @@ const TasksTab = ({ user, showToast }) => {
   const handleDelete = async () => {
     if (!deleteConf) return;
     try {
-      await updateDoc(doc(db, 's6Tasks', deleteConf.id), { isActive: false });
+      must(await supabase.from('s6_tasks').update({ is_active: false }).eq('id', deleteConf.id));
       setDeleteConf(null); showToast('Task removed');
       writeLog({
         type: 's6', action: 'delete',
@@ -501,12 +501,15 @@ const TodayTab = ({ user, userData, showToast }) => {
   const today = todayStr();
 
   useEffect(() => {
-    const u1 = onSnapshot(query(collection(db, 's6Carts'), where('isActive', '==', true), orderBy('sortOrder', 'asc')),
-      snap => { setCarts(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); });
-    const u2 = onSnapshot(query(collection(db, 's6Checklists'), where('date', '==', today)),
-      snap => setChecklists(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u3 = onSnapshot(query(collection(db, 'users'), where('role', '==', 'company_s6_assistant'), where('approved', '==', true)),
-      snap => setAssistants(snap.docs.map(d => ({ uid: d.id, ...d.data() }))));
+    const u1 = live(activeCarts, ['s6_carts'], rows => { setCarts(rowsToDocs(rows)); setLoading(false); });
+    const u2 = live(
+      () => supabase.from('s6_checklists').select('*').eq('date', today),
+      ['s6_checklists'],
+      rows => setChecklists(rowsToDocs(rows, CHECKLIST_TS)));
+    const u3 = live(
+      () => supabase.from('profiles').select('*').eq('role', 'company_s6_assistant').eq('approved', true),
+      ['profiles'],
+      rows => setAssistants((rows || []).map(profileToUserData)));
     return () => { u1(); u2(); u3(); };
   }, [today]);
 
@@ -515,7 +518,7 @@ const TodayTab = ({ user, userData, showToast }) => {
     if (!checklist?.completedByEmail && assistants.length === 0) { showToast('No S6 assistants found.'); return; }
     setReminding(cart.id);
     try {
-      const idToken = await getIdToken(auth.currentUser);
+      const idToken = (await supabase.auth.getSession()).data.session?.access_token;
       // Send reminder to each S6 assistant
       const targets = checklist?.completedByEmail
         ? [{ email: checklist.completedByEmail, name: checklist.completedByName }]
@@ -599,19 +602,19 @@ const HistoryTab = ({ user, userData, showToast, canReview }) => {
   const [viewing,    setViewing]    = useState(null);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      query(collection(db, 's6Checklists'), orderBy('date', 'desc'), orderBy('cartName', 'asc')),
-      snap => { setChecklists(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); },
+    return live(
+      () => supabase.from('s6_checklists').select('*').order('date', { ascending: false }).order('cart_name', { ascending: true }),
+      ['s6_checklists'],
+      rows => { setChecklists(rowsToDocs(rows, CHECKLIST_TS)); setLoading(false); },
       () => setLoading(false),
     );
-    return () => unsub();
   }, []);
 
   const handleReview = async (id) => {
     try {
-      await updateDoc(doc(db, 's6Checklists', id), {
-        status: 'reviewed', reviewedAt: serverTimestamp(), reviewedByName: userData?.fullName || '',
-      });
+      must(await supabase.from('s6_checklists').update({
+        status: 'reviewed', reviewed_at: nowIso(), reviewed_by_name: userData?.fullName || '',
+      }).eq('id', id));
       setViewing(null); showToast('Marked as reviewed');
     } catch { showToast('Failed'); }
   };
@@ -716,12 +719,15 @@ const AssistantTodayView = ({ user, userData, showToast }) => {
   const today = todayStr();
 
   useEffect(() => {
-    const u1 = onSnapshot(query(collection(db, 's6Carts'), where('isActive', '==', true), orderBy('sortOrder', 'asc')),
-      snap => setCarts(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u2 = onSnapshot(query(collection(db, 's6Tasks'), where('isActive', '==', true), orderBy('sortOrder', 'asc')),
-      snap => { setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); });
-    const u3 = onSnapshot(query(collection(db, 's6Checklists'), where('date', '==', today)),
-      snap => setChecklists(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
+    const u1 = live(activeCarts, ['s6_carts'], rows => setCarts(rowsToDocs(rows)));
+    const u2 = live(
+      () => supabase.from('s6_tasks').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+      ['s6_tasks'],
+      rows => { setTasks(rowsToDocs(rows)); setLoading(false); });
+    const u3 = live(
+      () => supabase.from('s6_checklists').select('*').eq('date', today),
+      ['s6_checklists'],
+      rows => setChecklists(rowsToDocs(rows, CHECKLIST_TS)));
     return () => { u1(); u2(); u3(); };
   }, [today]);
 
@@ -734,16 +740,13 @@ const AssistantTodayView = ({ user, userData, showToast }) => {
         const cartTasks = tasks.filter(t => t.cartId === cart.id);
         if (cartTasks.length === 0) return;
         const docId = `${today}_${cart.id}`;
-        const snap = await getDoc(doc(db, 's6Checklists', docId));
-        if (!snap.exists()) {
-          await setDoc(doc(db, 's6Checklists', docId), {
-            date: today, cartId: cart.id, cartName: cart.name,
-            status: 'pending', completedByUid: null, completedByName: null,
-            submittedAt: null, photoUrl: null, photoStoragePath: null,
-            items: cartTasks.map(t => ({ taskId: t.id, taskName: t.name, checked: false })),
-            createdAt: serverTimestamp(),
-          });
-        }
+        // One checklist per cart per day; a second insert of the same key is ignored.
+        const { error } = await supabase.from('s6_checklists').insert({
+          key: docId, date: today, cart_id: cart.id, cart_name: cart.name,
+          status: 'pending',
+          items: cartTasks.map(t => ({ taskId: t.id, taskName: t.name, checked: false })),
+        });
+        if (error && !isDuplicate(error)) console.error(error);
       }
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -768,15 +771,20 @@ const AssistantTodayView = ({ user, userData, showToast }) => {
         pct => setSubmitForm(f => ({ ...f, progress: pct })),
       );
       const docId = `${today}_${submitForm.cart.id}`;
-      await setDoc(doc(db, 's6Checklists', docId), {
-        date: today, cartId: submitForm.cart.id, cartName: submitForm.cart.name,
+      const row = {
         status: 'submitted',
-        completedByUid: user.uid, completedByName: userData?.fullName || '',
-        completedByEmail: user.email || '',
-        submittedAt: serverTimestamp(),
-        photoUrl: url, photoStoragePath: storagePath,
+        completed_by_uid: user.uid, completed_by_name: userData?.fullName || '',
+        completed_by_email: user.email || '',
+        submitted_at: nowIso(),
+        photo_url: url, photo_storage_path: storagePath,
         items: submitForm.items,
-      }, { merge: true });
+      };
+      const updated = must(await supabase.from('s6_checklists').update(row).eq('key', docId).select('id'));
+      if (!updated?.length) {
+        must(await supabase.from('s6_checklists').insert({
+          ...row, key: docId, date: today, cart_id: submitForm.cart.id, cart_name: submitForm.cart.name,
+        }));
+      }
       setSubmitForm(null); showToast('Checklist submitted!');
     } catch (err) { console.error(err); showToast('Submit failed — try again'); }
     finally { setSubmitForm(f => f ? { ...f, uploading: false } : null); }

@@ -29,12 +29,20 @@
 import React, {
   useState, useEffect, useMemo, useCallback, useRef,
 } from 'react';
-import { db, auth } from '../firebase';
-import {
-  collection, doc, setDoc, getDoc, getDocs, deleteDoc,
-  onSnapshot, query, orderBy, where, serverTimestamp,
-} from 'firebase/firestore';
-import { getIdToken } from 'firebase/auth';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, must } from '../lib/db';
+import { rowsToDocs, rowToDoc, docToRow, mergeByKey, nowIso } from '../lib/rows';
+
+const getIdToken = async () => (await supabase.auth.getSession()).data.session?.access_token;
+const SIZE_FIELDS = [
+  'company', 'cadetId', 'cadetName', 'gender', 'linkedUid', 'classBShirtSize', 'classBPantsSize',
+  'ptShirtSize', 'classBShoeSize', 'companyShirtSize', 'hasClassA', 'classAJacketSize',
+  'updatedAt', 'updatedByUid', 'updatedByName',
+];
+const STATUS_TS = ['pendingAt', 'submittedAt', 'acknowledgedAt', 'reopenedAt'];
+// uniform_size_status has one row per company; `key` is the company name.
+const mergeStatus = (company, row) =>
+  mergeByKey(supabase, 'uniform_size_status', company, row, { company });
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { useCompanies } from '../hooks/useCompanies';
@@ -245,29 +253,30 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
     if (authLoading) return;
     if (!canInput && !canViewAll) { setSizes([]); setDataLoading(false); return; }
     setDataLoading(true);
-    let q;
+    let companyFilter = null;
     if (canViewAll && !filterCompany) {
-      q = query(collection(db, 'uniformSizes'), orderBy('cadetName', 'asc'));
+      companyFilter = null;
     } else if (activeCompany) {
-      const companyFilter = BATTALION_COMPANIES.includes(activeCompany)
+      companyFilter = BATTALION_COMPANIES.includes(activeCompany)
         ? BATTALION_COMPANIES
         : [activeCompany];
-      q = query(
-        collection(db, 'uniformSizes'),
-        where('company', 'in', companyFilter),
-        orderBy('cadetName', 'asc'),
-      );
     } else {
       setSizes([]); setDataLoading(false); return;
     }
     let retryTimer = null;
-    const unsub = onSnapshot(q,
-      snap => {
-        setSizes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    const unsub = live(
+      () => {
+        let q = supabase.from('uniform_sizes').select('*');
+        if (companyFilter) q = q.in('company', companyFilter);
+        return q.order('cadet_name', { ascending: true });
+      },
+      ['uniform_sizes'],
+      rows => {
+        setSizes(rowsToDocs(rows, ['createdAt', 'updatedAt']));
         setDataLoading(false);
       },
       err => {
-        console.warn('[uniformSizes] snapshot error:', err.code, '— retrying in 3 s');
+        console.warn('[uniform_sizes] load error:', err.code, '— retrying in 3 s');
         setDataLoading(false);
         // Restart the subscription after 3 s. After a Firestore rules deploy
         // the new listener will be evaluated under the updated rules.
@@ -287,27 +296,27 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
   // Only runs for input/view-all users — personal-view users don't need this.
   useEffect(() => {
     if (!canInput && !canViewAll) { setCadets([]); return; }
-    let q;
+    let companyFilter = null;
     if (canViewAll && !filterCompany) {
       // All-companies overview — load full roster (no company filter)
-      q = query(collection(db, 'roster'), orderBy('fullName', 'asc'));
+      companyFilter = null;
     } else if (activeCompany) {
-      const companyFilter = BATTALION_COMPANIES.includes(activeCompany)
+      companyFilter = BATTALION_COMPANIES.includes(activeCompany)
         ? BATTALION_COMPANIES
         : [activeCompany];
-      q = query(
-        collection(db, 'roster'),
-        where('company', 'in', companyFilter),
-        orderBy('fullName', 'asc'),
-      );
     } else {
       setCadets([]);
       return;
     }
-    const unsub = onSnapshot(q, snap => {
-      setCadets(snap.docs.map(d => ({ uid: d.id, ...d.data() })));
-    });
-    return () => unsub();
+    return live(
+      () => {
+        let q = supabase.from('roster').select('*');
+        if (companyFilter) q = q.in('company', companyFilter);
+        return q.order('full_name', { ascending: true });
+      },
+      ['roster'],
+      rows => setCadets(fromRows(rows).map(c => ({ ...c, uid: c.id, linkedUid: c.linkedUserId }))),
+    );
   }, [activeCompany, canInput, canViewAll, filterCompany]);
 
   // ── Subscribe: cycle/status doc ───────────────────────────────────────────────
@@ -318,11 +327,12 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
     if (!canInput && !canViewAll) { setStatusDoc({}); return; }
     if (!activeCompany) { setStatusDoc({}); return; }
     let retryTimer = null;
-    const unsub = onSnapshot(
-      doc(db, 'uniformSizeStatus', activeCompany),
-      snap => { setStatusDoc(snap.exists() ? snap.data() : {}); },
+    const unsub = live(
+      () => supabase.from('uniform_size_status').select('*').eq('key', activeCompany).maybeSingle(),
+      ['uniform_size_status'],
+      row => { setStatusDoc(row ? rowToDoc(row, STATUS_TS) : {}); },
       err => {
-        console.warn('[uniformSizeStatus] snapshot error:', err.code, '— retrying in 3 s');
+        console.warn('[uniform_size_status] load error:', err.code, '— retrying in 3 s');
         retryTimer = setTimeout(() => setStatusFetchKey(k => k + 1), 3000);
       },
     );
@@ -334,33 +344,36 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
   // Step 1: find the user's roster doc by linkedUid
   useEffect(() => {
     if (canInput || canViewAll || authLoading || !user) return;
-    getDocs(query(collection(db, 'roster'), where('linkedUid', '==', user.uid)))
-      .then(snap => {
-        setMyRosterDocId(snap.empty ? null : snap.docs[0].id);
+    supabase.from('roster').select('id').eq('linked_user_id', user.uid).limit(1)
+      .then(({ data }) => {
+        setMyRosterDocId(data?.length ? data[0].id : null);
         setMyRosterDocLoaded(true);
-      })
-      .catch(() => setMyRosterDocLoaded(true));
+      }, () => setMyRosterDocLoaded(true));
   }, [canInput, canViewAll, authLoading, user]);
 
   // Step 2: subscribe to the user's size record (0 or 1 docs)
   useEffect(() => {
     if (canInput || canViewAll || !myRosterDocLoaded) return;
     setMyPersonalLoading(true);
-    let q;
+    let filter;
     if (myRosterDocId) {
-      q = query(collection(db, 'uniformSizes'), where('cadetId', '==', myRosterDocId));
+      filter = (q) => q.eq('cadet_id', myRosterDocId);
     } else if (userData?.fullName) {
-      q = query(collection(db, 'uniformSizes'), where('cadetName', '==', userData.fullName));
+      filter = (q) => q.eq('cadet_name', userData.fullName);
     } else {
       setMySizeRecord(null);
       setMyPersonalLoading(false);
       return;
     }
-    const unsub = onSnapshot(q, snap => {
-      setMySizeRecord(snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() });
-      setMyPersonalLoading(false);
-    }, () => setMyPersonalLoading(false));
-    return () => unsub();
+    return live(
+      () => filter(supabase.from('uniform_sizes').select('*')).limit(1),
+      ['uniform_sizes'],
+      rows => {
+        setMySizeRecord(rows?.length ? rowToDoc(rows[0], ['createdAt', 'updatedAt']) : null);
+        setMyPersonalLoading(false);
+      },
+      () => setMyPersonalLoading(false),
+    );
   }, [canInput, canViewAll, myRosterDocId, myRosterDocLoaded, userData?.fullName]);
 
   // ── Computed ──────────────────────────────────────────────────────────────────
@@ -466,9 +479,9 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
     if (cadet.linkedUid) {
       setDetectingLeader(true);
       try {
-        const userSnap = await getDoc(doc(db, 'users', cadet.linkedUid));
-        if (userSnap.exists()) {
-          const linkedRole = userSnap.data().role || '';
+        const { data: linked } = await supabase.from('profiles').select('role').eq('user_id', cadet.linkedUid).maybeSingle();
+        if (linked) {
+          const linkedRole = linked.role || '';
           if (LEADERSHIP_ROLES.includes(linkedRole)) {
             setForm(f => ({ ...f, hasClassA: true }));
           }
@@ -550,7 +563,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
         companyShirtSize: form.companyShirtSize || null,
         hasClassA:        form.hasClassA,
         classAJacketSize: form.hasClassA ? (form.classAJacketSize || null) : null,
-        updatedAt:        serverTimestamp(),
+        updatedAt:        nowIso(),
         updatedByUid:     user.uid,
         updatedByName:    userData?.fullName || '',
       };
@@ -559,16 +572,16 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
 
       if (editingRecord) {
         // Editing after submission → trigger 'pending' state
-        await setDoc(doc(db, 'uniformSizes', docId), payload, { merge: true });
+        await mergeByKey(supabase, 'uniform_sizes', docId, docToRow(payload, SIZE_FIELDS));
         if (isSubmitted) {
-          await setDoc(doc(db, 'uniformSizeStatus', activeCompany), {
-            status:    'pending',
-            pendingAt: serverTimestamp(),
-            pendingNote: `Sizes updated for ${form.cadetName} by ${userData?.fullName || 'S4 Assistant'}`,
-          }, { merge: true });
+          await mergeStatus(activeCompany, {
+            status:       'pending',
+            pending_at:   nowIso(),
+            pending_note: `Sizes updated for ${form.cadetName} by ${userData?.fullName || 'S4 Assistant'}`,
+          });
           // Notify S4 logistics
           try {
-            const idToken = await getIdToken(auth.currentUser);
+            const idToken = await getIdToken();
             await fetch('/api/notify', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -584,10 +597,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
         }
         showToast(isSubmitted ? 'Sizes updated — marked pending' : 'Sizes updated');
       } else {
-        await setDoc(doc(db, 'uniformSizes', docId), {
-          ...payload,
-          createdAt: serverTimestamp(),
-        }, { merge: true });
+        await mergeByKey(supabase, 'uniform_sizes', docId, docToRow(payload, SIZE_FIELDS));
         showToast('Sizes saved');
       }
       closeModal();
@@ -613,7 +623,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
   const handleDelete = async () => {
     if (!deleteConf) return;
     try {
-      await deleteDoc(doc(db, 'uniformSizes', deleteConf.id));
+      must(await supabase.from('uniform_sizes').delete().eq('id', deleteConf.id));
       setDeleteConf(null);
       showToast('Record deleted');
       setSizesFetchKey(k => k + 1);
@@ -644,18 +654,17 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
 
     setFinalizing(true);
     try {
-      await setDoc(doc(db, 'uniformSizeStatus', activeCompany), {
-        company:           activeCompany,
+      await mergeStatus(activeCompany, {
         status:            'submitted',
-        submittedAt:       serverTimestamp(),
-        submittedByUid:    user.uid,
-        submittedByName:   userData?.fullName || '',
-        submittedColumns:  submitCols,
-      }, { merge: true });
+        submitted_at:      nowIso(),
+        submitted_by_uid:  user.uid,
+        submitted_by_name: userData?.fullName || '',
+        submitted_columns: submitCols,
+      });
 
       // Notify S4 logistics + battalion XO
       try {
-        const idToken = await getIdToken(auth.currentUser);
+        const idToken = await getIdToken();
         await fetch('/api/notify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -689,13 +698,13 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
   const handleAcknowledge = async () => {
     setAcknowledging(true);
     try {
-      await setDoc(doc(db, 'uniformSizeStatus', activeCompany), {
-        status:              'submitted',
-        acknowledgedAt:      serverTimestamp(),
-        acknowledgedByUid:   user.uid,
-        acknowledgedByName:  userData?.fullName || '',
-        pendingNote:         null,
-      }, { merge: true });
+      await mergeStatus(activeCompany, {
+        status:               'submitted',
+        acknowledged_at:      nowIso(),
+        acknowledged_by_uid:  user.uid,
+        acknowledged_by_name: userData?.fullName || '',
+        pending_note:         null,
+      });
       setAckConf(false);
       showToast('Changes acknowledged');
     } catch (err) {
@@ -711,9 +720,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
     if (!filterCompany) return;
     setSavingConfig(true);
     try {
-      await setDoc(doc(db, 'uniformSizeStatus', filterCompany), {
-        requiredColumns: configCols,
-      }, { merge: true });
+      await mergeStatus(filterCompany, { required_columns: configCols });
       showToast('Required fields updated');
       writeLog({
         type: 'uniform_sizes', action: 'configure',
@@ -736,13 +743,13 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
     const targetCompany = filterCompany || activeCompany;
     setReopening(true);
     try {
-      await setDoc(doc(db, 'uniformSizeStatus', targetCompany), {
-        status:         'draft',
-        reopenedAt:     serverTimestamp(),
-        reopenedByUid:  user.uid,
-        reopenedByName: userData?.fullName || '',
-        pendingNote:    null,
-      }, { merge: true });
+      await mergeStatus(targetCompany, {
+        status:            'draft',
+        reopened_at:       nowIso(),
+        reopened_by_uid:   user.uid,
+        reopened_by_name:  userData?.fullName || '',
+        pending_note:      null,
+      });
       setReopenConf(false);
       showToast(`${targetCompany} sizes reopened`);
       writeLog({

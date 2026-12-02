@@ -2,11 +2,9 @@
 // Service Hours management — staff 70+ approve/reject; cadets see own submissions.
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  collection, query, orderBy, onSnapshot, updateDoc, doc, addDoc,
-  serverTimestamp, where,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { live, must } from '../lib/db';
+import { rowsToDocs, nowIso } from '../lib/rows';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -60,21 +58,20 @@ const SubmitForm = ({ userData, user, onDone }) => {
     if (isNaN(hrs) || hrs <= 0) { setErr('Total hours must be a positive number.'); return; }
     setSaving(true); setErr('');
     try {
-      await addDoc(collection(db, 'serviceHours'), {
-        submittedBy: user.uid,
-        linkedUid: user.uid,
-        cadetName: userData?.fullName || '',
+      must(await supabase.from('service_hours').insert({
+        submitted_by: user.uid,
+        linked_user_id: user.uid,
+        cadet_name: userData?.fullName || '',
         company: userData?.company || '',
-        activityName: form.activityName.trim(),
+        activity_name: form.activityName.trim(),
         date: form.date,
-        timeIn: form.timeIn,
-        timeOut: form.timeOut,
-        totalHours: hrs,
-        contactName: form.contactName.trim(),
-        contactPhone: form.contactPhone.trim(),
+        time_in: form.timeIn,
+        time_out: form.timeOut,
+        total_hours: hrs,
+        contact_name: form.contactName.trim(),
+        contact_phone: form.contactPhone.trim(),
         status: 'pending',
-        submittedAt: serverTimestamp(),
-      });
+      }));
       onDone();
     } catch (e) {
       setErr(e.message);
@@ -237,29 +234,24 @@ export default function AdminServiceHours({ hideHeader = false }) {
 
   useEffect(() => {
     if (!user) return;
-    let q;
-    if (canReview) {
-      q = query(collection(db, 'serviceHours'), orderBy('submittedAt', 'desc'));
-    } else {
-      q = query(
-        collection(db, 'serviceHours'),
-        where('linkedUid', '==', user.uid),
-        orderBy('submittedAt', 'desc'),
-      );
-    }
-    const unsub = onSnapshot(q, snap => {
-      setEntries(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
-    return () => unsub();
+    return live(
+      () => {
+        let q = supabase.from('service_hours').select('*');
+        if (!canReview) q = q.eq('linked_user_id', user.uid);
+        return q.order('submitted_at', { ascending: false });
+      },
+      ['service_hours'],
+      rows => { setEntries(rowsToDocs(rows, ['submittedAt', 'reviewedAt'])); setLoading(false); },
+      () => setLoading(false),
+    );
   }, [user?.uid, canReview]);
 
   const approve = async (id, status = 'approved') => {
-    await updateDoc(doc(db, 'serviceHours', id), { status, reviewedBy: user.uid, reviewedAt: serverTimestamp() });
+    must(await supabase.from('service_hours').update({ status, reviewed_by: user.uid, reviewed_at: nowIso() }).eq('id', id));
     if (status === 'approved') writeLog(`Approved service hours: ${id}`);
   };
   const reject = async (id) => {
-    await updateDoc(doc(db, 'serviceHours', id), { status: 'rejected', reviewedBy: user.uid, reviewedAt: serverTimestamp() });
+    must(await supabase.from('service_hours').update({ status: 'rejected', reviewed_by: user.uid, reviewed_at: nowIso() }).eq('id', id));
     writeLog(`Rejected service hours: ${id}`);
   };
 

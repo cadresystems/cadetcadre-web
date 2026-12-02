@@ -19,11 +19,16 @@
 //     subtaskCompletions: { [subtaskId]: { [rosterDocId]: { completed, completedAt } } }
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { db } from '../firebase';
-import {
-  collection, addDoc, updateDoc, deleteDoc, doc,
-  onSnapshot, query, orderBy, where, serverTimestamp, getDocs,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, must } from '../lib/db';
+import { rowsToDocs } from '../lib/rows';
+
+// Sets one entry inside a completions map without overwriting other cadets'
+// entries (replaces Firestore's dot-path updates such as `completions.<id>`).
+const setCompletion = async (itemId, field, key, subkey, value) =>
+  must(await supabase.rpc('s5_shop_set_completion', {
+    p_id: itemId, p_field: field, p_key: key, p_subkey: subkey, p_value: value,
+  }));
 import { uploadPdfToStorage } from '../utils/storageUpload';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
@@ -85,35 +90,34 @@ const AdminS5 = ({ hideHeader = false }) => {
   const [myRosterId, setMyRosterId] = useState(null);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      query(collection(db, 'roster'), where('position', '==', ASST_POSITION)),
-      snap => setAssistants(
-        snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    return live(
+      () => supabase.from('roster').select('*').eq('position', ASST_POSITION),
+      ['roster'],
+      rows => setAssistants(
+        fromRows(rows)
           .filter(c => !c.graduated)
           .sort((a, b) => (a.company || '').localeCompare(b.company || ''))
       ),
       () => setAssistants([]),
     );
-    return () => unsub();
   }, []);
 
   useEffect(() => {
     if (!isAsst || !user) return;
-    getDocs(query(collection(db, 'roster'), where('linkedUid', '==', user.uid)))
-      .then(snap => { if (!snap.empty) setMyRosterId(snap.docs[0].id); })
-      .catch(() => {});
+    supabase.from('roster').select('id').eq('linked_user_id', user.uid).limit(1)
+      .then(({ data }) => { if (data?.length) setMyRosterId(data[0].id); });
   }, [isAsst, user]);
 
   // ── Tasks ─────────────────────────────────────────────────────────────────
   const [tasks, setTasks] = useState([]);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      query(collection(db, 's5Shop'), orderBy('createdAt', 'desc')),
-      snap => setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+    return live(
+      () => supabase.from('s5_shop').select('*').order('created_at', { ascending: false }),
+      ['s5_shop'],
+      rows => setTasks(rowsToDocs(rows, ['createdAt'])),
       () => setTasks([]),
     );
-    return () => unsub();
   }, []);
 
   const tasksByType = useMemo(() => {
@@ -155,23 +159,22 @@ const AdminS5 = ({ hideHeader = false }) => {
       }
 
       const isProject = activeTab === 'specialProject';
-      await addDoc(collection(db, 's5Shop'), {
-        type:          activeTab,
-        title:         form.title.trim(),
-        description:   form.description.trim(),
-        startDate:     form.startDate,
-        dueDate:       form.dueDate,
-        published:     false,
-        pdfUrl,
-        pdfName,
-        createdAt:     serverTimestamp(),
-        createdBy:     user?.uid || '',
-        createdByName: userData?.fullName || '',
+      must(await supabase.from('s5_shop').insert({
+        type:            activeTab,
+        title:           form.title.trim(),
+        description:     form.description.trim(),
+        start_date:      form.startDate || null,
+        due_date:        form.dueDate || null,
+        published:       false,
+        pdf_url:         pdfUrl,
+        pdf_name:        pdfName,
+        created_by:      user?.uid || null,
+        created_by_name: userData?.fullName || '',
         ...(isProject
-          ? { tasks: [], taskCompletions: {}, subtaskCompletions: {} }
+          ? { tasks: [], task_completions: {}, subtask_completions: {} }
           : { completions: {} }
         ),
-      });
+      }));
 
       writeLog({
         type: 's5_shop', action: 'create',
@@ -182,7 +185,7 @@ const AdminS5 = ({ hideHeader = false }) => {
       showToast('Item saved as draft');
     } catch (err) {
       console.error('S5 create error:', err);
-      const reason = err?.code === 'permission-denied'
+      const reason = err?.code === '42501'
         ? 'Permission denied — check your role'
         : err?.message || 'Unknown error';
       showToast(`Save failed: ${reason}`, true);
@@ -198,7 +201,7 @@ const AdminS5 = ({ hideHeader = false }) => {
     if (!canManage || publishing) return;
     setPublishing(task.id);
     try {
-      await updateDoc(doc(db, 's5Shop', task.id), { published: !task.published });
+      must(await supabase.from('s5_shop').update({ published: !task.published }).eq('id', task.id));
       showToast(task.published ? 'Set to Draft' : 'Published');
     } catch (err) {
       console.error('S5 publish error:', err);
@@ -223,12 +226,10 @@ const AdminS5 = ({ hideHeader = false }) => {
     if (isAsst && !canManage && rosterId !== myRosterId) return;
     const current = task.completions?.[rosterId]?.completed || false;
     withToggle(`${task.id}_${rosterId}`, () =>
-      updateDoc(doc(db, 's5Shop', task.id), {
-        [`completions.${rosterId}`]: {
-          completed: !current,
-          completedAt: !current ? new Date().toISOString() : null,
-          name, company,
-        },
+      setCompletion(task.id, 'completions', rosterId, null, {
+        completed: !current,
+        completedAt: !current ? new Date().toISOString() : null,
+        name, company,
       })
     );
   };
@@ -238,11 +239,9 @@ const AdminS5 = ({ hideHeader = false }) => {
     if (isAsst && !canManage && rosterId !== myRosterId) return;
     const current = task.taskCompletions?.[taskId]?.[rosterId]?.completed || false;
     withToggle(`${task.id}_t_${taskId}_${rosterId}`, () =>
-      updateDoc(doc(db, 's5Shop', task.id), {
-        [`taskCompletions.${taskId}.${rosterId}`]: {
-          completed: !current,
-          completedAt: !current ? new Date().toISOString() : null,
-        },
+      setCompletion(task.id, 'task_completions', taskId, rosterId, {
+        completed: !current,
+        completedAt: !current ? new Date().toISOString() : null,
       })
     );
   };
@@ -252,11 +251,9 @@ const AdminS5 = ({ hideHeader = false }) => {
     if (isAsst && !canManage && rosterId !== myRosterId) return;
     const current = task.subtaskCompletions?.[subtaskId]?.[rosterId]?.completed || false;
     withToggle(`${task.id}_s_${subtaskId}_${rosterId}`, () =>
-      updateDoc(doc(db, 's5Shop', task.id), {
-        [`subtaskCompletions.${subtaskId}.${rosterId}`]: {
-          completed: !current,
-          completedAt: !current ? new Date().toISOString() : null,
-        },
+      setCompletion(task.id, 'subtask_completions', subtaskId, rosterId, {
+        completed: !current,
+        completedAt: !current ? new Date().toISOString() : null,
       })
     );
   };
@@ -269,9 +266,9 @@ const AdminS5 = ({ hideHeader = false }) => {
   const handleAddTask = async (project) => {
     if (!newTaskInput.trim()) return;
     const newTask = { id: nanoid(), title: newTaskInput.trim(), subtasks: [] };
-    await updateDoc(doc(db, 's5Shop', project.id), {
+    must(await supabase.from('s5_shop').update({
       tasks: [...(project.tasks || []), newTask],
-    });
+    }).eq('id', project.id));
     setNewTaskInput('');
   };
 
@@ -283,9 +280,9 @@ const AdminS5 = ({ hideHeader = false }) => {
     const subtaskCompletions  = { ...(project.subtaskCompletions  || {}) };
     delete taskCompletions[taskId];
     (taskObj?.subtasks || []).forEach(s => delete subtaskCompletions[s.id]);
-    await updateDoc(doc(db, 's5Shop', project.id), {
-      tasks: updated, taskCompletions, subtaskCompletions,
-    });
+    must(await supabase.from('s5_shop').update({
+      tasks: updated, task_completions: taskCompletions, subtask_completions: subtaskCompletions,
+    }).eq('id', project.id));
   };
 
   const handleAddSubtask = async (project, taskId) => {
@@ -296,7 +293,7 @@ const AdminS5 = ({ hideHeader = false }) => {
         ? { ...t, subtasks: [...(t.subtasks || []), { id: nanoid(), title }] }
         : t
     );
-    await updateDoc(doc(db, 's5Shop', project.id), { tasks: updated });
+    must(await supabase.from('s5_shop').update({ tasks: updated }).eq('id', project.id));
     setNewSubInputs(p => ({ ...p, [taskId]: '' }));
   };
 
@@ -308,7 +305,7 @@ const AdminS5 = ({ hideHeader = false }) => {
     );
     const subtaskCompletions = { ...(project.subtaskCompletions || {}) };
     delete subtaskCompletions[subtaskId];
-    await updateDoc(doc(db, 's5Shop', project.id), { tasks: updated, subtaskCompletions });
+    must(await supabase.from('s5_shop').update({ tasks: updated, subtask_completions: subtaskCompletions }).eq('id', project.id));
   };
 
   // ── Delete ────────────────────────────────────────────────────────────────
@@ -318,7 +315,7 @@ const AdminS5 = ({ hideHeader = false }) => {
   const handleDelete = async (taskId) => {
     setDeleting(taskId);
     try {
-      await deleteDoc(doc(db, 's5Shop', taskId));
+      must(await supabase.from('s5_shop').delete().eq('id', taskId));
       writeLog({
         type: 's5_shop', action: 'delete',
         description: `Deleted S5 Shop item ${taskId}`,
