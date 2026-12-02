@@ -1,9 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import {
-  collection, addDoc, getDocs, query, where, orderBy,
-  onSnapshot, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { live, fromRow, fromRows, must, asTimestamp } from '../lib/db';
+import { rosterFromRows } from '../lib/roster';
+
+// cadet_yearly_history row -> the shape this page used with Firestore.
+const historyFromRow = (r) => {
+  const o = fromRow(r);
+  o.rosterId = r.roster_id;
+  o.archivedByUid = r.archived_by_user_id;
+  delete o.archivedByUserId;
+  o.archivedAt = asTimestamp(r.archived_at);
+  return o;
+};
 import {
   History, Archive, Trash2, Edit3, ChevronDown, Loader2,
   X, AlertTriangle, CheckCircle, User, Trophy, BookOpen, Tent,
@@ -70,24 +78,21 @@ function ArchiveModal({ onClose, adminUser }) {
     setLoading(true);
     try {
       // Check if this year has already been archived
-      const existing = await getDocs(
-        query(collection(db, 'cadetYearlyHistory'), where('schoolYear', '==', yearLabel.trim()), where('archived', '==', true))
-      );
       // Pull roster
-      const rosterSnap = await getDocs(collection(db, 'roster'));
-      const cadets = rosterSnap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
+      const cadets = rosterFromRows(must(await supabase.from('roster').select('*')))
         .filter(c => !c.graduated); // skip already-graduated cadets
 
-      // Pull challenge records — group by cadetName, keep latest by date
-      const challengeSnap = await getDocs(collection(db, 'cadetChallengeRecords'));
+      // Pull challenge records — group by cadetName, keep latest by date.
+      // (cadet_challenge_records belongs to the Awards group; until it exists
+      // the archive goes ahead without scores.)
+      const { data: challengeRows, error: challengeErr } = await supabase.from('cadet_challenge_records').select('*');
+      if (challengeErr) console.warn('Challenge scores unavailable:', challengeErr.message);
       const scoresByName = {};
-      challengeSnap.docs.forEach(d => {
-        const data = d.data();
+      fromRows(challengeRows).forEach(data => {
         const name = data.cadetName;
         if (!name) return;
         const prev = scoresByName[name];
-        const ts   = data.createdAt?.seconds || 0;
+        const ts   = data.createdAt ? new Date(data.createdAt).getTime() / 1000 : 0;
         if (!prev || ts > (prev._ts || 0)) {
           scoresByName[name] = { ...data, _ts: ts };
         }
@@ -115,23 +120,22 @@ function ArchiveModal({ onClose, adminUser }) {
       const year      = yearLabel.trim();
 
       let count = 0;
-      // Batch writes (Firestore limit: 500 per batch)
+      // Insert in chunks so one request stays a reasonable size.
       const chunkSize = 400;
       for (let i = 0; i < preview.length; i += chunkSize) {
-        const batch = writeBatch(db);
         const chunk = preview.slice(i, i + chunkSize);
-        chunk.forEach(cadet => {
-          const ref = doc(collection(db, 'cadetYearlyHistory'));
+        const rows = chunk.map(cadet => {
           const { scores } = cadet;
-          batch.set(ref, {
-            rosterId:       cadet.id,
-            cadetName:      cadet.fullName || '',
+          count++;
+          return {
+            roster_id:      cadet.id,
+            cadet_name:     cadet.fullName || '',
             company:        cadet.company  || '',
             rank:           cadet.rank     || '',
-            position:       cadet.role     || '',
-            letLevel:       cadet.letLevel || '',
+            position:       cadet.position || cadet.role || '',
+            let_level:      cadet.letLevel || '',
             awards:         '',
-            campNotes:      '',
+            camp_notes:     '',
             scores: scores
               ? {
                   pushUps:      scores.pushUps      ?? null,
@@ -142,15 +146,13 @@ function ArchiveModal({ onClose, adminUser }) {
                   medicalExempt: scores.medicalExempt ?? false,
                 }
               : null,
-            schoolYear:       year,
-            archivedAt:       serverTimestamp(),
-            archivedByName:   adminName,
-            archivedByUid:    adminUid,
-            archived:         true,
-          });
-          count++;
+            school_year:         year,
+            archived_by_name:    adminName,
+            archived_by_user_id: adminUid || null,
+            archived:            true,
+          };
         });
-        await batch.commit();
+        must(await supabase.from('cadet_yearly_history').insert(rows));
       }
 
       setArchived(count);
@@ -319,11 +321,11 @@ function EditRecordModal({ record, onClose }) {
     setSaving(true);
     setError('');
     try {
-      await updateDoc(doc(db, 'cadetYearlyHistory', record.id), {
+      must(await supabase.from('cadet_yearly_history').update({
         awards: awards.trim(),
-        campNotes: campNotes.trim(),
-        letLevel: letLevel.trim(),
-      });
+        camp_notes: campNotes.trim(),
+        let_level: letLevel.trim(),
+      }).eq('id', record.id));
       writeLog({
         type: 'history', action: 'update',
         description: `Updated history record for ${record.cadetName} (${record.schoolYear})`,
@@ -479,13 +481,14 @@ export default function AdminCadetHistory({ hideHeader = false }) {
   // to satisfy Firestore rules (which only allow per-company reads below level 80).
   useEffect(() => {
     if (!canView) { setLoading(false); return; }
-    const q = level >= ADMIN_LEVEL
-      ? query(collection(db, 'cadetYearlyHistory'), orderBy('cadetName', 'asc'))
-      : query(collection(db, 'cadetYearlyHistory'),
-          where('company', '==', userData?.company || ''),
-          orderBy('cadetName', 'asc'));
-    const unsub = onSnapshot(q, snap => {
-      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const unsub = live(
+      () => {
+        const q = supabase.from('cadet_yearly_history').select('*').order('cadet_name');
+        return level >= ADMIN_LEVEL ? q : q.eq('company', userData?.company || '');
+      },
+      ['cadet_yearly_history'],
+      rows => {
+      const docs = (rows || []).map(historyFromRow);
       setRecords(docs);
 
       // Derive unique years sorted desc
@@ -496,7 +499,7 @@ export default function AdminCadetHistory({ hideHeader = false }) {
       }
       setLoading(false);
     }, err => {
-      console.error('cadetYearlyHistory error:', err);
+      console.error('cadet_yearly_history error:', err);
       setLoading(false);
     });
     return unsub;
@@ -507,7 +510,7 @@ export default function AdminCadetHistory({ hideHeader = false }) {
     const rec = records.find(r => r.id === id);
     setDeleting(true);
     try {
-      await deleteDoc(doc(db, 'cadetYearlyHistory', id));
+      must(await supabase.from('cadet_yearly_history').delete().eq('id', id));
       writeLog({
         type: 'history', action: 'delete',
         description: `Deleted history record for ${rec?.cadetName || id} (${rec?.schoolYear || ''})`,
@@ -523,11 +526,10 @@ export default function AdminCadetHistory({ hideHeader = false }) {
     const toDelete = records.filter(r => r.schoolYear === year);
     setDeleting(true);
     try {
-      const chunkSize = 400;
+      const chunkSize = 200;
       for (let i = 0; i < toDelete.length; i += chunkSize) {
-        const batch = writeBatch(db);
-        toDelete.slice(i, i + chunkSize).forEach(r => batch.delete(doc(db, 'cadetYearlyHistory', r.id)));
-        await batch.commit();
+        const ids = toDelete.slice(i, i + chunkSize).map(r => r.id);
+        must(await supabase.from('cadet_yearly_history').delete().in('id', ids));
       }
       writeLog({
         type: 'history', action: 'delete',

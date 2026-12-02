@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShieldCheck, Users, GraduationCap } from 'lucide-react';
-import { db } from '../firebase';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { liveLeadership, liveInstructors } from '../lib/roster';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useCompanies } from '../hooks/useCompanies';
 import Reveal from '../components/Reveal';
@@ -24,12 +23,8 @@ const Leadership = () => {
   const [instructors, setInstructors] = useState([]);
 
   useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, "leadership"), (snapshot) => {
-      setCmsEntries(snapshot.docs.map(d => d.data()));
-    });
-    const unsubInstructors = onSnapshot(collection(db, "instructors"), (snapshot) => {
-      setInstructors(snapshot.docs.map(d => d.data()));
-    });
+    const unsubscribe = liveLeadership(setCmsEntries);
+    const unsubInstructors = liveInstructors(setInstructors);
     return () => { unsubscribe(); unsubInstructors(); };
   }, []);
 

@@ -30,11 +30,11 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
-import { db, auth } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { live, must, asTimestamp } from '../lib/db';
 import {
-  collection, query, where, onSnapshot,
-  writeBatch, doc, getDocs, Timestamp, updateDoc, deleteDoc, increment,
-} from 'firebase/firestore';
+  rosterFromRows, submissionsFromRows, formEventsFromRows, newSubmissionFor,
+} from '../lib/roster';
 import { validateCadetDocument } from '../utils/validateUpload';
 import { uploadFileToPath } from '../utils/storageUploadPhoto';
 import {
@@ -386,45 +386,18 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
   // ── Firestore: form events ────────────────────────────────────────────────────
   useEffect(() => {
     if (!userData || !isAuthorized) return;
-    const unsubs = [];
-
-    if (isBattalionLevel) {
-      // Single query — battalion users see everything
-      const q = query(collection(db, 'formEvents'));
-      unsubs.push(onSnapshot(q, snap => {
-        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        docs.sort((a, b) => (b.dueDate?.seconds || 0) - (a.dueDate?.seconds || 0));
-        setEvents(docs);
-      }));
-    } else {
-      // Two queries merged client-side: battalion-wide events + own company events.
-      // Firestore doesn't support OR across different fields in one query.
-      let bnEvts = [], coEvts = [];
-
-      const merge = () => {
-        const all = [...bnEvts, ...coEvts];
-        all.sort((a, b) => (b.dueDate?.seconds || 0) - (a.dueDate?.seconds || 0));
-        setEvents(all);
-      };
-
-      const q1 = query(collection(db, 'formEvents'), where('scope', '==', 'battalion'));
-      const q2 = query(
-        collection(db, 'formEvents'),
-        where('scope', '==', 'company'),
-        where('company', '==', myCompany || ''),
-      );
-
-      unsubs.push(onSnapshot(q1, snap => {
-        bnEvts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        merge();
-      }));
-      unsubs.push(onSnapshot(q2, snap => {
-        coEvts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        merge();
-      }));
-    }
-
-    return () => unsubs.forEach(u => u());
+    // Battalion users see every event; company users see battalion-wide
+    // events plus their own company's.
+    return live(
+      () => supabase.from('form_events').select('*').order('due_date', { ascending: false, nullsFirst: false }),
+      ['form_events'],
+      rows => {
+        const all = formEventsFromRows(rows);
+        setEvents(isBattalionLevel
+          ? all
+          : all.filter(e => e.scope === 'battalion' || (e.scope === 'company' && e.company === (myCompany || ''))));
+      },
+    );
   }, [userData, isAuthorized, isBattalionLevel, myCompany]);
 
   // ── Firestore: submissions for selected event ─────────────────────────────────
@@ -440,39 +413,20 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
       setSubmissions(flat);
     };
 
-    const unsubs = [];
-
-    if (isBattalionLevel) {
-      // Battalion: one listener for all submissions in this event
-      let all = [];
-      unsubs.push(onSnapshot(
-        query(collection(db, 'formSubmissions'), where('eventId', '==', selectedEvent.id)),
-        snap => { all = snap.docs.map(d => ({ id: d.id, ...d.data() })); merge([all]); }
-      ));
-    } else {
-      // Company: own company subs + battalion member subs assigned to this company
-      let compSubs = [], bnSubs = [];
-      const rebuild = () => merge([compSubs, bnSubs]);
-
-      unsubs.push(onSnapshot(
-        query(collection(db, 'formSubmissions'),
-          where('eventId', '==', selectedEvent.id),
-          where('company', '==', myCompany || '')),
-        snap => { compSubs = snap.docs.map(d => ({ id: d.id, ...d.data() })); rebuild(); }
-      ));
-      // Battalion members whose secondaryCompany === myCompany (requires updated Firestore rule).
-      // Error handler is required — without it a query failure (missing index / permission)
-      // throws an unhandled error that can wipe compSubs from the merged submissions state.
-      unsubs.push(onSnapshot(
-        query(collection(db, 'formSubmissions'),
-          where('eventId', '==', selectedEvent.id),
-          where('secondaryCompany', '==', myCompany || '')),
-        snap => { bnSubs = snap.docs.map(d => ({ id: d.id, ...d.data() })); rebuild(); },
-        err => { console.warn('S1 bn-sub listener (non-fatal):', err); }
-      ));
-    }
-
-    return () => unsubs.forEach(u => u());
+    // Battalion: every submission in this event. Company: own company's
+    // submissions plus battalion members assigned to it (secondaryCompany),
+    // which is also exactly what row-level security lets them read.
+    return live(
+      () => supabase.from('form_submissions').select('*').eq('event_id', selectedEvent.id),
+      ['form_submissions'],
+      rows => {
+        const all = submissionsFromRows(rows);
+        merge([isBattalionLevel
+          ? all
+          : all.filter(s => s.company === (myCompany || '') || s.secondaryCompany === (myCompany || ''))]);
+      },
+      err => { console.warn('S1 submissions listener (non-fatal):', err); },
+    );
   }, [selectedEvent?.id, isBattalionLevel, myCompany]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Roster-sync safety net ────────────────────────────────────────────────────
@@ -491,35 +445,28 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
       try {
         // 1. Roster slice: battalion users check the event's full scope;
         //    company users check only their own company.
-        let rq;
+        let rq = supabase.from('roster').select('*');
         if (isBattalionLevel) {
-          rq = selectedEvent.scope === 'battalion'
-            ? query(collection(db, 'roster'))
-            : query(collection(db, 'roster'), where('company', '==', selectedEvent.company || ''));
+          if (selectedEvent.scope !== 'battalion') rq = rq.eq('company', selectedEvent.company || '');
         } else {
-          rq = query(collection(db, 'roster'), where('company', '==', myCompany || ''));
+          rq = rq.eq('company', myCompany || '');
         }
-        const rosterSnap = await getDocs(rq);
+        const rosterCadets = rosterFromRows(must(await rq));
         if (cancelled) return;
 
         // 2. Submissions slice: battalion users query the full event;
         //    company users scope to their company (matches their read permission).
-        const subQ = isBattalionLevel
-          ? query(collection(db, 'formSubmissions'), where('eventId', '==', selectedEvent.id))
-          : query(collection(db, 'formSubmissions'),
-              where('eventId', '==', selectedEvent.id),
-              where('company', '==', myCompany || ''));
-        const subSnap = await getDocs(subQ);
+        let subQ = supabase.from('form_submissions').select('*').eq('event_id', selectedEvent.id);
+        if (!isBattalionLevel) subQ = subQ.eq('company', myCompany || '');
+        const subRows = submissionsFromRows(must(await subQ));
         if (cancelled) return;
 
         // Build a map from rosterDocId → { subDocId, current fields } for update checks
         const existingMap = {};
-        subSnap.docs.forEach(d => {
-          const data = d.data();
-          if (data.rosterDocId) existingMap[data.rosterDocId] = { docId: d.id, ...data };
+        subRows.forEach(data => {
+          if (data.rosterDocId) existingMap[data.rosterDocId] = { docId: data.id, ...data };
         });
 
-        const rosterCadets = rosterSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         const rosterIds    = new Set(rosterCadets.map(c => c.id));
         const missing = rosterCadets.filter(c => !existingMap[c.id]);
 
@@ -535,61 +482,33 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
           );
         });
 
-        // Orphaned: submissions whose rosterDocId no longer exists in the roster.
-        // Only staff (70+) can delete formSubmissions per Firestore rules.
+        // Orphaned: submissions whose cadet is no longer on the roster for this
+        // event scope. Only staff (70+) can delete submissions.
         const orphaned = userLevel >= 70
-          ? subSnap.docs.filter(d => !rosterIds.has(d.data().rosterDocId || ''))
+          ? subRows.filter(d => !rosterIds.has(d.rosterDocId || ''))
           : [];
 
         if (missing.length === 0 && stale.length === 0 && orphaned.length === 0) return;
 
-        const batch = writeBatch(db);
-
-        // Create submissions for new cadets
-        missing.forEach(cadet => {
-          const subRef = doc(collection(db, 'formSubmissions'));
-          batch.set(subRef, {
-            eventId:          selectedEvent.id,
-            rosterDocId:      cadet.id,
-            linkedUid:        cadet.linkedUid       || null,
-            cadetName:        cadet.fullName        || '',
-            rank:             cadet.rank            || '',
-            company:          cadet.company         || '',
-            secondaryCompany: cadet.secondaryCompany || '',
-            letLevel:         cadet.letLevel        || '',
-            status:           'pending',
-            turnedInAt:       null,
-            turnedInBy:       null,
-            turnedInByName:   null,
-            notes:            '',
-            fileUrl:          null,
-            fileStoragePath:  null,
-          });
-        });
-
-        // Patch stale submissions with current name / rank / letLevel / secondaryCompany
-        stale.forEach(cadet => {
-          const subDocRef = doc(db, 'formSubmissions', existingMap[cadet.id].docId);
-          batch.update(subDocRef, {
-            cadetName:        cadet.fullName         || '',
-            rank:             cadet.rank             || '',
-            letLevel:         cadet.letLevel         || '',
-            secondaryCompany: cadet.secondaryCompany || '',
-          });
-        });
-
-        // Delete orphaned submissions (cadets no longer on the roster for this event scope).
-        orphaned.forEach(d => batch.delete(d.ref));
-
-        // Keep totalCadets accurate.
-        const countDelta = missing.length - orphaned.length;
-        if (countDelta !== 0) {
-          batch.update(doc(db, 'formEvents', selectedEvent.id), {
-            totalCadets: increment(countDelta),
-          });
+        // Create submissions for new cadets (skipping any another user just added).
+        if (missing.length > 0) {
+          must(await supabase.from('form_submissions')
+            .upsert(missing.map(c => newSubmissionFor(selectedEvent.id, c)),
+              { onConflict: 'event_id,roster_id', ignoreDuplicates: true }));
         }
 
-        await batch.commit();
+        // Patch stale submissions with current name / rank / letLevel / secondaryCompany
+        await Promise.all(stale.map(async cadet => must(await supabase.from('form_submissions').update({
+          cadet_name:        cadet.fullName         || '',
+          rank:              cadet.rank             || '',
+          let_level:         cadet.letLevel         || '',
+          secondary_company: cadet.secondaryCompany || '',
+        }).eq('id', existingMap[cadet.id].docId))));
+
+        // Delete orphaned submissions. total_cadets follows automatically.
+        if (orphaned.length > 0) {
+          must(await supabase.from('form_submissions').delete().in('id', orphaned.map(d => d.id)));
+        }
         if (missing.length  > 0) console.log(`S1 sync: added ${missing.length} missing cadet(s) to "${selectedEvent.title}"`);
         if (stale.length    > 0) console.log(`S1 sync: updated ${stale.length} stale submission(s) in "${selectedEvent.title}"`);
         if (orphaned.length > 0) console.log(`S1 sync: removed ${orphaned.length} orphaned submission(s) from "${selectedEvent.title}"`);
@@ -610,10 +529,8 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
     let cancelled = false;
     (async () => {
       try {
-        const rSnap = await getDocs(
-          query(collection(db, 'roster'), where('secondaryCompany', '==', activeCompany))
-        );
-        if (!cancelled) setBnRoster(rSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+        const rows = must(await supabase.from('roster').select('*').eq('secondary_company', activeCompany));
+        if (!cancelled) setBnRoster(rosterFromRows(rows));
       } catch { setBnRoster([]); }
     })();
     return () => { cancelled = true; };
@@ -635,7 +552,8 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
     const ok = await confirm(`Delete "${event.title}"? All submissions will be permanently removed. This cannot be undone.`, { title: 'Delete Form Event', destructive: true });
     if (!ok) return;
     try {
-      await deleteDoc(doc(db, 'formEvents', event.id));
+      // Submissions are removed with the event.
+      must(await supabase.from('form_events').delete().eq('id', event.id));
     } catch (err) {
       console.error('Failed to delete event:', err);
     }
@@ -651,7 +569,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
   const handleArchiveEvent = async (event) => {
     if (!canArchiveEvent(event)) return;
     try {
-      await updateDoc(doc(db, 'formEvents', event.id), { archived: true });
+      must(await supabase.from('form_events').update({ archived: true }).eq('id', event.id));
     } catch (err) {
       console.error('Failed to archive event:', err);
     }
@@ -660,7 +578,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
   const handleUnarchiveEvent = async (event) => {
     if (!canArchiveEvent(event)) return;
     try {
-      await updateDoc(doc(db, 'formEvents', event.id), { archived: false });
+      must(await supabase.from('form_events').update({ archived: false }).eq('id', event.id));
     } catch (err) {
       console.error('Failed to unarchive event:', err);
     }
@@ -729,56 +647,26 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
         : null;
 
       // Fetch relevant roster entries
-      const rq = eventScope === 'battalion'
-        ? query(collection(db, 'roster'))
-        : query(collection(db, 'roster'), where('company', '==', eventCompany));
-      const rosterSnap = await getDocs(rq);
-      const cadets     = rosterSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      let rq = supabase.from('roster').select('*');
+      if (eventScope !== 'battalion') rq = rq.eq('company', eventCompany);
+      const cadets = rosterFromRows(must(await rq));
 
-      // Firestore WriteBatch limit: 500 ops. With one event doc, we have room for 499 cadets.
-      // JROTC companies are typically <100; the full battalion is <300.
-      if (cadets.length > 498) {
-        alert('Too many cadets to batch write at once. Please contact your S6 to split by company.');
-        return;
+      // created_by and total_cadets are set by the database; total_cadets
+      // counts the submission rows added below.
+      const event = must(await supabase.from('form_events').insert({
+        title:           createForm.title.trim(),
+        due_date:        new Date(createForm.dueDate + 'T23:59:59').toISOString(),
+        scope:           eventScope,
+        company:         eventCompany,
+        created_by_name: userData?.fullName || '',
+        created_by_role: role,
+      }).select().single());
+
+      // If this fails part-way, opening the event fills in missing cadets.
+      if (cadets.length > 0) {
+        must(await supabase.from('form_submissions')
+          .insert(cadets.map(c => newSubmissionFor(event.id, c))));
       }
-
-      const batch    = writeBatch(db);
-      const eventRef = doc(collection(db, 'formEvents'));
-
-      batch.set(eventRef, {
-        title:        createForm.title.trim(),
-        dueDate:      Timestamp.fromDate(new Date(createForm.dueDate + 'T23:59:59')),
-        scope:        eventScope,
-        company:      eventCompany,
-        createdBy:    auth.currentUser.uid,
-        createdByName: userData?.fullName || '',
-        createdByRole: role,
-        createdAt:    Timestamp.now(),
-        totalCadets:  cadets.length,
-      });
-
-      cadets.forEach(cadet => {
-        const subRef = doc(collection(db, 'formSubmissions'));
-        batch.set(subRef, {
-          eventId:          eventRef.id,
-          rosterDocId:      cadet.id,
-          linkedUid:        cadet.linkedUid        || null,
-          cadetName:        cadet.fullName || cadet.name || '',
-          rank:             cadet.rank              || '',
-          company:          cadet.company           || '',
-          secondaryCompany: cadet.secondaryCompany  || '',
-          letLevel:         cadet.letLevel          || '',
-          status:           'pending',
-          turnedInAt:       null,
-          turnedInBy:       null,
-          turnedInByName:   null,
-          notes:            '',
-          fileUrl:          null,
-          fileStoragePath:  null,
-        });
-      });
-
-      await batch.commit();
 
       setShowCreateModal(false);
       setCreateForm({ title: '', dueDate: '', scope: 'battalion', company: '' });
@@ -800,12 +688,12 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
   const handleToggleStatus = async (sub) => {
     if (!canMark) return;
     const newStatus = sub.status === 'pending' ? 'turned_in' : 'pending';
-    await updateDoc(doc(db, 'formSubmissions', sub.id), {
-      status:          newStatus,
-      turnedInAt:      newStatus === 'turned_in' ? Timestamp.now()             : null,
-      turnedInBy:      newStatus === 'turned_in' ? auth.currentUser.uid        : null,
-      turnedInByName:  newStatus === 'turned_in' ? (userData?.fullName || '')  : null,
-    });
+    must(await supabase.from('form_submissions').update({
+      status:            newStatus,
+      turned_in_at:      newStatus === 'turned_in' ? new Date().toISOString()  : null,
+      turned_in_by:      newStatus === 'turned_in' ? user.uid                  : null,
+      turned_in_by_name: newStatus === 'turned_in' ? (userData?.fullName || '') : null,
+    }).eq('id', sub.id));
     writeLog({
       type: 's1', action: newStatus === 'turned_in' ? 'mark_complete' : 'mark_pending',
       description: `Marked form ${newStatus === 'turned_in' ? 'turned in' : 'pending'} for ${sub.cadetName}`,
@@ -815,7 +703,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
   };
 
   const handleUpdateNotes = async (subId, notes) => {
-    await updateDoc(doc(db, 'formSubmissions', subId), { notes });
+    must(await supabase.from('form_submissions').update({ notes }).eq('id', subId));
   };
 
   const handleUploadFile = async (sub, file) => {
@@ -835,14 +723,14 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
       // Clean up old file if there was one, then update the submission record.
       if (sub.fileStoragePath) {
         try {
-          const idToken = await auth.currentUser?.getIdToken();
+          const idToken = await user?.getIdToken();
           if (idToken) await fetch('/api/storage-delete', { method: 'POST', headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ storagePath: sub.fileStoragePath }) });
         } catch { /* non-fatal */ }
       }
-      await updateDoc(doc(db, 'formSubmissions', sub.id), {
-        fileUrl:         url,
-        fileStoragePath: path,
-      });
+      must(await supabase.from('form_submissions').update({
+        file_url:          url,
+        file_storage_path: path,
+      }).eq('id', sub.id));
     } catch (err) {
       console.error('File upload error:', err);
       alert('Upload failed. Please try again.');
@@ -855,9 +743,9 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
     if (!selectedEvent || !newDueDate) return;
     setSavingDate(true);
     try {
-      const newTs = Timestamp.fromDate(new Date(newDueDate + 'T23:59:59'));
-      await updateDoc(doc(db, 'formEvents', selectedEvent.id), { dueDate: newTs });
-      setSelectedEvent(ev => ({ ...ev, dueDate: newTs }));
+      const newDue = new Date(newDueDate + 'T23:59:59').toISOString();
+      must(await supabase.from('form_events').update({ due_date: newDue }).eq('id', selectedEvent.id));
+      setSelectedEvent(ev => ({ ...ev, dueDate: asTimestamp(newDue) }));
       setEditDueDate(false);
     } catch (err) {
       console.error('Failed to update due date:', err);
@@ -873,7 +761,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
     setEmailFeedback('');
 
     try {
-      const idToken = await auth.currentUser.getIdToken();
+      const idToken = await user.getIdToken();
 
       // Build the list of overdue cadets to include in the email
       const pendingCadets = visibleSubs

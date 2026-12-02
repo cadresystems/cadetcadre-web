@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import {
-  collection, doc, updateDoc, deleteDoc, setDoc, onSnapshot,
-  query, orderBy, serverTimestamp, getDocs, writeBatch,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { must } from '../lib/db';
+import { rosterFromRows, liveLeadership, liveInstructors, saveLeadership } from '../lib/roster';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
@@ -66,15 +64,12 @@ const AdminLeadership = ({ hideHeader = false }) => {
 
   useEffect(() => {
     if (!isAuthorized) return;
-    const qLead = query(collection(db, 'leadership'), orderBy('role', 'asc'));
-    const unsubLead = onSnapshot(qLead, snap => {
-      setLeadership(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    const unsubLead = liveLeadership(rows => {
+      setLeadership(rows);
       setDataLoading(false);
     }, () => setDataLoading(false));
 
-    const unsubInst = onSnapshot(collection(db, 'instructors'), snap => {
-      setInstructors(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
+    const unsubInst = liveInstructors(setInstructors);
 
     return () => { unsubLead(); unsubInst(); };
   }, [isAuthorized]);
@@ -89,19 +84,18 @@ const AdminLeadership = ({ hideHeader = false }) => {
     setSyncing(true);
     setSyncCount(null);
     try {
-      const [rosterSnap, usersSnap] = await Promise.all([
-        getDocs(collection(db, 'roster')),
-        getDocs(collection(db, 'users')),
+      const [rosterRows, profileRows] = await Promise.all([
+        supabase.from('roster').select('*').then(must),
+        supabase.from('profiles').select('user_id, portrait').then(must),
       ]);
 
       const usersById = {};
-      usersSnap.docs.forEach(d => { usersById[d.id] = d.data(); });
+      (profileRows || []).forEach(p => { usersById[p.user_id] = p; });
 
-      const batch = writeBatch(db);
+      const writes = [];
       let count = 0;
 
-      rosterSnap.docs.forEach(d => {
-        const entry = d.data();
+      rosterFromRows(rosterRows).forEach(entry => {
         const cfg   = LEADERSHIP_SYNC_CONFIG[entry.position];
         if (!cfg) return;
 
@@ -119,11 +113,11 @@ const AdminLeadership = ({ hideHeader = false }) => {
         };
         if (portrait) syncData.portrait = portrait;
 
-        batch.set(doc(db, 'leadership', docId), syncData, { merge: true });
+        writes.push(saveLeadership(docId, syncData));
         count++;
       });
 
-      await batch.commit();
+      await Promise.all(writes);
       setSyncCount(count);
       showStatus(`Synced ${count} entr${count === 1 ? 'y' : 'ies'} from roster`);
       writeLog({
@@ -147,7 +141,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
     setUploadingPortrait(true);
     try {
       const data = await uploadToCloudinary(file, 'image');
-      await updateDoc(doc(db, 'leadership', portraitTarget.id), { portrait: data.secure_url });
+      must(await supabase.from('leadership').update({ portrait: data.secure_url }).eq('id', portraitTarget.id));
       showStatus('Portrait updated');
       writeLog({
         type: 'leadership', action: 'update',
@@ -168,7 +162,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
     const ok = await confirm(`Remove ${item.name || 'this entry'} from the leadership display? The roster entry is not affected.`, { title: 'Remove Display Entry', destructive: true });
     if (!ok) return;
     try {
-      await deleteDoc(doc(db, 'leadership', item.id));
+      must(await supabase.from('leadership').delete().eq('id', item.id));
       showStatus('Entry removed');
       writeLog({
         type: 'leadership', action: 'delete',
@@ -189,10 +183,19 @@ const AdminLeadership = ({ hideHeader = false }) => {
     e.preventDefault();
     try {
       if (editingInstructor) {
-        await updateDoc(doc(db, 'instructors', editingInstructor.id), instructorForm);
+        must(await supabase.from('instructors')
+          .update({ type: instructorForm.type, name: instructorForm.name })
+          .eq('id', editingInstructor.id));
       } else {
-        const ref = doc(db, 'instructors', instructorForm.type.toLowerCase());
-        await setDoc(ref, instructorForm, { merge: true });
+        // One row per type (key 'sai' / 'ai'): update it, or add it.
+        const key = instructorForm.type.toLowerCase();
+        const updated = must(await supabase.from('instructors')
+          .update({ type: instructorForm.type, name: instructorForm.name })
+          .eq('key', key).select('id'));
+        if (!updated?.length) {
+          must(await supabase.from('instructors')
+            .insert({ key, type: instructorForm.type, name: instructorForm.name }));
+        }
       }
       setShowInstructorModal(false);
       setEditingInstructor(null);
@@ -214,7 +217,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
     const ok = await confirm(`Remove ${record?.name || 'this instructor'}? This cannot be undone.`, { title: 'Remove Instructor', destructive: true });
     if (!ok) return;
     try {
-      await deleteDoc(doc(db, 'instructors', id));
+      must(await supabase.from('instructors').delete().eq('id', id));
       showStatus('Instructor removed');
       writeLog({
         type: 'leadership', action: 'delete',

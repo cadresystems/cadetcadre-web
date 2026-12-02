@@ -2,11 +2,9 @@
 // Attendance tracking for events, practices, and meetings (NOT class attendance).
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  collection, query, orderBy, onSnapshot, addDoc, updateDoc, doc,
-  serverTimestamp, getDocs,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, must, asTimestamp } from '../lib/db';
+import { rosterFromRows } from '../lib/roster';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -47,7 +45,6 @@ const CreateEventForm = ({ onDone }) => {
   const [form, setForm] = useState({ title: '', type: 'Meeting', date: '', notes: '' });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
-  const { user } = useAuth();
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -55,15 +52,13 @@ const CreateEventForm = ({ onDone }) => {
     if (!form.title || !form.date) { setErr('Title and date are required.'); return; }
     setSaving(true); setErr('');
     try {
-      await addDoc(collection(db, 'attendance'), {
+      must(await supabase.from('attendance').insert({
         title: form.title.trim(),
         type: form.type,
         date: form.date,
         notes: form.notes.trim(),
-        createdBy: user.uid,
-        createdAt: serverTimestamp(),
         records: {},
-      });
+      }));
       writeLog(`Created attendance session: ${form.title}`);
       onDone();
     } catch (e) { setErr(e.message); }
@@ -108,12 +103,11 @@ const SessionCard = ({ session, canEdit }) => {
   const [roster, setRoster] = useState([]);
   const [records, setRecords] = useState(session.records || {});
   const [saving, setSaving] = useState(false);
-  const { user } = useAuth();
 
   useEffect(() => {
     if (!expanded) return;
-    getDocs(collection(db, 'roster'))
-      .then(snap => setRoster(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.fullName||'').localeCompare(b.fullName||''))))
+    supabase.from('roster').select('*').order('full_name')
+      .then(({ data }) => setRoster(rosterFromRows(data)))
       .catch(() => {});
   }, [expanded]);
 
@@ -124,7 +118,7 @@ const SessionCard = ({ session, canEdit }) => {
   const save = async () => {
     setSaving(true);
     try {
-      await updateDoc(doc(db, 'attendance', session.id), { records });
+      must(await supabase.from('attendance').update({ records }).eq('id', session.id));
       writeLog(`Updated attendance for: ${session.title}`);
     } catch (e) { console.error(e); }
     finally { setSaving(false); }
@@ -227,11 +221,15 @@ export default function AdminAttendance({ hideHeader = false }) {
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
-    const q = query(collection(db, 'attendance'), orderBy('createdAt', 'desc'));
-    const unsub = onSnapshot(q, snap => {
-      setSessions(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
+    const unsub = live(
+      () => supabase.from('attendance').select('*').order('created_at', { ascending: false }),
+      ['attendance'],
+      rows => {
+        setSessions(fromRows(rows).map(s => ({ ...s, createdAt: asTimestamp(s.createdAt) })));
+        setLoading(false);
+      },
+      () => setLoading(false),
+    );
     return () => unsub();
   }, []);
 

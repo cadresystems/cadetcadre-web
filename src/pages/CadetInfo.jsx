@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Shield, Star, Users, Award, Target, Scale, GraduationCap, ChevronRight } from 'lucide-react';
-import { db } from '../firebase';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { livePageContent } from '../lib/db';
+import { liveLeadership, liveInstructors } from '../lib/roster';
 import { DEFAULT_CADET_INFO } from '../data/defaultPageContent';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
@@ -107,14 +107,13 @@ const CadetInfo = () => {
 
   // --- COMPONENT DATA FETCHING (LIVE FIRESTORE) ---
   useEffect(() => {
-    const unsubContent = onSnapshot(doc(db, "pageContent", "cadet-info"), (snap) => {
-      if (snap.exists()) setContent({ ...DEFAULT_CADET_INFO, ...snap.data() });
+    const unsubContent = livePageContent("cadet-info", (value) => {
+      if (value) setContent({ ...DEFAULT_CADET_INFO, ...value });
     });
 
-    const unsubLeadership = onSnapshot(collection(db, "leadership"), (snapshot) => {
+    const unsubLeadership = liveLeadership((rows) => {
       let tempStaff = { bc: 'Not Assigned', xo: 'Not Assigned', csm: 'Not Assigned' };
-      snapshot.docs.forEach(docSnap => {
-        const meta = docSnap.data();
+      rows.forEach(meta => {
         if (!meta.role || !meta.name) return;
         const cleanRole = meta.role.toLowerCase().replace(/[\s-_]/g, '');
         // Only battalion-level entries (no company) for all three top positions.
@@ -129,10 +128,9 @@ const CadetInfo = () => {
       setCommandStaff(tempStaff);
     });
 
-    const unsubInstructors = onSnapshot(collection(db, "instructors"), (snapshot) => {
+    const unsubInstructors = liveInstructors((rows) => {
       let tempInstructors = { sai: 'LTC Johnson', ai: '1SG Chevrestt' }; // Fallback defaults
-      snapshot.docs.forEach(docSnap => {
-        const meta = docSnap.data();
+      rows.forEach(meta => {
         if (!meta.type || !meta.name) return;
         const cleanType = meta.type.toUpperCase().trim();
         if (cleanType === 'SAI') tempInstructors.sai = meta.name;
