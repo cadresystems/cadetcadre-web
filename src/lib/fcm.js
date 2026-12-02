@@ -1,41 +1,18 @@
 // src/lib/fcm.js
 //
-// Firebase Cloud Messaging utilities — permission, token lifecycle, and
-// foreground message handling. Import these instead of calling the FCM SDK
-// directly so all token storage stays consistent.
+// Push notifications with the browser's standard Web Push (replaces Firebase
+// Cloud Messaging). The file name and functions are unchanged so pages keep
+// working; the "token" is now this browser's push subscription endpoint.
 //
-// Token storage: users/{uid}.fcmTokens  (array — supports multiple devices)
-// The Firestore self-update rule allows users to write their own fcmTokens
-// field since it is not in the protected-field blocklist.
+// Subscriptions are saved in public.push_subscriptions through the
+// save_push_subscription() database function. The Worker sends the pushes
+// (worker/lib/push.js) and public/push-sw.js shows them.
 
-import { getApp }      from 'firebase/app';
-import { getMessaging, getToken, deleteToken, onMessage } from 'firebase/messaging';
-import { doc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase } from './supabase';
 
-const SW_PATH   = '/firebase-messaging-sw.js';
-const VAPID_KEY = import.meta.env.VITE_FCM_VAPID_KEY;
-
-// ── Lazy singleton ────────────────────────────────────────────────────────────
-
-let _messaging = null;
-
-function getMessagingInstance() {
-  if (!_messaging) {
-    try {
-      _messaging = getMessaging(getApp());
-    } catch (err) {
-      console.warn('FCM: Firebase app not initialized', err);
-      throw err;
-    }
-  }
-  return _messaging;
-}
-
-// ── Service Worker ────────────────────────────────────────────────────────────
+const SW_PATH = '/push-sw.js';
 
 let _swRegistration = null;
-
 async function getSwRegistration() {
   if (_swRegistration) return _swRegistration;
   if (!('serviceWorker' in navigator)) throw new Error('Service workers not supported');
@@ -44,79 +21,112 @@ async function getSwRegistration() {
   return _swRegistration;
 }
 
-// ── Exported utilities ────────────────────────────────────────────────────────
+let _publicKey = null;
+async function getPublicKey() {
+  if (_publicKey) return _publicKey;
+  const res = await fetch('/api/push-key');
+  if (!res.ok) return null;
+  _publicKey = (await res.json()).publicKey || null;
+  return _publicKey;
+}
+
+function keyToBytes(base64url) {
+  const pad = '='.repeat((4 - (base64url.length % 4)) % 4);
+  const raw = atob((base64url + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+function supported() {
+  return typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+}
+
+async function saveSubscription(sub) {
+  const json = sub.toJSON();
+  const { error } = await supabase.rpc('save_push_subscription', {
+    p_endpoint: json.endpoint,
+    p_p256dh: json.keys?.p256dh,
+    p_auth: json.keys?.auth,
+    p_user_agent: navigator.userAgent,
+  });
+  if (error) throw error;
+}
 
 /**
- * Request notification permission and store the FCM token in Firestore.
- *
- * Returns the token string, or null if permission was denied or VAPID key
- * is missing.  Throws on unexpected Firebase/network errors.
+ * Ask for notification permission, subscribe this browser, and save the
+ * subscription for the signed-in user. Returns the endpoint, or null if
+ * permission was denied or push isn't set up on the server.
  */
 export async function requestAndStoreToken(userId) {
-  if (!VAPID_KEY) {
-    console.warn('FCM: VITE_FCM_VAPID_KEY is not set — push notifications disabled');
+  if (!supported()) return null;
+  const publicKey = await getPublicKey();
+  if (!publicKey) {
+    console.warn('Push: the server has no VAPID key — push notifications disabled');
     return null;
   }
-  if (!('Notification' in window)) return null;
-
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return null;
 
-  const sw      = await getSwRegistration();
-  const msg     = getMessagingInstance();
-  const token   = await getToken(msg, { vapidKey: VAPID_KEY, serviceWorkerRegistration: sw });
-
-  if (token && userId) {
-    await updateDoc(doc(db, 'users', userId), { fcmTokens: arrayUnion(token) });
+  const sw = await getSwRegistration();
+  let sub = await sw.pushManager.getSubscription();
+  // A subscription made with an old key can't receive our pushes; replace it.
+  const current = sub?.options?.applicationServerKey;
+  if (sub && current) {
+    const a = new Uint8Array(current);
+    const b = keyToBytes(publicKey);
+    if (a.length !== b.length || a.some((v, i) => v !== b[i])) {
+      await sub.unsubscribe();
+      sub = null;
+    }
   }
-  return token || null;
+  if (!sub) {
+    sub = await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) });
+  }
+  if (userId) await saveSubscription(sub);
+  return sub.endpoint;
 }
 
-/**
- * Delete the current FCM token and remove it from Firestore.
- * Call this when the user explicitly opts out of push notifications.
- */
+/** Unsubscribe this browser and forget its subscription. */
 export async function removeAndClearToken(userId, token) {
+  let endpoint = token;
   try {
-    const msg = getMessagingInstance();
-    await deleteToken(msg);
+    const sw = await getSwRegistration();
+    const sub = await sw.pushManager.getSubscription();
+    if (sub) {
+      endpoint = endpoint || sub.endpoint;
+      await sub.unsubscribe();
+    }
   } catch (err) {
-    // Token may already be invalid — safe to ignore.
-    console.warn('FCM: deleteToken failed (token may already be expired)', err);
+    console.warn('Push: unsubscribe failed (subscription may already be gone)', err);
   }
-  if (userId && token) {
-    await updateDoc(doc(db, 'users', userId), { fcmTokens: arrayRemove(token) });
+  if (userId && endpoint) {
+    await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint);
   }
 }
 
 /**
- * Get the current FCM token WITHOUT requesting permission.
- * Returns null if permission isn't already granted or VAPID key missing.
- * Use this on page load to refresh the stored token silently.
+ * This browser's current endpoint without asking for permission, or null.
  */
 export async function getCurrentToken() {
-  if (!VAPID_KEY || Notification.permission !== 'granted') return null;
+  if (!supported() || Notification.permission !== 'granted') return null;
   try {
-    const sw    = await getSwRegistration();
-    const msg   = getMessagingInstance();
-    return await getToken(msg, { vapidKey: VAPID_KEY, serviceWorkerRegistration: sw });
+    const sw = await getSwRegistration();
+    const sub = await sw.pushManager.getSubscription();
+    return sub?.endpoint || null;
   } catch {
     return null;
   }
 }
 
 /**
- * Subscribe to foreground messages (tab is open and focused).
- * The FCM SDK suppresses OS notifications when the app is in the foreground,
- * so show your own in-app toast from this callback.
- *
- * Returns an unsubscribe function — call it on component unmount.
+ * Pushes that arrive while a tab is focused are handed to the page instead of
+ * shown as a system notification. callback({ notification: { title, body }, data }).
+ * Returns an unsubscribe function.
  */
 export function onForegroundMessage(callback) {
-  try {
-    const msg = getMessagingInstance();
-    return onMessage(msg, callback);
-  } catch {
-    return () => {};
-  }
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return () => {};
+  const handler = (event) => {
+    if (event.data?.type === 'push') callback(event.data.payload);
+  };
+  navigator.serviceWorker.addEventListener('message', handler);
+  return () => navigator.serviceWorker.removeEventListener('message', handler);
 }

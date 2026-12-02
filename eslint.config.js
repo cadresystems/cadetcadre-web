@@ -37,12 +37,18 @@ export default defineConfig([
       'react/jsx-uses-vars': 'error',
     },
   },
-  // api/ and lib/ run in Node (Vercel serverless functions), not the
-  // browser - they need Node globals (process, etc.), not browser globals.
+  // worker/ runs on Cloudflare Workers (web-standard globals); its tests run
+  // in Node.
   {
-    files: ['api/**/*.js', 'lib/**/*.js'],
+    files: ['worker/**/*.js'],
     languageOptions: {
-      globals: globals.node,
+      globals: { ...globals.serviceworker, ...globals.node },
+    },
+  },
+  {
+    files: ['public/push-sw.js'],
+    languageOptions: {
+      globals: globals.serviceworker,
     },
   },
 ])

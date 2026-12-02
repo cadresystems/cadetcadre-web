@@ -1,124 +1,75 @@
-// Uploads a photo (JPEG / PNG / WebP / HEIC) directly to Firebase Storage.
-// Used for S2 inspection submissions and S6 checklist photos.
-//
-// Files land at:
-//   {folder}/{timestamp}_{filename}
-//   e.g. s2-inspections/1720000000_cabinet.jpg
-//        s6-checklists/1720000001_jrotc-cart.jpg
+// Photo and document uploads with a storagePath the page keeps so it can
+// delete the file later (S2 inspections, S6 checklists, S1 form submissions,
+// meeting attachments, cadet documents). Files go to R2 through the Worker
+// (see r2Upload.js), under the signed-in account's school.
 //
 // Each upload returns { url, storagePath, fileName, bytes }.
-// storagePath is stored in Firestore so the file can be deleted later.
 
-import { storage } from '../firebase';
-import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
+import { validateUpload, validateCadetDocument } from './validateUpload';
+import { uploadToR2, deleteFromR2, safeFileName } from './r2Upload';
 
 /**
- * Low-level: upload any already-validated File to an explicit Storage path.
- * Use this when the caller controls the path (e.g. S1 form submissions organised
- * by event, not by cadet UID). For PNG→JPEG conversion + standard path-building
- * use uploadCadetDocument() instead.
+ * Upload an already-validated File to an explicit path, e.g.
+ * "form-submissions/evtId/sub_123.jpg" or "meeting-attachments/123_deck.pptx".
  *
  * @param {File}     file
- * @param {string}   path        - full Storage path, e.g. "form-submissions/evtId/sub_123.jpg"
+ * @param {string}   path
  * @param {Function} [onProgress] - optional callback(percent: number)
  * @returns {Promise<{ url: string, storagePath: string, fileName: string, bytes: number }>}
  */
 export async function uploadFileToPath(file, path, onProgress) {
-  const storageRef = ref(storage, path);
-  return new Promise((resolve, reject) => {
-    const task = uploadBytesResumable(storageRef, file, { contentType: file.type });
-    task.on(
-      'state_changed',
-      (snap) => { if (onProgress) onProgress(Math.round((snap.bytesTransferred / snap.totalBytes) * 100)); },
-      reject,
-      async () => {
-        try {
-          const url = await getDownloadURL(task.snapshot.ref);
-          resolve({ url, storagePath: path, fileName: file.name, bytes: file.size });
-        } catch (err) { reject(err); }
-      },
-    );
-  });
+  const res = await uploadToR2(file, path, { onProgress, contentType: file.type || contentTypeFromName(path) });
+  return { url: res.url, storagePath: res.storagePath, fileName: file.name, bytes: file.size };
 }
-import { validateUpload, validateCadetDocument } from './validateUpload';
+
+function contentTypeFromName(name) {
+  const ext = String(name).split('.').pop().toLowerCase();
+  return {
+    pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+    heic: 'image/heic', heif: 'image/heif', ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  }[ext] || 'application/octet-stream';
+}
 
 /**
- * Upload a photo to Firebase Storage.
+ * Upload a photo.
  * @param {File}     file
- * @param {string}   folder    - top-level folder (e.g. 's2-inspections', 's6-checklists')
- * @param {Function} [onProgress] - optional callback(percent: number)
+ * @param {string}   folder    - 's2-inspections' or 's6-checklists'
+ * @param {Function} [onProgress]
  * @returns {Promise<{ url: string, storagePath: string, fileName: string, bytes: number }>}
  */
 export async function uploadPhotoToStorage(file, folder, onProgress) {
-  const { valid, error } = await validateUpload(file, 'image');
+  const { valid, error, detectedType } = await validateUpload(file, 'image');
   if (!valid) throw new Error(error);
-
-  const safeName  = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const path      = `${folder}/${Date.now()}_${safeName}`;
-  const storageRef = ref(storage, path);
-
-  return new Promise((resolve, reject) => {
-    const task = uploadBytesResumable(storageRef, file, {
-      contentType: file.type || 'image/jpeg',
-    });
-
-    task.on(
-      'state_changed',
-      (snapshot) => {
-        if (onProgress) {
-          onProgress(Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100));
-        }
-      },
-      (err) => reject(err),
-      async () => {
-        try {
-          const url = await getDownloadURL(task.snapshot.ref);
-          resolve({ url, storagePath: path, fileName: file.name, bytes: file.size });
-        } catch (err) {
-          reject(err);
-        }
-      },
-    );
-  });
+  const path = `${folder}/${Date.now()}_${safeFileName(file.name)}`;
+  const res = await uploadToR2(file, path, { onProgress, contentType: detectedType || file.type || 'image/jpeg' });
+  return { url: res.url, storagePath: res.storagePath, fileName: file.name, bytes: file.size };
 }
 
 /**
- * Upload a cadet's yearly form document to Firebase Storage.
+ * Upload a cadet's yearly form document (JPEG, WebP, PNG→JPEG, or PDF) to
+ * cadet-documents/{uid}/{timestamp}_{filename}.
  *
- * Accepts JPEG, WebP, PNG, or PDF. PNG files are silently converted to JPEG
- * before upload (same readability, ~3–5× smaller file). The returned
- * `wasConverted` flag lets callers show a "saved as JPEG" note if desired.
- *
- * Files land at:
- *   cadet-documents/{uid}/{timestamp}_{filename}
- *
- * @param {File}     file
- * @param {string}   uid          - Firebase Auth UID of the cadet the doc belongs to
- * @param {Function} [onProgress] - optional callback(percent: number)
- * @returns {Promise<{ url: string, storagePath: string, fileName: string, bytes: number, wasConverted: boolean }>}
+ * @returns {Promise<{ url, storagePath, fileName, bytes, wasConverted }>}
  */
 export async function uploadCadetDocument(file, uid, onProgress) {
   const { valid, error, file: outFile, wasConverted } = await validateCadetDocument(file);
   if (!valid) throw new Error(error);
-
-  const safeName = outFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const path     = `cadet-documents/${uid}/${Date.now()}_${safeName}`;
-  const result   = await uploadFileToPath(outFile, path, onProgress);
+  const path = `cadet-documents/${uid}/${Date.now()}_${safeFileName(outFile.name)}`;
+  const result = await uploadFileToPath(outFile, path, onProgress);
   return { ...result, wasConverted };
 }
 
 /**
- * Delete a photo from Firebase Storage by its storage path.
- * Silently ignores "not found" — photo may already have been auto-deleted.
+ * Delete a photo by its storage path. Ignores errors (the file may already be
+ * gone), as before.
  * @param {string} storagePath
  */
 export async function deletePhotoFromStorage(storagePath) {
   if (!storagePath) return;
   try {
-    await deleteObject(ref(storage, storagePath));
+    await deleteFromR2(storagePath);
   } catch (err) {
-    if (err.code !== 'storage/object-not-found') {
-      console.warn('Photo deletion warning:', err.code);
-    }
+    console.warn('Photo deletion warning:', err.message);
   }
 }

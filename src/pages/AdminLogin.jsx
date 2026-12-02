@@ -8,6 +8,7 @@ import { writeLog } from '../lib/writeLog';
 import SmoothInput from '../components/SmoothInput';
 import Typewriter from '../components/Typewriter';
 import { usePageMeta } from '../hooks/usePageMeta';
+import Turnstile from '../components/Turnstile';
 
 const OtpBoxes = ({ value, onChange }) => {
   const refs = useRef(Array.from({ length: 6 }, () => ({ current: null })));
@@ -124,6 +125,8 @@ const AdminLogin = () => {
     navigate('/admin/dashboard');
   };
 
+  const captchaRef = useRef(null);
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
@@ -131,7 +134,10 @@ const AdminLogin = () => {
     const cleanEmail = email.trim();
 
     try {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+      const captchaToken = await captchaRef.current?.getToken();
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail, password, options: { captchaToken },
+      });
       if (signInError) throw signInError;
 
       // Accounts with an authenticator app enrolled must pass a second step.
@@ -157,9 +163,10 @@ const AdminLogin = () => {
       } else if (code === 'user_banned') {
         setError("This account has been suspended. Contact battalion staff for details.");
       } else {
-        setError("Login failed. Please check your credentials.");
+        setError(err?.message?.includes('bot check') ? err.message : "Login failed. Please check your credentials.");
       }
     } finally {
+      captchaRef.current?.reset();
       setLoading(false);
     }
   };
@@ -241,6 +248,8 @@ const AdminLogin = () => {
                     required
                   />
                 </div>
+
+                <Turnstile ref={captchaRef} className="flex justify-center" />
 
                 <button
                   type="submit"

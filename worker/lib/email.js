@@ -39,8 +39,10 @@ function fromAddress(env, displayName) {
   return `${String(displayName).replace(/[<>"\r\n]/g, '').slice(0, 60)} <${address}>`;
 }
 
-export async function sendEmail(env, { to, subject, html, fromName }) {
+// fromName is the display name; pass schoolId instead to use the school's name.
+export async function sendEmail(env, { to, subject, html, fromName, schoolId }) {
   if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set for the Worker.');
+  if (!fromName && schoolId) fromName = schoolLabel(await getSchool(env, schoolId));
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },

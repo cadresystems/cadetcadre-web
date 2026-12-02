@@ -1,0 +1,86 @@
+// CadetCadre Worker: serves the built site (dist/) and runs the server code
+// that used to be Vercel functions in api/.
+//
+//   /api/<name>   → worker/api/<name>.js (default export (request, env, ctx))
+//   /files/<key>  → a file from R2 (worker/lib/files.js)
+//   anything else → the static site; unknown paths fall back to index.html
+//
+// The cron trigger in wrangler.jsonc runs the daily activity digest.
+
+import { fail } from './lib/http.js';
+import { serveFile } from './lib/files.js';
+import activityDigest, { runActivityDigest } from './api/activity-digest.js';
+import adminUpdateAccount from './api/admin-update-account.js';
+import calendarIcs from './api/calendar.ics.js';
+import cloudinarySign from './api/cloudinary-sign.js';
+import leadershipCalendar from './api/leadership-calendar.ics.js';
+import notify from './api/notify.js';
+import notifySecurity from './api/notify-security.js';
+import pushKey from './api/push-key.js';
+import sendPush from './api/send-push.js';
+import storageDelete from './api/storage-delete.js';
+import syncMeetingLogs from './api/sync-meeting-logs.js';
+import uniformFormWebhook from './api/uniform-form-webhook.js';
+import upload from './api/upload.js';
+import verifyCaptcha from './api/verify-captcha.js';
+
+export const ROUTES = {
+  'activity-digest': activityDigest,
+  'admin-update-account': adminUpdateAccount,
+  'calendar.ics': calendarIcs,
+  'cloudinary-sign': cloudinarySign,
+  'leadership-calendar.ics': leadershipCalendar,
+  notify,
+  'notify-security': notifySecurity,
+  'push-key': pushKey,
+  'send-push': sendPush,
+  'send-message-push': sendPush, // old name the iOS app still calls
+  'storage-delete': storageDelete,
+  'sync-meeting-logs': syncMeetingLogs,
+  'uniform-form-webhook': uniformFormWebhook,
+  upload,
+  'verify-captcha': verifyCaptcha,
+};
+
+async function handleApi(request, env, ctx, name) {
+  const handler = ROUTES[name];
+  if (!handler) return fail(404, 'Not found');
+  if (request.method === 'OPTIONS') {
+    // Same-origin only; answer preflights without granting cross-origin access.
+    return new Response(null, { status: 204, headers: { Allow: 'GET, HEAD, POST, PUT, OPTIONS' } });
+  }
+  try {
+    return await handler(request, env, ctx);
+  } catch (err) {
+    if (err instanceof Response) return err;
+    console.error(`/api/${name} failed:`, err?.stack || err);
+    return fail(500, err?.message || 'Unexpected server error');
+  }
+}
+
+function withApiHeaders(res) {
+  const out = new Response(res.body, res);
+  out.headers.set('X-Content-Type-Options', 'nosniff');
+  out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (!out.headers.has('Cache-Control')) out.headers.set('Cache-Control', 'no-store');
+  return out;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/')) {
+      const name = url.pathname.slice(5).replace(/\/+$/, '');
+      return withApiHeaders(await handleApi(request, env, ctx, name));
+    }
+    if (url.pathname.startsWith('/files/')) return serveFile(request, env);
+    return env.ASSETS.fetch(request);
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runActivityDigest(env, { now: new Date(event.scheduledTime) }).then(
+      (r) => console.log('activity digest:', JSON.stringify(r)),
+      (err) => console.error('activity digest failed:', err?.stack || err),
+    ));
+  },
+};

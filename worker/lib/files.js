@@ -45,7 +45,7 @@ export const FOLDERS = {
 export function cleanPath(path) {
   if (typeof path !== 'string') return null;
   const p = path.trim().replace(/^\/+/, '');
-  if (!p || p.length > 400 || p.includes('..') || p.includes('\\') || /[\0-\x1f]/.test(p)) return null;
+  if (!p || p.length > 400 || p.includes('..') || p.includes('\\') || /[\p{Cc}]/u.test(p)) return null;
   const parts = p.split('/');
   if (parts.length < 2 || parts.some((s) => !s)) return null;
   if (!FOLDERS[parts[0]]) return null;

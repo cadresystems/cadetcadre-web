@@ -1,13 +1,38 @@
-// Cloudflare Workers config: serves the Vite build in dist/ as static assets.
-// Unknown paths fall back to index.html so React Router handles them.
-// The server functions in api/ (Vercel today) move to a Worker entry point in a later PR.
+// Cloudflare Workers config: the Worker in worker/index.js serves the Vite
+// build in dist/ as static assets and runs the API (/api/*) and file
+// downloads (/files/*). Unknown paths fall back to index.html so React Router
+// handles them.
+//
+// Secrets (Cloudflare dashboard → Workers → cadetcadre-web → Settings →
+// Variables and Secrets, type "Secret"): SUPABASE_SECRET_KEY, APP_SECRET,
+// RESEND_API_KEY, VAPID_PRIVATE_KEY, TURNSTILE_SECRET_KEY, CRON_SECRET,
+// GOOGLE_SERVICE_ACCOUNT (optional, meeting-log Sheets sync).
+// SUPABASE_URL and VAPID_PUBLIC_KEY come from the deploy workflow (--var),
+// from the GitHub variables VITE_SUPABASE_URL and VAPID_PUBLIC_KEY.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cadetcadre-web",
   "account_id": "2c8846e7292bb1acf358426766aab729",
+  "main": "worker/index.js",
   "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/files/*"]
+  },
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "cadetcadre-files" }
+  ],
+  // Daily at 10:00 UTC (6 AM Eastern); Mondays send the weekly digest.
+  "triggers": { "crons": ["0 10 * * *"] },
+  // Keep plain variables set in the dashboard (APP_URL, DEFAULT_SCHOOL_SLUG...)
+  // when deploying.
+  "keep_vars": true,
+  "vars": {
+    "EMAIL_FROM": "CadetCadre <noreply@cadetcadre.com>",
+    "VAPID_SUBJECT": "mailto:support@cadetcadre.com"
+  },
+  "observability": { "enabled": true }
 }
