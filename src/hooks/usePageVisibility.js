@@ -5,8 +5,7 @@
 // Defaults every page to visible so a missing doc doesn't break the nav.
 
 import { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { liveSetting } from '../lib/db';
 
 export const DEFAULT_VISIBILITY = {
   about:             true,
@@ -28,10 +27,10 @@ export function usePageVisibility() {
   const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, 'settings', 'pageVisibility'),
-      (snap) => {
-        if (snap.exists()) setVisibility({ ...DEFAULT_VISIBILITY, ...snap.data() });
+    const unsub = liveSetting(
+      'pageVisibility',
+      (value) => {
+        if (value) setVisibility({ ...DEFAULT_VISIBILITY, ...value });
         else setVisibility(DEFAULT_VISIBILITY);
       },
       () => setVisibility(DEFAULT_VISIBILITY)

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { doc, setDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { livePageContent, liveSetting, setPageContent, setSetting } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
@@ -64,21 +63,21 @@ const AdminContent = ({ hideHeader = false }) => {
   useEffect(() => {
     if (!isAuthorized) return;
     const unsubs = [
-      onSnapshot(doc(db, "pageContent", "home"), (snap) => {
-        if (snap.exists()) setHomeForm({ ...DEFAULT_HOME, ...snap.data() });
+      livePageContent('home', (value) => {
+        if (value) setHomeForm({ ...DEFAULT_HOME, ...value });
         setDataLoading(false);
       }),
-      onSnapshot(doc(db, "pageContent", "photos"), (snap) => {
-        if (snap.exists()) setPhotosForm({ ...DEFAULT_PHOTOS, ...snap.data() });
+      livePageContent('photos', (value) => {
+        if (value) setPhotosForm({ ...DEFAULT_PHOTOS, ...value });
       }),
-      onSnapshot(doc(db, "pageContent", "about"), (snap) => {
-        if (snap.exists()) setAboutForm({ ...DEFAULT_ABOUT, ...snap.data() });
+      livePageContent('about', (value) => {
+        if (value) setAboutForm({ ...DEFAULT_ABOUT, ...value });
       }),
-      onSnapshot(doc(db, "pageContent", "cadet-info"), (snap) => {
-        if (snap.exists()) setCadetInfoForm({ ...DEFAULT_CADET_INFO, ...snap.data() });
+      livePageContent('cadet-info', (value) => {
+        if (value) setCadetInfoForm({ ...DEFAULT_CADET_INFO, ...value });
       }),
-      onSnapshot(doc(db, "settings", "pageVisibility"), (snap) => {
-        if (snap.exists()) setVisibilityForm({ ...DEFAULT_VISIBILITY, ...snap.data() });
+      liveSetting('pageVisibility', (value) => {
+        if (value) setVisibilityForm({ ...DEFAULT_VISIBILITY, ...value });
         else setVisibilityForm(DEFAULT_VISIBILITY);
       })
     ];
@@ -93,7 +92,7 @@ const AdminContent = ({ hideHeader = false }) => {
   const saveTab = async (id, data) => {
     setSaving(true);
     try {
-      await setDoc(doc(db, "pageContent", id), data);
+      await setPageContent(id, data, { merge: false });
       showStatus("Saved and live on the site now");
       writeLog({
         type: 'content', action: 'update',
@@ -480,7 +479,7 @@ const AdminContent = ({ hideHeader = false }) => {
               onClick={async () => {
                 setSaving(true);
                 try {
-                  await setDoc(doc(db, 'settings', 'pageVisibility'), visibilityForm);
+                  await setSetting('pageVisibility', visibilityForm, { merge: false });
                   showStatus('Visibility saved — live on the site now');
                 } catch (err) {
                   console.error('Visibility save failed:', err);

@@ -5,8 +5,7 @@
 // and shown as a modal to all logged-in users once per notificationId.
 
 import React, { useState, useEffect, useRef } from 'react';
-import { db } from '../firebase';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { liveSetting, setSetting } from '../lib/db';
 import { Bell, Plus, Trash2, Eye, EyeOff, Send, CheckCircle2, Zap, Wrench, Shield, Info, ChevronUp, ChevronDown, X, PenLine, History } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
 
@@ -296,10 +295,9 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
   const formInitialized                     = useRef(false);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, 'settings', 'loginNotification'),
-      snap => {
-        const data = snap.exists() ? snap.data() : null;
+    const unsub = liveSetting(
+      'loginNotification',
+      data => {
         setLive(data);
         setLiveLoading(false);
         if (data && !formInitialized.current) {
@@ -386,7 +384,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
     setSaving(true);
     try {
       const notificationId = `${form.version || 'notif'}_${Date.now()}`;
-      await setDoc(doc(db, 'settings', 'loginNotification'), {
+      await setSetting('loginNotification', {
         enabled,
         notificationId,
         version:     form.version,
@@ -400,7 +398,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
           items: (s.items || []).filter(i => i.trim() !== ''),
         })),
         updatedAt: new Date().toISOString(),
-      });
+      }, { merge: false });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e) {
@@ -412,7 +410,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
 
   const handleToggle = async () => {
     if (!live) return;
-    await setDoc(doc(db, 'settings', 'loginNotification'), { ...live, enabled: !live.enabled });
+    await setSetting('loginNotification', { ...live, enabled: !live.enabled }, { merge: false });
   };
 
   if (liveLoading) return <div className="py-10 text-center text-slate-400 text-sm">Loading…</div>;

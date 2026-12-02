@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpen, CheckCircle, Shield, ChevronLeft, LayoutGrid } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { db } from '../firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { livePageContent } from '../lib/db';
 import { DEFAULT_POSITION_REQUIREMENTS } from '../components/S1PromotionBoard';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
@@ -84,9 +83,9 @@ const PromotionBoard = () => {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   useEffect(() => {
-    return onSnapshot(doc(db, 'pageContent', 'promotion-board'), snap => {
-      if (snap.exists() && snap.data().positionRequirements) {
-        setPosReqs({ ...DEFAULT_POSITION_REQUIREMENTS, ...snap.data().positionRequirements });
+    return livePageContent('promotion-board', (value) => {
+      if (value && value.positionRequirements) {
+        setPosReqs({ ...DEFAULT_POSITION_REQUIREMENTS, ...value.positionRequirements });
       }
     });
   }, []);
