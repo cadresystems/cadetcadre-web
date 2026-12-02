@@ -770,7 +770,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
 
       const res = await fetch('/api/notify', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({
           handler: 'forms',
           idToken,
