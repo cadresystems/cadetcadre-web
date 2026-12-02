@@ -3,8 +3,8 @@ name: Deploy
 # Builds the site and deploys it to Cloudflare Workers (static assets).
 # Pull requests: build + dry-run only. Push to main: real deploy.
 # Needs repository secret CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers"
-# template) and repository variables VITE_SUPABASE_URL and
-# VITE_SUPABASE_PUBLISHABLE_KEY (both public values).
+# template) and VITE_SUPABASE_URL and
+# VITE_SUPABASE_PUBLISHABLE_KEY (public values; repository variables or secrets both work).
 on:
   push:
     branches: [main]
@@ -19,8 +19,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
