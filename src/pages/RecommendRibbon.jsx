@@ -4,8 +4,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { db } from '../firebase';
-import { collection, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { must, fromRows, getCurrentSchoolId } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -29,20 +29,26 @@ const RecommendRibbon = () => {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      getDocs(collection(db, 'ribbonTypes')),
-      getDocs(collection(db, 'roster')),
-    ]).then(([rtSnap, rSnap]) => {
+    // This page is public. Ribbon types are readable by anyone for the school
+    // whose site this is; the roster only by signed-in members, so visitors
+    // type the cadet's name instead.
+    (async () => {
+      const sid = await getCurrentSchoolId();
+      if (!sid) return;
+      const [rt, r] = await Promise.all([
+        supabase.from('ribbon_types').select('*').eq('school_id', sid),
+        user ? supabase.from('roster').select('*').eq('school_id', sid) : Promise.resolve({ data: [] }),
+      ]);
       if (cancelled) return;
-      setRibbonTypes(rtSnap.docs.map(d => ({ id: d.id, ...d.data() })));
-      const active = rSnap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
-        .filter(c => !['alumni', 'inactive', 'archived'].includes(c.status))
-        .sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''));
-      setRoster(active);
-    }).catch(() => {}).finally(() => { if (!cancelled) setLoadingData(false); });
+      if (!rt.error) setRibbonTypes(fromRows(rt.data));
+      if (!r.error) {
+        setRoster(fromRows(r.data)
+          .filter(c => !['alumni', 'inactive', 'archived'].includes(c.status))
+          .sort((a, b) => (a.fullName || '').localeCompare(b.fullName || '')));
+      }
+    })().catch(() => {}).finally(() => { if (!cancelled) setLoadingData(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [user]);
 
   // ── Form state ────────────────────────────────────────────────────────────────
   const [search,         setSearch]         = useState('');
@@ -94,26 +100,21 @@ const RecommendRibbon = () => {
     setError(null);
     try {
       if (user) {
-        // Authenticated cadets write directly via Firestore SDK.
-        await addDoc(collection(db, 'ribbonRecommendations'), {
-          rosterDocId:         selectedCadet?.id || '',
-          cadetDisplayName:    resolvedCadetName,
-          cadetCompany:        selectedCadet?.company || '',
-          ribbonTypeId:        selectedRibbon.id,
-          ribbonName:          selectedRibbon.name,
-          ribbonCode:          selectedRibbon.code || '',
-          reason:              reason.trim(),
-          recommenderName:     recommenderName.trim(),
-          recommenderEmail:    recommenderEmail.trim() || null,
-          recommenderRelation: relation,
-          submittedByUid:      user.uid,
-          status:              'pending',
-          createdAt:           serverTimestamp(),
-          reviewedByUid:       null,
-          reviewedByName:      null,
-          reviewedAt:          null,
-          convertedToAwardId:  null,
-        });
+        // Signed-in members write directly; row-level security checks it.
+        must(await supabase.from('ribbon_recommendations').insert({
+          roster_doc_id:        selectedCadet?.id || null,
+          cadet_display_name:   resolvedCadetName,
+          cadet_company:        selectedCadet?.company || '',
+          ribbon_type_id:       selectedRibbon.id,
+          ribbon_name:          selectedRibbon.name,
+          ribbon_code:          selectedRibbon.code || '',
+          reason:               reason.trim(),
+          recommender_name:     recommenderName.trim(),
+          recommender_email:    recommenderEmail.trim() || null,
+          recommender_relation: relation,
+          submitted_by_uid:     user.uid,
+          status:               'pending',
+        }));
       } else {
         // Unauthenticated community members (parents, etc.) go through the
         // server-side API route which uses Admin SDK and enforces rate limiting.
@@ -122,6 +123,7 @@ const RecommendRibbon = () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             handler:             'recommend-ribbon',
+            schoolId:            await getCurrentSchoolId(),
             rosterDocId:         selectedCadet?.id || '',
             cadetDisplayName:    resolvedCadetName,
             cadetCompany:        selectedCadet?.company || '',

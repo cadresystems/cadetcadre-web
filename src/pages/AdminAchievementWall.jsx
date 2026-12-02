@@ -2,11 +2,8 @@
 // Achievement Wall — public display of cadet accomplishments, opt-out controlled by staff.
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  collection, query, orderBy, onSnapshot, addDoc, updateDoc, deleteDoc, doc,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { must, live, fromRows, asTimestamp } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -62,16 +59,15 @@ const PostForm = ({ user, onDone }) => {
     if (!form.cadetName || !form.title) { setErr('Cadet name and title are required.'); return; }
     setSaving(true); setErr('');
     try {
-      await addDoc(collection(db, 'achievementWall'), {
-        cadetName: form.cadetName.trim(),
+      must(await supabase.from('achievement_wall').insert({
+        cadet_name: form.cadetName.trim(),
         type: form.type,
         title: form.title.trim(),
         description: form.description.trim(),
         date: form.date,
         visible: form.visible,
-        createdBy: user.uid,
-        createdAt: serverTimestamp(),
-      });
+        created_by: user.uid,
+      }));
       writeLog(`Posted achievement: ${form.title} for ${form.cadetName}`);
       onDone();
     } catch (e) { setErr(e.message); }
@@ -128,13 +124,15 @@ const AchievementCard = ({ item, canEdit }) => {
 
   const toggleVisibility = async () => {
     setLoading(true);
-    await updateDoc(doc(db, 'achievementWall', item.id), { visible: !item.visible });
+    try {
+      must(await supabase.from('achievement_wall').update({ visible: !item.visible }).eq('id', item.id));
+    } catch (e) { console.error(e); }
     setLoading(false);
   };
 
   const remove = async () => {
     if (!confirm('Delete this achievement?')) return;
-    await deleteDoc(doc(db, 'achievementWall', item.id));
+    must(await supabase.from('achievement_wall').delete().eq('id', item.id));
   };
 
   return (
@@ -180,12 +178,15 @@ export default function AdminAchievementWall() {
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
-    const q = query(collection(db, 'achievementWall'), orderBy('createdAt', 'desc'));
-    const unsub = onSnapshot(q, snap => {
-      setAchievements(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
-    return () => unsub();
+    return live(
+      () => supabase.from('achievement_wall').select('*').order('created_at', { ascending: false }),
+      ['achievement_wall'],
+      rows => {
+        setAchievements(fromRows(rows).map(r => ({ ...r, createdAt: asTimestamp(r.createdAt) })));
+        setLoading(false);
+      },
+      () => setLoading(false),
+    );
   }, []);
 
   const filtered = useMemo(() => {

@@ -2,11 +2,8 @@
 // Scholarship & Opportunity Board — staff post, all cadets view/bookmark.
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  collection, query, orderBy, onSnapshot, addDoc, updateDoc, deleteDoc, doc,
-  serverTimestamp, arrayUnion, arrayRemove,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { must, live, fromRows, asTimestamp } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -56,18 +53,18 @@ const PostForm = ({ user, onDone }) => {
     if (form.url && !form.url.match(/^https?:\/\//i)) { setErr('URL must start with https://'); return; }
     setSaving(true); setErr('');
     try {
-      await addDoc(collection(db, 'scholarshipBoard'), {
-        ...form,
+      must(await supabase.from('scholarship_board').insert({
+        category: form.category,
+        deadline: form.deadline,
         title: form.title.trim(),
         description: form.description.trim(),
         url: form.url.trim(),
         amount: form.amount.trim(),
         eligibility: form.eligibility.trim(),
-        createdBy: user.uid,
-        createdAt: serverTimestamp(),
-        bookmarkedBy: [],
+        created_by: user.uid,
+        bookmarked_by: [],
         active: true,
-      });
+      }));
       onDone();
     } catch (e) { setErr(e.message); }
     finally { setSaving(false); }
@@ -129,16 +126,15 @@ const OpportunityCard = ({ opp, uid, canEdit }) => {
     if (!uid) return;
     setLoading(true);
     try {
-      await updateDoc(doc(db, 'scholarshipBoard', opp.id), {
-        bookmarkedBy: bookmarked ? arrayRemove(uid) : arrayUnion(uid),
-      });
+      // Adds or removes only the caller's own id, atomically.
+      must(await supabase.rpc('scholarship_toggle_bookmark', { opp_id: opp.id, on: !bookmarked }));
     } finally { setLoading(false); }
   };
 
   const remove = async (e) => {
     e.stopPropagation();
     if (!confirm('Delete this opportunity?')) return;
-    await deleteDoc(doc(db, 'scholarshipBoard', opp.id));
+    must(await supabase.from('scholarship_board').delete().eq('id', opp.id));
   };
 
   return (
@@ -200,12 +196,15 @@ export default function AdminScholarshipBoard() {
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
-    const q = query(collection(db, 'scholarshipBoard'), orderBy('createdAt', 'desc'));
-    const unsub = onSnapshot(q, snap => {
-      setOpps(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
-    return () => unsub();
+    return live(
+      () => supabase.from('scholarship_board').select('*').order('created_at', { ascending: false }),
+      ['scholarship_board'],
+      rows => {
+        setOpps(fromRows(rows).map(r => ({ ...r, createdAt: asTimestamp(r.createdAt) })));
+        setLoading(false);
+      },
+      () => setLoading(false),
+    );
   }, []);
 
   const filtered = useMemo(() => {

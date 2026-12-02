@@ -19,12 +19,9 @@
 //   UNLOCK/SEND-BACK: s1_adjutant only
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { db, auth } from '../firebase';
-import {
-  collection, doc, setDoc, addDoc, getDoc, updateDoc, deleteDoc,
-  onSnapshot, query, orderBy, where, serverTimestamp, getDocs,
-} from 'firebase/firestore';
-import { getIdToken } from 'firebase/auth';
+import { supabase } from '../lib/supabase';
+import { must, live, fromRows, toRow, asTimestamp } from '../lib/db';
+import { saveByKey } from '../lib/keyedRows';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { useCompanies } from '../hooks/useCompanies';
@@ -97,6 +94,20 @@ const EMPTY_FORM = {
 };
 
 function cycleKey(company, cycleNum) { return `${company}_${cycleNum}`; }
+
+// ── Row mapping ──────────────────────────────────────────────────────────────
+// Records keep the page's camelCase shape; linkedUid is linked_user_id in SQL.
+const toRecordRow = ({ linkedUid, ...rest }) => {
+  const row = toRow(rest);
+  if (linkedUid !== undefined) row.linked_user_id = linkedUid;
+  return row;
+};
+const fromRecordRows = rows => fromRows(rows).map(r => ({
+  ...r, linkedUid: r.linkedUserId, createdAt: asTimestamp(r.createdAt), updatedAt: asTimestamp(r.updatedAt),
+}));
+// Roster rows, keyed as `uid` = roster id as the page expects.
+const fromRosterRows = rows => fromRows(rows).map(r => ({ uid: r.id, ...r, linkedUid: r.linkedUserId }));
+const nowIso = () => new Date().toISOString();
 
 function statusColor(status) {
   if (status === 'locked')    return 'bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20';
@@ -294,13 +305,16 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
 
     const unsubs = visibleCompanies.map(company => {
       const key = cycleKey(company, selectedCycle);
-      const docRef = doc(db, 'cadetChallengeCycles', key);
-      return onSnapshot(docRef, snap => {
-        setCycleStatuses(prev => ({
-          ...prev,
-          [key]: snap.exists() ? snap.data() : { status: 'closed' },
-        }));
-      });
+      return live(
+        () => supabase.from('cadet_challenge_cycles').select('*').eq('key', key).maybeSingle(),
+        ['cadet_challenge_cycles'],
+        row => {
+          setCycleStatuses(prev => ({
+            ...prev,
+            [key]: row ? fromRows([row])[0] : { status: 'closed' },
+          }));
+        },
+      );
     });
 
     return () => unsubs.forEach(u => u());
@@ -314,30 +328,24 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
 
     let q;
     if (canViewAll) {
-      q = query(
-        collection(db, 'cadetChallengeRecords'),
-        where('cycleNumber', '==', selectedCycle),
-        orderBy('cadetName', 'asc'),
-      );
+      q = () => supabase.from('cadet_challenge_records').select('*')
+        .eq('cycle_number', selectedCycle)
+        .order('cadet_name', { ascending: true });
     } else if (canInput && myCompany) {
-      q = query(
-        collection(db, 'cadetChallengeRecords'),
-        where('cycleNumber', '==', selectedCycle),
-        where('company', '==', myCompany),
-        orderBy('cadetName', 'asc'),
-      );
+      q = () => supabase.from('cadet_challenge_records').select('*')
+        .eq('cycle_number', selectedCycle)
+        .eq('company', myCompany)
+        .order('cadet_name', { ascending: true });
     } else {
       setRecords([]);
       setDataLoading(false);
       return;
     }
 
-    const unsub = onSnapshot(q, snap => {
-      setRecords(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    return live(q, ['cadet_challenge_records'], rows => {
+      setRecords(fromRecordRows(rows));
       setDataLoading(false);
     }, () => setDataLoading(false));
-
-    return () => unsub();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, selectedCycle, role, myCompany]);
 
@@ -353,17 +361,13 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
     const companyFilter = BATTALION_COMPANIES.includes(targetCompany)
       ? BATTALION_COMPANIES
       : [targetCompany];
-    const q = query(
-      collection(db, 'roster'),
-      where('company', 'in', companyFilter),
-      orderBy('fullName', 'asc'),
+    // Use the roster id as `uid` so the rest of the component
+    // (record keying, quick-save, medical toggle) works unchanged.
+    return live(
+      () => supabase.from('roster').select('*').in('company', companyFilter).order('full_name', { ascending: true }),
+      ['roster'],
+      rows => setCadets(fromRosterRows(rows)),
     );
-    const unsub = onSnapshot(q, snap => {
-      // Use the roster doc ID as `uid` so the rest of the component
-      // (record keying, quick-save, medical toggle) works unchanged.
-      setCadets(snap.docs.map(d => ({ uid: d.id, ...d.data() })));
-    });
-    return () => unsub();
   }, [myCompany, canViewAll, filterCompany, targetCompany]);
 
   // Load battalion members who observe the target company (secondaryCompany match).
@@ -371,15 +375,12 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
   useEffect(() => {
     if (!targetCompany) { setBnCadets([]); return; }
 
-    const q = query(
-      collection(db, 'roster'),
-      where('secondaryCompany', '==', targetCompany),
-      orderBy('fullName', 'asc'),
+    return live(
+      () => supabase.from('roster').select('*').eq('secondary_company', targetCompany).order('full_name', { ascending: true }),
+      ['roster'],
+      rows => setBnCadets(fromRosterRows(rows)),
+      () => setBnCadets([]),
     );
-    const unsub = onSnapshot(q, snap => {
-      setBnCadets(snap.docs.map(d => ({ uid: d.id, ...d.data() })));
-    }, () => setBnCadets([]));
-    return () => unsub();
   }, [targetCompany]);
 
   // Load ALL-cycles records for battalion members who observe myCompany.
@@ -390,35 +391,33 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
   useEffect(() => {
     if (!myCompany || canViewAll || !canInput) { setBnRecordsRaw([]); return; }
 
-    const q = query(
-      collection(db, 'cadetChallengeRecords'),
-      where('secondaryCompany', '==', myCompany),
+    return live(
+      () => supabase.from('cadet_challenge_records').select('*').eq('secondary_company', myCompany),
+      ['cadet_challenge_records'],
+      rows => setBnRecordsRaw(fromRecordRows(rows)),
+      () => setBnRecordsRaw([]),
     );
-    const unsub = onSnapshot(q, snap => {
-      setBnRecordsRaw(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => setBnRecordsRaw([]));
-    return () => unsub();
   }, [myCompany, canViewAll, canInput]);
 
   // Load all roster data for canViewAll users so we can evaluate ribbon qualifications
   // across every company in the all-companies view (no filter active).
   useEffect(() => {
     if (!canViewAll) { setAllRosterMap({}); return; }
-    const unsub = onSnapshot(collection(db, 'roster'), snap => {
+    return live(() => supabase.from('roster').select('*'), ['roster'], rows => {
       const map = {};
-      snap.docs.forEach(d => { map[d.id] = d.data(); });
+      fromRosterRows(rows).forEach(r => { map[r.id] = r; });
       setAllRosterMap(map);
     }, () => {});
-    return () => unsub();
   }, [canViewAll]);
 
   // ── Personal-view effects ─────────────────────────────────────────────────────
   // Step 1: find the user's roster doc by linkedUid
   useEffect(() => {
     if (canInput || canViewAll || authLoading || !user) return;
-    getDocs(query(collection(db, 'roster'), where('linkedUid', '==', user.uid)))
-      .then(snap => {
-        setMyRosterDocId(snap.empty ? null : snap.docs[0].id);
+    supabase.from('roster').select('id').eq('linked_user_id', user.uid).limit(1)
+      .then(res => {
+        const rows = must(res);
+        setMyRosterDocId(rows.length ? rows[0].id : null);
         setMyRosterDocLoaded(true);
       })
       .catch(() => setMyRosterDocLoaded(true));
@@ -430,22 +429,20 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
     setMyPersonalLoading(true);
     let q;
     if (myRosterDocId) {
-      q = query(collection(db, 'cadetChallengeRecords'), where('cadetId', '==', myRosterDocId));
+      q = () => supabase.from('cadet_challenge_records').select('*').eq('cadet_id', myRosterDocId);
     } else if (userData?.fullName) {
-      q = query(collection(db, 'cadetChallengeRecords'), where('cadetName', '==', userData.fullName));
+      q = () => supabase.from('cadet_challenge_records').select('*').eq('cadet_name', userData.fullName);
     } else {
       setMyPersonalRecords([]);
       setMyPersonalLoading(false);
       return;
     }
-    const unsub = onSnapshot(q, snap => {
-      const recs = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
+    return live(q, ['cadet_challenge_records'], rows => {
+      const recs = fromRecordRows(rows)
         .sort((a, b) => (a.cycleNumber || 0) - (b.cycleNumber || 0));
       setMyPersonalRecords(recs);
       setMyPersonalLoading(false);
     }, () => setMyPersonalLoading(false));
-    return () => unsub();
   }, [canInput, canViewAll, myRosterDocId, myRosterDocLoaded, userData?.fullName]);
 
   // ── Toast helper ─────────────────────────────────────────────────────────────
@@ -719,8 +716,8 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         cycleNumber:      selectedCycle,
         cadetId:          form.cadetId   || 'manual',
         cadetName:        form.cadetName.trim(),
-        // linkedUid lets Firestore rules gate personal reads by the cadet's own
-        // Auth UID without a 2-hop join through the roster collection.
+        // linkedUid lets row-level security gate personal reads by the cadet's
+        // own account id without a join through the roster table.
         linkedUid:        cadetRosterEntry?.linkedUid || null,
         pushUps:       (form.medicalExempt || form.exemptEvents.includes('pushUps'))    ? null : (form.pushUps   !== '' ? Number(form.pushUps)   : null),
         sitUps:        (form.medicalExempt || form.exemptEvents.includes('sitUps'))     ? null : (form.sitUps    !== '' ? Number(form.sitUps)    : null),
@@ -731,11 +728,11 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         exemptEvents:  form.medicalExempt ? [] : (form.exemptEvents || []),
         enteredByUid:  user.uid,
         enteredByName: userData?.fullName || '',
-        updatedAt:     serverTimestamp(),
+        updatedAt:     nowIso(),
       };
 
       if (editingRecord) {
-        await updateDoc(doc(db, 'cadetChallengeRecords', editingRecord.id), payload);
+        must(await supabase.from('cadet_challenge_records').update(toRecordRow(payload)).eq('id', editingRecord.id));
         showToast('Record updated');
       } else {
         // Use cadetId as doc ID if available (prevents duplicates per cadet per cycle).
@@ -744,9 +741,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         const docId = form.cadetId && form.cadetId !== 'manual'
           ? `${recordCompany}_${selectedCycle}_${form.cadetId}`
           : `${recordCompany}_${selectedCycle}_${Date.now()}`;
-        await setDoc(doc(db, 'cadetChallengeRecords', docId), {
-          ...payload, createdAt: serverTimestamp(),
-        }, { merge: true });
+        await saveByKey('cadet_challenge_records', docId, toRecordRow(payload));
         showToast('Record saved');
       }
       closeModal();
@@ -781,11 +776,10 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         cycleNumber: selectedCycle,
         cadetId: cadet.uid, cadetName: cadet.fullName,
         enteredByUid: user.uid, enteredByName: userData?.fullName || '',
-        updatedAt: serverTimestamp(),
+        updatedAt: nowIso(),
         [field]: value,
       };
-      if (!existing) update.createdAt = serverTimestamp();
-      await setDoc(doc(db, 'cadetChallengeRecords', docId), update, { merge: true });
+      await saveByKey('cadet_challenge_records', docId, toRecordRow(update));
       writeLog({
         type: 'cadet_challenge', action: existing ? 'update' : 'create',
         description: `${existing ? 'Updated' : 'Created'} CC record for ${cadet.fullName} (${field}) — Cycle #${selectedCycle}`,
@@ -806,7 +800,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
     const rec     = recordMap[cadet.uid];
     const current = rec?.medicalExempt || false;
     try {
-      await setDoc(doc(db, 'cadetChallengeRecords', docId), {
+      await saveByKey('cadet_challenge_records', docId, toRecordRow({
         company: recordCompany,
         ...(secondaryCompany ? { secondaryCompany } : {}),
         cycleNumber: selectedCycle,
@@ -814,9 +808,8 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         medicalExempt: !current,
         exemptEvents: [],   // full exemption supersedes per-event list; clear it both ways
         enteredByUid: user.uid, enteredByName: userData?.fullName || '',
-        updatedAt: serverTimestamp(),
-        ...(!rec ? { createdAt: serverTimestamp() } : {}),
-      }, { merge: true });
+        updatedAt: nowIso(),
+      }));
       writeLog({
         type: 'cadet_challenge', action: 'medical-exempt',
         description: `${!current ? 'Granted' : 'Removed'} full medical exemption for ${cadet.fullName} — Cycle #${selectedCycle}`,
@@ -837,7 +830,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
     const newExempts       = removing ? current.filter(k => k !== eventKey) : [...current, eventKey];
     const evLabel          = EVENTS.find(e => e.key === eventKey)?.label || eventKey;
     try {
-      await setDoc(doc(db, 'cadetChallengeRecords', docId), {
+      await saveByKey('cadet_challenge_records', docId, toRecordRow({
         company: recordCompany,
         ...(secondaryCompany ? { secondaryCompany } : {}),
         cycleNumber: selectedCycle,
@@ -845,9 +838,8 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         exemptEvents: newExempts,
         ...(!removing ? { [eventKey]: null } : {}),   // clear score when exempting
         enteredByUid: user.uid, enteredByName: userData?.fullName || '',
-        updatedAt: serverTimestamp(),
-        ...(!rec ? { createdAt: serverTimestamp() } : {}),
-      }, { merge: true });
+        updatedAt: nowIso(),
+      }));
       writeLog({
         type: 'cadet_challenge', action: removing ? 'event-unexempt' : 'event-exempt',
         description: `${removing ? 'Removed' : 'Granted'} ${evLabel} exemption for ${cadet.fullName} — Cycle #${selectedCycle}`,
@@ -861,7 +853,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
   const handleDelete = async () => {
     if (!deleteConf) return;
     try {
-      await deleteDoc(doc(db, 'cadetChallengeRecords', deleteConf.id));
+      must(await supabase.from('cadet_challenge_records').delete().eq('id', deleteConf.id));
       setDeleteConf(null);
       showToast('Record deleted');
       writeLog({
@@ -879,19 +871,19 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
     setFinalizing(true);
     try {
       // Update cycle status
-      await setDoc(doc(db, 'cadetChallengeCycles', cycleKey(activeCompany, selectedCycle)), {
-        company: activeCompany, cycleNumber: selectedCycle,
+      await saveByKey('cadet_challenge_cycles', cycleKey(activeCompany, selectedCycle), {
+        company: activeCompany, cycle_number: selectedCycle,
         status: 'submitted',
-        submittedBy: userData?.fullName || '',
-        submittedByUid: user.uid,
-        submittedAt: serverTimestamp(),
-      }, { merge: true });
+        submitted_by: userData?.fullName || '',
+        submitted_by_uid: user.uid,
+        submitted_at: nowIso(),
+      });
 
       // Email notification
-      const idToken = await getIdToken(auth.currentUser);
+      const idToken = await user.getIdToken();
       const res = await fetch('/api/notify', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({
           handler: 'cycle', type: 'finalize', idToken,
           cycleNumber: selectedCycle,
@@ -919,13 +911,13 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
   // ── Open cycle (S1 / S3 / XO) — starts a closed cycle so companies can enter data ─
   const handleOpenCycle = async (company) => {
     try {
-      await setDoc(doc(db, 'cadetChallengeCycles', cycleKey(company, selectedCycle)), {
-        company, cycleNumber: selectedCycle,
+      await saveByKey('cadet_challenge_cycles', cycleKey(company, selectedCycle), {
+        company, cycle_number: selectedCycle,
         status: 'open',
-        openedBy: userData?.fullName || '',
-        openedByUid: user.uid,
-        openedAt: serverTimestamp(),
-      }, { merge: true });
+        opened_by: userData?.fullName || '',
+        opened_by_uid: user.uid,
+        opened_at: nowIso(),
+      });
       showToast(`${company} Cycle #${selectedCycle} opened`);
     } catch { showToast('Open failed'); }
   };
@@ -933,12 +925,12 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
   // ── Unlock cycle (Battalion S1) ───────────────────────────────────────────────
   const handleUnlock = async (company) => {
     try {
-      await setDoc(doc(db, 'cadetChallengeCycles', cycleKey(company, selectedCycle)), {
+      await saveByKey('cadet_challenge_cycles', cycleKey(company, selectedCycle), {
         status: 'open',
-        unlockedBy: userData?.fullName || '',
-        unlockedByUid: user.uid,
-        unlockedAt: serverTimestamp(),
-      }, { merge: true });
+        unlocked_by: userData?.fullName || '',
+        unlocked_by_uid: user.uid,
+        unlocked_at: nowIso(),
+      }, { insertOnly: { company, cycle_number: selectedCycle } });
       showToast(`${company} Cycle #${selectedCycle} unlocked`);
     } catch { showToast('Unlock failed'); }
   };
@@ -946,22 +938,20 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
   // ── Lock cycle (Battalion S1) ─────────────────────────────────────────────────
   const handleLock = async (company) => {
     try {
-      await setDoc(doc(db, 'cadetChallengeCycles', cycleKey(company, selectedCycle)), {
+      await saveByKey('cadet_challenge_cycles', cycleKey(company, selectedCycle), {
         status: 'locked',
-        lockedBy: userData?.fullName || '',
-        lockedByUid: user.uid,
-        lockedAt: serverTimestamp(),
-      }, { merge: true });
+        locked_by: userData?.fullName || '',
+        locked_by_uid: user.uid,
+        locked_at: nowIso(),
+      }, { insertOnly: { company, cycle_number: selectedCycle } });
 
       // Auto-submit Uniform Requests for qualifying cadets' ribbons
       try {
         // Fetch roster to get gender, letLevel, rank, and linkedUid
         const companyFilter = BATTALION_COMPANIES.includes(company) ? BATTALION_COMPANIES : [company];
-        const rosterSnap = await getDocs(
-          query(collection(db, 'roster'), where('company', 'in', companyFilter))
-        );
+        const rosterRows = must(await supabase.from('roster').select('*').in('company', companyFilter));
         const rosterMap = {};
-        rosterSnap.docs.forEach(d => { rosterMap[d.id] = d.data(); });
+        fromRosterRows(rosterRows).forEach(r => { rosterMap[r.id] = r; });
 
         // Records for this company in this cycle
         const companyRecs = allRecords.filter(
@@ -979,25 +969,26 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
             ? 'JROTC Athletic Ribbon (N-2-3)'
             : 'JROTC Physical Fitness Ribbon (N-2-2)';
 
-          // Use a deterministic doc ID to prevent duplicates on re-lock
+          // Use a deterministic key to prevent duplicates on re-lock
           requestWrites.push(
-            setDoc(
-              doc(db, 'uniform_requests', `ribbon_${rec.cadetId}_${cycleKey(company, selectedCycle)}`),
+            saveByKey(
+              'uniform_requests',
+              `ribbon_${rec.cadetId}_${cycleKey(company, selectedCycle)}`,
               {
-                issuedBy:        'Cadet Challenge System',
-                cadetName:       rec.cadetName,
-                rosterDocId:     rec.cadetId,
-                linkedUid:       cadetRoster.linkedUid || null,
+                issued_by:          'Cadet Challenge System',
+                cadet_name:         rec.cadetName,
+                roster_doc_id:      rec.cadetId,
+                linked_user_id:     cadetRoster.linkedUid || null,
                 company,
-                rank:            cadetRoster.rank || '',
-                item:            'Ribbons',
+                rank:               cadetRoster.rank || '',
+                item:               'Ribbons',
                 detail,
-                notes:           `Auto-submitted · Cadet Challenge Cycle #${selectedCycle}`,
-                status:          'Pending',
-                timestamp:       serverTimestamp(),
-                requestedByUid:  null,
-                requestedByEmail: null,
-                autoSubmitted:   true,
+                notes:              `Auto-submitted · Cadet Challenge Cycle #${selectedCycle}`,
+                status:             'Pending',
+                timestamp:          nowIso(),
+                requested_by_uid:   null,
+                requested_by_email: null,
+                auto_submitted:     true,
               }
             )
           );
@@ -1021,18 +1012,18 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
     if (!sendBackConf) return;
     setSendingBack(true);
     try {
-      await setDoc(doc(db, 'cadetChallengeCycles', cycleKey(sendBackConf.company, selectedCycle)), {
+      await saveByKey('cadet_challenge_cycles', cycleKey(sendBackConf.company, selectedCycle), {
         status: 'open',
-        sentBackBy: userData?.fullName || '',
-        sentBackByUid: user.uid,
-        sentBackAt: serverTimestamp(),
-        sentBackNote: sendBackNote.trim() || null,
-      }, { merge: true });
+        sent_back_by: userData?.fullName || '',
+        sent_back_by_uid: user.uid,
+        sent_back_at: nowIso(),
+        sent_back_note: sendBackNote.trim() || null,
+      }, { insertOnly: { company: sendBackConf.company, cycle_number: selectedCycle } });
 
-      const idToken = await getIdToken(auth.currentUser);
+      const idToken = await user.getIdToken();
       await fetch('/api/notify', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({
           handler: 'cycle', type: 'send-back', idToken,
           cycleNumber: selectedCycle,
