@@ -290,7 +290,7 @@ const UniformRequests = () => {
         const idToken = await auth.currentUser.getIdToken();
         await fetch('/api/notify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
           body: JSON.stringify({
             handler: 'uniform', type: 'item-request',
             idToken,
@@ -338,7 +338,7 @@ const UniformRequests = () => {
     return live(
       () => supabase.from('uniform_form_requests').select('*').order('created_at', { ascending: false }),
       ['uniform_form_requests'],
-      rows => setFormRequests(rowsToDocs(rows)),
+      rows => setFormRequests(rowsToDocs(rows).map(r => ({ ...r, rosterDocId: r.rosterId }))),
     );
   }, [canSeeFormRequests]);
 

@@ -525,7 +525,7 @@ const TodayTab = ({ user, userData, showToast }) => {
         : assistants;
       await Promise.all(targets.map(a => fetch('/api/notify', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({
           handler: 'cycle', type: 's6-reminder', idToken,
           assistantEmail: a.email, assistantName: a.fullName || a.name || '',

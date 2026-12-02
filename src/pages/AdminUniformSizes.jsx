@@ -584,7 +584,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
             const idToken = await getIdToken();
             await fetch('/api/notify', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
               body: JSON.stringify({
                 handler: 'uniform', type: 'pending',
                 idToken,
@@ -667,7 +667,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
         const idToken = await getIdToken();
         await fetch('/api/notify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
           body: JSON.stringify({
             handler: 'uniform', type: 'submit',
             idToken,

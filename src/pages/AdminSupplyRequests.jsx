@@ -176,7 +176,7 @@ function SubmitForm({ userProfile }) {
         if (!idToken) return;
         fetch('/api/notify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
           body: JSON.stringify({
             handler: 'supply',
             idToken,
