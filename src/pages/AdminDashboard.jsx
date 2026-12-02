@@ -4,10 +4,10 @@ import { useAuth } from '../contexts/AuthContext';
 import MyDuties from '../components/MyDuties';
 import OnboardingChecklist from '../components/OnboardingChecklist';
 import { getInitials } from '../utils/getInitials';
-import { db, auth } from '../firebase';
+import { db } from '../firebase';
 import { collection, query, orderBy, limit, where, onSnapshot } from 'firebase/firestore';
 import { Building2 } from 'lucide-react';
-import { signOut } from 'firebase/auth';
+import { supabase } from '../lib/supabase';
 import {
   ClipboardCheck,
   UserCircle,
@@ -69,7 +69,7 @@ const AdminDashboard = () => {
     return () => unsubs.forEach(u => u());
   }, [loading, userData]);
 
-  const handleLogout = () => signOut(auth);
+  const handleLogout = () => supabase.auth.signOut();
 
   const userLevel = ROLE_HIERARCHY[role] || 0;
 

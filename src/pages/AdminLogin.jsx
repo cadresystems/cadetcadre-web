@@ -1,12 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { auth, db } from '../firebase';
-import {
-  signInWithEmailAndPassword,
-  getMultiFactorResolver,
-  PhoneAuthProvider,
-  PhoneMultiFactorGenerator,
-  RecaptchaVerifier,
-} from 'firebase/auth';
+import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, ArrowLeft, UserPlus, Shield, Loader2, Smartphone, CheckSquare, Square } from 'lucide-react';
 import { trustDevice } from '../hooks/useIdleLogout';
@@ -14,7 +7,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import SmoothInput from '../components/SmoothInput';
 import Typewriter from '../components/Typewriter';
-import { doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from 'firebase/firestore';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 const OtpBoxes = ({ value, onChange }) => {
@@ -101,18 +93,10 @@ const AdminLogin = () => {
     }
   }, [currentUser, authLoading, navigate]);
 
-  // MFA challenge state — populated only when the signed-in account has 2FA enrolled.
+  // Second-factor state: set to the account's TOTP factor id when the
+  // account has an authenticator app enrolled (Supabase MFA, aal2).
   const [mfaResolver, setMfaResolver] = useState(null);
-  const [mfaVerificationId, setMfaVerificationId] = useState('');
   const [mfaCode, setMfaCode] = useState('');
-  const [mfaSending, setMfaSending] = useState(false);
-  // Persisted across retries so we can call .clear() before creating a new
-  // verifier — Firebase throws if a second instance targets the same DOM node.
-  const recaptchaVerifierRef = useRef(null);
-  // smsTrigger: increment to retry the SMS send without resetting mfaResolver.
-  // smsFailed: true while the last send attempt ended in error (shows retry button).
-  const [smsTrigger, setSmsTrigger] = useState(0);
-  const [smsFailed, setSmsFailed] = useState(false);
   // "Remember this device" — if checked after successful MFA, saves a 30-day
   // trust token in localStorage so idle soft-locks skip the full signout.
   const [rememberDevice, setRememberDevice] = useState(false);
@@ -126,115 +110,19 @@ const AdminLogin = () => {
     }
   }, []);
 
-  const handleProfileMerge = async (authUser) => {
-    try {
-      const userRef = doc(db, "users", authUser.uid);
-      const userSnap = await getDoc(userRef);
-
-      if (!userSnap.exists() || !userSnap.data().fullName) {
-        const manualQuery = query(
-          collection(db, "users"),
-          where("email", "==", authUser.email),
-          where("isManual", "==", true)
-        );
-        
-        const manualSnap = await getDocs(manualQuery);
-        
-        if (!manualSnap.empty) {
-          const manualDoc = manualSnap.docs[0];
-          const manualData = manualDoc.data();
-
-          await setDoc(userRef, {
-            ...manualData,
-            uid: authUser.uid,
-            email: authUser.email,
-            isManual: false,
-            linkedAt: serverTimestamp(),
-            updatedAt: serverTimestamp()
-          }, { merge: true });
-
-          await deleteDoc(doc(db, "users", manualDoc.id));
-        }
-      }
-    } catch (err) {
-      console.error("Merge error:", err);
-    }
+  const finishSignIn = (authUser) => {
+    // Clear any stale soft-lock before entering the admin area so the lock
+    // screen never appears right after a fresh sign-in.
+    sessionStorage.removeItem('sessionLocked');
+    writeLog({
+      type: 'auth', action: 'login',
+      description: `Signed in to the admin portal`,
+      userId: authUser.id,
+      userFullName: authUser.email,
+      userRole: '',
+    });
+    navigate('/admin/dashboard');
   };
-
-  // Reset failure flag whenever a brand-new MFA session starts.
-  useEffect(() => { setSmsFailed(false); setError(''); }, [mfaResolver]);
-
-  // Send the SMS challenge only after mfaResolver is set AND React has committed
-  // the new DOM — that's when #login-recaptcha-container actually exists.
-  // smsTrigger is incremented by the "Retry SMS" button to re-fire without
-  // discarding the live mfaResolver session.
-  useEffect(() => {
-    if (!mfaResolver) return;
-    let cancelled = false;
-
-    const sendChallenge = async () => {
-      setMfaSending(true);
-      setSmsFailed(false);
-      try {
-        if (recaptchaVerifierRef.current) {
-          recaptchaVerifierRef.current.clear();
-          recaptchaVerifierRef.current = null;
-        }
-        // Guard against a React concurrent-mode race where the container div
-        // hasn't committed yet (should not normally happen with [mfaResolver]
-        // dep, but this makes the failure explicit instead of a cryptic SDK crash).
-        if (!document.getElementById('login-recaptcha-container')) {
-          throw Object.assign(new Error('reCAPTCHA container not in DOM'), { code: 'internal/container-missing' });
-        }
-        const recaptchaVerifier = new RecaptchaVerifier(auth, 'login-recaptcha-container', {
-          size: 'invisible',
-          'expired-callback': () => {
-            // reCAPTCHA token expired before verifyPhoneNumber resolved
-            if (!cancelled) { setSmsFailed(true); setError('Security check timed out — tap Retry SMS.'); }
-          },
-        });
-        recaptchaVerifierRef.current = recaptchaVerifier;
-
-        // Explicit render() is required in some Firebase SDK versions before
-        // verifyPhoneNumber will accept the verifier.
-        await recaptchaVerifier.render();
-
-        const phoneAuthProvider = new PhoneAuthProvider(auth);
-        const verificationId = await phoneAuthProvider.verifyPhoneNumber(
-          { multiFactorHint: mfaResolver.hints[0], session: mfaResolver.session },
-          recaptchaVerifier
-        );
-        if (!cancelled) setMfaVerificationId(verificationId);
-      } catch (mfaErr) {
-        console.error('MFA send error:', mfaErr.code, mfaErr);
-        if (!cancelled) {
-          const code = mfaErr?.code || '';
-          let msg;
-          if (code === 'auth/captcha-check-failed') {
-            msg = 'Security check failed — disable ad blockers / VPNs and retry, or switch browsers.';
-          } else if (code === 'auth/quota-exceeded') {
-            msg = 'SMS quota exceeded. Wait a few minutes then tap Retry SMS.';
-          } else if (code === 'auth/too-many-requests') {
-            msg = 'Too many attempts — wait a few minutes then tap Retry SMS.';
-          } else if (code === 'auth/invalid-phone-number') {
-            msg = 'Enrolled phone number is invalid. Contact battalion staff.';
-          } else if (code === 'auth/network-request-failed') {
-            msg = 'Network error sending SMS. Check your connection then tap Retry SMS.';
-          } else {
-            msg = `Failed to send verification code (${code || 'unknown'}). Tap Retry SMS or go back.`;
-          }
-          setError(msg);
-          setSmsFailed(true);
-          // Do NOT reset mfaResolver — the session is still valid for retries.
-        }
-      } finally {
-        if (!cancelled) setMfaSending(false);
-      }
-    };
-
-    sendChallenge();
-    return () => { cancelled = true; };
-  }, [mfaResolver, smsTrigger]); // eslint-disable-line
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -243,35 +131,30 @@ const AdminLogin = () => {
     const cleanEmail = email.trim();
 
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, password);
-      await handleProfileMerge(userCredential.user);
-      // Clear any stale soft-lock before entering the admin area so the lock
-      // screen never appears right after a fresh sign-in.
-      sessionStorage.removeItem('sessionLocked');
-      // Best-effort login log — non-blocking.
-      writeLog({
-        type: 'auth', action: 'login',
-        description: `Signed in to the admin portal`,
-        userId: userCredential.user.uid,
-        userFullName: userCredential.user.displayName || cleanEmail,
-        userRole: '',
-      });
-      navigate('/admin/dashboard');
-    } catch (err) {
-      if (err.code === 'auth/multi-factor-auth-required') {
-        // Account has 2FA enrolled. Store the resolver and let the useEffect
-        // below send the SMS challenge — that guarantees #login-recaptcha-container
-        // is in the DOM before RecaptchaVerifier tries to mount on it.
-        const resolver = getMultiFactorResolver(auth, err);
-        setMfaResolver(resolver);
-        setLoading(false);
-        return;
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+      if (signInError) throw signInError;
+
+      // Accounts with an authenticator app enrolled must pass a second step.
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+        const { data: factors } = await supabase.auth.mfa.listFactors();
+        const totp = factors?.totp?.find(f => f.status === 'verified');
+        if (totp) {
+          setMfaResolver(totp.id);
+          setLoading(false);
+          return;
+        }
       }
-      if (err.code === 'auth/invalid-credential') {
+      finishSignIn(data.user);
+    } catch (err) {
+      const code = err?.code || '';
+      if (code === 'invalid_credentials') {
         setError("Invalid email or password.");
-      } else if (err.code === 'auth/too-many-requests') {
-        setError("Account temporarily locked. Try again later.");
-      } else if (err.code === 'auth/user-disabled') {
+      } else if (code === 'email_not_confirmed') {
+        setError("Confirm your email first: check your inbox for the link we sent.");
+      } else if (code === 'over_request_rate_limit' || err?.status === 429) {
+        setError("Too many attempts. Try again in a few minutes.");
+      } else if (code === 'user_banned') {
         setError("This account has been suspended. Contact battalion staff for details.");
       } else {
         setError("Login failed. Please check your credentials.");
@@ -281,33 +164,19 @@ const AdminLogin = () => {
     }
   };
 
-  // Second step: complete sign-in using the SMS code.
+  // Second step: verify the 6-digit code from the authenticator app.
   const handleMfaVerify = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
     try {
-      const cred = PhoneAuthProvider.credential(mfaVerificationId, mfaCode);
-      const assertion = PhoneMultiFactorGenerator.assertion(cred);
-      const userCredential = await mfaResolver.resolveSignIn(assertion);
-      await handleProfileMerge(userCredential.user);
-      // If "Remember this device" was checked, store a 30-day trust token so
-      // the idle soft-lock uses a 30-day window instead of 30 minutes.
-      // This means users on trusted devices will never be soft-locked during
-      // normal daily use — no unnecessary SMS verifications.
-      if (rememberDevice && userCredential.user?.uid) {
-        trustDevice(userCredential.user.uid);
-      }
-      // Clear any stale soft-lock before entering the admin area so the lock
-      // screen never appears right after a fresh sign-in.
-      sessionStorage.removeItem('sessionLocked');
-      navigate('/admin/dashboard');
-    } catch (err) {
-      setError(
-        err.code === 'auth/invalid-verification-code'
-          ? 'Incorrect code — check your SMS and try again.'
-          : 'Verification failed. Please try again.'
-      );
+      const { error: mfaError } = await supabase.auth.mfa.challengeAndVerify({ factorId: mfaResolver, code: mfaCode });
+      if (mfaError) throw mfaError;
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      if (rememberDevice && authUser?.id) trustDevice(authUser.id);
+      finishSignIn(authUser);
+    } catch {
+      setError('Incorrect code. Check your authenticator app and try again.');
       setLoading(false);
     }
   };
@@ -398,7 +267,7 @@ const AdminLogin = () => {
             </>
           )}
 
-          {/* ── STEP 2: SMS verification (2FA enrolled accounts only) ── */}
+          {/* ── STEP 2: authenticator-app code (2FA enrolled accounts only) ── */}
           {mfaResolver && (
             <form onSubmit={handleMfaVerify} className="space-y-5">
               <div className="flex flex-col items-center gap-3 mb-6">
@@ -406,7 +275,7 @@ const AdminLogin = () => {
                   <Smartphone size={28} className="text-yellow-500" />
                 </div>
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 text-center">
-                  {mfaSending ? 'Sending verification code…' : smsFailed ? 'Delivery failed — see error above.' : 'Code sent to your enrolled phone.'}
+                  Enter the 6-digit code from your authenticator app.
                 </p>
               </div>
 
@@ -414,7 +283,7 @@ const AdminLogin = () => {
 
               {/* Remember this device — stores a 30-day trust token so the idle
                   soft-lock window extends from 30 min to 30 days, meaning
-                  returning users on this browser won't trigger a new SMS. */}
+                  returning users on this browser aren't asked for a code as often. */}
               <label className="flex items-center gap-3 cursor-pointer select-none group">
                 <button
                   type="button"
@@ -435,33 +304,19 @@ const AdminLogin = () => {
 
               <button
                 type="submit"
-                disabled={loading || mfaSending || mfaCode.length < 6}
+                disabled={loading || mfaCode.length < 6}
                 className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-2xl hover:bg-yellow-400 transition-all shadow-lg shadow-yellow-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading ? <Loader2 className="animate-spin" size={18} /> : 'Verify Identity'}
               </button>
 
-              {smsFailed && (
-                <button
-                  type="button"
-                  onClick={() => { setError(''); setSmsTrigger(t => t + 1); }}
-                  disabled={mfaSending}
-                  className="w-full py-3 bg-yellow-500/10 text-yellow-500 font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-yellow-500/20 transition-colors disabled:opacity-50"
-                >
-                  ↺ Retry SMS
-                </button>
-              )}
-
               <button
                 type="button"
-                onClick={() => { setMfaResolver(null); setMfaCode(''); setError(''); setSmsFailed(false); }}
+                onClick={() => { setMfaResolver(null); setMfaCode(''); setError(''); }}
                 className="w-full py-3 text-slate-400 dark:text-slate-600 font-black uppercase text-[10px] tracking-widest hover:text-slate-600 dark:hover:text-slate-400 transition-colors"
               >
                 ← Back to Login
               </button>
-
-              {/* Invisible reCAPTCHA anchor — Firebase needs a DOM node */}
-              <div id="login-recaptcha-container" />
             </form>
           )}
         </div>
