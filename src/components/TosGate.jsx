@@ -5,12 +5,11 @@
 // Cannot be dismissed — user must agree before gaining any portal access.
 //
 // On agree: writes { tosAccepted: true, tosAcceptedAt, tosVersion } to
-//   Firestore /users/{uid}. The ProtectedRoute re-reads userData via the
-//   live onSnapshot in useAuth, so the wall disappears automatically.
+//   profiles.extra. The ProtectedRoute re-reads userData via the
+//   realtime profile subscription in useAuth, so the wall disappears automatically.
 
 import React, { useState, useRef, useEffect } from 'react';
-import { db, auth } from '../firebase';
-import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { updateProfile } from '../lib/profiles';
 import { Shield, AlertTriangle, Loader2, CheckCircle2 } from 'lucide-react';
 
 // Increment this string whenever the TOS materially changes to force re-acceptance.
@@ -57,14 +56,14 @@ const TosGate = ({ userData }) => {
     if (!canAgree) return;
     setSaving(true);
     try {
-      const uid = auth.currentUser?.uid;
+      const uid = userData?.uid;
       if (!uid) throw new Error('Not authenticated');
-      await updateDoc(doc(db, 'users', uid), {
+      await updateProfile(uid, {
         tosAccepted:    true,
-        tosAcceptedAt:  serverTimestamp(),
+        tosAcceptedAt:  new Date().toISOString(),
         tosVersion:     CURRENT_TOS_VERSION,
       });
-      // useAuth's onSnapshot will update userData and the gate will unmount.
+      // useAuth's realtime profile subscription will update userData and the gate will unmount.
     } catch (err) {
       console.error('TOS accept error:', err);
       setSaving(false);

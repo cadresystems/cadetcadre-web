@@ -128,6 +128,10 @@ Use the helpers in `src/lib/db.js`:
   drops `id`, `schoolId` and `createdAt`.
 - supabase-js returns `{ data, error }` and does not throw. Wrap calls in
   `must(...)` inside existing `try/catch` blocks so errors still surface.
+- **Public pages must filter by school.** Visitors who aren't signed in can
+  read the public rows of every active school, so a public page must add
+  `.eq('school_id', await getCurrentSchoolId())` to its query. Signed-in
+  queries don't need it, because RLS already limits them to the user's school.
 - Never send `school_id` from the client. The column default fills it in, and
   RLS rejects anything else.
 - Don't touch files another group owns. If you must change a shared file

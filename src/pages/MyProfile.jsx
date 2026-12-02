@@ -1,18 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getInitials } from '../utils/getInitials';
 import { normalizeCompany, isHQCompany } from '../utils/normalizeCompany';
-import { db, auth } from '../firebase';
-import { doc, getDoc, updateDoc, getDocs, query, collection, where, orderBy, serverTimestamp } from 'firebase/firestore';
-import {
-  signOut,
-  multiFactor,
-  PhoneAuthProvider,
-  PhoneMultiFactorGenerator,
-  RecaptchaVerifier,
-} from 'firebase/auth';
-import { deleteField } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { must, fromRows, withTimestamps } from '../lib/db';
+import { updateProfile, DELETE } from '../lib/profiles';
+import TotpEnroll from '../components/TotpEnroll';
 import { ROLE_LABELS, ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import Footer from '../components/Footer';
 import { ArrowLeft, Mail, Phone, Save, KeyRound, CheckCircle, Trash2, Camera, Loader2, Sun, Moon, Monitor, Smartphone, ShieldCheck, ShieldOff, BookOpen, Calendar, FileText, Activity, DollarSign, Shirt, Bell, BellOff, MailCheck, MailX, UploadCloud, X, Award, ClipboardList } from 'lucide-react';
@@ -67,65 +61,53 @@ const MyProfile = () => {
 
     async function fetchMyRecords() {
       try {
-        // Step 1: find this user's roster document via linkedUid
-        const rosterSnap = await getDocs(
-          query(collection(db, 'roster'), where('linkedUid', '==', user.uid))
-        );
-        const rosterDoc = rosterSnap.docs[0];
-        const rosterDocId = rosterDoc?.id ?? null;
+        // Step 1: find this user's roster row via linked_user_id
+        const rosterRows = must(await supabase.from('roster').select('id').eq('linked_user_id', user.uid).limit(1));
+        const rosterDocId = rosterRows?.[0]?.id ?? null;
 
         // Step 2: fetch all record types concurrently — each failure is isolated so
         // one denied query doesn't blank the entire My Records section.
-        const empty = { docs: [] };
-        const safe = p => p.catch(() => empty);
-        const [sizesSnap, fitnessSnap, fundraiserSnap, boardScoresSnap, ribbonsSnap] = await Promise.all([
-          rosterDocId
-            ? safe(getDocs(query(collection(db, 'uniformSizes'), where('cadetId', '==', rosterDocId))))
-            : Promise.resolve(empty),
-          rosterDocId
-            ? safe(getDocs(query(collection(db, 'cadetChallengeRecords'), where('cadetId', '==', rosterDocId))))
-            : Promise.resolve(empty),
-          safe(getDocs(query(collection(db, 'fundraiserEntries'), where('linkedUid', '==', user.uid)))),
-          rosterDocId
-            ? safe(getDocs(query(collection(db, 'promotionScores'), where('rosterDocId', '==', rosterDocId))))
-            : Promise.resolve(empty),
-          rosterDocId
-            ? safe(getDocs(query(collection(db, 'ribbonAwards'), where('rosterDocId', '==', rosterDocId))))
-            : Promise.resolve(empty),
+        // Tables and columns follow docs/SUPABASE_PORTING.md naming.
+        const safe = q => q.then(({ data, error }) => (error ? [] : fromRows(data))).catch(() => []);
+        const none = Promise.resolve([]);
+        const [sizes, fitness, fundraiser, boardScoresRows, ribbonRows] = await Promise.all([
+          rosterDocId ? safe(supabase.from('uniform_sizes').select('*').eq('cadet_id', rosterDocId)) : none,
+          rosterDocId ? safe(supabase.from('cadet_challenge_records').select('*').eq('cadet_id', rosterDocId)) : none,
+          safe(supabase.from('fundraiser_entries').select('*').eq('linked_user_id', user.uid)),
+          rosterDocId ? safe(supabase.from('promotion_scores').select('*').eq('roster_doc_id', rosterDocId)) : none,
+          rosterDocId ? safe(supabase.from('ribbon_awards').select('*').eq('roster_doc_id', rosterDocId)) : none,
         ]);
 
         if (cancelled) return;
 
         // Uniform sizes — take the most recent/only record
-        const sizeRecord = sizesSnap.docs[0]?.data() ?? null;
+        const sizeRecord = sizes[0] ?? null;
 
         // Cadet Challenge — group by cycle, show all cycles with data
         const fitnessByCycle = {};
-        fitnessSnap.docs.forEach((d) => {
-          const r = d.data();
-          const cycle = r.cycleNum ?? r.cycle ?? '?';
+        fitness.forEach((r) => {
+          const cycle = r.cycleNumber ?? r.cycleNum ?? r.cycle ?? '?';
           fitnessByCycle[cycle] = r;
         });
 
         // Fundraiser — sum total and count non-voided entries only
         let fundraiserTotal = 0;
         let fundraiserCount = 0;
-        fundraiserSnap.docs.forEach((d) => {
-          const r = d.data();
+        fundraiser.forEach((r) => {
           if (r.voided) return;
           fundraiserTotal += parseFloat(r.amount) || 0;
           fundraiserCount += 1;
         });
 
         // Promotion board scores — fetch board metadata for titles/dates
-        const boardScores = boardScoresSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const boardScores = boardScoresRows;
         const boardIds    = [...new Set(boardScores.map(s => s.boardId).filter(Boolean))];
         const boardMap    = {};
         if (boardIds.length > 0) {
           try {
-            const boardSnaps = await Promise.all(boardIds.map(id => getDoc(doc(db, 'promotionBoards', id))));
-            boardSnaps.forEach(s => { if (s.exists()) boardMap[s.id] = { id: s.id, ...s.data() }; });
-          } catch (_) {}
+            const boards = fromRows(must(await supabase.from('promotion_boards').select('*').in('id', boardIds)));
+            boards.forEach(b => { boardMap[b.id] = withTimestamps(b, ['boardDate']); });
+          } catch { /* board titles are optional */ }
         }
         const sortedBoardScores = boardScores.sort((a, b) => {
           const ta = boardMap[a.boardId]?.boardDate?.toMillis?.() || 0;
@@ -134,7 +116,7 @@ const MyProfile = () => {
         });
 
         // Ribbon awards
-        const ribbons = ribbonsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const ribbons = ribbonRows;
 
         setMyRecords({ sizeRecord, fitnessByCycle, fundraiserTotal, fundraiserCount, boardScores: sortedBoardScores, boardMap, ribbons });
       } catch (err) {
@@ -147,19 +129,13 @@ const MyProfile = () => {
     return () => { cancelled = true; };
   }, [user]);
 
-  // Persisted across retries so we can .clear() before creating a new instance.
-  const enrollRecaptchaRef = useRef(null);
 
   // MFA / 2FA enrollment state
   const [mfaEnrolled, setMfaEnrolled] = useState(false);
   const [mfaFactor, setMfaFactor] = useState(null);
   // 'idle' | 'entering-phone' | 'entering-code'
-  const [mfaStep, setMfaStep] = useState('idle');
-  const [mfaPhone, setMfaPhone] = useState('');    // Firebase format: +1XXXXXXXXXX
-  const [phoneDisplay, setPhoneDisplay] = useState(''); // formatted display: (XXX) XXX-XXXX
-  const [mfaCode, setMfaCode] = useState('');
-  const [mfaVerificationId, setMfaVerificationId] = useState('');
-  const [mfaStatus, setMfaStatus] = useState(null); // null | 'sending' | 'verifying' | 'success' | error string
+  const [mfaStep, setMfaStep] = useState('idle'); // 'idle' | 'enrolling'
+  const [mfaStatus, setMfaStatus] = useState(null); // null | 'working' | 'success' | error string
 
   // Push notifications
   // 'checking' | 'unsupported' | 'blocked' | 'enabled' | 'disabled'
@@ -229,7 +205,7 @@ const MyProfile = () => {
   // Reflect current MFA enrollment whenever the auth user object updates.
   useEffect(() => {
     if (!user) return;
-    const factors = multiFactor(user).enrolledFactors;
+    const factors = (user.factors || []).filter(f => f.status === 'verified');
     if (factors.length > 0) {
       setMfaEnrolled(true);
       setMfaFactor(factors[0]);
@@ -244,7 +220,7 @@ const MyProfile = () => {
     if (!user) return;
     setDossierSaving(true);
     try {
-      await updateDoc(doc(db, 'users', user.uid), { ...dossier, updatedAt: new Date() });
+      await updateProfile(user.uid, dossier);
       setDossierSaved(true);
       setTimeout(() => setDossierSaved(false), 3000);
     } catch (err) {
@@ -263,12 +239,12 @@ const MyProfile = () => {
       const data = await uploadToCloudinary(file, 'image');
       if (userData?.portraitAssignedByStaff) {
         // Staff-assigned photo is authoritative — new uploads go pending for approval
-        await updateDoc(doc(db, 'users', user.uid), {
+        await updateProfile(user.uid, {
           portraitPending: data.secure_url,
-          portraitPendingAt: serverTimestamp(),
+          portraitPendingAt: new Date().toISOString(),
         });
       } else {
-        await updateDoc(doc(db, "users", user.uid), { portrait: data.secure_url });
+        await updateProfile(user.uid, { portrait: data.secure_url });
       }
     } catch (err) {
       console.error("Portrait upload failed:", err);
@@ -282,9 +258,9 @@ const MyProfile = () => {
     if (!user) return;
     setCancellingPending(true);
     try {
-      await updateDoc(doc(db, 'users', user.uid), {
-        portraitPending: deleteField(),
-        portraitPendingAt: deleteField(),
+      await updateProfile(user.uid, {
+        portraitPending: DELETE,
+        portraitPendingAt: DELETE,
       });
     } catch (err) {
       console.error('Cancel pending portrait failed:', err);
@@ -299,7 +275,7 @@ const MyProfile = () => {
     if (!ok) return;
     setRemovingPortrait(true);
     try {
-      await updateDoc(doc(db, 'users', user.uid), { portrait: deleteField() });
+      await updateProfile(user.uid, { portrait: DELETE });
     } catch (err) {
       console.error('Portrait remove failed:', err);
     } finally {
@@ -312,7 +288,7 @@ const MyProfile = () => {
     if (!user) return;
     setSaving(true);
     try {
-      await updateDoc(doc(db, "users", user.uid), { phone });
+      await updateProfile(user.uid, { phone });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err) {
@@ -400,7 +376,7 @@ const MyProfile = () => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to delete account');
-      await signOut(auth);
+      await supabase.auth.signOut().catch(() => {});
       navigate('/');
     } catch (err) {
       setDeleteAccountStatus(err.message || 'error');
@@ -409,129 +385,43 @@ const MyProfile = () => {
 
   // ── MFA enrollment ───────────────────────────────────────────────────────
 
-  // Step 1 — send SMS to the supplied phone number.
-  // Formats a raw phone input into (XXX) XXX-XXXX and derives the Firebase
-  // +1XXXXXXXXXX format in parallel. Strips the leading country code if the
-  // user pastes in a +1 or 1-prefixed number (11 digits).
-  const handlePhoneInput = (e) => {
-    let digits = e.target.value.replace(/\D/g, '');
-    if (digits.length === 11 && digits.startsWith('1')) digits = digits.slice(1);
-    digits = digits.slice(0, 10);
-
-    let display = '';
-    if (digits.length > 0) display = '(' + digits.slice(0, 3);
-    if (digits.length > 3) display += ') ' + digits.slice(3, 6);
-    if (digits.length > 6) display += '-' + digits.slice(6, 10);
-
-    setPhoneDisplay(display);
-    setMfaPhone(digits.length === 10 ? `+1${digits}` : '');
-  };
-
-  const handleSendEnrollCode = async (e) => {
-    e.preventDefault();
-    if (!user) return;
-    setMfaStatus('sending');
-    try {
-      const session = await multiFactor(user).getSession();
-      // Clear any stale verifier before creating a new one.
-      if (enrollRecaptchaRef.current) {
-        enrollRecaptchaRef.current.clear();
-        enrollRecaptchaRef.current = null;
-      }
-      const recaptchaVerifier = new RecaptchaVerifier(auth, 'enroll-recaptcha-container', { size: 'invisible' });
-      enrollRecaptchaRef.current = recaptchaVerifier;
-      const phoneAuthProvider = new PhoneAuthProvider(auth);
-      const verificationId = await phoneAuthProvider.verifyPhoneNumber(
-        { phoneNumber: mfaPhone, session },
-        recaptchaVerifier
-      );
-      setMfaVerificationId(verificationId);
-      setMfaStep('entering-code');
+  // Enrollment UI is the shared TotpEnroll component; this runs when it's done.
+  const handleEnrolled = () => {
+    setMfaEnrolled(true);
+    setMfaStep('idle');
+    setMfaStatus('success');
+    user.getIdToken().then((idToken) =>
+      fetch('/api/admin-update-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ type: 'mfa-enrolled', targetUid: user.uid }),
+      }).catch((err) => console.error('MFA enrollment email failed:', err))
+    );
+    setTimeout(() => {
       setMfaStatus(null);
-    } catch (err) {
-      if (err.code === 'auth/unverified-email') {
-        // Firebase requires a verified email before enrolling phone MFA.
-        // Generate the OOB link server-side and send via our branded EmailJS
-        // template — bypasses Firebase's own plain verification email.
-        try {
-          const idToken = await user.getIdToken();
-          await fetch('/api/admin-update-account', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-            body: JSON.stringify({ type: 'send-verify-email', targetUid: user.uid }),
-          });
-          setMfaStatus('verify-email');
-        } catch {
-          setMfaStatus('Your email must be verified before enabling 2FA. Check your inbox for a verification email.');
-        }
-      } else if (err.code === 'auth/requires-recent-login') {
-        setMfaStatus('Please sign out and sign back in, then try enrolling again.');
-      } else {
-        setMfaStatus(err.message || 'Failed to send code. Check the number and try again.');
-      }
-    }
+      // If they were redirected here because 2FA is required, send them
+      // back to the dashboard now that enrollment is complete.
+      if (mfaRequired) navigate('/admin/dashboard');
+    }, 1500);
   };
 
-  // Step 2 — verify the SMS code and finalize enrollment.
-  const handleConfirmEnroll = async (e) => {
-    e.preventDefault();
-    setMfaStatus('verifying');
-    try {
-      const cred = PhoneAuthProvider.credential(mfaVerificationId, mfaCode);
-      const assertion = PhoneMultiFactorGenerator.assertion(cred);
-      await multiFactor(user).enroll(assertion, 'Phone');
-      const enrolled = multiFactor(user).enrolledFactors;
-      setMfaEnrolled(true);
-      setMfaFactor(enrolled[0] ?? null);
-      setMfaStep('idle');
-      setMfaCode('');
-      setMfaPhone('');
-      setPhoneDisplay('');
-      setMfaStatus('success');
-
-      // Fire-and-forget confirmation email — don't block the UI on it.
-      user.getIdToken().then((idToken) =>
-        fetch('/api/admin-update-account', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-          body: JSON.stringify({
-            type: 'mfa-enrolled',
-            targetUid: user.uid,
-            maskedPhone: enrolled[0]?.phoneNumber ?? '',
-          }),
-        }).catch((err) => console.error('MFA enrollment email failed:', err))
-      );
-
-      setTimeout(() => {
-        setMfaStatus(null);
-        // If they were redirected here because 2FA is required, send them
-        // back to the dashboard now that enrollment is complete.
-        if (mfaRequired) navigate('/admin/dashboard');
-      }, 1500);
-    } catch (err) {
-      setMfaStatus(
-        err.code === 'auth/invalid-verification-code'
-          ? 'Incorrect code — check your SMS and try again.'
-          : err.message || 'Enrollment failed. Please try again.'
-      );
-    }
-  };
-
-  // Unenroll — removes the enrolled phone factor.
+  // Unenroll — removes the authenticator app. Supabase needs a session that
+  // already passed two-step verification (aal2) to remove a verified factor.
   const handleUnenroll = async () => {
     if (!user || !mfaFactor) return;
     const confirmed = await confirm('Remove two-factor authentication? You can re-enroll at any time from your profile.', { title: 'Remove 2FA', destructive: false });
     if (!confirmed) return;
     setMfaStatus('working');
-    try {
-      await multiFactor(user).unenroll(mfaFactor);
-      setMfaEnrolled(false);
-      setMfaFactor(null);
-      setMfaStep('idle');
-      setMfaStatus(null);
-    } catch (err) {
-      setMfaStatus(err.message || 'Failed to remove 2FA. Try again.');
+    const { error } = await supabase.auth.mfa.unenroll({ factorId: mfaFactor.id });
+    if (error) {
+      setMfaStatus(error.message || 'Failed to remove 2FA. Try again.');
+      return;
     }
+    await supabase.auth.refreshSession().catch(() => {});
+    setMfaEnrolled(false);
+    setMfaFactor(null);
+    setMfaStep('idle');
+    setMfaStatus(null);
   };
 
   // ── Push notification handlers ──────────────────────────────────────────────
@@ -1089,11 +979,9 @@ const MyProfile = () => {
           {mfaEnrolled && mfaStep === 'idle' && (
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div>
-                <p className="text-sm font-bold">SMS Verification</p>
+                <p className="text-sm font-bold">Authenticator App</p>
                 <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-0.5">
-                  {mfaFactor?.phoneInfo
-                    ? `Enrolled: ${mfaFactor.phoneInfo.replace(/\d(?=\d{4})/g, '•')}`
-                    : 'Phone number enrolled'}
+                  {mfaFactor?.friendly_name || 'Authenticator app linked'}
                 </p>
               </div>
               {/* Mandatory-role accounts can't unenroll themselves */}
@@ -1118,13 +1006,13 @@ const MyProfile = () => {
           {!mfaEnrolled && mfaStep === 'idle' && (
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div>
-                <p className="text-sm font-bold">SMS Verification</p>
+                <p className="text-sm font-bold">Authenticator App</p>
                 <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-0.5">
-                  {mfaMandatory ? 'Required — enroll your phone number below' : 'Require a one-time code at login'}
+                  {mfaMandatory ? 'Required — link an authenticator app below' : 'Require a one-time code at login'}
                 </p>
               </div>
               <button
-                onClick={() => setMfaStep('entering-phone')}
+                onClick={() => { setMfaStatus(null); setMfaStep('enrolling'); }}
                 className={`px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all ${mfaMandatory ? 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-yellow-500/10 hover:text-yellow-600 dark:hover:text-yellow-500'}`}
               >
                 <Smartphone size={14} /> {mfaMandatory ? 'Enroll Now' : 'Enable 2FA'}
@@ -1132,115 +1020,17 @@ const MyProfile = () => {
             </div>
           )}
 
-          {/* ── Step 1: Enter phone number ── */}
-          {mfaStep === 'entering-phone' && (
-            <form onSubmit={handleSendEnrollCode} className="space-y-4">
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">
-                Enter the phone number that will receive verification codes.
-              </p>
-              <div className="relative">
-                <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-600" size={16} />
-                <input
-                  type="tel"
-                  required
-                  placeholder="(555) 000-0000"
-                  value={phoneDisplay}
-                  onChange={handlePhoneInput}
-                  className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-xl py-3 pl-11 pr-4 text-sm font-bold focus:border-yellow-500 outline-none transition-all"
-                  autoFocus
-                />
-              </div>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold -mt-2">
-                US number — +1 country code added automatically
-              </p>
-              <div className="flex gap-3">
-                {/* Only show cancel if not in required-enrollment flow */}
-                {!mfaRequired && (
-                  <button
-                    type="button"
-                    onClick={() => { setMfaStep('idle'); setMfaStatus(null); setMfaPhone(''); setPhoneDisplay(''); }}
-                    className="flex-1 py-3 rounded-xl font-black uppercase text-xs bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-slate-200 dark:hover:bg-white/10 transition-all"
-                  >
-                    Cancel
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  disabled={mfaStatus === 'sending'}
-                  className="flex-1 py-3 rounded-xl font-black uppercase text-xs flex items-center justify-center gap-2 bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50 transition-all"
-                >
-                  {mfaStatus === 'sending' ? <Loader2 className="animate-spin" size={14} /> : <Smartphone size={14} />}
-                  {mfaStatus === 'sending' ? 'Sending…' : 'Send Code'}
-                </button>
-              </div>
-              {/* Invisible reCAPTCHA anchor for enrollment */}
-              <div id="enroll-recaptcha-container" />
-            </form>
-          )}
-
-          {/* ── Step 2: Enter SMS code ── */}
-          {mfaStep === 'entering-code' && (
-            <form onSubmit={handleConfirmEnroll} className="space-y-4">
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">
-                Enter the 6-digit code sent to {mfaPhone}.
-              </p>
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="6-DIGIT CODE"
-                maxLength={6}
-                required
-                autoFocus
-                value={mfaCode}
-                onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
-                className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-xl py-3 px-4 text-sm font-black tracking-[0.4em] text-center focus:border-yellow-500 outline-none transition-all"
-              />
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => { setMfaStep('entering-phone'); setMfaStatus(null); setMfaCode(''); }}
-                  className="flex-1 py-3 rounded-xl font-black uppercase text-xs bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-slate-200 dark:hover:bg-white/10 transition-all"
-                >
-                  ← Back
-                </button>
-                <button
-                  type="submit"
-                  disabled={mfaStatus === 'verifying' || mfaCode.length < 6}
-                  className="flex-1 py-3 rounded-xl font-black uppercase text-xs flex items-center justify-center gap-2 bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50 transition-all"
-                >
-                  {mfaStatus === 'verifying' ? <Loader2 className="animate-spin" size={14} /> : <ShieldCheck size={14} />}
-                  {mfaStatus === 'verifying' ? 'Verifying…' : 'Enable 2FA'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* Email verification required banner */}
-          {mfaStatus === 'verify-email' && (
-            <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-2xl p-4 mt-3 space-y-2">
-              <p className="text-xs font-black uppercase tracking-widest text-yellow-600 dark:text-yellow-500">Verify your email first</p>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold leading-relaxed">
-                A verification link was sent to <span className="text-slate-900 dark:text-white">{user?.email}</span>. Click it, then come back and try enrolling again.
-              </p>
-              <button
-                onClick={async () => {
-                  const idToken = await user.getIdToken();
-                  await fetch('/api/admin-update-account', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-                    body: JSON.stringify({ type: 'send-verify-email', targetUid: user.uid }),
-                  });
-                }}
-                className="text-[10px] font-black uppercase tracking-widest text-yellow-600 dark:text-yellow-500 hover:underline"
-              >
-                Resend email
-              </button>
-            </div>
+          {/* ── Enrolling: QR code + code entry ── */}
+          {mfaStep === 'enrolling' && (
+            <TotpEnroll
+              onDone={handleEnrolled}
+              onSkip={() => setMfaStep('idle')}
+              skipLabel="Cancel"
+            />
           )}
 
           {/* Status messages */}
-          {mfaStatus && mfaStatus !== 'sending' && mfaStatus !== 'verifying' && mfaStatus !== 'working' && mfaStatus !== 'verify-email' && (
+          {mfaStatus && mfaStatus !== 'working' && (
             <p className={`text-[10px] font-bold mt-3 ${mfaStatus === 'success' ? 'text-green-500' : 'text-red-500'}`}>
               {mfaStatus === 'success' ? '✓ Two-factor authentication enabled.' : mfaStatus}
             </p>
@@ -1250,7 +1040,7 @@ const MyProfile = () => {
             <p className="text-[10px] text-slate-400 dark:text-slate-600 font-bold uppercase tracking-widest mt-5 pt-5 border-t border-slate-100 dark:border-white/5">
               {mfaMandatory
                 ? 'Required for battalion staff (S1–S7) and all command ranks. Contact SAI to remove an enrolled factor.'
-                : "When enabled, you'll be asked for a code from your phone each time you log in."}
+                : "When enabled, you'll be asked for a code from your authenticator app each time you log in."}
             </p>
           )}
         </div>
@@ -1378,7 +1168,7 @@ const MyProfile = () => {
                 setEmailAnnouncementsLoading(true);
                 try {
                   const next = !emailAnnouncements;
-                  await updateDoc(doc(db, 'users', user.uid), { emailAnnouncements: next });
+                  await updateProfile(user.uid, { emailAnnouncements: next });
                   setEmailAnnouncements(next);
                 } catch (err) { console.error('Email pref update failed:', err); }
                 finally { setEmailAnnouncementsLoading(false); }

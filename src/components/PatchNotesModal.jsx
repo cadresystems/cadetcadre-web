@@ -7,8 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Zap, Wrench, Shield, Info } from 'lucide-react';
-import { db } from '../firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { liveSetting } from '../lib/db';
 
 const SECTION_STYLES = {
   feat:      { icon: Zap,    text: 'text-yellow-500', bg: 'bg-yellow-500/10', border: 'border-yellow-500/20', dot: 'bg-yellow-500' },
@@ -23,11 +22,10 @@ const PatchNotesModal = () => {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, 'settings', 'loginNotification'),
-      snap => {
-        if (!snap.exists()) { setNotification(null); setVisible(false); return; }
-        const data = snap.data();
+    const unsub = liveSetting(
+      'loginNotification',
+      data => {
+        if (!data) { setNotification(null); setVisible(false); return; }
         if (!data.enabled) { setNotification(null); setVisible(false); return; }
         setNotification(data);
         try {
