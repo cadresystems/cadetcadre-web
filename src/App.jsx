@@ -1,6 +1,5 @@
 import React, { useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { multiFactor } from 'firebase/auth';
 import { useAuth } from './contexts/AuthContext';
 import { useIdleLogout } from './hooks/useIdleLogout';
 import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL, ADMIN_LEVEL } from './constants';
@@ -182,7 +181,7 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles }) => 
     userLevel >= STAFF_LEVEL &&
     userData?.onboardingComplete !== false &&
     location.pathname !== '/admin/profile' &&
-    multiFactor(user).enrolledFactors.length === 0
+    !(user?.factors || []).some(f => f.status === 'verified')
   ) {
     return <Navigate to="/admin/profile?mfa=required" replace />;
   }

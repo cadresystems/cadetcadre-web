@@ -7,7 +7,7 @@ end $$;
 create schema if not exists auth;
 grant usage on schema auth to anon, authenticated;
 grant usage on schema public to anon, authenticated;
-create table if not exists auth.users (id uuid primary key, email text);
+create table if not exists auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb);
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid
 $$;

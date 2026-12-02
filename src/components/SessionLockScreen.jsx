@@ -8,12 +8,7 @@
 // when the user unlocks, they continue exactly where they left off.
 
 import React, { useState } from 'react';
-import { auth } from '../firebase';
-import {
-  reauthenticateWithCredential,
-  EmailAuthProvider,
-  signOut,
-} from 'firebase/auth';
+import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { clearDeviceTrust } from '../hooks/useIdleLogout';
 import { Lock, LogOut, Loader2, Eye, EyeOff } from 'lucide-react';
@@ -33,33 +28,20 @@ const SessionLockScreen = ({ onUnlock }) => {
     setLoading(true);
     setError('');
     try {
-      const credential = EmailAuthProvider.credential(user.email, password);
-      await reauthenticateWithCredential(auth.currentUser, credential);
-      // Clear the lock — no signOut, no SMS, session continues.
+      // Re-checks the password. A correct password unlocks even when the
+      // account has 2FA: the session itself was never ended by the soft-lock.
+      const { error: authError } = await supabase.auth.signInWithPassword({ email: user.email, password });
+      if (authError) throw authError;
       sessionStorage.removeItem('sessionLocked');
       setPassword('');
       onUnlock();
     } catch (err) {
-      if (err.code === 'auth/multi-factor-auth-required') {
-        // Firebase accepted the password (first factor passed) but is asking
-        // for the MFA second factor. Since the password was correct and the
-        // Firebase session is already valid, treat this as a successful unlock —
-        // no SMS needed for a soft-lock re-entry. The session was never invalidated.
-        sessionStorage.removeItem('sessionLocked');
-        setPassword('');
-        // Only call onUnlock if the Firebase session is still live. If
-        // reauthenticateWithCredential somehow invalidated it (rare SDK edge
-        // case), the session lock is already cleared above and ProtectedRoute
-        // will redirect to /admin automatically — no extra action needed here.
-        if (auth.currentUser) {
-          onUnlock();
-        }
-      } else if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+      if (err?.code === 'invalid_credentials') {
         setError('Incorrect password — try again.');
-      } else if (err.code === 'auth/too-many-requests') {
+      } else if (err?.status === 429) {
         setError('Too many attempts. Wait a moment then try again.');
       } else {
-        console.error('Session unlock error:', err.code, err.message);
+        console.error('Session unlock error:', err?.code, err?.message);
         setError('Unlock failed. Try signing out and back in.');
       }
     } finally {
@@ -71,7 +53,7 @@ const SessionLockScreen = ({ onUnlock }) => {
     setSigningOut(true);
     sessionStorage.removeItem('sessionLocked');
     clearDeviceTrust();
-    await signOut(auth);
+    await supabase.auth.signOut();
   };
 
   return (

@@ -1,17 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import SmoothInput from '../components/SmoothInput';
-import { useCompanies } from '../hooks/useCompanies';
-import { normalizeCompany } from '../utils/normalizeCompany';
-import { auth, db } from '../firebase';
-import { createUserWithEmailAndPassword, deleteUser } from 'firebase/auth';
-import {
-  getDocs,
-  getDoc,
-  doc,
-  collection,
-  query,
-  where
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
   ShieldCheck, 
@@ -24,10 +13,8 @@ import {
   KeyRound, 
   ArrowLeft,
   Loader2,
-  UserCheck,
-  ChevronRight
+  School,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   JROTC_RANKS, JROTC_POSITIONS, BATTALION_POSITIONS, POSITION_RANKS,
   COMPANY_HQ_LOCKED_POSITIONS, COMPANY_HQ_DEFAULT_POSITIONS, NO_SQUAD_POSITIONS,
@@ -43,48 +30,29 @@ const FULL_NAME_PATTERN = /^[A-Za-z'-]+(?:\s+[A-Za-z'-]+)*,\s*[A-Za-z'-]+(?:\s+[
 // Firebase's own minimum is just 6 characters with no complexity requirement.
 const isStrongPassword = (pw) => pw.length >= 8 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
 
-// Site key is public by design — it's embedded in the page source.
-// The Google Cloud API key that verifies tokens lives server-side only
-// in api/verify-captcha.js. Enterprise score-based: no checkbox shown,
-// runs invisibly in the background and returns a 0–1 human likelihood score.
-const RECAPTCHA_SITE_KEY = '6Ld3tXwtAAAAAP7tu9bJa3fpwpju6LLDe9T2ujWO';
-
-// Fallback hash used when Firestore is unreachable or no custom code is set.
-// Change the code via the admin portal (Content → Access Code tab) — it writes
-// the SHA-256 hash to settings/signupCode so this value is only a last resort.
 const SignUp = () => {
   usePageMeta({ title: 'Create Account' });
 
-  // Active secret-code hash — loaded from Firestore on mount.
-  // null = still loading; '' = load failed (signup blocked until retry).
-  // The hash is never compiled into the bundle — it lives only in Firestore.
-  const [activeSecretHash, setActiveSecretHash] = useState(null);
+  // Schools that accept sign-ups (active schools are public), and the
+  // chosen school's company names (its public `companies` setting).
+  const [schools, setSchools] = useState([]);
+  const [schoolSlug, setSchoolSlug] = useState('');
+  const [companies, setCompanies] = useState(['Alpha', 'Bravo', 'Charlie', 'Delta']);
+  const [checkEmail, setCheckEmail] = useState(false);
   useEffect(() => {
-    getDoc(doc(db, 'settings', 'signupCode'))
-      .then(snap => {
-        setActiveSecretHash((snap.exists() && snap.data().hash) ? snap.data().hash : '');
-      })
-      .catch(() => { setActiveSecretHash(''); });
+    supabase.from('schools').select('id, slug, name').eq('status', 'active').order('name')
+      .then(({ data }) => {
+        setSchools(data || []);
+        if (data?.length === 1) setSchoolSlug(data[0].slug);
+      });
   }, []);
+  useEffect(() => {
+    const school = schools.find(sc => sc.slug === schoolSlug);
+    if (!school) return;
+    supabase.from('school_settings').select('value').eq('school_id', school.id).eq('key', 'companies').maybeSingle()
+      .then(({ data }) => { if (data?.value?.names?.length) setCompanies(data.value.names); });
+  }, [schoolSlug, schools]);
 
-  // Load the reCAPTCHA Enterprise script lazily so it's only present while the
-  // signup page is mounted. Loading it globally in index.html conflicts with
-  // Firebase's own RecaptchaVerifier (used for MFA SMS on the login page) because
-  // both compete for window.grecaptcha. Lazy-loading here isolates the scopes.
-  useEffect(() => {
-    const SCRIPT_ID = 'recaptcha-enterprise-script';
-    if (document.getElementById(SCRIPT_ID)) return; // already loaded
-    const script = document.createElement('script');
-    script.id   = SCRIPT_ID;
-    script.src  = `https://www.google.com/recaptcha/enterprise.js?render=${RECAPTCHA_SITE_KEY}`;
-    script.async = true;
-    script.defer = true;
-    document.head.appendChild(script);
-    // Not cleaned up on unmount intentionally: removing a <script> tag doesn't
-    // un-execute it or clear window.grecaptcha — leave it for the session so that
-    // if the user navigates back to signup the script is already ready. The id
-    // guard above prevents duplicates.
-  }, []);
   const [accountType, setAccountType] = useState('cadet'); // 'cadet' | 'instructor'
   const [formData, setFormData] = useState({
     name: '',
@@ -109,40 +77,9 @@ const SignUp = () => {
   
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [linkData, setLinkData] = useState(null);
   const navigate = useNavigate();
 
-  // Obtains a reCAPTCHA Enterprise token silently (no checkbox shown).
-  // enterprise.ready() ensures the script has fully initialised before
-  // execute() is called; the resulting token is verified server-side.
-  const getEnterpriseToken = () =>
-    new Promise((resolve, reject) => {
-      if (!window.grecaptcha?.enterprise) {
-        reject(new Error('reCAPTCHA not loaded'));
-        return;
-      }
-      window.grecaptcha.enterprise.ready(async () => {
-        try {
-          const token = await window.grecaptcha.enterprise.execute(
-            RECAPTCHA_SITE_KEY,
-            { action: 'SIGNUP' }
-          );
-          resolve(token);
-        } catch (err) {
-          reject(err);
-        }
-      });
-    });
-
-  const sha256Hex = async (text) => {
-    const data = new TextEncoder().encode(text);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-  };
-
-
   // JROTC_RANKS and JROTC_POSITIONS imported from constants.js (single source of truth).
-  const { companies } = useCompanies();
   const platoons = ["1st Platoon", "2nd Platoon", "3rd Platoon", "Company HQ"];
   const squads = ["1st Squad", "2nd Squad", "3rd Squad", "4th Squad", "Staff"];
 
@@ -155,17 +92,13 @@ const SignUp = () => {
       return;
     }
 
-    if (activeSecretHash === null) {
-      setError("LOADING AUTHORIZATION CODE — PLEASE WAIT.");
+    if (!schoolSlug) {
+      setError("SELECT YOUR SCHOOL.");
       return;
     }
-    if (!activeSecretHash) {
-      setError("AUTHORIZATION SERVICE TEMPORARILY UNAVAILABLE. PLEASE TRY AGAIN IN A MOMENT.");
-      return;
-    }
-    const enteredHash = await sha256Hex(formData.secretCode.trim());
-    if (enteredHash !== activeSecretHash) {
-      setError("INVALID SECRET CODE: ACCESS DENIED.");
+    const { data: codeOk } = await supabase.rpc('check_signup_code', { p_slug: schoolSlug, p_code: formData.secretCode });
+    if (!codeOk) {
+      setError("INVALID ACCESS CODE: ACCESS DENIED.");
       return;
     }
 
@@ -197,121 +130,69 @@ const SignUp = () => {
     }
 
     setLoading(true);
-
-    let captchaToken;
-    try {
-      captchaToken = await getEnterpriseToken();
-    } catch {
-      setError("CAPTCHA CHECK FAILED. PLEASE REFRESH AND TRY AGAIN.");
-      setLoading(false);
-      return;
-    }
     const targetEmail = formData.email.trim().toLowerCase();
+    const profile = accountType === 'instructor'
+      ? {
+          account_type: 'instructor',
+          full_name: formData.name,
+          phone: formData.phone,
+          rank: formData.rank,
+          position: formData.position,
+        }
+      : {
+          account_type: 'cadet',
+          full_name: formData.name,
+          phone: formData.phone,
+          rank: formData.rank,
+          position: formData.position,
+          let_level: formData.letLevel,
+          company: formData.company,
+          platoon: formData.platoon,
+          squad: formData.squad,
+          secondary_company: formData.secondaryCompany || null,
+        };
 
     try {
-      // Verified server-side, not just checked for presence client-side -
-      // a bot can fake calling this function, but it can't fake solving the
-      // widget, and Google invalidates a token the moment it's checked once.
-      const captchaRes = await fetch('/api/verify-captcha', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: captchaToken })
+      // The database checks the access code again and creates the unapproved
+      // profile (supabase/migrations/*_signup.sql); the code is never stored.
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: targetEmail,
+        password: formData.password,
+        options: {
+          data: { school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile },
+          emailRedirectTo: `${window.location.origin}/admin`,
+        },
       });
-      if (!captchaRes.ok) {
-        const captchaErr = await captchaRes.json().catch(() => ({}));
-        console.error('CAPTCHA failed — detail:', captchaErr);
-        setError("CAPTCHA VERIFICATION FAILED. TRY AGAIN.");
-        setLoading(false);
-        return;
-      }
-
-      // The account has to exist (and be signed in) before Firestore rules
-      // will allow even reading the users collection, so this now happens
-      // before the shadow-record lookup - not after it, like it used to.
-      const userCredential = await createUserWithEmailAndPassword(auth, targetEmail, formData.password);
-      const user = userCredential.user;
-
-      const manualQuery = query(
-        collection(db, "users"),
-        where("email", "==", targetEmail),
-        where("isManual", "==", true)
-      );
-
-      const manualSnap = await getDocs(manualQuery);
-
-      if (!manualSnap.empty) {
-        setLinkData({ id: manualSnap.docs[0].id, ...manualSnap.docs[0].data() });
-        setLoading(false);
+      if (signUpError) throw signUpError;
+      if (data.session) {
+        navigate('/admin/dashboard');
       } else {
-        await finalizeAccountCreation(user);
+        setCheckEmail(true);
       }
     } catch (err) {
-      setError(err.code === 'auth/email-already-in-use' ? "EMAIL ALREADY REGISTERED." : err.message.toUpperCase());
-      setLoading(false);
-    }
-  };
-
-  // The auth account already exists by the time this runs (see above) - all
-  // that's left is the privileged Firestore write, which now goes through
-  // the server since a fresh signup isn't trusted to self-report a shadow-
-  // record match or set its own role/approved status directly.
-  const finalizeAccountCreation = async (user) => {
-    setLoading(true);
-
-    try {
-      const idToken = await user.getIdToken();
-      const res = await fetch('/api/admin-update-account', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({
-          type: 'complete-signup',
-          targetUid: user.uid,
-          profile: accountType === 'instructor'
-            ? {
-                accountType: 'instructor',
-                fullName: formData.name.toUpperCase(),
-                phone: formData.phone,
-                rank: formData.rank,
-                position: formData.position,
-              }
-            : {
-                fullName: formData.name.toUpperCase(),
-                phone: formData.phone,
-                rank: formData.rank,
-                position: formData.position,
-                letLevel: formData.letLevel,
-                company: formData.company,
-                platoon: formData.platoon,
-                squad: formData.squad,
-                secondaryCompany: formData.secondaryCompany || null,
-              }
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to finish creating your account');
-
-      navigate('/admin/dashboard');
-    } catch (err) {
-      setError((err.message || 'Failed to finish creating your account').toUpperCase());
+      const msg = err?.code === 'user_already_exists' ? 'EMAIL ALREADY REGISTERED.'
+        : (err?.message || 'SIGN-UP FAILED').toUpperCase();
+      setError(msg);
     } finally {
       setLoading(false);
-      setLinkData(null);
     }
   };
 
-  // "No, this is a mistake": the auth account created in handleSignUpAttempt
-  // is otherwise left orphaned (no Firestore profile) with its email now
-  // stuck in "already in use" for any retry. Deleting your own just-created
-  // account is always allowed by Firebase Auth itself, no Firestore rule
-  // involved, so this cleanly undoes it.
-  const rejectLinkMatch = async () => {
-    try {
-      if (auth.currentUser) await deleteUser(auth.currentUser);
-    } catch (err) {
-      console.error('Failed to clean up the unmatched signup attempt:', err);
-    }
-    setLinkData(null);
-  };
+  if (checkEmail) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 font-sans">
+        <div className="w-full max-w-md bg-slate-900 p-8 rounded-3xl border border-white/5 text-center space-y-4">
+          <Mail className="mx-auto text-yellow-500" size={36} />
+          <h2 className="text-2xl font-black uppercase italic text-yellow-500">Check your email</h2>
+          <p className="text-sm text-slate-400">
+            We sent a confirmation link to {formData.email.trim()}. Open it to finish creating your account.
+            Your instructor or staff will then approve your access.
+          </p>
+          <Link to="/admin" className="inline-block text-xs font-black uppercase tracking-widest text-slate-400 hover:text-white">Back to Login</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 font-sans">
@@ -537,8 +418,16 @@ const SignUp = () => {
             </div>}
 
             <div className="relative col-span-full">
+              <School className="absolute left-3 top-3 text-slate-500" size={18} />
+              <select required value={schoolSlug} onChange={(e) => setSchoolSlug(e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-xl p-3 pl-10 text-sm text-white outline-none focus:border-yellow-500">
+                <option value="" className="bg-slate-900">SELECT YOUR SCHOOL</option>
+                {schools.map(sc => <option key={sc.slug} value={sc.slug} className="bg-slate-900">{sc.name}</option>)}
+              </select>
+            </div>
+
+            <div className="relative col-span-full">
               <ShieldCheck className="absolute left-3 top-3 text-yellow-500" size={18} />
-              <SmoothInput type="text" placeholder="BATTALION SECRET CODE" required className="w-full bg-yellow-500/5 border border-yellow-500/20 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none text-yellow-500 font-black" onChange={(e) => setFormData({...formData, secretCode: e.target.value})} />
+              <SmoothInput type="text" placeholder="UNIT ACCESS CODE" required className="w-full bg-yellow-500/5 border border-yellow-500/20 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none text-yellow-500 font-black" onChange={(e) => setFormData({...formData, secretCode: e.target.value})} />
             </div>
           </div>
 
@@ -548,41 +437,6 @@ const SignUp = () => {
         </form>
       </div>
 
-      <AnimatePresence>
-        {linkData && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-slate-950/90">
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="bg-slate-900 border border-yellow-500/20 p-10 rounded-[3rem] max-w-md w-full shadow-2xl text-center">
-              <div className="w-20 h-20 bg-yellow-500/10 rounded-full flex items-center justify-center mx-auto mb-6 text-yellow-500">
-                <UserCheck size={40} />
-              </div>
-              <h2 className="text-3xl font-black uppercase italic tracking-tighter mb-2">Personnel File Found</h2>
-              <p className="text-slate-400 font-bold text-[10px] uppercase tracking-widest mb-8">An official record exists. Is this you?</p>
-              
-              <div className="bg-black/40 border border-white/5 p-6 rounded-2xl text-left mb-8">
-                <h4 className="text-white font-black uppercase italic text-lg">{linkData.fullName}</h4>
-                <div className="flex flex-wrap gap-2 mt-1">
-                  <span className="text-yellow-500 font-black text-[10px] uppercase">{linkData.rank}</span>
-                  <span className="text-slate-400 font-black text-[10px] uppercase">{normalizeCompany(linkData.company)} Co.</span>
-                  <span className="text-slate-500 font-black text-[10px] uppercase">{linkData.platoon} / {linkData.squad}</span>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-3">
-                <button
-                  onClick={() => finalizeAccountCreation(auth.currentUser)}
-                  disabled={loading}
-                  className="w-full bg-yellow-500 text-slate-950 py-4 rounded-2xl font-black uppercase flex items-center justify-center gap-2 hover:bg-yellow-400 transition-all"
-                >
-                  {loading ? <Loader2 className="animate-spin" size={18} /> : <>Yes, This is me <ChevronRight size={18} /></>}
-                </button>
-                <button onClick={rejectLinkMatch} disabled={loading} className="text-slate-500 hover:text-white font-black uppercase text-[10px] py-2 disabled:opacity-50">
-                  No, This is a mistake
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 };
