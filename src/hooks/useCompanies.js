@@ -1,7 +1,7 @@
 // src/hooks/useCompanies.js
 //
 // Single source of truth for the battalion's company names.
-// Reads `settings/companies` in Firestore in real-time so every page
+// Reads the `companies` school setting in real-time so every page
 // reflects a change made in AdminCompanies instantly, with no redeploy.
 //
 // Shape of the Firestore doc:
@@ -17,8 +17,7 @@
 // destructure without guarding for undefined.
 
 import { useState, useEffect } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '../firebase';
+import { liveSetting } from '../lib/db';
 
 const DEFAULT_COMPANIES = ["Alpha", "Bravo", "Charlie", "Delta"];
 
@@ -27,11 +26,11 @@ export function useCompanies() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, 'settings', 'companies'),
-      (snap) => {
-        if (snap.exists()) {
-          const names = snap.data()?.names;
+    const unsub = liveSetting(
+      'companies',
+      (value) => {
+        if (value) {
+          const names = value.names;
           if (Array.isArray(names) && names.length > 0) {
             setCompanies(names);
           } else {
