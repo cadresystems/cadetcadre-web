@@ -6,7 +6,7 @@ import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL, ADMIN_LEVEL } from './const
 import { canAccessRoute } from './lib/authz';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ConfirmProvider } from './contexts/ConfirmContext';
-import { setAnalyticsAdminMode } from './firebase';
+import { setAnalyticsAdminMode } from './lib/analytics';
 
 // --- COMPONENTS ---
 // Navbar/Footer stay eager: they render on almost every route, so splitting
@@ -27,6 +27,7 @@ import TosGate from './components/TosGate';
 import Home from './pages/Home';
 const NotFound = lazy(() => import('./pages/NotFound'));
 const SignUp = lazy(() => import('./pages/SignUp'));
+const SetPassword = lazy(() => import('./pages/SetPassword'));
 const Photos = lazy(() => import('./pages/Photos'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const MyAnnouncements = lazy(() => import('./pages/MyAnnouncements'));
@@ -238,6 +239,7 @@ const AppContent = () => {
           <Route path="/commander/:id" element={<CommanderInfo />} />
           <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/signup" element={<SignUp />} />
+          <Route path="/admin/set-password" element={<SetPassword />} />
           {/* Welcome/onboarding wizard — no sidebar, accessible to any signed-in user */}
           <Route path="/admin/welcome" element={<ProtectedRoute><AdminWelcome /></ProtectedRoute>} />
           <Route path="/about" element={<AboutPage />} />

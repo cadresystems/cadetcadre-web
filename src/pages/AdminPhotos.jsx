@@ -7,8 +7,7 @@
 // AdminLeadership and AdminTeams); external album URLs link to Google Photos.
 
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { livePageContent, setPageContent } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
@@ -51,9 +50,9 @@ const AdminPhotos = ({ hideHeader = false }) => {
 
   useEffect(() => {
     if (!isAuthorized) return;
-    const unsub = onSnapshot(doc(db, 'pageContent', 'photos'), (snap) => {
-      if (snap.exists()) {
-        const data = snap.data();
+    const unsub = livePageContent('photos', (value) => {
+      if (value) {
+        const data = value;
         if (Array.isArray(data.albums) && data.albums.length > 0) setAlbums(data.albums);
         else setAlbums(DEFAULT_PHOTOS.albums);
       }
@@ -70,7 +69,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await setDoc(doc(db, 'pageContent', 'photos'), { albums });
+      await setPageContent('photos', { albums }, { merge: false });
       showStatus('success', 'Photo gallery updated. Changes are live instantly.');
       writeLog({
         type: 'photos', action: 'update',

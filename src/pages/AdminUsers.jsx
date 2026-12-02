@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import {
-  collection, doc, updateDoc, onSnapshot, query, where,
-  addDoc, serverTimestamp, deleteDoc, getDocs, getDoc, setDoc,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { must, liveSetting, setSetting, getSetting } from '../lib/db';
+import { liveProfiles, listProfiles } from '../lib/profiles';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
@@ -25,6 +23,56 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { RosterRowSkeleton } from '../components/Skeleton';
 
+// Keeps the battalion roster in step with a portal account ("portal is
+// master"). With createIfMissing it also links a same-name roster entry or
+// creates one, as PBHS did on first approval and on manual add.
+const BATTALION_COMPANIES = ['Battalion', 'Zulu'];
+async function syncRosterForAccount(uid, formData, schoolId, createdBy, { createIfMissing }) {
+  const name = (formData.fullName || '').trim().toUpperCase();
+  const isBn = BATTALION_COMPANIES.includes(formData.company || '');
+  const shared = {
+    rank:      formData.rank     || null,
+    position:  formData.position || null,
+    gender:    formData.gender   || null,
+    let_level: formData.letLevel || null,
+    company:   formData.company  || null,
+    platoon:   isBn ? null : (formData.platoon || null),
+    squad:     isBn ? null : (formData.squad   || null),
+    updated_at: new Date().toISOString(),
+  };
+  const linked = must(await supabase.from('roster').select('id').eq('linked_user_id', uid));
+  if (linked.length) {
+    if (!createIfMissing) {
+      for (const r of linked) {
+        must(await supabase.from('roster').update({ ...shared, ...(name ? { full_name: name } : {}) }).eq('id', r.id));
+      }
+    }
+    return;
+  }
+  if (!createIfMissing) return;
+  const byName = must(await supabase.from('roster').select('id, sync_master')
+    .eq('full_name', name).eq('company', formData.company || ''));
+  if (byName.length) {
+    // An unlinked roster entry exists with the same name — just link it.
+    must(await supabase.from('roster').update({
+      linked_user_id: uid,
+      sync_master: byName[0].sync_master || 'roster',
+      updated_at: new Date().toISOString(),
+    }).eq('id', byName[0].id));
+    return;
+  }
+  must(await supabase.from('roster').insert({
+    ...shared,
+    school_id: schoolId,
+    full_name: name,
+    notes: null,
+    linked_user_id: uid,
+    sync_master: 'portal',
+    secondary_company: null,
+    created_by: createdBy || null,
+  }));
+}
+
 // ── BC Role Override Panel ─────────────────────────────────────────────────────
 // Shown to the Battalion Commander only. Allows temporary dual-role permission
 // for XO and/or CSM (e.g. during a transition year with 2 XOs).
@@ -34,8 +82,8 @@ function BcRoleOverridePanel() {
   const [saving,    setSaving]      = useState(null); // 'allowDualXO' | 'allowDualCSM' | null
 
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, 'settings', 'roleOverrides'), (snap) => {
-      if (snap.exists()) setOverrides(snap.data());
+    const unsub = liveSetting('roleOverrides', (value) => {
+      if (value) setOverrides(value);
     });
     return () => unsub();
   }, []);
@@ -44,7 +92,7 @@ function BcRoleOverridePanel() {
     setSaving(key);
     try {
       const next = !overrides[key];
-      await setDoc(doc(db, 'settings', 'roleOverrides'), { ...overrides, [key]: next }, { merge: true });
+      await setSetting('roleOverrides', { [key]: next });
     } catch (err) {
       console.error('Override toggle failed:', err);
     } finally {
@@ -203,9 +251,7 @@ const AdminUsers = ({ hideHeader = false }) => {
       // (e.g. one created via an older path that only set `name`) would
       // vanish from the roster entirely. Sort client-side instead so every
       // account always shows up.
-      const q = query(collection(db, "users"));
-      const unsubscribe = onSnapshot(q, (snapshot) => {
-        const allDocs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const unsubscribe = liveProfiles((allDocs) => {
         // Pending-approval accounts float to the top so they're never
         // missed in a long roster; alphabetical within each group.
         allDocs.sort((a, b) => {
@@ -285,13 +331,11 @@ const AdminUsers = ({ hideHeader = false }) => {
       const LIMITED_ROLES = ['battalion_commander', 'battalion_xo', 'battalion_csm'];
       if (LIMITED_ROLES.includes(newRole)) {
         // Count existing accounts already holding this role (excluding the record being edited)
-        const snap = await getDocs(
-          query(collection(db, 'users'), where('role', '==', newRole))
-        );
-        const existingHolders = snap.docs.filter(d => d.id !== editingRecord.id);
+        const holders = await listProfiles(q => q.eq('role', newRole));
+        const existingHolders = holders.filter(d => d.id !== editingRecord.id);
 
         if (existingHolders.length >= 1) {
-          const holderName = existingHolders[0]?.data()?.fullName || 'another account';
+          const holderName = existingHolders[0]?.fullName || 'another account';
           if (newRole === 'battalion_commander') {
             // Hard block — no override
             setIsSaving(false);
@@ -299,10 +343,7 @@ const AdminUsers = ({ hideHeader = false }) => {
             return;
           } else {
             // XO/CSM — check for BC override setting
-            const overrideSnap = await getDocs(
-              query(collection(db, 'settings'), where('__name__', '==', 'roleOverrides'))
-            );
-            const overrides = overrideSnap.docs[0]?.data() || {};
+            const overrides = (await getSetting('roleOverrides')) || {};
             const overrideKey = newRole === 'battalion_xo' ? 'allowDualXO' : 'allowDualCSM';
             if (!overrides[overrideKey]) {
               setIsSaving(false);
@@ -374,25 +415,7 @@ const AdminUsers = ({ hideHeader = false }) => {
         // so both records stay in sync regardless of which tab was edited last.
         // Battalion entries (Zulu/Battalion) always have null platoon/squad.
         try {
-          const BATTALION_COMPANIES = ['Battalion', 'Zulu'];
-          const rosterSnap = await getDocs(
-            query(collection(db, 'roster'), where('linkedUid', '==', editingRecord.id))
-          );
-          for (const rosterDoc of rosterSnap.docs) {
-            const isBn = BATTALION_COMPANIES.includes(formData.company || '');
-            await updateDoc(rosterDoc.ref, {
-              fullName: (formData.fullName || '').trim().toUpperCase() || rosterDoc.data().fullName,
-              rank:     formData.rank     || null,
-              position: formData.position || null,
-              gender:   formData.gender   || null,
-              letLevel: formData.letLevel || null,
-              company:  formData.company  || null,
-              ...(isBn
-                ? { platoon: null, squad: null }
-                : { platoon: formData.platoon || null, squad: formData.squad || null }),
-              updatedAt: serverTimestamp(),
-            });
-          }
+          await syncRosterForAccount(editingRecord.id, formData, userData?.schoolId, user?.uid, { createIfMissing: false });
         } catch (syncErr) {
           // Non-fatal — portal save succeeded; just log the sync miss
           console.warn('Portal→roster sync failed:', syncErr);
@@ -414,42 +437,7 @@ const AdminUsers = ({ hideHeader = false }) => {
           // Check by linkedUid first, then fall back to a name match so we
           // don't create a duplicate if they were already added manually.
           try {
-            const [byUid, byName] = await Promise.all([
-              getDocs(query(collection(db, 'roster'), where('linkedUid', '==', editingRecord.id))),
-              getDocs(query(collection(db, 'roster'),
-                where('fullName', '==', (formData.fullName || '').trim().toUpperCase()),
-                where('company',  '==', formData.company || '')
-              )),
-            ]);
-
-            if (byUid.empty && byName.empty) {
-              const BATTALION_COMPANIES = ['Battalion', 'Zulu'];
-              const isBn = BATTALION_COMPANIES.includes(formData.company || '');
-              await addDoc(collection(db, 'roster'), {
-                fullName:         (formData.fullName || '').trim().toUpperCase(),
-                rank:             formData.rank      || null,
-                position:         formData.position  || null,
-                company:          formData.company   || null,
-                platoon:          isBn ? null : (formData.platoon || null),
-                squad:            isBn ? null : (formData.squad   || null),
-                gender:           formData.gender    || null,
-                letLevel:         formData.letLevel  || null,
-                notes:            null,
-                linkedUid:        editingRecord.id,
-                syncMaster:       'portal',          // portal account is master
-                secondaryCompany: null,
-                createdAt:        serverTimestamp(),
-                updatedAt:        serverTimestamp(),
-                createdBy:        user?.uid || '',
-              });
-            } else if (byUid.empty && !byName.empty) {
-              // An unlinked roster entry exists with the same name — just link it.
-              await updateDoc(byName.docs[0].ref, {
-                linkedUid:  editingRecord.id,
-                syncMaster: byName.docs[0].data().syncMaster || 'roster',
-                updatedAt:  serverTimestamp(),
-              });
-            }
+            await syncRosterForAccount(editingRecord.id, formData, userData?.schoolId, user?.uid, { createIfMissing: true });
           } catch (rosterErr) {
             // Non-fatal — the portal account was approved; roster sync is best-effort.
             console.warn('Auto-roster on approval failed:', rosterErr);
@@ -457,49 +445,24 @@ const AdminUsers = ({ hideHeader = false }) => {
         }
       } else {
         // Staff manually added a new user account — also add them to the roster.
-        const newUserRef = await addDoc(collection(db, "users"), {
-          ...formData,
-          approved: true,
-          createdAt: serverTimestamp(),
-          createdBy: user.uid
+        // Creates the login (an invite email lets them set a password) and an
+        // approved profile in this unit. Needs an email address.
+        if (!(formData.email || '').trim()) {
+          showStatus('An email address is required to create an account.');
+          return;
+        }
+        const createToken = await user.getIdToken();
+        const createRes = await fetch('/api/admin-update-account', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${createToken}` },
+          body: JSON.stringify({ type: 'create-account', targetUid: user.uid, profile: formData }),
         });
+        const createData = await createRes.json().catch(() => ({}));
+        if (!createRes.ok) throw new Error(createData.error || 'Failed to create account');
+        const newUserRef = { id: createData.uid };
 
         try {
-          const [byUid, byName] = await Promise.all([
-            getDocs(query(collection(db, 'roster'), where('linkedUid', '==', newUserRef.id))),
-            getDocs(query(collection(db, 'roster'),
-              where('fullName', '==', (formData.fullName || '').trim().toUpperCase()),
-              where('company',  '==', formData.company || '')
-            )),
-          ]);
-
-          if (byUid.empty && byName.empty) {
-            const BATTALION_COMPANIES = ['Battalion', 'Zulu'];
-            const isBn = BATTALION_COMPANIES.includes(formData.company || '');
-            await addDoc(collection(db, 'roster'), {
-              fullName:         (formData.fullName || '').trim().toUpperCase(),
-              rank:             formData.rank      || null,
-              position:         formData.position  || null,
-              company:          formData.company   || null,
-              platoon:          isBn ? null : (formData.platoon || null),
-              squad:            isBn ? null : (formData.squad   || null),
-              gender:           formData.gender    || null,
-              letLevel:         formData.letLevel  || null,
-              notes:            null,
-              linkedUid:        newUserRef.id,
-              syncMaster:       'portal',
-              secondaryCompany: null,
-              createdAt:        serverTimestamp(),
-              updatedAt:        serverTimestamp(),
-              createdBy:        user?.uid || '',
-            });
-          } else if (byUid.empty && !byName.empty) {
-            await updateDoc(byName.docs[0].ref, {
-              linkedUid:  newUserRef.id,
-              syncMaster: byName.docs[0].data().syncMaster || 'roster',
-              updatedAt:  serverTimestamp(),
-            });
-          }
+          await syncRosterForAccount(newUserRef.id, formData, userData?.schoolId, user?.uid, { createIfMissing: true });
         } catch (rosterErr) {
           console.warn('Auto-roster on manual add failed:', rosterErr);
         }
@@ -659,7 +622,9 @@ const AdminUsers = ({ hideHeader = false }) => {
     const targetName = editingRecord.fullName;
     try {
       if (editingRecord.isManual) {
-        await deleteDoc(doc(db, 'users', editingRecord.id));
+        // PBHS-era record with no login. Profiles always have a login now,
+        // so this only removes the row.
+        must(await supabase.from('profiles').delete().eq('user_id', editingRecord.id));
         setEditingRecord(null);
         showStatus(successToast);
         writeLog({
@@ -684,15 +649,14 @@ const AdminUsers = ({ hideHeader = false }) => {
       // Scrub the deleted email from every special team's leadership array.
       const deletedEmail = editingRecord.email;
       if (deletedEmail) {
-        const teamsSnap = await getDocs(collection(db, 'specialTeams'));
-        const cleanups = [];
-        teamsSnap.forEach(teamDoc => {
-          const { leadership = [] } = teamDoc.data();
+        const teams = must(await supabase.from('special_teams').select('id, leadership'));
+        await Promise.all((teams || []).map(team => {
+          const leadership = team.leadership || [];
           const filtered = leadership.filter(l => l.email !== deletedEmail);
-          if (filtered.length !== leadership.length)
-            cleanups.push(updateDoc(doc(db, 'specialTeams', teamDoc.id), { leadership: filtered }));
-        });
-        await Promise.all(cleanups);
+          return filtered.length !== leadership.length
+            ? supabase.from('special_teams').update({ leadership: filtered }).eq('id', team.id)
+            : null;
+        }));
       }
 
       setEditingRecord(null);
@@ -873,11 +837,11 @@ const AdminUsers = ({ hideHeader = false }) => {
                 const hashBuffer = await crypto.subtle.digest('SHA-256', encoded);
                 const hash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
 
-                await setDoc(doc(db, 'settings', 'signupCode'), {
+                await setSetting('signupCode', {
                   hash,
                   updatedAt: new Date().toISOString(),
                   updatedBy: userData?.fullName || 'admin',
-                });
+                }, { merge: false });
 
                 // Security-flagged log entry — visible in Admin Log under Security
                 writeLog({
