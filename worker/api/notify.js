@@ -293,7 +293,7 @@ async function recommendRibbon(env, body, ip) {
   const uuid = (v) => (typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
   const { error } = await db.from('ribbon_recommendations').insert({
     school_id: school.id,
-    roster_id: uuid(rosterDocId),
+    roster_doc_id: uuid(rosterDocId),
     cadet_display_name: cadetDisplayName.trim(),
     cadet_company: String(cadetCompany || '').slice(0, 100),
     ribbon_type_id: uuid(ribbonTypeId),
