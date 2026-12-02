@@ -3,9 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { db, auth } from '../firebase';
+import { db } from '../firebase';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { signOut } from 'firebase/auth';
+import { supabase } from '../lib/supabase';
 import {
   UserCircle,
   LogOut,
@@ -62,7 +62,7 @@ const AdminSidebar = ({
   }, [role]);
 
   useEffect(() => {
-    const uid = userData?.uid || auth.currentUser?.uid;
+    const uid = userData?.uid || undefined;
     if (role !== 'sergeant_major' || !uid) { setIsOnTeam(false); return; }
     const q = query(
       collection(db, 'specialTeams'),
@@ -72,7 +72,7 @@ const AdminSidebar = ({
     return () => unsub();
   }, [role, userData?.uid]);
 
-  const uid = userData?.uid || auth.currentUser?.uid;
+  const uid = userData?.uid || undefined;
   const deviceTrusted = isDeviceTrusted(uid);
 
   const handleLogout = () => {
@@ -82,13 +82,13 @@ const AdminSidebar = ({
       try { const bc = new BroadcastChannel('jrotc-session-lock'); bc.postMessage({ type: 'idle-session-lock' }); bc.close(); } catch {}
     } else {
       clearDeviceTrust();
-      signOut(auth);
+      supabase.auth.signOut();
     }
   };
 
   const handleFullLogout = () => {
     clearDeviceTrust();
-    signOut(auth);
+    supabase.auth.signOut();
   };
 
   const userLevel = ROLE_HIERARCHY[role] || 0;

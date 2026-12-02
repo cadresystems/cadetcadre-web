@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { auth, db } from '../firebase';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { supabase, profileToUserData, toAppUser } from '../lib/supabase';
 
+// One auth subscription for the whole app (shared through AuthContext).
+// Returns the same { user, role, userData, loading } shape the pages used
+// with Firebase, backed by Supabase Auth and the caller's profiles row.
 export const useAuthInternal = () => {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
@@ -10,93 +11,69 @@ export const useAuthInternal = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let unsubscribeDoc = null;
-    let retryTimer = null;
+    let channel = null;
+    let currentId = null;
 
-    const attachDocListener = (firebaseUser) => {
-      if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
-
-      const userDocRef = doc(db, "users", firebaseUser.uid);
-
-      unsubscribeDoc = onSnapshot(userDocRef,
-        (docSnap) => {
-          // Clear any pending retry — we got a good snapshot.
-          if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
-
-          if (docSnap.exists()) {
-            const data = docSnap.data();
-            // A staff-triggered suspension disables the Firebase Auth
-            // account itself (blocks future sign-ins natively), but an
-            // already-open session's ID token stays valid until it
-            // expires. This forces an immediate sign-out the moment the
-            // Firestore flag flips, instead of waiting up to an hour.
-            if (data.suspended) {
-              sessionStorage.setItem('accountSuspended', '1');
-              signOut(auth);
-              return;
-            }
-            setUserData(data);
-            setRole(data.role || 'cadet');
-          } else {
-            // Doc missing in Firestore
-            setUserData(null);
-            setRole('guest');
-          }
-          setLoading(false);
-        },
-        (error) => {
-          console.warn("Firestore: Access pending or denied.", error);
-
-          setRole(prev => {
-            if (prev !== null) {
-              // A role was already confirmed this session — keep it. A transient
-              // WebChannel failure or token refresh should never downgrade access.
-              setLoading(false);
-              return prev;
-            }
-
-            // No role confirmed yet (first snapshot errored). This commonly
-            // happens during the MFA token-refresh window on page load. Retry
-            // the listener once after 2 s rather than immediately surfacing
-            // 'guest' (level 0) and triggering a ProtectedRoute redirect.
-            retryTimer = setTimeout(() => {
-              retryTimer = null;
-              attachDocListener(firebaseUser);
-            }, 2000);
-
-            // Keep loading: true during the retry so ProtectedRoute shows the
-            // spinner instead of redirecting with the wrong role.
-            return null;
-          });
-        }
-      );
+    const applyProfile = (row) => {
+      if (!row) {
+        setUserData(null);
+        setRole('guest');
+        return;
+      }
+      // A suspension takes effect immediately, even mid-session.
+      if (row.suspended) {
+        sessionStorage.setItem('accountSuspended', '1');
+        supabase.auth.signOut();
+        return;
+      }
+      setUserData(profileToUserData(row));
+      setRole(row.role || 'cadet');
     };
 
-    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
-      // Tear down the previous user's doc listener before attaching a new one
-      // (or clearing state) - this callback can fire again for the same effect run.
-      if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
-      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    const watchProfile = async (authUser) => {
+      if (channel) { supabase.removeChannel(channel); channel = null; }
+      currentId = authUser.id;
 
-      if (firebaseUser) {
-        // 1. Set the basic user object first
-        setUser(firebaseUser);
+      const { data, error } = await supabase
+        .from('profiles').select('*').eq('user_id', authUser.id).maybeSingle();
+      if (currentId !== authUser.id) return; // signed out or switched meanwhile
+      if (error) console.warn('Profile load failed:', error.message);
+      applyProfile(data);
+      setLoading(false);
 
-        // 2. Start the listener for the Firestore user document
-        attachDocListener(firebaseUser);
-      } else {
-        // No user logged in
+      // Live updates: approval, role changes and suspension apply without a reload.
+      channel = supabase
+        .channel(`profile:${authUser.id}`)
+        .on('postgres_changes',
+          { event: '*', schema: 'public', table: 'profiles', filter: `user_id=eq.${authUser.id}` },
+          (payload) => applyProfile(payload.eventType === 'DELETE' ? null : payload.new))
+        .subscribe();
+    };
+
+    const handleSession = (session) => {
+      const authUser = session?.user || null;
+      if (!authUser) {
+        if (channel) { supabase.removeChannel(channel); channel = null; }
+        currentId = null;
         setUser(null);
         setRole(null);
         setUserData(null);
         setLoading(false);
+        return;
       }
+      setUser(toAppUser(authUser));
+      if (authUser.id !== currentId) watchProfile(authUser);
+    };
+
+    supabase.auth.getSession().then(({ data }) => handleSession(data.session));
+    // Supabase warns against awaiting inside this callback, so defer the work.
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => handleSession(session), 0);
     });
 
     return () => {
-      unsubscribeAuth();
-      if (unsubscribeDoc) unsubscribeDoc();
-      if (retryTimer) clearTimeout(retryTimer);
+      sub.subscription.unsubscribe();
+      if (channel) supabase.removeChannel(channel);
     };
   }, []);
 
