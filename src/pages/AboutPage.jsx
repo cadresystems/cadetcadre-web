@@ -11,8 +11,7 @@ import {
   MapPin,
   School
 } from 'lucide-react';
-import { db } from '../firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { livePageContent } from '../lib/db';
 import { DEFAULT_ABOUT } from '../data/defaultPageContent';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
@@ -32,8 +31,8 @@ const AboutPage = () => {
   const [content, setContent] = useState(DEFAULT_ABOUT);
 
   useEffect(() => {
-    const unsubscribe = onSnapshot(doc(db, "pageContent", "about"), (snap) => {
-      if (snap.exists()) setContent({ ...DEFAULT_ABOUT, ...snap.data() });
+    const unsubscribe = livePageContent('about', (value) => {
+      if (value) setContent({ ...DEFAULT_ABOUT, ...value });
     });
     return () => unsubscribe();
   }, []);

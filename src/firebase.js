@@ -92,7 +92,14 @@ try {
       loadAnalytics();
     }
   } else {
-    console.warn("Firebase configuration keys are missing. Skipping initialization.");
+    // CadetCadre is moving off Firebase (see docs/SUPABASE_PORTING.md). Until
+    // every page is ported, start Firestore against a placeholder project so
+    // not-yet-ported reads fail quietly (empty data) instead of crashing the
+    // page with "Expected first argument to doc()". Delete with this file.
+    app = initializeApp({ apiKey: 'unconfigured', projectId: 'cadetcadre-unconfigured', appId: 'unconfigured' });
+    auth = getAuth(app);
+    db = getFirestore(app);
+    storage = getStorage(app);
   }
 } catch (error) {
   console.error("Firebase failed to initialize cleanly:", error);

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Cookie } from 'lucide-react';
-import { CONSENT_KEY, enableAnalytics } from '../firebase';
+import { CONSENT_KEY, enableAnalytics } from '../lib/analytics';
 
-// Analytics (see firebase.js) only ever loads after Accept is clicked here,
+// Analytics (see lib/analytics.js) only ever loads after Accept is clicked here,
 // or on a later visit once localStorage already has CONSENT_KEY='accepted'
 // from a prior visit - Decline (or just closing the tab without choosing)
 // means analytics never loads at all.
@@ -24,7 +24,7 @@ const CookieConsent = () => {
     try {
       localStorage.setItem(CONSENT_KEY, 'declined');
     } catch {
-      // Ignore - see enableAnalytics()'s comment in firebase.js
+      // Ignore - see lib/analytics.js
     }
     setDismissed(true);
   };

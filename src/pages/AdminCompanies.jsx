@@ -5,8 +5,7 @@
 // instantly everywhere via the useCompanies() hook.
 
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { getSetting, setSetting } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
@@ -48,21 +47,15 @@ const AdminCompanies = ({ hideHeader = false }) => {
   useEffect(() => {
     if (!isAuthorized) return;
     Promise.all([
-      getDoc(doc(db, 'settings', 'companies')),
-      getDoc(doc(db, 'settings', 'documentCategories')),
-      getDoc(doc(db, 'settings', 'pageVisibility')),
-    ]).then(([companiesSnap, catsSnap, visSnap]) => {
-      if (companiesSnap.exists()) {
-        const names = companiesSnap.data()?.names;
-        if (Array.isArray(names) && names.length > 0) setCompanies(names);
-      }
-      if (catsSnap.exists()) {
-        const cats = catsSnap.data()?.categories;
-        if (Array.isArray(cats) && cats.length > 0) setCategories(cats);
-      }
-      if (visSnap.exists()) {
-        setVisibility({ ...DEFAULT_VISIBILITY, ...visSnap.data() });
-      }
+      getSetting('companies'),
+      getSetting('documentCategories'),
+      getSetting('pageVisibility'),
+    ]).then(([companiesVal, catsVal, visVal]) => {
+      const names = companiesVal?.names;
+      if (Array.isArray(names) && names.length > 0) setCompanies(names);
+      const cats = catsVal?.categories;
+      if (Array.isArray(cats) && cats.length > 0) setCategories(cats);
+      if (visVal) setVisibility({ ...DEFAULT_VISIBILITY, ...visVal });
       setDataLoading(false);
     }).catch(() => setDataLoading(false));
   }, [isAuthorized]);
@@ -80,7 +73,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
     }
     setSaving(true);
     try {
-      await setDoc(doc(db, 'settings', 'companies'), { names: trimmed });
+      await setSetting('companies', { names: trimmed }, { merge: false });
       setCompanies(trimmed);
       showStatus('success', 'Company list saved. Changes are live instantly.');
       writeLog({
@@ -143,7 +136,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
     }
     setSavingCats(true);
     try {
-      await setDoc(doc(db, 'settings', 'documentCategories'), { categories: trimmed });
+      await setSetting('documentCategories', { categories: trimmed }, { merge: false });
       setCategories(trimmed);
       showStatus('success', 'Document categories saved. Changes are live instantly.');
       writeLog({
@@ -200,7 +193,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
   const handleSaveVisibility = async () => {
     setSavingVis(true);
     try {
-      await setDoc(doc(db, 'settings', 'pageVisibility'), visibility);
+      await setSetting('pageVisibility', visibility, { merge: false });
       showStatus('success', 'Page visibility saved. Nav updates instantly for all visitors.');
       writeLog({
         type: 'settings', action: 'update',

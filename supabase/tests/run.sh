@@ -11,6 +11,7 @@ for t in "$here"/*_test.sql; do
   echo "== $(basename "$t")"
   psql_q -f "$here/local_shim.sql"
   for m in "$here"/../migrations/*.sql; do psql_q -f "$m"; done
+  psql_q -o /dev/null -f "$here/helpers.sql"
   set +e
   psql_q -o /dev/null -f "$t" 2>&1 | sed -n "s/^psql:.*NOTICE:  //p; /ERROR/p"
   status=${PIPESTATUS[0]}

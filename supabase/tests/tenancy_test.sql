@@ -4,37 +4,6 @@
 
 \set ON_ERROR_STOP 1
 
--- ── Test helpers (owned by the superuser, callable by test roles) ───────────
-create schema t;
-grant usage on schema t to anon, authenticated;
-
-create function t.ok(cond boolean, msg text) returns void language plpgsql as $$
-begin
-  if cond is not true then raise exception 'FAIL: %', msg; end if;
-  raise notice 'ok: %', msg;
-end $$;
-
--- Runs sql as the current role and passes only if it raises an error.
-create function t.fails(sql text, msg text) returns void language plpgsql as $$
-begin
-  begin
-    execute sql;
-  exception when others then
-    raise notice 'ok: % (%)', msg, sqlerrm;
-    return;
-  end;
-  raise exception 'FAIL: % (expected an error, got none)', msg;
-end $$;
-
--- Runs an UPDATE/DELETE and returns how many rows it touched.
-create function t.rows(sql text) returns int language plpgsql as $$
-declare n int;
-begin
-  execute sql; get diagnostics n = row_count; return n;
-end $$;
-
-grant execute on all functions in schema t to anon, authenticated;
-
 -- ── Seed data (as superuser, RLS bypassed) ──────────────────────────────────
 insert into public.districts (id, name) values
   ('d1000000-0000-0000-0000-000000000000', 'District One'),
@@ -82,11 +51,6 @@ insert into public.school_settings (school_id, key, value) values
   ('a0000000-0000-0000-0000-000000000000', 'signupCode', '{"code": "SECRET"}'),
   ('b0000000-0000-0000-0000-000000000000', 'honorCompany', '{"x": 1}');
 
--- Switch to a test identity. Usage: select t.as('<uuid>') after `set role authenticated`.
-create function t.as(uid text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, false)
-$$;
-grant execute on function t.as(text) to anon, authenticated;
 
 -- ── School A cadet ──────────────────────────────────────────────────────────
 set role authenticated;

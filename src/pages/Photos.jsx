@@ -3,8 +3,7 @@ import { motion } from 'framer-motion';
 import { ExternalLink, Image as ImageIcon, FolderOpen } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
-import { db } from '../firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { livePageContent } from '../lib/db';
 import { DEFAULT_PHOTOS } from '../data/defaultPageContent';
 
 const Photos = () => {
@@ -17,8 +16,8 @@ const Photos = () => {
   const [photosContent, setPhotosContent] = useState(DEFAULT_PHOTOS);
 
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, 'pageContent', 'photos'), (snap) => {
-      if (snap.exists()) setPhotosContent({ ...DEFAULT_PHOTOS, ...snap.data() });
+    const unsub = livePageContent('photos', (value) => {
+      if (value) setPhotosContent({ ...DEFAULT_PHOTOS, ...value });
     });
     return () => unsub();
   }, []);
