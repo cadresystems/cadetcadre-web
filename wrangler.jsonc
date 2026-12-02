@@ -4,6 +4,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cadetcadre-web",
+  "account_id": "2c8846e7292bb1acf358426766aab729",
   "compatibility_date": "2026-10-01",
   "assets": {
     "directory": "./dist",

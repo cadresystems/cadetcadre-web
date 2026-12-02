@@ -1,0 +1,40 @@
+name: Deploy
+
+# Builds the site and deploys it to Cloudflare Workers (static assets).
+# Pull requests: build + dry-run only. Push to main: real deploy.
+# Needs repository secret CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers"
+# template) and repository variables VITE_SUPABASE_URL and
+# VITE_SUPABASE_PUBLISHABLE_KEY (both public values).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Check deploy bundle
+        if: github.event_name == 'pull_request'
+        run: npx --yes wrangler@4 deploy --dry-run
+      - name: Deploy to Cloudflare
+        if: github.event_name == 'push'
+        run: npx --yes wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
