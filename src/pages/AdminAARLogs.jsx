@@ -38,11 +38,9 @@ import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
-import { db, auth } from '../firebase';
-import {
-  collection, query, where, orderBy, onSnapshot,
-  doc, addDoc, updateDoc, deleteDoc, Timestamp,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, must, toRow } from '../lib/db';
+import { schoolQuery, rowsWithTimestamps } from '../lib/comms';
 import {
   ClipboardCheck, Plus, X, Pencil, Trash2,
   Eye, Loader2, Users,
@@ -67,7 +65,7 @@ function fmtDate(ts) {
 function dateStrToTimestamp(str) {
   if (!str) return null;
   const [y, m, d] = str.split('-').map(Number);
-  return Timestamp.fromDate(new Date(y, m - 1, d, 12, 0, 0));
+  return new Date(y, m - 1, d, 12, 0, 0).toISOString();
 }
 
 function timestampToDateStr(ts) {
@@ -155,7 +153,7 @@ const AdminAARLogs = ({ hideHeader = false }) => {
   const canDelete       = canElevatedEdit;
   // Below battalion staff (L20–69) see their own company's AARs only:
   const isCompanyViewer = !isStaff && isAuthorized;
-  const uid             = auth.currentUser?.uid;
+  const uid             = user?.uid;
 
   // ── Data state ─────────────────────────────────────────────────────────────────
   const [aars,        setAars]       = useState([]);
@@ -177,11 +175,15 @@ const AdminAARLogs = ({ hideHeader = false }) => {
     const companyCasings = myCompany
       ? [...new Set([myCompany, myCompany.toUpperCase(), myCompany.charAt(0).toUpperCase() + myCompany.slice(1).toLowerCase()])]
       : [];
-    const q = isCompanyViewer && companyCasings.length > 0
-      ? query(collection(db, 'aarLogs'), where('company', 'in', companyCasings), orderBy('createdAt', 'desc'))
-      : query(collection(db, 'aarLogs'), orderBy('createdAt', 'desc'));
-    return onSnapshot(q, snap => {
-      setAars(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    return live(
+      () => schoolQuery(sid => {
+        const q = supabase.from('aar_logs').select('*').eq('school_id', sid);
+        return (isCompanyViewer && companyCasings.length > 0 ? q.in('company', companyCasings) : q)
+          .order('created_at', { ascending: false });
+      }),
+      ['aar_logs'],
+      rows => {
+      setAars(rowsWithTimestamps(rows, ['eventDate', 'createdAt', 'updatedAt']));
       setLoadingAars(false);
       setAarsError(false);
     }, () => { setLoadingAars(false); setAarsError(true); });
@@ -235,20 +237,19 @@ const AdminAARLogs = ({ hideHeader = false }) => {
         facilitators:  form.facilitators,
         goodItems:     form.goodItems,
         improveItems:  form.improveItems,
-        updatedAt:     Timestamp.now(),
+        updatedAt:     new Date().toISOString(),
         updatedByName: userData?.fullName || '',
       };
 
       if (modalMode === 'create') {
-        await addDoc(collection(db, 'aarLogs'), {
+        must(await supabase.from('aar_logs').insert(toRow({
           ...payload,
           createdBy:       uid,
           createdByName:   userData?.fullName    || '',
           createdByCompany: userData?.company    || '',
-          createdAt:       Timestamp.now(),
-        });
+        })));
       } else {
-        await updateDoc(doc(db, 'aarLogs', activeAAR.id), payload);
+        must(await supabase.from('aar_logs').update(toRow(payload)).eq('id', activeAAR.id));
       }
       closeModal();
       writeLog({
@@ -270,7 +271,7 @@ const AdminAARLogs = ({ hideHeader = false }) => {
     if (!ok) return;
     setDeleting(aar.id);
     try {
-      await deleteDoc(doc(db, 'aarLogs', aar.id));
+      must(await supabase.from('aar_logs').delete().eq('id', aar.id));
       writeLog({
         type: 'aar_log', action: 'delete',
         description: `Deleted AAR: "${aar.eventName}"`,

@@ -15,8 +15,8 @@ import { Menu, MessageSquare, Bug, Lightbulb, MessageCircle, X, Send, Loader2, S
 import AdminSidebar from './AdminSidebar';
 import SessionLockScreen from './SessionLockScreen';
 import Footer from './Footer';
-import { db } from '../firebase';
-import { collection, addDoc, Timestamp } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { must, toRow } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY } from '../constants';
 
@@ -34,17 +34,15 @@ const FeedbackWidget = () => {
     if (!form.title.trim() || !form.description.trim()) return;
     setSaving(true);
     try {
-      await addDoc(collection(db, 'feedback'), {
+      // Insert without .select(): submitters can't read the feedback list back.
+      must(await supabase.from('feedback').insert(toRow({
         ...form,
         title:           form.title.trim(),
         description:     form.description.trim(),
         status:          'Open',
-        submittedBy:     userData?.uid    || '',
+        submittedBy:     userData?.uid,
         submittedByName: userData?.fullName || 'Anonymous',
-        submittedAt:     Timestamp.now(),
-        resolvedAt:      null,
-        resolvedByName:  null,
-      });
+      })));
       setSuccess(true);
       setTimeout(() => { setOpen(false); setForm(BLANK_FEEDBACK); setSuccess(false); }, 1800);
     } catch (err) {

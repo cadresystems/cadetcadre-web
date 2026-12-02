@@ -2,8 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { db } from '../firebase';
-import { collection, doc, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, liveSetting, getCurrentSchool } from '../lib/db';
+import { schoolQuery } from '../lib/comms';
 import {
   ChevronLeft, ChevronRight, Calendar as CalendarIcon,
   MapPin, Clock, ArrowLeft, Tag, X, CalendarPlus,
@@ -64,8 +65,12 @@ const fmtDate = (str) => {
 
 // ── Subscribe modal ───────────────────────────────────────────────────────────
 const SubscribeModal = ({ onClose }) => {
-  const icsUrl    = 'https://www.pbhsjrotc.com/api/calendar.ics';
-  const webcalUrl = icsUrl.replace('https://', 'webcal://');
+  // Feed for the school being viewed, served by the API Worker.
+  const [slug, setSlug] = useState('');
+  useEffect(() => { getCurrentSchool().then(s => setSlug(s?.slug || '')); }, []);
+  const origin    = typeof window !== 'undefined' ? window.location.origin : '';
+  const icsUrl    = `${origin}/api/calendar.ics${slug ? `?school=${encodeURIComponent(slug)}` : ''}`;
+  const webcalUrl = icsUrl.replace(/^https?:\/\//, 'webcal://');
   const [copied, setCopied] = useState(false);
 
   const copy = () => {
@@ -190,14 +195,16 @@ const CalendarPage = () => {
   }, []);
 
   useEffect(() => {
-    const q = query(collection(db, 'events'), orderBy('date', 'asc'));
-    return onSnapshot(q, snap => setEvents(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
+    return live(
+      () => schoolQuery(sid => supabase.from('events').select('*').eq('school_id', sid).order('date')),
+      ['events'],
+      rows => setEvents(fromRows(rows)),
+    );
   }, []);
 
   useEffect(() => {
-    return onSnapshot(doc(db, 'settings', 'blueGoldCalendar'), snap => {
-      if (!snap.exists()) return;
-      const d = snap.data();
+    return liveSetting('blueGoldCalendar', d => {
+      if (!d) return;
       if (d.anchorDate) setAnchorDate(d.anchorDate);
       if (d.endDate)    setBlueGoldEnd(d.endDate);
     });

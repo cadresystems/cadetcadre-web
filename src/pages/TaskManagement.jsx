@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, limit, serverTimestamp } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, must, toRow } from '../lib/db';
+import { schoolQuery, rowsWithTimestamps } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { Send, ClipboardList, ArrowLeft, Clock, Trash2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -74,11 +75,12 @@ const TaskManagement = () => {
   }, [role]);
 
   useEffect(() => {
-    const q = query(collection(db, "tasks"), orderBy("timestamp", "desc"), limit(10));
-    const unsub = onSnapshot(q, (snapshot) => {
-      setRecentTasks(snapshot.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
-    return () => unsub();
+    return live(
+      () => schoolQuery(sid => supabase.from('tasks').select('*')
+        .eq('school_id', sid).order('timestamp', { ascending: false }).limit(10)),
+      ['tasks'],
+      rows => setRecentTasks(rowsWithTimestamps(rows, ['timestamp'])),
+    );
   }, []);
 
   const handleAssign = async (e) => {
@@ -87,14 +89,13 @@ const TaskManagement = () => {
 
     setIsSending(true);
     try {
-      await addDoc(collection(db, "tasks"), {
+      must(await supabase.from('tasks').insert(toRow({
         taskContent: task,
         assignedBy: userData.fullName || userData.name,
         assignedByPos: userData.position,
         assignedToPosition: targetPos,
         status: 'pending',
-        timestamp: serverTimestamp(),
-      });
+      })));
       setTask('');
       showToast('success', `Task deployed to all ${targetPos}s`);
     } catch (err) {
@@ -108,13 +109,13 @@ const TaskManagement = () => {
   const handleDeleteTask = async () => {
     if (!deleteConfirm) return;
     try {
-      await deleteDoc(doc(db, "tasks", deleteConfirm));
+      must(await supabase.from('tasks').delete().eq('id', deleteConfirm));
       setDeleteConfirm(null);
       showToast('success', 'Task removed.');
     } catch (err) {
       console.error("Error deleting task:", err);
       setDeleteConfirm(null);
-      showToast('error', 'Delete failed — check Firestore rules.');
+      showToast('error', 'Delete failed — you may not have permission.');
     }
   };
 

@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import {
-  collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, must, toRow, fromRows } from '../lib/db';
+import { schoolQuery, blankToNull } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
@@ -35,12 +34,16 @@ const AdminCamps = ({ hideHeader = false }) => {
 
   useEffect(() => {
     if (!isAuthorized) return;
-    const unsubCamps = onSnapshot(query(collection(db, "camps"), orderBy("date", "desc")), (snap) => {
-      setCamps(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setDataLoading(false);
-    }, () => setDataLoading(false));
-
-    return () => unsubCamps();
+    return live(
+      () => schoolQuery(sid => supabase.from('camps').select('*')
+        .eq('school_id', sid).order('date', { ascending: false, nullsFirst: false })),
+      ['camps'],
+      (rows) => {
+        setCamps(fromRows(rows));
+        setDataLoading(false);
+      },
+      () => setDataLoading(false),
+    );
   }, [isAuthorized]);
 
   const showStatus = (msg) => {
@@ -54,14 +57,19 @@ const AdminCamps = ({ hideHeader = false }) => {
   const handleSave = async (e) => {
     e.preventDefault();
     try {
-      const payload = {
-        ...campForm,
+      // Only the form's own fields (campForm also carries id/createdBy when editing).
+      const payload = blankToNull({
+        name:          campForm.name,
+        date:          campForm.date,
+        location:      campForm.location,
+        notes:         campForm.notes,
         attendeeCount: parseInt(campForm.attendeeCount, 10) || 0,
-      };
+        attendeeNotes: campForm.attendeeNotes,
+      }, ['date']);
       if (editingCamp) {
-        await updateDoc(doc(db, "camps", editingCamp.id), { ...payload, updatedAt: serverTimestamp() });
+        must(await supabase.from('camps').update(toRow({ ...payload, updatedAt: new Date().toISOString() })).eq('id', editingCamp.id));
       } else {
-        await addDoc(collection(db, "camps"), { ...payload, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), createdBy: user.uid });
+        must(await supabase.from('camps').insert(toRow({ ...payload, createdBy: user.uid })));
       }
       setShowModal(false);
       setEditingCamp(null);
@@ -81,7 +89,7 @@ const AdminCamps = ({ hideHeader = false }) => {
 
   const handleDelete = async () => {
     try {
-      await deleteDoc(doc(db, "camps", deleteConfirm.id));
+      must(await supabase.from('camps').delete().eq('id', deleteConfirm.id));
       setDeleteConfirm({ open: false, id: null, name: '' });
       showStatus("Camp Removed");
       writeLog({

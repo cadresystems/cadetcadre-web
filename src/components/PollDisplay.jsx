@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { doc, getDoc, setDoc, collection, query, where, onSnapshot, serverTimestamp, getDocs } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRows } from '../lib/db';
+import { schoolQuery } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { BarChart2, CheckCircle2, Eye, Users, ChevronDown, ChevronUp } from 'lucide-react';
@@ -24,8 +25,9 @@ const PollDisplay = ({ poll, announcementId, collectionName = 'announcements' })
   // Check if current user has already voted
   useEffect(() => {
     if (!userId) { setMyVote(null); return; }
-    getDoc(doc(db, 'pollVotes', `${announcementId}_${userId}`))
-      .then(snap => setMyVote(snap.exists() ? snap.data().optionIds : null))
+    supabase.from('poll_votes').select('option_ids')
+      .eq('poll_id', announcementId).eq('user_id', userId).maybeSingle()
+      .then(({ data, error }) => setMyVote(!error && data ? data.option_ids : null))
       .catch(() => setMyVote(null));
   }, [userId, announcementId]);
 
@@ -39,8 +41,12 @@ const PollDisplay = ({ poll, announcementId, collectionName = 'announcements' })
   // Subscribe to all votes for this poll when results need to be shown
   useEffect(() => {
     if (!showResults) return;
-    const q = query(collection(db, 'pollVotes'), where('pollId', '==', announcementId));
-    return onSnapshot(q, snap => setVotes(snap.docs.map(d => d.data())));
+    return live(
+      () => schoolQuery(sid => supabase.from('poll_votes').select('*')
+        .eq('school_id', sid).eq('poll_id', announcementId)),
+      ['poll_votes'],
+      rows => setVotes(fromRows(rows)),
+    );
   }, [showResults, announcementId]);
 
   // Back-fill voter names for votes that predate voterName storage
@@ -50,9 +56,9 @@ const PollDisplay = ({ poll, announcementId, collectionName = 'announcements' })
     if (!missing.length) return;
     const unresolved = missing.filter(uid => !voterNames[uid]);
     if (!unresolved.length) return;
-    Promise.all(unresolved.map(uid => getDoc(doc(db, 'users', uid)))).then(snaps => {
+    supabase.from('profiles').select('user_id, full_name').in('user_id', unresolved).then(({ data }) => {
       const patch = {};
-      snaps.forEach(s => { if (s.exists()) patch[s.id] = s.data().fullName || s.id; });
+      (data || []).forEach(p => { patch[p.user_id] = p.full_name || p.user_id; });
       if (Object.keys(patch).length) setVoterNames(prev => ({ ...prev, ...patch }));
     });
   }, [votes]);
@@ -72,14 +78,14 @@ const PollDisplay = ({ poll, announcementId, collectionName = 'announcements' })
     setVoting(true);
     setVoteErr('');
     try {
-      await setDoc(doc(db, 'pollVotes', `${announcementId}_${userId}`), {
-        pollId: announcementId,
-        collectionName,
-        userId,
-        voterName: userData?.fullName || '',
-        optionIds: selected,
-        timestamp: serverTimestamp(),
+      const { error } = await supabase.from('poll_votes').insert({
+        poll_id:         announcementId,
+        collection_name: collectionName,
+        user_id:         userId,
+        voter_name:      userData?.fullName || '',
+        option_ids:      selected,
       });
+      if (error) throw error;
       setMyVote(selected);
     } catch {
       setVoteErr('Vote failed — try again.');

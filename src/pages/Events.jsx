@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRows } from '../lib/db';
+import { schoolQuery } from '../lib/comms';
 import { Calendar, MapPin, Tag } from 'lucide-react';
 
 const Events = () => {
@@ -8,11 +9,11 @@ const Events = () => {
 
   useEffect(() => {
     // Orders events by date so the soonest ones appear first
-    const q = query(collection(db, "events"), orderBy("date", "asc"));
-    const unsub = onSnapshot(q, (snap) => {
-      setEvents(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).filter(e => !e.isPrivate));
-    });
-    return () => unsub();
+    return live(
+      () => schoolQuery(sid => supabase.from('events').select('*').eq('school_id', sid).order('date')),
+      ['events'],
+      rows => setEvents(fromRows(rows).filter(e => !e.isPrivate)),
+    );
   }, []);
 
   return (

@@ -39,11 +39,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
-import { db, auth } from '../firebase';
-import {
-  collection, query, where, onSnapshot,
-  doc, addDoc, updateDoc, deleteDoc, Timestamp,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, must, toRow } from '../lib/db';
+import { schoolQuery, rowsWithTimestamps } from '../lib/comms';
 import { uploadFileToPath } from '../utils/storageUploadPhoto';
 import {
   NotepadText, Plus, X, Pencil, Trash2,
@@ -156,7 +154,7 @@ function dateStrToTimestamp(str) {
   if (!str) return null;
   // Parse without timezone shift by using UTC date, then set local midnight
   const [y, m, d] = str.split('-').map(Number);
-  return Timestamp.fromDate(new Date(y, m - 1, d, 12, 0, 0));
+  return new Date(y, m - 1, d, 12, 0, 0).toISOString();
 }
 
 function timestampToDateStr(ts) {
@@ -224,7 +222,7 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
   // Anyone below battalion staff (L70) only sees company-scoped logs.
   const isCompanyViewer  = userLevel < STAFF_LEVEL;
   // uid reference for per-log ownership check.
-  const uid              = auth.currentUser?.uid;
+  const uid              = user?.uid;
 
   // ── Data state ────────────────────────────────────────────────────────────────
   const [logs,       setLogs]       = useState([]);
@@ -251,19 +249,21 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
   // ── Firestore subscription ────────────────────────────────────────────────────
   useEffect(() => {
     if (!isAuthorized) return;
-    const uid         = auth.currentUser?.uid;
+    const uid         = user?.uid;
     const userCompany = userData?.company;
-    const q = userLevel >= 70
-      ? query(collection(db, 'meetingLogs'))
-      : query(collection(db, 'meetingLogs'), where('companyAccess', '==', true));
-    return onSnapshot(q, snap => {
-      const docs = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
+    return live(
+      () => schoolQuery(sid => {
+        const q = supabase.from('meeting_logs').select('*').eq('school_id', sid);
+        return userLevel >= 70 ? q : q.eq('company_access', true);
+      }),
+      ['meeting_logs'],
+      rows => {
+      const docs = rowsWithTimestamps(rows, ['meetingDate', 'createdAt', 'updatedAt'])
         .filter(log => isLogAccessible(log, role, userLevel, uid, userCompany));
       docs.sort((a, b) => (b.meetingNumber || 0) - (a.meetingNumber || 0));
       setLogs(docs);
       setLoadingLogs(false);
-    });
+    }, () => setLoadingLogs(false));
   }, [isAuthorized, role, userLevel, userData?.company]);
 
   // ── Derived ───────────────────────────────────────────────────────────────────
@@ -279,7 +279,7 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
     setSyncStatus('syncing');
     setSyncMessage('');
     try {
-      const idToken = await auth.currentUser.getIdToken();
+      const idToken = await user.getIdToken();
       const sorted  = [...currentLogs].sort((a, b) => (a.meetingNumber || 0) - (b.meetingNumber || 0));
 
       const payload = sorted.map(l => ({
@@ -293,7 +293,7 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
 
       const res  = await fetch('/api/sync-meeting-logs', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({ idToken, logs: payload }),
       });
       const data = await res.json();
@@ -365,7 +365,7 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
         // Delete old attachment from Storage if replacing
         if (activeLog?.attachmentStoragePath) {
           try {
-            const idToken = await auth.currentUser?.getIdToken();
+            const idToken = await user?.getIdToken();
             if (idToken) await fetch('/api/storage-delete', { method: 'POST', headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ storagePath: activeLog.attachmentStoragePath }) });
           } catch { /* best-effort */ }
         }
@@ -376,7 +376,7 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
         // User removed the attachment
         if (activeLog?.attachmentStoragePath) {
           try {
-            const idToken = await auth.currentUser?.getIdToken();
+            const idToken = await user?.getIdToken();
             if (idToken) await fetch('/api/storage-delete', { method: 'POST', headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ storagePath: activeLog.attachmentStoragePath }) });
           } catch { /* best-effort */ }
         }
@@ -400,26 +400,25 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
         attachmentUrl,
         attachmentName,
         attachmentStoragePath,
-        updatedAt:            Timestamp.now(),
+        updatedAt:            new Date().toISOString(),
         updatedByName:        userData?.fullName || '',
       };
 
       let updatedLogs;
       if (modalMode === 'create') {
-        const docRef = await addDoc(collection(db, 'meetingLogs'), {
+        const docRef = must(await supabase.from('meeting_logs').insert(toRow({
           ...payload,
-          createdBy:    auth.currentUser.uid,
+          createdBy:    user.uid,
           createdByName: userData?.fullName || '',
-          createdAt:    Timestamp.now(),
-        });
+        })).select('id').single());
         // Optimistically build the new log for sheets sync
         // (actual Firestore snapshot will also update `logs` state via listener)
         updatedLogs = [
           ...logs,
-          { id: docRef.id, ...payload, createdAt: Timestamp.now() },
+          { id: docRef.id, ...payload, createdAt: new Date().toISOString() },
         ];
       } else {
-        await updateDoc(doc(db, 'meetingLogs', activeLog.id), payload);
+        must(await supabase.from('meeting_logs').update(toRow(payload)).eq('id', activeLog.id));
         updatedLogs = logs.map(l => l.id === activeLog.id ? { ...l, ...payload } : l);
       }
 
@@ -458,11 +457,11 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
     try {
       if (log.attachmentStoragePath) {
         try {
-          const idToken = await auth.currentUser?.getIdToken();
+          const idToken = await user?.getIdToken();
           if (idToken) await fetch('/api/storage-delete', { method: 'POST', headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ storagePath: log.attachmentStoragePath }) });
         } catch { /* best-effort */ }
       }
-      await deleteDoc(doc(db, 'meetingLogs', log.id));
+      must(await supabase.from('meeting_logs').delete().eq('id', log.id));
       const updatedLogs = logs.filter(l => l.id !== log.id);
       syncToSheets(updatedLogs);
       writeLog({

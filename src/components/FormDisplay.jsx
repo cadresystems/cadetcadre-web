@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { doc, getDoc, setDoc, collection, query, where, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRow } from '../lib/db';
+import { schoolQuery, rowsWithTimestamps } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { ClipboardList, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
@@ -22,16 +23,21 @@ const FormDisplay = ({ form, announcementId, collectionName = 'announcements' })
   // Check if user has already submitted
   useEffect(() => {
     if (!userId) { setMyResponse(null); return; }
-    getDoc(doc(db, 'formResponses', `${announcementId}_${userId}`))
-      .then(snap => setMyResponse(snap.exists() ? snap.data() : null))
+    supabase.from('form_responses').select('*')
+      .eq('announcement_id', announcementId).eq('user_id', userId).maybeSingle()
+      .then(({ data, error }) => setMyResponse(!error && data ? fromRow(data) : null))
       .catch(() => setMyResponse(null));
   }, [userId, announcementId]);
 
   // Load all responses when staff opens the panel
   useEffect(() => {
     if (!showResponses || !isStaff) return;
-    const q = query(collection(db, 'formResponses'), where('announcementId', '==', announcementId));
-    return onSnapshot(q, snap => setAllResponses(snap.docs.map(d => d.data())));
+    return live(
+      () => schoolQuery(sid => supabase.from('form_responses').select('*')
+        .eq('school_id', sid).eq('announcement_id', announcementId)),
+      ['form_responses'],
+      rows => setAllResponses(rowsWithTimestamps(rows, ['timestamp'])),
+    );
   }, [showResponses, isStaff, announcementId]);
 
   const setAnswer = (qId, val) => setAnswers(prev => ({ ...prev, [qId]: val }));
@@ -66,9 +72,15 @@ const FormDisplay = ({ form, announcementId, collectionName = 'announcements' })
         userId,
         ...(displayName && { displayName }),
         answers,
-        timestamp: serverTimestamp(),
       };
-      await setDoc(doc(db, 'formResponses', `${announcementId}_${userId}`), data);
+      const { error } = await supabase.from('form_responses').insert({
+        announcement_id: announcementId,
+        collection_name: collectionName,
+        user_id:         userId,
+        display_name:    displayName || null,
+        answers,
+      });
+      if (error) throw error;
       setMyResponse(data);
     } catch {
       setSubmitErr('Submission failed — try again.');
