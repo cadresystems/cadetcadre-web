@@ -1,0 +1,19 @@
+# Supabase CLI / GitHub integration config for CadetCadre.
+# Dev project: cadetcadre-dev (ref uwvvrfopwfuoscdxipkw), East US.
+project_id = "cadetcadre-web"
+
+[api]
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "https://cadetcadre-web.pages.dev"
+additional_redirect_urls = ["https://app.cadetcadre.com"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
