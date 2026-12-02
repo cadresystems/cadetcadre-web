@@ -1,0 +1,151 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "companyAnnouncements",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "company",   "order": "ASCENDING"  },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "newsletters",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status",      "order": "ASCENDING"  },
+        { "fieldPath": "publishedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "cadet_challenge",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "company",     "order": "ASCENDING"  },
+        { "fieldPath": "submittedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "roster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "company",  "order": "ASCENDING" },
+        { "fieldPath": "fullName", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "supplyRequests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "requestedByUid", "order": "ASCENDING"  },
+        { "fieldPath": "requestedAt",    "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "promotionScores",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "boardId",  "order": "ASCENDING" },
+        { "fieldPath": "company",  "order": "ASCENDING" },
+        { "fieldPath": "cadetName","order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "formSubmissions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "eventId", "order": "ASCENDING" },
+        { "fieldPath": "company", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "rosterPendingActions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status",    "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "cadetYearlyHistory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "company",   "order": "ASCENDING" },
+        { "fieldPath": "cadetName", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "uniformSizes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "company",   "order": "ASCENDING" },
+        { "fieldPath": "cadetName", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "cadetChallengeRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "cycleNumber", "order": "ASCENDING" },
+        { "fieldPath": "company",     "order": "ASCENDING" },
+        { "fieldPath": "cadetName",   "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "cadetChallengeRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "cycleNumber", "order": "ASCENDING" },
+        { "fieldPath": "cadetName",   "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "roster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "secondaryCompany", "order": "ASCENDING" },
+        { "fieldPath": "fullName",         "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "aarLogs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "company",   "order": "ASCENDING"  },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "meetingLogs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "companyAccess", "order": "ASCENDING" },
+        { "fieldPath": "meetingNumber", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "leadershipTasks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isAssigned", "order": "ASCENDING" },
+        { "fieldPath": "dueDate",    "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "s6Carts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isActive",   "order": "ASCENDING" },
+        { "fieldPath": "sortOrder",  "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "s6Tasks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isActive",   "order": "ASCENDING" },
+        { "fieldPath": "sortOrder",  "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PBHS JROTC</title>
+    <meta name="description" content="Pompano Beach High School JROTC - Tornado Battalion. Building leadership, discipline, and citizenship." />
+    <link rel="canonical" href="https://pbhsjrotc.com/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#eab308" />
+    <meta name="msvalidate.01" content="43F00251FC4390E2FCDE1B677F9D0FBE" />
+
+    <!-- Structured data: org-wide, so it lives once here rather than per-route -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "EducationalOrganization",
+      "name": "PBHS JROTC - Tornado Battalion",
+      "alternateName": "Pompano Beach High School Army JROTC",
+      "url": "https://pbhsjrotc.com/",
+      "logo": "https://pbhsjrotc.com/icon-512.png",
+      "sameAs": [
+        "https://www.instagram.com/pbhs.battalion",
+        "https://www.youtube.com/@pbhsjrotc"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "600 NE 13th Ave",
+        "addressLocality": "Pompano Beach",
+        "addressRegion": "FL",
+        "postalCode": "33060",
+        "addressCountry": "US"
+      }
+    }
+    </script>
+
+    <!-- Open Graph / Facebook, Discord, LinkedIn, etc. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pbhsjrotc.com/" />
+    <meta property="og:title" content="PBHS JROTC - Tornado Battalion" />
+    <meta property="og:description" content="Pompano Beach High School JROTC - Tornado Battalion. Building leadership, discipline, and citizenship." />
+    <meta property="og:image" content="https://pbhsjrotc.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://pbhsjrotc.com/" />
+    <meta name="twitter:title" content="PBHS JROTC - Tornado Battalion" />
+    <meta name="twitter:description" content="Pompano Beach High School JROTC - Tornado Battalion. Building leadership, discipline, and citizenship." />
+    <meta name="twitter:image" content="https://pbhsjrotc.com/og-image.jpg" />
+
+    <!-- reCAPTCHA Enterprise is loaded lazily by SignUp.jsx (not here) so that
+         Firebase's own RecaptchaVerifier on the login page isn't conflicted
+         by a pre-loaded Enterprise global. -->
+
+    <!-- Google Analytics 4 -->
+    <!-- The script tag is loaded here so the gtag() function is available
+         immediately (Firebase Analytics relies on it at runtime), but the
+         config call explicitly disables the automatic page_view event and
+         enables IP anonymization. No tracking data is actually sent until
+         the user accepts cookies via the CookieConsent banner, at which
+         point firebase.js loads the Firebase Analytics SDK and takes over. -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-NRPL3SVRX9"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-NRPL3SVRX9', {
+        send_page_view: false,
+        anonymize_ip: true
+      });
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

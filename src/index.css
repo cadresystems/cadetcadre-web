@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/* ── Modal animation ─────────────────────────────────────────────────────────
+   CSS keyframe-driven entry: runs on the compositor thread with zero JS
+   overhead per frame. Used as a drop-in replacement for Framer Motion on
+   modal cards across the app — overlay is always instant (dark bg only). */
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes confirmPop {
+  from { opacity: 0; transform: scale(0.95) translateY(6px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0); }
+}
+@layer utilities {
+  .modal-enter {
+    animation: modal-in 130ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+    will-change: opacity, transform;
+  }
+}
+
+/* Tailwind v4: override the built-in dark variant to use class-based detection
+   instead of @media (prefers-color-scheme: dark). This wires dark: utilities
+   to activate when an ancestor element carries the "dark" class — matching the
+   ThemeProvider in ThemeContext.jsx which toggles that class on <html>. */
+@variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    /* Changed to transparent so the component controls the background */
+    background-color: transparent; 
+    color: #cbd5e1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    margin: 0;
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+/* Root height — component tree controls the actual background color */
+:root {
+  min-height: 100vh;
+}
+
+/* Dark background default (html has no class before JS loads = dark flash prevention) */
+html { background-color: #020617; }
+/* Light mode override — only when ThemeProvider sets the light preference */
+html:not(.dark) { background-color: #f8fafc; }
+
+/* Site-wide keyboard focus indicator (WCAG 2.4.7). Plenty of interactive
+   elements here (nav links especially) had no focus style at all - a mouse
+   user never notices, but a keyboard user tabbing through has no way to
+   tell where they are. :focus-visible (not :focus) so this only shows for
+   keyboard/programmatic focus, not every mouse click - matches native
+   browser behavior and doesn't add a ring to a button someone just clicked. */
+:focus-visible {
+  outline: 2px solid #eab308;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.nav-link-glow:hover {
+  text-shadow: 0 0 8px rgba(234, 179, 8, 0.4);
+}
+
+/* Custom scrollbar - brand yellow thumb, theme-aware track. Firefox uses the
+   two-value `scrollbar-color` shorthand; everything Chromium/WebKit-based
+   needs the ::-webkit-scrollbar-* pseudo-elements instead, so both are
+   defined here to cover the same look across browsers. */
+:root {
+  scrollbar-color: #eab308 #e2e8f0; /* thumb track - light mode default */
+  scrollbar-width: thin;
+}
+
+.dark {
+  scrollbar-color: #eab308 #0f172a; /* thumb track - dark mode */
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #eab308;
+  border-radius: 999px;
+  border: 3px solid #e2e8f0;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  border-color: #0f172a;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #ca8a04;
+}
+
+/* Hide the floating reCAPTCHA badge injected by Firebase MFA enrollment.
+   The invisible verifier is still fully functional — this only removes the
+   visible badge that briefly animates in during phone verification. */
+.grecaptcha-badge {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

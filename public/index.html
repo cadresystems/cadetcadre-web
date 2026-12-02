@@ -1,0 +1,192 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '../utils';
+import { motion } from 'framer-motion';
+import { 
+  Shield, Target, Users, Award, 
+  ChevronRight, Calendar, Bell, BookOpen,
+  Star, Zap, Heart
+} from 'lucide-react';
+import HeroSection from '../components/HeroSection';
+
+export default function Home() {
+  const quickLinks = [
+    { 
+      title: 'Announcements', 
+      description: 'Stay updated with the latest battalion news',
+      icon: Bell, 
+      page: 'Announcements',
+      color: 'from-amber-500 to-[#d4af37]'
+    },
+    { 
+      title: 'Events', 
+      description: 'View upcoming events and activities',
+      icon: Calendar, 
+      page: 'Events',
+      color: 'from-blue-500 to-[#1e3a5f]'
+    },
+    { 
+      title: 'Cadet Info', 
+      description: 'Resources and information for cadets',
+      icon: BookOpen, 
+      page: 'CadetInfo',
+      color: 'from-emerald-500 to-green-600'
+    },
+    { 
+      title: 'About Us', 
+      description: 'Learn about our battalion and mission',
+      icon: Shield, 
+      page: 'About',
+      color: 'from-purple-500 to-indigo-600'
+    },
+  ];
+
+  const values = [
+    { icon: Target, title: 'Leadership', description: 'Developing leaders of character and competence' },
+    { icon: Users, title: 'Citizenship', description: 'Motivating young people to be better citizens' },
+    { icon: Star, title: 'Excellence', description: 'Striving for excellence in all we do' },
+    { icon: Heart, title: 'Service', description: 'Serving our school and community' },
+  ];
+
+  return (
+    <div>
+      <HeroSection
+        title={<>TORNADO<br /><span className="text-[#d4af37]">BATTALION</span></>}
+        subtitle="Pompano Beach High School Army JROTC — Building leaders of character, preparing cadets for success in any path they choose."
+        backgroundImage="https://images.unsplash.com/photo-1579912437766-7896df6d3cd3?w=1920"
+        showCTA={true}
+      />
+
+      {/* Mission Statement */}
+      <section className="py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center max-w-4xl mx-auto"
+          >
+            <div className="inline-flex items-center gap-2 bg-[#1e3a5f]/10 rounded-full px-4 py-2 mb-6">
+              <Zap className="w-4 h-4 text-[#d4af37]" />
+              <span className="text-[#1e3a5f] font-semibold text-sm">OUR MISSION</span>
+            </div>
+            <h2 className="text-3xl md:text-4xl font-bold text-[#1e3a5f] mb-6">
+              Motivating Young People to be Better Citizens
+            </h2>
+            <p className="text-lg text-slate-600 leading-relaxed">
+              The Army JROTC program provides a quality citizenship, character, and leadership 
+              development program while fostering partnerships with communities and educational institutions.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Quick Links */}
+      <section className="py-16 bg-slate-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-12"
+          >
+            <h2 className="text-3xl font-bold text-[#1e3a5f] mb-4">Quick Access</h2>
+            <p className="text-slate-600">Everything you need in one place</p>
+          </motion.div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {quickLinks.map((link, index) => (
+              <motion.div
+                key={link.page}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <Link
+                  to={createPageUrl(link.page)}
+                  className="group block bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 h-full"
+                >
+                  <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${link.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
+                    <link.icon className="w-7 h-7 text-white" />
+                  </div>
+                  <h3 className="text-xl font-bold text-[#1e3a5f] mb-2 group-hover:text-[#2d4a6f]">
+                    {link.title}
+                  </h3>
+                  <p className="text-slate-600 text-sm mb-4">{link.description}</p>
+                  <div className="flex items-center text-[#d4af37] font-semibold text-sm">
+                    View More
+                    <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Core Values */}
+      <section className="py-16 bg-[#1e3a5f]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-12"
+          >
+            <h2 className="text-3xl font-bold text-white mb-4">Our Core Values</h2>
+            <p className="text-slate-300">The principles that guide our battalion</p>
+          </motion.div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {values.map((value, index) => (
+              <motion.div
+                key={value.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+                className="bg-white/10 backdrop-blur-sm rounded-xl p-6 border border-white/10 hover:bg-white/15 transition-colors"
+              >
+                <div className="w-12 h-12 rounded-lg bg-[#d4af37]/20 flex items-center justify-center mb-4">
+                  <value.icon className="w-6 h-6 text-[#d4af37]" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">{value.title}</h3>
+                <p className="text-slate-300 text-sm">{value.description}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Army Values */}
+      <section className="py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center"
+          >
+            <h2 className="text-3xl font-bold text-[#1e3a5f] mb-6">Army Values</h2>
+            <div className="flex flex-wrap justify-center gap-4">
+              {['Loyalty', 'Duty', 'Respect', 'Selfless Service', 'Honor', 'Integrity', 'Personal Courage'].map((value, index) => (
+                <motion.span
+                  key={value}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.05 }}
+                  className="px-5 py-2.5 bg-gradient-to-r from-[#1e3a5f] to-[#2d4a6f] text-white rounded-full font-medium shadow-md hover:shadow-lg transition-shadow cursor-default"
+                >
+                  {value}
+                </motion.span>
+              ))}
+            </div>
+            <p className="mt-8 text-2xl font-bold text-[#d4af37]">LDRSHIP</p>
+          </motion.div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,1214 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- HELPER FUNCTIONS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // Returns true only when the account is approved (or has no approved field —
+    // pre-dates the approval system and is treated as approved by convention).
+    function isApproved() {
+      let d = userDoc();
+      return !('approved' in d) || d.approved != false;
+    }
+
+    function isAdmin() {
+      return isApproved() && userDoc().role in [
+        'district_army_instructor', 'senior_army_instructor', 'army_instructor',
+        'battalion_commander', 'battalion_xo', 'battalion_csm', 'sergeant_major'
+      ];
+    }
+
+    // S1 adjutant and S6 technology can manage user accounts (same gates as
+    // the AdminUsers.jsx isBattalionStaff check). They share the same privilege-
+    // cloning constraint as admins: cannot elevate a role to their own level or above.
+    function isUserManager() {
+      return isAdmin() ||
+        (isApproved() && userDoc().role in ['s1_adjutant', 's6_technology']);
+    }
+
+    // Roles that are exempt from the roster self-edit restriction.
+    // These accounts may edit their own roster entry freely.
+    function isSelfEditExempt() {
+      return isApproved() && userDoc().role in [
+        'district_army_instructor', 'battalion_commander', 'battalion_xo', 'battalion_csm',
+        'senior_army_instructor', 'army_instructor', 's1_adjutant'
+      ];
+    }
+
+    // Returns true when a roster position string is a battalion-level slot.
+    // Keep in sync with BATTALION_POSITIONS in src/constants.js.
+    function isBattalionPosition(pos) {
+      return pos in [
+        'Battalion Staff (S-1)', 'Battalion Staff (S-2)', 'Battalion Staff (S-3)',
+        'Battalion Staff (S-4)', 'Battalion Staff (S-5)', 'Battalion Staff (S-6)',
+        'Battalion Staff (S-7)', 'Sergeant Major',
+        'Battalion XO', 'Battalion Deputy Commander',
+        'Battalion CSM', 'Battalion Commander'
+      ];
+    }
+
+    // Mirrors src/constants.js ROLE_HIERARCHY — keep in sync when the role
+    // table changes.
+    function roleLevel(roleName) {
+      let levels = {
+        'district_army_instructor': 105,
+        'senior_army_instructor': 100, 'army_instructor': 95,
+        'battalion_commander': 90, 'battalion_xo': 85, 'battalion_csm': 85, 'sergeant_major': 80,
+        's1_adjutant': 70, 's2_intelligence': 70, 's3_operations': 70, 's4_logistics': 70,
+        's5_public_affairs': 70, 's6_technology': 70, 's7_special_projects': 70,
+        'company_commander': 55, 'company_xo': 50, 'company_1sg': 45, 'company_master_sergeant': 45,
+        'company_s1_assistant': 35, 'company_s2_assistant': 35, 'company_s3_assistant': 35,
+        'company_s4_assistant': 35, 'company_s5_assistant': 35, 'company_s6_assistant': 35, 'company_s7_assistant': 35,
+        'platoon_leader': 25, 'platoon_sergeant': 20,
+        'squad_leader': 15, 'squad_leader_assistant': 12,
+        'squad_member': 5, 'cadet': 1
+      };
+      return roleName in levels ? levels[roleName] : 0;
+    }
+
+    function myLevel() {
+      // Unapproved accounts (approved == false) get level 0 so that they
+      // cannot read elevated collections via the Firebase SDK even though
+      // the portal UI already shows them a "pending approval" screen.
+      // Accounts created before the approved field was introduced have no
+      // 'approved' key and are treated as approved.
+      let d = userDoc();
+      return ('approved' in d && d.approved == false) ? 0 : roleLevel(d.role);
+    }
+
+    // Company 1SG and above — matches COMMAND_LEVEL gate in App.jsx.
+    function isCommandTier() {
+      return myLevel() >= 45;
+    }
+
+    // Mirrors UniformRequests.jsx APPROVE_ROLES exactly.
+    function canApproveUniform() {
+      return userDoc().role in [
+        's4_logistics', 'battalion_xo', 'battalion_commander', 'battalion_csm'
+      ];
+    }
+
+    // Mirrors UniformRequests.jsx REQUEST_ROLES exactly.
+    function canRequestUniform() {
+      return userDoc().role in [
+        'company_s4_assistant',
+        's4_logistics', 'battalion_xo', 'battalion_commander', 'battalion_csm'
+      ];
+    }
+
+    // Mirrors UniformRequests.jsx isStaffObserver exactly.
+    function isStaffObserver() {
+      return myLevel() == 70 && userDoc().role != 's4_logistics';
+    }
+
+    // Mirrors UniformRequests.jsx isCompanyLeadership exactly.
+    function isCompanyLeadershipTier() {
+      return myLevel() >= 45 && myLevel() <= 55;
+    }
+
+    // Mirrors UniformRequests.jsx isS4Assistant exactly.
+    function isS4AssistantTier() {
+      return userDoc().role == 'company_s4_assistant';
+    }
+
+    // --- RULES ---
+
+    match /users/{userId} {
+      // Cadets may always read their own profile (for dashboard and My Profile page).
+      // Platoon leadership and above (level 20+) may read all user docs — required
+      // by roster, admin, stats, and team-management components.
+      // Plain squad_member / cadet tiers cannot enumerate the full user list, which
+      // would expose phone numbers and emails of all battalion members.
+      allow read: if isSignedIn() && (
+        request.auth.uid == userId ||
+        myLevel() >= 20
+      );
+
+      // Self-registration: new signed-in user may create their own profile
+      // doc only as an unapproved plain cadet — never with an elevated role.
+      allow create: if isSignedIn() && request.auth.uid == userId &&
+        request.resource.data.role == 'cadet' &&
+        request.resource.data.approved == false;
+
+      // User managers may create accounts but cannot set a role >= their own level.
+      // Mirrors the same constraint on the update path — an S1 adjutant (70) cannot
+      // create a battalion_commander (90) account any more than they can promote one.
+      allow create: if isSignedIn() && isUserManager() &&
+        roleLevel(request.resource.data.role) < myLevel();
+      allow delete: if isSignedIn() && isUserManager();
+      allow update: if isSignedIn() && (
+        // Admins and user managers (S1 adjutant, S6 technology) may update any
+        // field, but cannot elevate a role to their own level or above —
+        // prevents privilege-cloning attacks. Also blocks self-approval: a user
+        // manager cannot approve an account whose linkedUid matches their own UID
+        // (prevents approving a second account they created for themselves).
+        (isUserManager() && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) ||
+          roleLevel(request.resource.data.role) < myLevel()
+        ) &&
+        !(
+          request.resource.data.approved == true &&
+          resource.data.approved == false &&
+          resource.data.linkedUid != null &&
+          resource.data.linkedUid == request.auth.uid
+        )) ||
+        (request.auth.uid == userId &&
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+           'role', 'company', 'platoon', 'squad', 'rank',
+           'position', 'letLevel', 'email', 'suspended', 'approved'
+         ])) ||
+        // Battalion staff (level 70) may assign portrait photos for any cadet
+        // (S5 Public Affairs, S3 Operations, etc. can set portrait fields from
+        // AdminCadetProfile). Only the four portrait-related fields are allowed.
+        (myLevel() >= 70 &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+           'portrait', 'portraitAssignedByStaff', 'portraitPending', 'portraitPendingAt'
+         ]))
+      );
+    }
+
+    match /specialTeams/{teamId} {
+      // Public — readable by anyone (Teams page is public). No sensitive fields;
+      // a per-doc rule would break unauthenticated list queries the same way it
+      // did for events and announcements.
+      allow read: if true;
+      // UID-based gate only; email fallback removed — all docs migrated to commanderUids via P-02.
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (resource.data.commanderUids != null && request.auth.uid in resource.data.commanderUids)
+      );
+      allow create, delete: if isSignedIn() && isAdmin();
+    }
+
+    // FIXED: was `allow write: if isAdmin()` (level 80+), which blocked every
+    // S-staff officer (level 70) from broadcasting and from deleting their own
+    // announcements.
+    //   create — staff tier (70+) matches the ProtectedRoute minLevel gate.
+    //   delete — deleter must outrank the issuer; issuerLevel is stored as the
+    //            numeric ROLE_HIERARCHY value, matching the app's guard.
+    match /announcements/{id} {
+      // Readable by anyone — target filtering enforced client-side by
+      // getAllowedTargets() in Announcements.jsx (unauthenticated sees only
+      // 'All', signed-in sees their tier). A per-doc rule on target broke
+      // unauthenticated list queries: Firestore denies the entire result if
+      // any document fails, not just the failing doc.
+      allow read: if true;
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= resource.data.issuerLevel;
+    }
+
+    // Company-scoped announcements posted by company command team (45+).
+    // Readers: the post's own company cadets + battalion staff (70+).
+    // Writers: company command (45+) posting to their own company.
+    // Delete: post author OR battalion staff (70+).
+    // Company-scoped announcements.
+    // List rule is permissive (any signed-in cadet) because client-side
+    // filters by company; a per-document rule on an unfiltered query is
+    // rejected by Firestore before it reaches the client.
+    match /companyAnnouncements/{id} {
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow create: if isSignedIn() && (
+        // Battalion staff (70+) may post to any company
+        myLevel() >= 70 ||
+        // Company command (45–69) may only post to their own company
+        (myLevel() >= 45 && userDoc().company == request.resource.data.company)
+      );
+      allow delete: if isSignedIn() && (
+        myLevel() >= 70 ||
+        request.auth.uid == resource.data.issuerUid
+      );
+    }
+
+    // Public calendar — readable without auth. Staff tier (70+) can create;
+    // creators at any level can edit/delete their own events.
+    // isPrivate filtering is enforced client-side (Events.jsx) and in the
+    // ICS feed (calendar.ics.js) — a per-doc rule breaks unauthenticated
+    // list queries because Firestore denies the entire result if any doc fails.
+    match /events/{id} {
+      allow read: if true;
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow update, delete: if isSignedIn() && (
+        myLevel() >= 70 ||
+        resource.data.createdByUid == request.auth.uid
+      );
+    }
+
+    // Internal orders feed — not public.
+    // create: staff (70+) only — design intent; command tier had no server-side
+    //         targets enforcement, allowing audience manipulation bypassing client.
+    match /orders/{id} {
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow create: if isSignedIn() && myLevel() >= 70 &&
+                    request.resource.data.issuerRole == userDoc().role;
+      allow update, delete: if isSignedIn() &&
+                    myLevel() >= roleLevel(resource.data.issuerRole);
+    }
+
+    // Position-scoped task assignments.
+    match /tasks/{id} {
+      allow read: if isSignedIn() && (
+        isCommandTier() ||
+        resource.data.assignedToPosition == userDoc().position
+      );
+      allow create: if isSignedIn() && isCommandTier();
+      allow update: if isSignedIn() && (
+        isCommandTier() ||
+        resource.data.assignedToPosition == userDoc().position
+      );
+      allow delete: if isSignedIn() && isAdmin();
+    }
+
+    match /uniform_requests/{id} {
+      allow read: if isSignedIn() && (
+        canApproveUniform() ||
+        isStaffObserver() ||
+        // Admin-level roles (80+) not covered by canApproveUniform —
+        // specifically sergeant_major and instructors — can read all requests.
+        isAdmin() ||
+        ((isS4AssistantTier() || isCompanyLeadershipTier()) &&
+          resource.data.company == userDoc().company) ||
+        resource.data.cadetName == userDoc().fullName
+      );
+      // Staff (70+) can create, to allow auto-submission of ribbon requests on cycle lock.
+      allow create: if isSignedIn() && (canRequestUniform() || myLevel() >= 70);
+      allow update: if isSignedIn() && (
+        canApproveUniform() ||
+        // Staff (70+) can re-write auto-submitted ribbon requests on re-lock.
+        (myLevel() >= 70 && resource.data.autoSubmitted == true) ||
+        // The original requester can flip Approved → Issued (mark as received).
+        // Only the status field may change, and only in that one direction.
+        (resource.data.requestedByUid == request.auth.uid &&
+         resource.data.status == 'Approved' &&
+         request.resource.data.status == 'Issued' &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+      );
+      allow delete: if isSignedIn() && canApproveUniform();
+    }
+
+    match /leadership/{id} {
+      allow read: if true;
+      // Commanders (55+) can write: roster auto-sync fires from their save.
+      // S5 Public Affairs and S6 Technology retain direct access for portrait
+      // uploads and desc/quote overrides in the Publishing Hub.
+      allow write: if isSignedIn() && myLevel() >= 55;
+    }
+
+    match /instructors/{id} {
+      allow read: if true;
+      allow write: if isSignedIn() && (
+        userDoc().role in ['s5_public_affairs', 's6_technology'] || isAdmin()
+      );
+    }
+
+    // pageContent covers all public pages: home, about, cadet-info,
+    // promotion-board, photos, etc.
+    match /pageContent/{id} {
+      allow read: if true;
+      allow write: if isSignedIn() && (
+        userDoc().role in ['s5_public_affairs', 's6_technology'] || isAdmin()
+      );
+    }
+
+    match /camps/{id} {
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow write: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // Cadet Challenge fitness records.
+    // create — S1/S3 company assistants + company command (45+) may submit paperwork.
+    // read   — submitter can always read their own; company command reads own company;
+    //          staff (70+) can read everything (needed for management view).
+    // update/delete — staff (70+) only (verify, correct, or remove records).
+    match /cadet_challenge/{id} {
+      allow create: if isSignedIn() && (
+        userDoc().role in ['company_s1_assistant', 'company_s3_assistant'] ||
+        myLevel() >= 45
+      );
+      allow read: if isSignedIn() && (
+        resource.data.submittedByUid == request.auth.uid ||
+        (myLevel() >= 45 && resource.data.company == userDoc().company) ||
+        myLevel() >= 70
+      );
+      allow update, delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    match /documents/{id} {
+      allow read: if true;
+      allow write: if isSignedIn() && (
+        userDoc().role in ['s5_public_affairs', 's6_technology'] || isAdmin()
+      );
+    }
+
+    match /newsletters/{id} {
+      allow read: if true;
+      allow write: if isSignedIn() && (
+        userDoc().role in ['s5_public_affairs', 's6_technology'] || isAdmin()
+      );
+    }
+
+    // Admin-configurable settings: company names, document categories,
+    // page visibility toggle (settings/pageVisibility is read pre-auth by
+    // the public nav, so read must be public).
+    // Write gated to staff tier (70+) — cadets and company leadership cannot
+    // vandalize global config like company names or the Blue/Gold anchor date.
+    match /settings/{settingId} {
+      // pageVisibility and company names must be readable pre-auth (public nav).
+      // honorCompany and fundraiserGoal contain internal program details — auth required.
+      allow read: if settingId != 'honorCompany' && settingId != 'fundraiserGoal' || isSignedIn();
+      allow write: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // Battalion Roster — source of truth for all cadets regardless of portal account.
+    // read   — company command (45+) reads own company; staff (70+) reads all.
+    //          company_s1_assistant + company_s3_assistant (35) also read own
+    //          company so the Cadet Challenge table can be populated from the
+    //          roster and assistants can view the roster page.
+    // create — company command (45+) or staff (70+), plus S1/S3 assistants
+    //          for their own company.
+    // update — same as create with additional field-level restrictions:
+    //          • Self-edit block: non-exempt accounts cannot change authority fields
+    //            (position, rank, letLevel, company, linkedUid) on their own entry.
+    //          • S1 assistants may not change position or rank (LET level is OK).
+    //          • S3 assistants may not change position, rank, or letLevel.
+    //          • company command (45–69) and assistants may not change linkedUid.
+    // delete — staff (70+) only. Commanders submit rosterPendingActions instead;
+    //          Battalion S1 reviews and performs the actual delete.
+    match /roster/{id} {
+      // All approved portal members (level 1+) may list roster entries.
+      // The roster holds name/rank/position/company data only (no contact info —
+      // that lives in /users). This matches the chain-of-command page intent:
+      // every cadet can see the full battalion hierarchy.
+      // Firestore per-document resource.data checks on a list query return only
+      // matching docs, not the full collection — that's why the old rule returned
+      // just 1 record for squad members. Opening list to myLevel() >= 1 fixes it.
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow create: if isSignedIn() && (
+        myLevel() >= 70 ||
+        // Company command (45–69): own company only, cannot assign battalion positions.
+        (myLevel() >= 45 && myLevel() < 70 &&
+          request.resource.data.company == userDoc().company &&
+          !isBattalionPosition(request.resource.data.position)) ||
+        // S1/S3 assistants (35): own company only, also blocked from battalion positions.
+        (userDoc().role in ['company_s1_assistant', 'company_s3_assistant'] &&
+          request.resource.data.company == userDoc().company &&
+          !isBattalionPosition(request.resource.data.position))
+      );
+      allow update: if isSignedIn() && (
+        // ── Access tier ────────────────────────────────────────────────────────
+        myLevel() >= 70 ||
+        // Company command (45–69): own company, cannot change company, linkedUid or
+        // secondaryCompany. Locking company prevents moving a cadet to a different
+        // company without staff (70+) involvement — same restriction already enforced
+        // on the s1_assistant and s3_assistant paths below.
+        (myLevel() >= 45 && myLevel() < 70 &&
+          resource.data.company == userDoc().company &&
+          request.resource.data.company == resource.data.company &&
+          request.resource.data.linkedUid == resource.data.linkedUid &&
+          request.resource.data.secondaryCompany == resource.data.secondaryCompany) ||
+        // company_s1_assistant: may edit all fields except fullName, company,
+        // position, and rank. LET level changes are permitted (academic tracking).
+        (userDoc().role == 'company_s1_assistant' &&
+          resource.data.company == userDoc().company &&
+          request.resource.data.company   == resource.data.company &&
+          request.resource.data.fullName  == resource.data.fullName &&
+          request.resource.data.position  == resource.data.position &&
+          request.resource.data.rank      == resource.data.rank &&
+          request.resource.data.linkedUid == resource.data.linkedUid) ||
+        // company_s3_assistant: same as S1 but also cannot change letLevel.
+        (userDoc().role == 'company_s3_assistant' &&
+          resource.data.company == userDoc().company &&
+          request.resource.data.company   == resource.data.company &&
+          request.resource.data.fullName  == resource.data.fullName &&
+          request.resource.data.position  == resource.data.position &&
+          request.resource.data.rank      == resource.data.rank &&
+          request.resource.data.letLevel  == resource.data.letLevel &&
+          request.resource.data.linkedUid == resource.data.linkedUid)
+      ) &&
+      // ── Self-edit gate (applied AFTER access tier) ─────────────────────────
+      // Non-exempt accounts cannot modify authority fields on their own roster
+      // entry regardless of their command level.
+      !(resource.data.linkedUid == request.auth.uid &&
+        !isSelfEditExempt() &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['position', 'rank', 'letLevel', 'company', 'linkedUid']));
+      // ── Rank/position lock (TEMPORARILY REMOVED — v1.6.61) ─────────────────
+      // Company leadership (45–69) may now change rank and position on roster
+      // entries during the initial roster-setup period. Reinstate once all
+      // initial ranks and positions have been correctly assigned.
+      // Delete: staff (70+) only. Below that, use rosterPendingActions.
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Roster Changelog ──────────────────────────────────────────────────────
+    // Append-only before/after snapshots written on every roster edit.
+    // Any account that can write to the roster may create a changelog entry.
+    // Immutable once written; only staff (70+) can read.
+    match /rosterChangelog/{id} {
+      allow create: if isSignedIn() && myLevel() >= 35;
+      allow read: if isSignedIn() && myLevel() >= 70;
+      allow update, delete: if false;
+    }
+
+    // ── Roster Pending Actions ────────────────────────────────────────────────
+    // Deletion requests submitted by commanders (45+) or assistants (35).
+    // Battalion S1 (70+) reviews, approves (performs actual delete), or rejects.
+    match /rosterPendingActions/{id} {
+      allow create: if isSignedIn() && (
+        myLevel() >= 35 || isCommandTier()
+      );
+      allow read: if isSignedIn() && myLevel() >= 70;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Cadet Challenge Cycles ────────────────────────────────────────────────
+    // One doc per company+cycle combo ({company}_{cycleNum}).
+    // S1/S3 assistants + company command (45+) can read/write own company.
+    // Staff (70+) can read/write all. Battalion S1 (s1_adjutant) unlocks/sends back.
+    match /cadetChallengeCycles/{docId} {
+      // Read open to all authenticated users at the assistant tier (35+).
+      // Status docs contain only workflow state (open/closed/submitted/locked)
+      // — not cadet PII. Previously used resource.data.company == userDoc().company,
+      // which denied reads on non-existent docs (null resource) and caused an
+      // uncaught permission-denied snapshot error when a cycle had never been opened.
+      allow read: if isSignedIn() && myLevel() >= 35;
+      allow create: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 35 && request.resource.data.company == userDoc().company)
+      );
+      allow update: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 35 && resource.data.company == userDoc().company &&
+          request.resource.data.company == resource.data.company)
+      );
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Cadet Challenge Records ───────────────────────────────────────────────
+    // One doc per cadet per cycle ({company}_{cycleNum}_{cadetUid}).
+    // Write: S1/S3 assistants, company command (45+), or staff (70+).
+    // Read: cadet's own record, company command for own company, staff for all.
+    //
+    // Battalion members have company='Zulu' and secondaryCompany='Alpha'.
+    // Their records are stored under company='Zulu' but must also be readable
+    // and writable by Alpha's S1 assistant (via secondaryCompany match).
+    match /cadetChallengeRecords/{docId} {
+      // Approved portal members (myLevel() >= 1) can read cadet challenge records.
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow create: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 35 && request.resource.data.company == userDoc().company) ||
+        (myLevel() >= 35 && request.resource.data.secondaryCompany == userDoc().company)
+      );
+      allow update: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 35 && resource.data.company == userDoc().company &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['pushUps', 'sitUps', 'shuttleRun', 'oneMile', 'sitNReach',
+             'medicalExempt', 'exemptEvents', 'enteredByUid', 'enteredByName',
+             'cadetName', 'updatedAt'])) ||
+        (myLevel() >= 35 && resource.data.secondaryCompany == userDoc().company &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['pushUps', 'sitUps', 'shuttleRun', 'oneMile', 'sitNReach',
+             'medicalExempt', 'exemptEvents', 'enteredByUid', 'enteredByName',
+             'cadetName', 'updatedAt']))
+      );
+      // Company-level users (35+) may delete records from their own company;
+      // staff (70+) may delete any record.
+      allow delete: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 35 && resource.data.company == userDoc().company)
+      );
+    }
+
+    // ── S2 Inspection Items ───────────────────────────────────────────────────
+    // Managed by s2_intelligence (70+). Readable by all authenticated users
+    // (assistants need the item list when completing their assignment).
+    match /s2Items/{itemId} {
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow write: if isSignedIn() && (
+        userDoc().role == 's2_intelligence' || myLevel() >= 85
+      );
+    }
+
+    // ── S2 Inspections ────────────────────────────────────────────────────────
+    // Created by s2_intelligence (assign). Assistants can read + update their
+    // own (to submit checklist + photo). S2 + staff can read/update all.
+    match /s2Inspections/{inspId} {
+      allow read: if isSignedIn() && (
+        userDoc().role == 's2_intelligence' || myLevel() >= 85 ||
+        resource.data.assignedToUid == request.auth.uid
+      );
+      allow create: if isSignedIn() && (
+        userDoc().role == 's2_intelligence' || myLevel() >= 85
+      );
+      allow update: if isSignedIn() && (
+        userDoc().role == 's2_intelligence' || myLevel() >= 85 ||
+        resource.data.assignedToUid == request.auth.uid
+      );
+      allow delete: if isSignedIn() && (
+        userDoc().role == 's2_intelligence' || myLevel() >= 85
+      );
+    }
+
+    // ── S6 Carts ─────────────────────────────────────────────────────────────
+    // Managed by s6_technology. Readable by all authenticated users
+    // (assistants and S5 need the cart list).
+    match /s6Carts/{cartId} {
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow write: if isSignedIn() && (
+        userDoc().role == 's6_technology' || myLevel() >= 85
+      );
+    }
+
+    // ── S6 Tasks ─────────────────────────────────────────────────────────────
+    // Permanent checklist tasks managed by s6_technology.
+    // Readable by all authenticated users (assistants and S5 need the list).
+    match /s6Tasks/{taskId} {
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow write: if isSignedIn() && (
+        userDoc().role == 's6_technology' || myLevel() >= 85
+      );
+    }
+
+    // ── S6 Checklists ────────────────────────────────────────────────────────
+    // Auto-created once per cart per day. Assistants can create/update their own.
+    // S6 + S5 (read-only review) + staff can read all.
+    match /s6Checklists/{checkId} {
+      // s6_technology and company_s6_assistant need full list access to do their job;
+      // s5_public_affairs and high command can review. The old per-document
+      // resource.data.completedByUid check blocked list queries for assistants
+      // because Firestore cannot verify that condition from a date constraint.
+      allow read: if isSignedIn() && (
+        userDoc().role in ['s6_technology', 's5_public_affairs', 'company_s6_assistant'] ||
+        myLevel() >= 85
+      );
+      allow create: if isSignedIn() && (
+        userDoc().role in ['s6_technology', 'company_s6_assistant'] ||
+        myLevel() >= 85
+      );
+      allow update: if isSignedIn() && (
+        userDoc().role in ['s6_technology', 's5_public_affairs'] ||
+        myLevel() >= 85 ||
+        (userDoc().role == 'company_s6_assistant' &&
+          (resource.data.completedByUid == null || resource.data.completedByUid == request.auth.uid))
+      );
+      allow delete: if isSignedIn() && (
+        userDoc().role == 's6_technology' || myLevel() >= 85
+      );
+    }
+
+    // ── Fundraiser Entries (Fallen Heroes) ───────────────────────────────────
+    // create — company command (45+) for own company; s1_adjutant + s3_operations
+    //          (70+) and higher for any company.
+    // read   — staff (70+) sees all; company command sees own company; cadets
+    //          can read their own entry via linkedUid (personal profile view).
+    // update — company command for own company; staff (70+) for all.
+    // delete — staff (70+) only.
+    match /fundraiserEntries/{entryId} {
+      // Split into separate allow read statements to prevent OR-chain poisoning:
+      // when any OR branch contains resource.data.*, Firestore can deny the entire
+      // query even if another branch (like linkedUid == auth.uid) would independently
+      // satisfy it. Separate statements are evaluated independently.
+      // staff (70+) sees all
+      allow read: if isSignedIn() && myLevel() >= 70;
+      // company command (45+) sees own company
+      allow read: if isSignedIn() && myLevel() >= 45 && resource.data.company == userDoc().company;
+      // any cadet reads their own entries — query must filter by linkedUid so
+      // Firestore can verify resource.data.linkedUid == request.auth.uid from constraint
+      allow read: if isSignedIn() && resource.data.linkedUid == request.auth.uid;
+      allow create: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 45 && request.resource.data.company == userDoc().company)
+      );
+      allow update: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 45 && resource.data.company == userDoc().company)
+      );
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Uniform Sizes ─────────────────────────────────────────────────────────
+    // One doc per cadet: {company}_{cadetUid}
+    // Input: S4 assistant + company command (45+) for own company; logistics/admin for all.
+    // Read:  company command (45+) reads own company; logistics/admin (70+) reads all.
+    // Delete: logistics/admin (70+) only.
+    match /uniformSizes/{docId} {
+      // READ: any authenticated cadet (level 1+) may read. The old per-document
+      // resource.data.linkedUid check blocked list queries filtered by cadetId
+      // for anyone below level 45, because Firestore cannot verify the linkedUid
+      // condition from a cadetId constraint at query time. Uniform measurements
+      // are not sensitive — write rules below still gate mutations to own company.
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow create: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 45 && request.resource.data.company == userDoc().company) ||
+        (userDoc().role in ['company_s4_assistant', 'company_s1_assistant'] && request.resource.data.company == userDoc().company)
+      );
+      allow update: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 45 && resource.data.company == userDoc().company) ||
+        (userDoc().role in ['company_s4_assistant', 'company_s1_assistant'] && resource.data.company == userDoc().company)
+      );
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Uniform Size Status ───────────────────────────────────────────────────
+    // One doc per company — tracks draft/submitted/pending workflow state.
+    // S4 assistant + company command write own company status; logistics/admin write all.
+    // Read: same gate as uniformSizes.
+    match /uniformSizeStatus/{company} {
+      allow read: if isSignedIn() && (
+        myLevel() >= 70 ||
+        userDoc().role == 's4_logistics' ||
+        (myLevel() >= 45 && company == userDoc().company) ||
+        (userDoc().role in ['company_s4_assistant', 'company_s1_assistant'] && company == userDoc().company)
+      );
+      allow write: if isSignedIn() && (
+        myLevel() >= 70 ||
+        userDoc().role == 's4_logistics' ||
+        (myLevel() >= 45 && company == userDoc().company) ||
+        (userDoc().role in ['company_s4_assistant', 'company_s1_assistant'] && company == userDoc().company)
+      );
+    }
+
+    // ── Feedback Hub ─────────────────────────────────────────────────────────────
+    // Any signed-in user can submit. View/update gated to S5/S6/top3/instructors.
+    match /feedback/{id} {
+      allow create: if isSignedIn();
+      allow read, update: if isSignedIn() && (
+        userDoc().role in ['s5_public_affairs', 's6_technology',
+                           'battalion_xo', 'battalion_csm', 'battalion_commander'] ||
+        myLevel() >= 95
+      );
+      allow delete: if isSignedIn() && myLevel() >= 95;
+    }
+
+    // ── Honor Company Entries ─────────────────────────────────────────────────
+    // Staff (70+) only — private competition tracking.
+    match /honorCompanyEntries/{id} {
+      allow read:   if isSignedIn() && myLevel() >= 70;
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Supply Requests ───────────────────────────────────────────────────────
+    // Submit: company command (45+).
+    // Read:   admin (80+) reads all; submitter reads their own.
+    // Approve/fulfill/deny: admin (80+) only.
+    // Delete: admin (80+) only.
+    match /supplyRequests/{id} {
+      allow create: if isSignedIn() && myLevel() >= 45 && request.resource.data.requestedByUid == request.auth.uid;
+      allow read: if isSignedIn() && (
+        myLevel() >= 80 ||
+        resource.data.requestedByUid == request.auth.uid
+      );
+      allow update, delete: if isSignedIn() && myLevel() >= 80;
+    }
+
+    // ── Promotion Boards ──────────────────────────────────────────────────────
+    // S1 adjutant creates, opens, closes, and unlocks boards.
+    // Company XO (50+) can update companyStatus (submit/un-submit their company).
+    // Company command (45+) and S1/S3 company assistants (35) can read boards
+    // so the Promotion Board tab in the S1 Tracker is visible to all S1 page users.
+    // Staff (70+) can read and write all.
+    match /promotionBoards/{id} {
+      allow create: if isSignedIn() && (
+        userDoc().role == 's1_adjutant' || myLevel() >= 85
+      );
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow update: if isSignedIn() && (
+        userDoc().role == 's1_adjutant' || myLevel() >= 85 ||
+        // Company top-3 (45+: CC/XO/1SG) may only toggle companyStatus (submit/unlock their company).
+        (myLevel() >= 45 &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyStatus']))
+      );
+      allow delete: if isSignedIn() && (
+        userDoc().role == 's1_adjutant' || myLevel() >= 85
+      );
+    }
+
+    // ── Promotion Scores ──────────────────────────────────────────────────────
+    // Created by S1 in bulk when a board is opened.
+    // Company XO (50+) updates scores for their own company; staff (70+) for all.
+    // Read: staff (70+) sees all; company command (45+) and S1/S3 assistants (35)
+    //       see own company only. The subscription in AdminS1 also scopes the query
+    //       by company for non-battalion users to match this rule.
+    // Delete: S1 adjutant or admin (85+).
+    match /promotionScores/{id} {
+      allow create: if isSignedIn() && (
+        userDoc().role == 's1_adjutant' || myLevel() >= 85
+      );
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow update: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 45 && resource.data.company == userDoc().company &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['scores', 'extraCredit']))
+      );
+      allow delete: if isSignedIn() && (
+        userDoc().role == 's1_adjutant' || myLevel() >= 85
+      );
+    }
+
+    // ── Fallen Heroes ─────────────────────────────────────────────────────────
+    // Honor roll of fallen alumni. All signed-in users can read; staff (70+) can write.
+    match /fallenHeroes/{id} {
+      allow read: if isSignedIn() && myLevel() >= 1;
+      allow create, update, delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Cadet Yearly History ──────────────────────────────────────────────────
+    // Year-end archive snapshots. Admin (80+) creates and writes; company
+    // command (45+) reads their own company's archived records.
+    match /cadetYearlyHistory/{id} {
+      allow read: if isSignedIn() && (
+        myLevel() >= 80 ||
+        (myLevel() >= 45 && resource.data.company == userDoc().company)
+      );
+      allow create, update, delete: if isSignedIn() && myLevel() >= 80;
+    }
+
+    // ── Meeting Logs ──────────────────────────────────────────────────────────
+    // All battalion staff (70+) can create logs and read all logs.
+    // Staff may edit their own log (createdBy == uid).
+    // XO/CSM/BC/S1 (elevated roles) can edit anyone's log and delete.
+    // Company leadership (45–59) can read logs flagged companyAccess:true only.
+    match /meetingLogs/{id} {
+      allow read: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 5 && myLevel() < 70 && resource.data.companyAccess == true)
+      );
+      allow create: if isSignedIn() && myLevel() >= 70 &&
+        request.resource.data.createdBy == request.auth.uid;
+      allow update: if isSignedIn() && (
+        myLevel() >= 85 ||
+        userDoc().role in ['s1_adjutant', 'battalion_xo'] ||
+        (myLevel() >= 70 && resource.data.createdBy == request.auth.uid)
+      );
+      allow delete: if isSignedIn() && (
+        myLevel() >= 85 || userDoc().role == 's1_adjutant'
+      );
+    }
+
+    // ── AAR Logs ──────────────────────────────────────────────────────────────
+    // After Action Reports from battalion events.
+    // Create: staff (70+) or company command (45+).
+    // Read: staff (70+) sees all; company command (45–59) sees own company only.
+    // Edit own: the creator at 45+.
+    // Edit anyone's + delete: XO/CSM/BC/S1 (myLevel >= 85 or s1_adjutant).
+    match /aarLogs/{id} {
+      allow read: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 20 && myLevel() < 70 &&
+          resource.data.company != null &&
+          resource.data.company.lower() == userDoc().company.lower())
+      );
+      allow create: if isSignedIn() && myLevel() >= 45 &&
+        request.resource.data.createdBy == request.auth.uid;
+      allow update: if isSignedIn() && (
+        myLevel() >= 85 ||
+        userDoc().role in ['s1_adjutant', 'battalion_xo'] ||
+        // Creator may update content fields only — NOT company, createdBy, createdByCompany,
+        // which would allow cross-company data injection by flipping the company field
+        // to another company (making the AAR appear in a foreign company's read subscription).
+        (myLevel() >= 45 && resource.data.createdBy == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['eventName', 'eventDate', 'attendeeCount', 'facilitators',
+                      'goodItems', 'improveItems', 'updatedAt', 'updatedByName']))
+      );
+      allow delete: if isSignedIn() && (
+        myLevel() >= 85 || userDoc().role == 's1_adjutant'
+      );
+    }
+
+    // ── Form Events & Form Submissions (S1 Tracker + Promotion Board import) ──
+    // formEvents: S1 / company command create events; company assistants view.
+    // formSubmissions: company roles r/w own company; staff (70+) see all.
+    // Instructor-only (95+) path kept for Cloud Function promotion-board import.
+    match /formEvents/{id} {
+      allow read:   if isSignedIn() && myLevel() >= 35;
+      allow create: if isSignedIn() && myLevel() >= 45;
+      // S1/S3 assistants (35) may update so the roster-sync can keep
+      // totalCadets accurate when they open an event. Creating events
+      // still requires command level (45+).
+      allow update: if isSignedIn() && (
+        myLevel() >= 45 ||
+        userDoc().role in ['company_s1_assistant', 'company_s3_assistant']
+      );
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+    match /formSubmissions/{id} {
+      allow read: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 35 && resource.data.company == userDoc().company) ||
+        // Battalion members assigned to this user's company via secondaryCompany
+        (myLevel() >= 35 && resource.data.secondaryCompany == userDoc().company)
+      );
+      allow create: if isSignedIn() && (
+        myLevel() >= 45 ||
+        (myLevel() >= 35 && request.resource.data.company == userDoc().company)
+      );
+      allow update: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 35 && resource.data.company == userDoc().company) ||
+        // Battalion members assigned to this user's company via secondaryCompany
+        (myLevel() >= 35 && resource.data.secondaryCompany == userDoc().company)
+      );
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Uniform Form Requests (Google Form webhook) ───────────────────────────
+    // Submissions arrive via Google Apps Script → /api/uniform-form-webhook
+    // which writes with the service account (bypasses client rules).
+    // Client reads: S4 logistics (70) and S4 assistants (35).
+    // Client updates: S4 logistics (70+) only (e.g. mark as reviewed).
+    // Client create/delete: denied — all creates are server-side.
+    match /uniformFormRequests/{id} {
+      allow read: if isSignedIn() && (
+        myLevel() >= 70 ||
+        userDoc().role == 'company_s4_assistant'
+      );
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow create, delete: if false;
+    }
+
+    // ── Admin Activity Log ────────────────────────────────────────────────────
+    // Manual duty-log entries and auto-generated action records.
+    // Staff (70+) can read and create their own entries; log records are
+    // immutable once written (no update/delete from clients).
+    match /adminLog/{id} {
+      allow read: if isSignedIn() && myLevel() >= 70;
+      // userId is locked to request.auth.uid so actor attribution cannot be
+      // faked at the identity level. userFullName is freetext and could differ
+      // from the stored fullName in edge cases (name change race, context not yet
+      // refreshed) — enforcing it server-side here causes false permission-denied
+      // errors that silently kill log writes. The userId constraint is the
+      // authoritative protection; userFullName is display-only.
+      allow create: if isSignedIn() && myLevel() >= 35 &&
+        request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /s5Shop/{itemId} {
+      // S5 PA can read/write everything.
+      // Company S5 Assistants (level 35) can read published items and update
+      // their own completion entries (dot-notation updates to completions,
+      // taskCompletions, subtaskCompletions maps).
+      // Staff (70+) can read all items.
+      allow read: if isSignedIn() && (
+        myLevel() >= 70 ||
+        userDoc().role == 's5_public_affairs' ||
+        (userDoc().role == 'company_s5_assistant' && resource.data.published == true)
+      );
+      allow create: if isSignedIn() && (
+        userDoc().role == 's5_public_affairs' || myLevel() >= 80
+      );
+      allow update: if isSignedIn() && (
+        userDoc().role == 's5_public_affairs' ||
+        myLevel() >= 80 ||
+        (userDoc().role == 'company_s5_assistant' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completions', 'taskCompletions', 'subtaskCompletions']))
+      );
+      allow delete: if isSignedIn() && (
+        userDoc().role == 's5_public_affairs' || myLevel() >= 80
+      );
+    }
+
+    // ── Participation Events ──────────────────────────────────────────────────
+    // Named events (swim meets, community service, etc.).
+    // Read: company command (45+) can view. Write: staff (70+) only.
+    match /participationEvents/{id} {
+      allow read: if isSignedIn() && myLevel() >= 45;
+      allow create, update, delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Participation Entries ─────────────────────────────────────────────────
+    // Per-cadet attendance records for each event.
+    // Read: company command (45+). Write: staff (70+). Entries are immutable.
+    match /participationEntries/{id} {
+      allow read: if isSignedIn() && myLevel() >= 45;
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 70;
+      allow update: if false;
+    }
+
+    // ── Leadership Calendar ───────────────────────────────────────────────────
+    // Private calendar for battalion/company leadership.
+    // Read: company command tier (L45+) and above.
+    // Write: battalion staff (L70+) only.
+    match /leadershipCalendar/{id} {
+      allow read: if isSignedIn() && myLevel() >= 45;
+      allow create, update, delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // Leadership tasks.
+    // Personal tasks (isAssigned == false): visible only to creator.
+    // Assigned tasks: visible to assignees based on scope, and to battalion (L70+).
+    // Create: personal allowed for L45+; assigned allowed for L70+ only.
+    // Update (mark complete): creator, assignees in scope, or battalion staff.
+    // Delete: battalion staff (L70+) only.
+    match /leadershipTasks/{id} {
+      // Read: any company command or above (L45+). Client-side filtering restricts
+      // what each role actually sees — same pattern as leadershipCalendar. This
+      // avoids per-document rule evaluation that breaks collection queries for L45
+      // users (1SG, MSgt) who can't read all docs via a full scan.
+      allow read: if isSignedIn() && myLevel() >= 45;
+      allow create: if isSignedIn() && (
+        (request.resource.data.isAssigned == false && myLevel() >= 45) ||
+        (request.resource.data.isAssigned == true  && myLevel() >= 70)
+      );
+      allow update: if isSignedIn() && (
+        myLevel() >= 70 ||
+        // Creator may update content and completion state only — NOT isAssigned, assignedCompanies,
+        // assignedPositions, assignedScope, or createdByUid, which would let a L45 user escalate
+        // a personal task into an assigned (broadcast) task, bypassing the L70 create gate.
+        (resource.data.createdByUid == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['completed', 'completedAt', 'title', 'dueDate', 'description', 'priority'])) ||
+        // Assignees may only toggle completedByCompany — cannot change title, scope, etc.
+        (resource.data.isAssigned == true &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completedByCompany']) &&
+          (
+            // New schema
+            (resource.data.keys().hasAll(['assignedCompanies']) && (
+              (resource.data.assignedCompanies.size() == 0 || resource.data.assignedCompanies.hasAny([userDoc().company])) &&
+              (resource.data.assignedPositions.size() == 0 || resource.data.assignedPositions.hasAny([userDoc().position]))
+            )) ||
+            // Old schema
+            resource.data.assignedScope == 'all' ||
+            (resource.data.assignedScope == 'company' && resource.data.assignedCompany == userDoc().company) ||
+            (resource.data.assignedScope == 'position' && resource.data.assignedPositions.hasAny([userDoc().position]))
+          ))
+      );
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // Form responses — one document per (announcementId, user) pair.
+    // Doc ID format: {announcementId}_{userId}
+    // create fires only for new documents; update/delete denied → responses are immutable.
+    match /formResponses/{responseId} {
+      allow read:   if isSignedIn() && (resource.data.userId == request.auth.uid || myLevel() >= 45);
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Poll votes — one document per (announcementId, user) pair.
+    // Doc ID format: {announcementId}_{userId}
+    // create fires only for new documents; update fires on existing ones → prevents vote changes.
+    match /pollVotes/{voteId} {
+      allow read:   if isSignedIn() && myLevel() >= 1;
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Ribbon type catalog — staff (70+) can create/update/delete types;
+    // public read so the RecommendRibbon portal can show ribbon options
+    // to unauthenticated visitors; ribbon names contain no PII.
+    match /ribbonTypes/{id} {
+      allow read:   if true;
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 80;
+    }
+
+    // Ribbon awards — staff (70+) can create/update/delete awards;
+    // anyone can read their own (cadet portal), staff can read all.
+    match /ribbonAwards/{id} {
+      allow read:   if isSignedIn() && myLevel() >= 1;
+      allow create: if isSignedIn() && myLevel() >= 45;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // Arc, Medal, Cord types — same gates as ribbonTypes.
+    match /arcTypes/{id} {
+      allow read:   if isSignedIn();
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 80;
+    }
+    match /medalTypes/{id} {
+      allow read:   if isSignedIn();
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 80;
+    }
+    match /cordTypes/{id} {
+      allow read:   if isSignedIn();
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 80;
+    }
+
+    // Arc, Medal, Cord awards — same gates as ribbonAwards.
+    match /arcAwards/{id} {
+      allow read:   if isSignedIn() && (myLevel() >= 45 || resource.data.rosterDocId == request.auth.uid);
+      allow create: if isSignedIn() && myLevel() >= 45;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+    match /medalAwards/{id} {
+      allow read:   if isSignedIn() && (myLevel() >= 45 || resource.data.rosterDocId == request.auth.uid);
+      allow create: if isSignedIn() && myLevel() >= 45;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+    match /cordAwards/{id} {
+      allow read:   if isSignedIn() && (myLevel() >= 45 || resource.data.rosterDocId == request.auth.uid);
+      allow create: if isSignedIn() && myLevel() >= 45;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // Ribbon recommendations — any authenticated user can submit (no level
+    // requirement — the portal is intended for cadets, parents, and community);
+    // command-tier (45+) and staff can read; staff can update/delete.
+    // isSignedIn() prevents unauthenticated bot spam while keeping it open
+    // to any verified battalion member.
+    match /ribbonRecommendations/{id} {
+      allow read:   if isSignedIn() && myLevel() >= 45;
+      // Authenticated users (level 1+) submit directly; unauthenticated community
+      // members go through /api/recommend-ribbon (server-side, Admin SDK, rate-limited).
+      allow create: if isSignedIn() && myLevel() >= 1 &&
+                       request.resource.data.submittedByUid == request.auth.uid &&
+                       request.resource.data.cadetDisplayName is string &&
+                       request.resource.data.cadetDisplayName.size() >= 2 &&
+                       request.resource.data.recommenderName is string &&
+                       request.resource.data.recommenderName.size() >= 2 &&
+                       request.resource.data.reason is string &&
+                       request.resource.data.reason.size() >= 10;
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Service Hours ─────────────────────────────────────────────────────────
+    // Create: company leadership (45+) log hours for cadets in their company;
+    //         staff (70+) may create entries on behalf of any cadet.
+    // Read:   staff (70+) can see all entries; a cadet can only see their own.
+    // Update: staff (70+) — to approve/reject/reset status.
+    // Delete: staff (70+) only.
+    match /serviceHours/{id} {
+      allow create: if isSignedIn() && myLevel() >= 45;
+      allow read:   if isSignedIn() && (
+        myLevel() >= 70 ||
+        resource.data.linkedUid == request.auth.uid
+      );
+      allow update: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Attendance ────────────────────────────────────────────────────────────
+    // Read:   command tier (45+) and above.
+    // Create: staff (70+) — creates attendance session.
+    // Update: staff (70+) full access; command tier (45+) may only update
+    //         the records map (attendance marks) — cannot change title/date/type/notes.
+    // Delete: staff (70+) only.
+    match /attendance/{id} {
+      allow read:   if isSignedIn() && myLevel() >= 45;
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow update: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 45 &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['records']))
+      );
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Scholarship Board ─────────────────────────────────────────────────────
+    // Read:   any signed-in portal member.
+    // Create: staff (70+).
+    // Update: any signed-in user may touch bookmarkedBy only;
+    //         staff (70+) may update any field.
+    // Delete: staff (70+).
+    match /scholarshipBoard/{id} {
+      allow read:   if isSignedIn() && myLevel() >= 1;
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow update: if isSignedIn() && (
+        myLevel() >= 70 ||
+        // Approved cadets (level 1+) may only toggle bookmarkedBy; unapproved bypass blocked.
+        (myLevel() >= 1 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookmarkedBy']))
+      );
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Achievement Wall ──────────────────────────────────────────────────────
+    // Read:   any signed-in portal member (visible-flag filtering is client-side).
+    // Write:  staff (70+) only.
+    match /achievementWall/{id} {
+      allow read:                   if isSignedIn() && myLevel() >= 1;
+      allow create, update, delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── AFI Prep Sessions ─────────────────────────────────────────────────────
+    // Read:   any signed-in portal member.
+    // Create: staff (70+) — creates the session.
+    // Update: staff (70+) full access; command tier (45–69) ratings field only —
+    //         they cannot finalize sessions or modify title/date/inspector/notes.
+    // Delete: staff (70+) only.
+    match /afiSessions/{id} {
+      allow read:   if isSignedIn() && myLevel() >= 1;
+      allow create: if isSignedIn() && myLevel() >= 70;
+      allow update: if isSignedIn() && (
+        myLevel() >= 70 ||
+        (myLevel() >= 45 && myLevel() < 70 &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratings']))
+      );
+      allow delete: if isSignedIn() && myLevel() >= 70;
+    }
+
+    // ── Special Teams — competition results subcollection ─────────────────────
+    // The parent /specialTeams/{teamId} document rule is at line 151.
+    // Read:          any signed-in portal member.
+    // Create/Delete: command tier (45+) — matches the canEdit gate in
+    //                AdminTeamsPrivate.jsx (COMMAND_L = 45).
+    match /specialTeams/{teamId}/results/{resultId} {
+      allow read:          if isSignedIn() && myLevel() >= 1;
+      allow create, delete: if isSignedIn() && myLevel() >= 45;
+    }
+
+    // ── Conversations (DM + group chat) ──────────────────────────────────────
+    // A conversation doc holds participantUids: [uid, ...].
+    // All access is gated on membership in that array.
+    match /conversations/{conversationId} {
+      allow read:   if isSignedIn() && request.auth.uid in resource.data.participantUids;
+      // Creator must include themselves; unapproved accounts cannot initiate DMs.
+      allow create: if isSignedIn() && myLevel() >= 1 && request.auth.uid in request.resource.data.participantUids;
+      // Participants update last-message metadata and unread counts only —
+      // participantUids is immutable after creation to prevent removing other members.
+      allow update: if isSignedIn() && request.auth.uid in resource.data.participantUids &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['participantUids']);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function inConversation() {
+          return request.auth.uid in
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantUids;
+        }
+        allow read:   if isSignedIn() && inConversation();
+        // Sender must set senderUid to their own uid
+        allow create: if isSignedIn() && inConversation() &&
+                         request.resource.data.senderUid == request.auth.uid;
+        // Only the sender may soft-delete or edit their own message
+        allow update: if isSignedIn() && inConversation() &&
+                         resource.data.senderUid == request.auth.uid;
+        allow delete: if false;
+      }
+    }
+
+    // Fallback — deny everything not covered by an explicit rule above.
+    // Every new collection MUST get its own match block before it can be used.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
