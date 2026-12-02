@@ -3,12 +3,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Shield, Users, Award, ArrowRight, Star, ChevronLeft, ChevronRight, Megaphone, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { db } from '../firebase';
-import { collection, doc, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { BulletinCardSkeleton, TopThreeCardSkeleton } from '../components/Skeleton';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
 import ScrambleText from '../components/ScrambleText';
 import { DEFAULT_HOME } from '../data/defaultPageContent';
+import { livePageContent } from '../lib/db';
 
 // Army Values with full descriptions from official JROTC reference content.
 // Short names (displayed on the card) match the long-form entry (shown in the popup).
@@ -42,9 +43,9 @@ const Home = () => {
 
   // --- HOMEPAGE CONTENT (slides + quick access) ---
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, "pageContent", "home"), (snap) => {
-      if (snap.exists()) {
-        const data = snap.data();
+    const unsub = livePageContent('home', (value) => {
+      if (value) {
+        const data = { ...value };
         // Normalize legacy "Special Teams" label saved before the rename
         if (Array.isArray(data.quickAccess)) {
           data.quickAccess = data.quickAccess.map(c =>

@@ -1,20 +1,6 @@
 -- Sign-up with a school access code. Run with supabase/tests/run.sh.
 \set ON_ERROR_STOP 1
 
-create schema t;
-grant usage on schema t to anon, authenticated;
-create function t.ok(cond boolean, msg text) returns void language plpgsql as $$
-begin
-  if cond is not true then raise exception 'FAIL: %', msg; end if;
-  raise notice 'ok: %', msg;
-end $$;
-create function t.fails(sql text, msg text) returns void language plpgsql as $$
-begin
-  begin execute sql; exception when others then raise notice 'ok: % (%)', msg, sqlerrm; return; end;
-  raise exception 'FAIL: % (expected an error, got none)', msg;
-end $$;
-
-grant execute on all functions in schema t to anon, authenticated;
 
 insert into public.schools (id, slug, name, status) values
   ('a0000000-0000-0000-0000-000000000000', 'school-a', 'School A', 'active'),
