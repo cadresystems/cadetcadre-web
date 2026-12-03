@@ -16,6 +16,9 @@ select t.user('00000000-0000-0000-0000-0000000000a6', 'a0000000-0000-0000-0000-0
 select t.user('00000000-0000-0000-0000-0000000000b1', 'b0000000-0000-0000-0000-000000000000', 'cadet', null, false);
 insert into public.school_admins (school_id, user_id) values
   ('a0000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-0000000000a2');
+-- The students and the director are club-only accounts (no JROTC membership).
+update public.profiles set extra = '{"jrotc": false}'
+ where user_id not in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a6');
 
 -- Templates
 select t.ok((select count(*) from public.org_roles where template = 'jrotc') = (select count(*) from public.roles),
@@ -62,9 +65,9 @@ set role authenticated;
 
 -- ── Seeing organizations ────────────────────────────────────────────────────
 select t.as('00000000-0000-0000-0000-0000000000a5');
-select t.ok((select count(*) from public.organizations) = 3, 'A student sees their own school''s organizations only');
+select t.ok((select count(*) from public.organizations) = 4, 'A student sees their own school''s organizations only');
 select t.as('00000000-0000-0000-0000-0000000000b1');
-select t.ok((select count(*) from public.organizations) = 1, 'School B sees only its own');
+select t.ok((select count(*) from public.organizations) = 2, 'School B sees only its own (club + JROTC)');
 select t.ok((select count(*) from public.memberships) = 0, 'School B sees no school A memberships');
 select t.fails($$insert into public.memberships (organization_id, user_id)
                  values (current_setting('t.nhs')::uuid, '00000000-0000-0000-0000-0000000000b1')$$,
@@ -205,8 +208,6 @@ reset role;
 select t.as('');
 
 -- JROTC program cannot be deleted or created by school admins
-insert into public.organizations (id, school_id, template, name, slug) values
-  ('0a000000-0000-0000-0000-00000000000f', 'a0000000-0000-0000-0000-000000000000', 'jrotc', 'JROTC', 'jrotc');
 select t.fails($$insert into public.organizations (school_id, template, name, slug)
                  values ('a0000000-0000-0000-0000-000000000000', 'jrotc', 'JROTC 2', 'jrotc-2')$$,
                'Only one JROTC program per school');
@@ -228,7 +229,7 @@ select t.ok((select count(*) from public.memberships) > 0 and (select count(*) f
             'District reads its schools'' organizations and memberships');
 select t.ok(t.rows($$update public.organizations set name = 'x'$$) = 0, 'District cannot edit');
 select t.as('00000000-0000-0000-0000-0000000000f1');
-select t.ok((select count(*) from public.organizations) = 4, 'Platform admin reads all organizations');
+select t.ok((select count(*) from public.organizations) = 5, 'Platform admin reads all organizations');
 reset role;
 
 set role anon;

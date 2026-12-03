@@ -66,6 +66,6 @@ slug, adviser)`.
 ## Rollout
 
 1. **Schema** (this): templates, organizations, memberships, school admins, helpers. Nothing existing changes.
-2. **JROTC as an organization**: every school gets a `jrotc` organization, its members are mirrored from `profiles`, and JROTC tables gain `organization_id`. JROTC screens and policies keep working unchanged.
+2. **JROTC as an organization**: every school gets a `jrotc` organization (made by a trigger on `schools`; invite only, its address and status are fixed). Each profile has a matching membership kept in step by a trigger on `profiles` (role, approved → active, suspended → suspended), so `in_org(jrotc, N)` always equals `in_school(school, N)`. JROTC memberships can't be edited directly; use the Users page. A profile with `extra.jrotc = false` (a club-only account) gets none. Every JROTC table has a required `organization_id` that the database always fills with the school's JROTC organization; it can't be updated, and `toRow()` never sends it. JROTC screens and policies keep working unchanged.
 3. **Service hours for any organization**, with per-organization requirements and a CSV export.
 4. Later: move JROTC policies from `in_school` to `in_org`, an organization switcher in the portal, club sign-up, groups (`org_units`) instead of the company/platoon/squad text columns.
