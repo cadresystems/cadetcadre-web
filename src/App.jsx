@@ -57,8 +57,6 @@ const AboutPage = lazy(() => import('./pages/AboutPage'));
 const CalendarPage = lazy(() => import('./pages/CalendarPage'));
 const WinningColors  = lazy(() => import('./pages/WinningColors'));
 const UniformGuide   = lazy(() => import('./pages/UniformGuide'));
-const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
-const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const HowToJoin = lazy(() => import('./pages/HowToJoin'));
 const AdminWelcome = lazy(() => import('./pages/AdminWelcome'));
 const Newsletters = lazy(() => import('./pages/Newsletters'));
@@ -110,6 +108,8 @@ const FindSchool     = lazy(() => import('./platform/pages/FindSchool'));
 const RequestSchool  = lazy(() => import('./platform/pages/RequestSchool'));
 const PlatformAdmin  = lazy(() => import('./platform/pages/PlatformAdmin'));
 const Contact        = lazy(() => import('./platform/pages/Contact'));
+const Terms          = lazy(() => import('./platform/pages/Terms'));
+const Privacy        = lazy(() => import('./platform/pages/Privacy'));
 
 const RouteFallback = () => (
   <div className="min-h-screen bg-slate-950 flex items-center justify-center">
@@ -194,6 +194,14 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles }) => 
   return <SchoolStatusGate>{gated}</SchoolStatusGate>;
 };
 
+// Sends a school site's /privacy and /terms to the platform's single copy.
+// On test hosts, ?school= (empty) switches the tab back to the platform site.
+const ToPlatformPage = ({ path }) => {
+  const { realDomain } = getSite();
+  window.location.replace(platformUrl(realDomain ? path : `${path}?school=`));
+  return null;
+};
+
 const AppContent = () => {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -240,8 +248,8 @@ const AppContent = () => {
             <Route path="/find" element={<FindSchool />} />
             <Route path="/request" element={<RequestSchool />} />
             <Route path="/contact" element={<Contact />} />
-            <Route path="/privacy" element={<ComingSoon title="Privacy Policy" />} />
-            <Route path="/terms" element={<ComingSoon title="Terms of Service" />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
             <Route path="*" element={<ComingSoon title="Page not found" />} />
           </Route>
         </Routes>
@@ -290,8 +298,9 @@ const AppContent = () => {
           <Route path="/events" element={<CalendarPage />} />
           <Route path="/documents" element={<Documents />} />
           <Route path="/newsletter" element={<Newsletters />} />
-          <Route path="/privacy" element={<PrivacyPolicy />} />
-          <Route path="/terms" element={<TermsOfService />} />
+          {/* One Terms / Privacy for the whole platform, served on cadetcadre.com */}
+          <Route path="/privacy" element={<ToPlatformPage path="/privacy" />} />
+          <Route path="/terms" element={<ToPlatformPage path="/terms" />} />
           <Route path="/cadet-info/winning-colors" element={<WinningColors />} />
           <Route path="/cadet-info/uniform"        element={<UniformGuide />} />
           <Route path="/how-to-join" element={<HowToJoin />} />
