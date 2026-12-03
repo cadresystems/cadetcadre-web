@@ -2,11 +2,8 @@
 // AFI (Annual Formal Inspection) Prep Tool — standard JROTC AFI categories, scoring, historical trends.
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  collection, query, orderBy, onSnapshot, addDoc, updateDoc, doc,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { must, live, fromRows, asTimestamp } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -127,16 +124,15 @@ const CreateSessionForm = ({ user, onDone }) => {
     const ratings = {};
     AFI_CATEGORIES.forEach(cat => cat.items.forEach(item => { ratings[`${cat.id}::${item}`] = ''; }));
     try {
-      await addDoc(collection(db, 'afiSessions'), {
+      must(await supabase.from('afi_sessions').insert({
         title: form.title.trim(),
         date: form.date,
         inspector: form.inspector.trim(),
         notes: form.notes.trim(),
-        createdBy: user.uid,
-        createdAt: serverTimestamp(),
+        created_by: user.uid,
         ratings,
         finalized: false,
-      });
+      }));
       writeLog(`Created AFI session: ${form.title}`);
       onDone();
     } catch (e) { setErr(e.message); }
@@ -189,7 +185,7 @@ const SessionCard = ({ session, canEdit }) => {
   const save = async () => {
     setSaving(true);
     try {
-      await updateDoc(doc(db, 'afiSessions', session.id), { ratings });
+      must(await supabase.from('afi_sessions').update({ ratings }).eq('id', session.id));
       writeLog(`Updated AFI scores for: ${session.title}`);
     } finally { setSaving(false); }
   };
@@ -198,7 +194,7 @@ const SessionCard = ({ session, canEdit }) => {
     if (!confirm('Finalize this session? Ratings will be locked.')) return;
     setSaving(true);
     try {
-      await updateDoc(doc(db, 'afiSessions', session.id), { ratings, finalized: true });
+      must(await supabase.from('afi_sessions').update({ ratings, finalized: true }).eq('id', session.id));
     } finally { setSaving(false); }
   };
 
@@ -305,12 +301,15 @@ export default function AdminAFIPrep({ hideHeader = false }) {
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
-    const q = query(collection(db, 'afiSessions'), orderBy('createdAt', 'desc'));
-    const unsub = onSnapshot(q, snap => {
-      setSessions(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
-    return () => unsub();
+    return live(
+      () => supabase.from('afi_sessions').select('*').order('created_at', { ascending: false }),
+      ['afi_sessions'],
+      rows => {
+        setSessions(fromRows(rows).map(r => ({ ...r, createdAt: asTimestamp(r.createdAt) })));
+        setLoading(false);
+      },
+      () => setLoading(false),
+    );
   }, []);
 
   const latestScore = useMemo(() => {

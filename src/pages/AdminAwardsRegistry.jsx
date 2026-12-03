@@ -3,15 +3,12 @@
 // Awards Registry — Arcs, Medals, and Cords.
 // Same Catalog + Mass Award + Reorder pattern as AdminRibbonRegistry.
 // Three item types share this page via a type selector; each has its own
-// Firestore collection (arcTypes / medalTypes / cordTypes) and awards
-// collection (arcAwards / medalAwards / cordAwards).
+// table (arc_types / medal_types / cord_types) and awards table
+// (arc_awards / medal_awards / cord_awards).
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { db } from '../firebase';
-import {
-  collection, addDoc, deleteDoc, doc, onSnapshot,
-  serverTimestamp, query, orderBy, getDocs, where, writeBatch, updateDoc,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { must, live, fromRows } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import {
@@ -38,8 +35,8 @@ const ITEM_TYPES = {
     color:        'text-yellow-500',
     accentBg:     'bg-yellow-500/10',
     accentBorder: 'border-yellow-500/20',
-    collection:   'ribbonTypes',
-    awards:       'ribbonAwards',
+    collection:   'ribbon_types',
+    awards:       'ribbon_awards',
     itemLabel:    'Ribbon Type',
   },
   arc: {
@@ -49,8 +46,8 @@ const ITEM_TYPES = {
     color:        'text-sky-500',
     accentBg:     'bg-sky-500/10',
     accentBorder: 'border-sky-500/20',
-    collection:   'arcTypes',
-    awards:       'arcAwards',
+    collection:   'arc_types',
+    awards:       'arc_awards',
     itemLabel:    'Arc Type',
     hasCategory:  false,
     hasReorder:   false,
@@ -62,8 +59,8 @@ const ITEM_TYPES = {
     color:        'text-amber-500',
     accentBg:     'bg-amber-500/10',
     accentBorder: 'border-amber-500/20',
-    collection:   'medalTypes',
-    awards:       'medalAwards',
+    collection:   'medal_types',
+    awards:       'medal_awards',
     itemLabel:    'Medal Type',
     hasCategory:  false,
   },
@@ -74,8 +71,8 @@ const ITEM_TYPES = {
     color:        'text-violet-400',
     accentBg:     'bg-violet-500/10',
     accentBorder: 'border-violet-500/20',
-    collection:   'cordTypes',
-    awards:       'cordAwards',
+    collection:   'cord_types',
+    awards:       'cord_awards',
     itemLabel:    'Cord Type',
     hasCategory:  false,
   },
@@ -314,20 +311,21 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
   // ── Live items ─────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!canView || authLoading) return;
-    const q = query(collection(db, cfg.collection), orderBy('createdAt', 'asc'));
-    return onSnapshot(q, snap => {
-      setItems(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
+    return live(
+      () => supabase.from(cfg.collection).select('*').order('created_at', { ascending: true }),
+      [cfg.collection],
+      rows => { setItems(fromRows(rows)); setLoading(false); },
+      () => setLoading(false),
+    );
   }, [canView, authLoading, cfg.collection]);
 
   // ── Roster for mass award ──────────────────────────────────────────────────
   useEffect(() => {
     if (subTab !== 'mass' || !canManage) return;
     setRosterLoading(true);
-    getDocs(collection(db, 'roster'))
-      .then(snap => {
-        setRoster(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    supabase.from('roster').select('*')
+      .then(res => {
+        setRoster(fromRows(must(res)));
         setRosterLoading(false);
       })
       .catch(() => setRosterLoading(false));
@@ -359,16 +357,15 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
     if (!form.name.trim()) { showToast(`${cfg.label} name is required`, 'err'); return; }
     setSaving(true);
     try {
-      await addDoc(collection(db, cfg.collection), {
-        name:          form.name.trim(),
-        code:          form.code.trim(),
-        description:   form.description.trim(),
-        category:      form.category,
-        precedence:    null,
-        createdAt:     serverTimestamp(),
-        createdByUid:  user?.uid || '',
-        createdByName: userData?.fullName || '',
-      });
+      must(await supabase.from(cfg.collection).insert({
+        name:            form.name.trim(),
+        code:            form.code.trim(),
+        description:     form.description.trim(),
+        category:        form.category,
+        precedence:      null,
+        created_by_uid:  user?.uid || null,
+        created_by_name: userData?.fullName || '',
+      }));
       showToast(`${cfg.label} type created`);
       setForm(BLANK);
       setShowModal(false);
@@ -382,7 +379,7 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
   const handleDelete = async (id, name) => {
     if (!window.confirm(`Delete "${name}"?\n\nExisting awards of this type will remain but will show a missing type.`)) return;
     try {
-      await deleteDoc(doc(db, cfg.collection, id));
+      must(await supabase.from(cfg.collection).delete().eq('id', id));
       showToast(`${cfg.label} type deleted`);
     } catch {
       showToast('Delete failed', 'err');
@@ -398,12 +395,12 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
     if (!editForm.name.trim()) { showToast(`${cfg.label} name is required`, 'err'); return; }
     setEditSaving(true);
     try {
-      await updateDoc(doc(db, cfg.collection, editingItem.id), {
+      must(await supabase.from(cfg.collection).update({
         name:        editForm.name.trim(),
         code:        editForm.code.trim(),
         description: editForm.description.trim(),
         category:    editForm.category,
-      });
+      }).eq('id', editingItem.id));
       showToast(`${cfg.label} updated`);
       setEditingItem(null);
     } catch {
@@ -419,24 +416,19 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
     if (!window.confirm(`Import ${standards.length} standard ${cfg.plural.toLowerCase()}?\n\nItems already in the catalog (matched by name) will be skipped.`)) return;
     setImporting(true);
     try {
-      const existingSnap = await getDocs(collection(db, cfg.collection));
-      const existingNames = new Set(existingSnap.docs.map(d => (d.data().name || '').toLowerCase()));
+      const existing = must(await supabase.from(cfg.collection).select('name'));
+      const existingNames = new Set(existing.map(d => (d.name || '').toLowerCase()));
       const toAdd = standards.filter(r => !existingNames.has(r.name.toLowerCase()));
       if (toAdd.length === 0) { showToast(`All standard ${cfg.plural.toLowerCase()} are already in the catalog`); return; }
-      const batch = writeBatch(db);
-      toAdd.forEach((r, idx) => {
-        batch.set(doc(collection(db, cfg.collection)), {
-          name:          r.name,
-          code:          r.code,
-          description:   '',
-          category:      r.category,
-          precedence:    idx + 1,
-          createdAt:     serverTimestamp(),
-          createdByUid:  user?.uid || '',
-          createdByName: userData?.fullName || 'System Import',
-        });
-      });
-      await batch.commit();
+      must(await supabase.from(cfg.collection).insert(toAdd.map((r, idx) => ({
+        name:            r.name,
+        code:            r.code,
+        description:     '',
+        category:        r.category,
+        precedence:      idx + 1,
+        created_by_uid:  user?.uid || null,
+        created_by_name: userData?.fullName || 'System Import',
+      }))));
       showToast(`Imported ${toAdd.length} ${toAdd.length !== 1 ? cfg.plural.toLowerCase() : cfg.label.toLowerCase()}`);
     } catch (err) {
       console.error('Import error:', err);
@@ -455,26 +447,20 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
     if (!window.confirm(`Award "${it.name}" to ${selectedCadets.size} cadet${selectedCadets.size !== 1 ? 's' : ''}?`)) return;
     setAwarding(true);
     try {
-      const batch = writeBatch(db);
-      const now = serverTimestamp();
-      Array.from(selectedCadets).forEach(rosterDocId => {
-        batch.set(doc(collection(db, cfg.awards)), {
-          rosterDocId,
-          itemTypeId:    it.id,
-          itemName:      it.name,
-          itemCode:      it.code || '',
-          itemType:      itemType,
-          cycleNumber:   massForm.cycleNumber ? Number(massForm.cycleNumber) : null,
-          awardedDate:   massForm.awardedDate || null,
-          citation:      massForm.citation.trim() || null,
-          recommendedBy: massForm.recommendedBy.trim() || null,
-          awardedByUid:  user?.uid || '',
-          awardedByName: userData?.fullName || '',
-          status:        massForm.status,
-          createdAt:     now,
-        });
-      });
-      await batch.commit();
+      must(await supabase.from(cfg.awards).insert(Array.from(selectedCadets).map(rosterDocId => ({
+        roster_doc_id:   rosterDocId,
+        item_type_id:    it.id,
+        item_name:       it.name,
+        item_code:       it.code || '',
+        item_type:       itemType,
+        cycle_number:    massForm.cycleNumber ? Number(massForm.cycleNumber) : null,
+        awarded_date:    massForm.awardedDate || null,
+        citation:        massForm.citation.trim() || null,
+        recommended_by:  massForm.recommendedBy.trim() || null,
+        awarded_by_uid:  user?.uid || null,
+        awarded_by_name: userData?.fullName || '',
+        status:          massForm.status,
+      }))));
       showToast(`Awarded "${it.name}" to ${selectedCadets.size} cadet${selectedCadets.size !== 1 ? 's' : ''}`);
       setSelectedCadets(new Set());
       setMassForm({ awardedDate: '', cycleNumber: '', citation: '', recommendedBy: '', status: 'pending' });
@@ -516,14 +502,9 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
   const saveReorder = async () => {
     setReorderSaving(true);
     try {
-      const CHUNK = 499;
-      for (let i = 0; i < reorderList.length; i += CHUNK) {
-        const batch = writeBatch(db);
-        reorderList.slice(i, i + CHUNK).forEach((it, j) => {
-          batch.update(doc(db, cfg.collection, it.id), { precedence: i + j + 1 });
-        });
-        await batch.commit();
-      }
+      await Promise.all(reorderList.map(async (it, i) => {
+        must(await supabase.from(cfg.collection).update({ precedence: i + 1 }).eq('id', it.id));
+      }));
       showToast('Order saved');
       setReordering(false);
       setReorderList([]);

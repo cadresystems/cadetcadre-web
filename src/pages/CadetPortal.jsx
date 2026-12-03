@@ -6,11 +6,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { db } from '../firebase';
-import {
-  collection, query, where, orderBy, limit, onSnapshot,
-  doc, getDoc, getDocs,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { must, live, fromRow, fromRows, withTimestamps } from '../lib/db';
 import {
   Award, Dumbbell, Calendar, Megaphone, UserCircle,
   ChevronRight, Shield, Star, Flag,
@@ -34,6 +31,10 @@ const FLAG_REQUIREMENTS_BY_POSITION = {
   'Battalion Deputy Commander': 80, 'Battalion CSM': 80, 'Battalion Commander': 80,
 };
 const toFlags = amount => Math.floor((amount || 0) / 2);
+
+// Rows -> page objects, with the named timestamp columns given .toDate().
+const rowsWith = (rows, tsFields = []) => fromRows(rows).map(r => withTimestamps(r, tsFields));
+const msOf = v => (v == null || v === '' ? null : new Date(v).getTime());
 
 const CadetPortal = () => {
   const { user, userData, role, loading } = useAuth();
@@ -72,30 +73,29 @@ const CadetPortal = () => {
   // ── Roster doc via linkedUid ──────────────────────────────────────────────
   useEffect(() => {
     if (loading || !user) return;
-    const q = query(collection(db, 'roster'), where('linkedUid', '==', user.uid));
-    const unsub = onSnapshot(q, snap => {
-      if (!snap.empty) {
-        setRosterDoc({ id: snap.docs[0].id, ...snap.docs[0].data() });
-      } else {
-        setRosterDoc(null);
-      }
-      setRosterLoaded(true);
-    }, () => setRosterLoaded(true));
-    return () => unsub();
+    return live(
+      () => supabase.from('roster').select('*').eq('linked_user_id', user.uid).limit(1),
+      ['roster'],
+      rows => {
+        setRosterDoc(rows?.length ? fromRow(rows[0]) : null);
+        setRosterLoaded(true);
+      },
+      () => setRosterLoaded(true),
+    );
   }, [loading, user]);
 
   // ── Ribbons + PT ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (!rosterDoc) return;
 
-    const ribbonQ = query(
-      collection(db, 'ribbonAwards'),
-      where('rosterDocId', '==', rosterDoc.id),
-      orderBy('awardedAt', 'desc'),
+    const unsubRibbons = live(
+      () => supabase.from('ribbon_awards').select('*')
+        .eq('roster_doc_id', rosterDoc.id)
+        .order('awarded_at', { ascending: false, nullsFirst: false }),
+      ['ribbon_awards'],
+      rows => setRibbons(rowsWith(rows, ['awardedAt', 'createdAt'])),
+      () => setRibbons([]),
     );
-    const unsubRibbons = onSnapshot(ribbonQ, snap => {
-      setRibbons(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => setRibbons([]));
 
     // Query all challenge records and filter client-side by cadetId OR
     // case-insensitive name. No company filter — records may be stored under a
@@ -103,9 +103,8 @@ const CadetPortal = () => {
     // vs battalion staff entry for the same person).
     const norm = (s) => (s || '').trim().toLowerCase();
     const myName = norm(rosterDoc.fullName);
-    getDocs(collection(db, 'cadetChallengeRecords')).then(snap => {
-      const recs = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
+    supabase.from('cadet_challenge_records').select('*').then(res => {
+      const recs = rowsWith(must(res), ['createdAt', 'updatedAt'])
         .filter(r => r.cadetId === rosterDoc.id || norm(r.cadetName) === myName)
         .sort((a, b) => (b.cycleNumber || 0) - (a.cycleNumber || 0));
       setPtRecords(recs);
@@ -117,19 +116,20 @@ const CadetPortal = () => {
   // ── Promotion board scores ────────────────────────────────────────────────
   useEffect(() => {
     if (!user) return;
-    const q = query(collection(db, 'promotionScores'), where('linkedUid', '==', user.uid));
-    const unsub = onSnapshot(q, snap => {
-      setBoardScores(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => setBoardScores([]));
-    return () => unsub();
+    return live(
+      () => supabase.from('promotion_scores').select('*').eq('linked_user_id', user.uid),
+      ['promotion_scores'],
+      rows => setBoardScores(fromRows(rows)),
+      () => setBoardScores([]),
+    );
   }, [user]);
 
   // ── Boards map (id → title+date) ─────────────────────────────────────────
   useEffect(() => {
     if (!user) return;
-    getDocs(collection(db, 'promotionBoards')).then(snap => {
+    supabase.from('promotion_boards').select('*').then(res => {
       const m = {};
-      snap.docs.forEach(d => { m[d.id] = d.data(); });
+      rowsWith(must(res), ['boardDate', 'createdAt']).forEach(b => { m[b.id] = b; });
       setBoardsMap(m);
     }).catch(() => {});
   }, [user]);
@@ -146,20 +146,14 @@ const CadetPortal = () => {
     const plId = plt ? `pl_${_slug(co)}_${_slug(plt)}` : null;
     const slId = (plt && sq) ? `sl_${_slug(co)}_${_slug(plt)}_${_slug(sq)}` : null;
 
-    getDoc(doc(db, 'leadership', ccId))
-      .then(d => setChainCC(d.exists() ? { id: d.id, ...d.data() } : null))
-      .catch(() => setChainCC(null));
+    // leadership rows keep their old document id in `key`.
+    const byKey = (key, set) => supabase.from('leadership').select('*').eq('key', key).maybeSingle()
+      .then(res => set(fromRow(must(res)) || null))
+      .catch(() => set(null));
 
-    if (plId) {
-      getDoc(doc(db, 'leadership', plId))
-        .then(d => setChainPL(d.exists() ? { id: d.id, ...d.data() } : null))
-        .catch(() => setChainPL(null));
-    }
-    if (slId) {
-      getDoc(doc(db, 'leadership', slId))
-        .then(d => setChainSL(d.exists() ? { id: d.id, ...d.data() } : null))
-        .catch(() => setChainSL(null));
-    }
+    byKey(ccId, setChainCC);
+    if (plId) byKey(plId, setChainPL);
+    if (slId) byKey(slId, setChainSL);
   }, [rosterDoc?.id, rosterDoc?.company, rosterDoc?.platoon, rosterDoc?.squad,
       userData?.company, userData?.platoon, userData?.squad]);
 
@@ -168,33 +162,28 @@ const CadetPortal = () => {
     if (loading || !user) return;
 
     const todayStr = new Date().toISOString().split('T')[0];
-    const eventsQ = query(
-      collection(db, 'events'),
-      where('date', '>=', todayStr),
-      orderBy('date', 'asc'),
-      limit(3),
+    const unsubEvents = live(
+      () => supabase.from('events').select('*').gte('date', todayStr).order('date', { ascending: true }).limit(3),
+      ['events'],
+      rows => setEvents(fromRows(rows)),
+      () => {},
     );
-    const unsubEvents = onSnapshot(eventsQ, snap => {
-      setEvents(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => {});
 
-    const annQ = query(
-      collection(db, 'announcements'),
-      orderBy('timestamp', 'desc'),
-      limit(20),
+    const unsubAnn = live(
+      () => supabase.from('announcements').select('*').order('timestamp', { ascending: false }).limit(20),
+      ['announcements'],
+      rows => {
+        const now = Date.now();
+        const visible = rowsWith(rows, ['timestamp'])
+          .filter(a => a.active !== false && (!a.expiresAt || msOf(a.expiresAt) > now));
+        setAnnouncements(visible);
+      },
+      () => {},
     );
-    const unsubAnn = onSnapshot(annQ, snap => {
-      const now = Date.now();
-      const visible = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
-        .filter(a => a.active !== false && (!a.expiresAt || a.expiresAt > now));
-      setAnnouncements(visible);
-    }, () => {});
 
-    const unsubLeadership = onSnapshot(collection(db, 'leadership'), snap => {
+    const unsubLeadership = live(() => supabase.from('leadership').select('*'), ['leadership'], rows => {
       const temp = { bc: '', xo: '', csm: '' };
-      snap.docs.forEach(docSnap => {
-        const meta = docSnap.data();
+      fromRows(rows).forEach(meta => {
         if (!meta.role || !meta.name) return;
         const cleanRole = meta.role.toLowerCase().replace(/[\s\-_]/g, '');
         const isBn = !meta.company || meta.company.trim() === '' || meta.company.trim().toLowerCase() === 'none';
@@ -214,45 +203,43 @@ const CadetPortal = () => {
     if (!user) return;
     const co = rosterDoc?.company || userData?.company || '';
     if (!co) return;
-    const q = query(
-      collection(db, 'companyAnnouncements'),
-      where('company', '==', co),
-      orderBy('timestamp', 'desc'),
-      limit(10),
-    );
     const now = Date.now();
-    const unsub = onSnapshot(q, snap => {
-      const posts = snap.docs
-        .map(d => ({ id: d.id, ...d.data(), _isCompany: true }))
-        .filter(p => !p.expiresAt || p.expiresAt > now)
-        .slice(0, 3);
-      setCompanyAnnouncements(posts);
-    }, () => setCompanyAnnouncements([]));
-    return () => unsub();
+    return live(
+      () => supabase.from('company_announcements').select('*')
+        .eq('company', co).order('timestamp', { ascending: false }).limit(10),
+      ['company_announcements'],
+      rows => {
+        const posts = rowsWith(rows, ['timestamp'])
+          .map(p => ({ ...p, _isCompany: true }))
+          .filter(p => !p.expiresAt || msOf(p.expiresAt) > now)
+          .slice(0, 3);
+        setCompanyAnnouncements(posts);
+      },
+      () => setCompanyAnnouncements([]),
+    );
   }, [user, rosterDoc?.company, userData?.company]);
 
   // ── Fundraiser entries (own only via linkedUid) ───────────────────────────
   useEffect(() => {
     if (!user) return;
-    const q = query(collection(db, 'fundraiserEntries'), where('linkedUid', '==', user.uid));
-    const unsub = onSnapshot(q, snap => {
-      setFundraiserEntries(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => setFundraiserEntries([]));
-    return () => unsub();
+    return live(
+      () => supabase.from('fundraiser_entries').select('*').eq('linked_user_id', user.uid),
+      ['fundraiser_entries'],
+      rows => setFundraiserEntries(rowsWith(rows, ['createdAt'])),
+      () => setFundraiserEntries([]),
+    );
   }, [user]);
 
   // ── Service hours (own only via linkedUid) ────────────────────────────────
   useEffect(() => {
     if (!user) return;
-    const q = query(
-      collection(db, 'serviceHours'),
-      where('linkedUid', '==', user.uid),
-      orderBy('submittedAt', 'desc'),
+    return live(
+      () => supabase.from('service_hours').select('*')
+        .eq('linked_user_id', user.uid).order('submitted_at', { ascending: false }),
+      ['service_hours'],
+      rows => setServiceHours(rowsWith(rows, ['submittedAt', 'createdAt'])),
+      () => setServiceHours([]),
     );
-    const unsub = onSnapshot(q, snap => {
-      setServiceHours(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => setServiceHours([]));
-    return () => unsub();
   }, [user]);
 
   const [bannerDismissed, setBannerDismissed] = useState(() => {

@@ -5,10 +5,8 @@
 // Org Day tab:          April 1st structured event scoring.
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { db } from '../firebase';
-import {
-  collection, onSnapshot, addDoc, deleteDoc, updateDoc, doc, setDoc, Timestamp, writeBatch, query, where, orderBy, limit,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { must, live, fromRows, asTimestamp, liveSetting, setSetting } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
@@ -281,24 +279,26 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
   useEffect(() => {
     if (!isAuth) return;
     const unsubs = [
-      onSnapshot(doc(db, 'settings', 'honorCompany'), snap => {
-        if (snap.exists()) {
-          setSettings({ ...DEFAULT_CATEGORIES, ...snap.data() });
+      liveSetting('honorCompany', value => {
+        if (value) {
+          setSettings({ ...DEFAULT_CATEGORIES, ...value });
         } else {
-          setDoc(doc(db, 'settings', 'honorCompany'), DEFAULT_CATEGORIES);
+          setSetting('honorCompany', DEFAULT_CATEGORIES, { merge: false }).catch(console.error);
         }
         setDataLoading(false);
       }),
-      onSnapshot(collection(db, 'honorCompanyEntries'), snap =>
-        setEntries(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+      live(
+        () => supabase.from('honor_company_entries').select('*'),
+        ['honor_company_entries'],
+        rows => setEntries(fromRows(rows).map(r => ({ ...r, loggedAt: asTimestamp(r.loggedAt) }))),
       ),
-      onSnapshot(
-        query(collection(db, 'adminLog'),
-          where('type', '==', 'honor_company'),
-          orderBy('timestamp', 'desc'),
-          limit(200)
-        ),
-        snap => setChangeHistory(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+      live(
+        () => supabase.from('admin_log').select('*')
+          .eq('type', 'honor_company')
+          .order('timestamp', { ascending: false })
+          .limit(200),
+        ['admin_log'],
+        rows => setChangeHistory(fromRows(rows).map(r => ({ ...r, timestamp: asTimestamp(r.timestamp) }))),
       ),
     ];
     return () => unsubs.forEach(u => u());
@@ -306,15 +306,13 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
 
   useEffect(() => {
     if (!isAuth) return;
-    return onSnapshot(doc(db, 'settings', `orgDay_${orgYear}`), snap =>
-      setOrgDayData(snap.exists() ? snap.data() : {})
-    );
+    return liveSetting(`orgDay_${orgYear}`, value => setOrgDayData(value || {}));
   }, [isAuth, orgYear]);
 
   useEffect(() => {
     if (!isAuth) return;
-    return onSnapshot(doc(db, 'settings', 'orgDayConfig'), snap => {
-      const data = snap.exists() ? snap.data() : { eventOverrides: {}, customEvents: [] };
+    return liveSetting('orgDayConfig', value => {
+      const data = value || { eventOverrides: {}, customEvents: [] };
       setOrgDayConfig(data);
       setConfigDraft(prev => prev === null ? data : prev);
     });
@@ -411,18 +409,17 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
     setSavingLog(true);
     try {
       const status = submitAsPending ? 'pending' : 'approved';
-      await addDoc(collection(db, 'honorCompanyEntries'), {
-        quarter:      logForm.quarter,
-        category:     logForm.category,
-        company:      logForm.company,
-        points:       finalPts,
-        isDeduction:  logForm.isDeduction,
-        notes:        logForm.notes.trim(),
-        loggedBy:     userData?.uid      || '',
-        loggedByName: userData?.fullName || 'Unknown',
-        loggedAt:     Timestamp.now(),
+      must(await supabase.from('honor_company_entries').insert({
+        quarter:        logForm.quarter,
+        category:       logForm.category,
+        company:        logForm.company,
+        points:         finalPts,
+        is_deduction:   logForm.isDeduction,
+        notes:          logForm.notes.trim(),
+        logged_by:      userData?.uid      || null,
+        logged_by_name: userData?.fullName || 'Unknown',
         status,
-      });
+      }));
       setSavedLog(true);
       setTimeout(() => { setLogOpen(false); setLogForm(BLANK_LOG); setSavedLog(false); }, 1600);
       writeLog({
@@ -441,7 +438,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
 
   const approvePending = async (entry) => {
     try {
-      await updateDoc(doc(db, 'honorCompanyEntries', entry.id), { status: 'approved' });
+      must(await supabase.from('honor_company_entries').update({ status: 'approved' }).eq('id', entry.id));
       writeLog({
         type: 'honor_company', action: 'approve',
         description: `Approved HC entry: ${entry.company} — ${entry.category} (${entry.points} pts) Q${entry.quarter}`,
@@ -453,7 +450,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
 
   const rejectPending = async (entry) => {
     try {
-      await deleteDoc(doc(db, 'honorCompanyEntries', entry.id));
+      must(await supabase.from('honor_company_entries').delete().eq('id', entry.id));
       writeLog({
         type: 'honor_company', action: 'reject',
         description: `Rejected HC entry: ${entry.company} — ${entry.category} (${entry.points} pts) Q${entry.quarter}`,
@@ -482,23 +479,21 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
     setCellError('');
     try {
       const toDelete = quarterEntries.filter(e => e.company === company && e.category === category);
-      const batch = writeBatch(db);
-      toDelete.forEach(e => batch.delete(doc(db, 'honorCompanyEntries', e.id)));
+      if (toDelete.length) {
+        must(await supabase.from('honor_company_entries').delete().in('id', toDelete.map(e => e.id)));
+      }
       if (newTotal !== 0) {
-        const newRef = doc(collection(db, 'honorCompanyEntries'));
-        batch.set(newRef, {
+        must(await supabase.from('honor_company_entries').insert({
           quarter,
           category,
           company,
-          points:       newTotal,
-          isDeduction:  newTotal < 0,
-          notes:        `Changed ${current} → ${newTotal}`,
-          loggedBy:     userData?.uid      || '',
-          loggedByName: userData?.fullName || 'Unknown',
-          loggedAt:     Timestamp.now(),
-        });
+          points:         newTotal,
+          is_deduction:   newTotal < 0,
+          notes:          `Changed ${current} → ${newTotal}`,
+          logged_by:      userData?.uid      || null,
+          logged_by_name: userData?.fullName || 'Unknown',
+        }));
       }
-      await batch.commit();
       writeLog({
         type: 'honor_company', action: 'spreadsheet_set',
         description: `Set HC ${company} — ${category} to ${newTotal} (was ${current}) Q${quarter}`,
@@ -521,7 +516,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
     if (!canAdmin) return;
     const ok = await confirm('Delete this Honor Company entry? This cannot be undone.', { title: 'Delete Entry', destructive: true });
     if (!ok) return;
-    await deleteDoc(doc(db, 'honorCompanyEntries', id));
+    must(await supabase.from('honor_company_entries').delete().eq('id', id));
     writeLog({
       type: 'honor_company', action: 'delete',
       description: `Deleted HC entry`,
@@ -538,10 +533,10 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
     const maxScore   = Number(catMaxScore) || 100;
     const existing   = settings[detailKey] || {};
     setSavingCat(true);
-    await setDoc(doc(db, 'settings', 'honorCompany'), {
+    await setSetting('honorCompany', {
       [key]:       [...currentCategories, val],
       [detailKey]: { ...existing, [val]: { maxScore } },
-    }, { merge: true });
+    });
     setCatInput('');
     setCatMaxScore('');
     setSavingCat(false);
@@ -559,10 +554,10 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
     const detailKey = `${quarter.toLowerCase()}CategoryDetails`;
     const existing  = { ...(settings[detailKey] || {}) };
     delete existing[cat];
-    await setDoc(doc(db, 'settings', 'honorCompany'), {
+    await setSetting('honorCompany', {
       [key]:       currentCategories.filter(c => c !== cat),
       [detailKey]: existing,
-    }, { merge: true });
+    });
     writeLog({
       type: 'honor_company', action: 'delete',
       description: `Removed HC category "${cat}" for Q${quarter}`,
@@ -586,11 +581,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
     if (!expandedEvent) return;
     setSavingEvent(true);
     try {
-      await setDoc(
-        doc(db, 'settings', `orgDay_${orgYear}`),
-        { year: orgYear, [expandedEvent]: eventDraft },
-        { merge: true }
-      );
+      await setSetting(`orgDay_${orgYear}`, { year: orgYear, [expandedEvent]: eventDraft });
       setSavedEvent(true);
       setTimeout(() => setSavedEvent(false), 2000);
       writeLog({
@@ -615,7 +606,8 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
     if (!ok) return;
     setResettingOrg(true);
     try {
-      await deleteDoc(doc(db, 'settings', `orgDay_${orgYear}`));
+      // Row-level security limits this to the caller's own school.
+      must(await supabase.from('school_settings').delete().eq('key', `orgDay_${orgYear}`));
       setExpandedEvent(null);
       setEventDraft({});
       writeLog({
@@ -636,7 +628,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
     if (!canAdmin || !configDraft) return;
     setSavingConfig(true);
     try {
-      await setDoc(doc(db, 'settings', 'orgDayConfig'), configDraft);
+      await setSetting('orgDayConfig', configDraft, { merge: false });
       setSavedConfig(true);
       setTimeout(() => setSavedConfig(false), 2000);
       writeLog({

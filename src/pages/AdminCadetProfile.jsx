@@ -8,12 +8,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { db } from '../firebase';
-import {
-  doc, getDoc, collection, query, where, onSnapshot,
-  getDocs, addDoc, updateDoc, serverTimestamp, deleteField,
-  deleteDoc, writeBatch,
-} from 'firebase/firestore';
+import { supabase, profileToUserData } from '../lib/supabase';
+import { must, live, fromRow, fromRows, withTimestamps } from '../lib/db';
 import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
@@ -78,6 +74,9 @@ const Tile = ({ label, value }) => (
 );
 
 // ── Main page ─────────────────────────────────────────────────────────────────
+// Rows -> page objects, with the named timestamp columns given .toDate().
+const rowsWith = (rows, tsFields = []) => fromRows(rows).map(r => withTimestamps(r, tsFields));
+
 const AdminCadetProfile = () => {
   const { rosterDocId } = useParams();
   const { user, role, userData, loading: authLoading } = useAuth();
@@ -137,16 +136,18 @@ const AdminCadetProfile = () => {
   useEffect(() => {
     if (!rosterDocId || authLoading || !canView) return;
     setLoadingBase(true);
-    getDoc(doc(db, 'roster', rosterDocId)).then(async snap => {
-      if (!snap.exists()) { setRosterDoc(null); setLoadingBase(false); return; }
-      const data = { id: snap.id, ...snap.data() };
+    supabase.from('roster').select('*').eq('id', rosterDocId).maybeSingle().then(async res => {
+      const row = must(res);
+      if (!row) { setRosterDoc(null); setLoadingBase(false); return; }
+      const data = fromRow(row);
+      data.linkedUid = data.linkedUserId || null;
       setRosterDoc(data);
       // Load portrait + full user data from linked account if available
       if (data.linkedUid) {
         try {
-          const uSnap = await getDoc(doc(db, 'users', data.linkedUid));
-          if (uSnap.exists()) {
-            const uData = uSnap.data();
+          const p = must(await supabase.from('profiles').select('*').eq('user_id', data.linkedUid).maybeSingle());
+          if (p) {
+            const uData = profileToUserData(p);
             setPortrait(uData.portrait || null);
             setLinkedUserData(uData);
           }
@@ -159,13 +160,9 @@ const AdminCadetProfile = () => {
   // ── Challenge records ─────────────────────────────────────────────────────
   useEffect(() => {
     if (!rosterDocId || !canView) return;
-    const q = query(
-      collection(db, 'cadetChallengeRecords'),
-      where('cadetId', '==', rosterDocId),
-    );
-    return onSnapshot(q, snap => {
-      const recs = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
+    return live(() => supabase.from('cadet_challenge_records').select('*').eq('cadet_id', rosterDocId),
+      ['cadet_challenge_records'], rows => {
+      const recs = rowsWith(rows, ['createdAt', 'updatedAt'])
         .sort((a, b) => (a.cycleNumber || a.cycleNum || 0) - (b.cycleNumber || b.cycleNum || 0));
       setChallengeRecs(recs);
     }, () => {});
@@ -174,12 +171,9 @@ const AdminCadetProfile = () => {
   // ── Promotion board scores ────────────────────────────────────────────────
   useEffect(() => {
     if (!rosterDocId || !canView || !canSeePromotionBoard) return;
-    const q = query(
-      collection(db, 'promotionScores'),
-      where('rosterDocId', '==', rosterDocId),
-    );
-    return onSnapshot(q, async snap => {
-      const scores = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return live(() => supabase.from('promotion_scores').select('*').eq('roster_doc_id', rosterDocId),
+      ['promotion_scores'], async rows => {
+      const scores = fromRows(rows);
       setBoardScores(scores);
       // Load board metadata for any boardIds we haven't fetched yet
       const boardIds = [...new Set(scores.map(s => s.boardId).filter(Boolean))];
@@ -188,8 +182,8 @@ const AdminCadetProfile = () => {
         const existing = new Set(boards.map(b => b.id));
         const missing  = boardIds.filter(id => !existing.has(id));
         if (missing.length === 0) return;
-        const snaps = await Promise.all(missing.map(id => getDoc(doc(db, 'promotionBoards', id))));
-        const fetched = snaps.filter(s => s.exists()).map(s => ({ id: s.id, ...s.data() }));
+        const fetched = rowsWith(must(await supabase.from('promotion_boards').select('*').in('id', missing)),
+          ['boardDate', 'createdAt']);
         setBoards(prev => [...prev, ...fetched]);
       } catch (_) {}
     }, () => {});
@@ -198,18 +192,19 @@ const AdminCadetProfile = () => {
   // ── Ribbon awards ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!rosterDocId || !canView) return;
-    const q = query(collection(db, 'ribbonAwards'), where('rosterDocId', '==', rosterDocId));
-    return onSnapshot(q, snap => {
-      setRibbons(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => {});
+    return live(() => supabase.from('ribbon_awards').select('*').eq('roster_doc_id', rosterDocId),
+      ['ribbon_awards'],
+      rows => setRibbons(rowsWith(rows, ['awardedAt', 'createdAt', 'issuedAt'])),
+      () => {});
   }, [rosterDocId, canView]);
 
   // ── Uniform sizes ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!rosterDocId || !canView) return;
-    getDocs(query(collection(db, 'uniformSizes'), where('cadetId', '==', rosterDocId)))
-      .then(snap => {
-        if (!snap.empty) setSizes({ id: snap.docs[0].id, ...snap.docs[0].data() });
+    supabase.from('uniform_sizes').select('*').eq('cadet_id', rosterDocId).limit(1)
+      .then(res => {
+        const rows = must(res);
+        if (rows.length) setSizes(fromRow(rows[0]));
       })
       .catch(() => {});
   }, [rosterDocId, canView]);
@@ -217,9 +212,9 @@ const AdminCadetProfile = () => {
   // ── Fundraiser entries ────────────────────────────────────────────────────
   useEffect(() => {
     if (!rosterDocId || !canView) return;
-    getDocs(query(collection(db, 'fundraiserEntries'), where('cadetId', '==', rosterDocId)))
-      .then(snap => {
-        const entries = snap.docs.map(d => d.data()).filter(e => !e.voided);
+    supabase.from('fundraiser_entries').select('*').eq('cadet_id', rosterDocId)
+      .then(res => {
+        const entries = fromRows(must(res)).filter(e => !e.voided);
         const total = entries.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
         setFundraiser({ total, count: entries.length });
       })
@@ -229,32 +224,29 @@ const AdminCadetProfile = () => {
   // ── Ribbon type catalog ───────────────────────────────────────────────────
   useEffect(() => {
     if (!canView) return;
-    return onSnapshot(collection(db, 'ribbonTypes'), snap => {
-      setRibbonTypes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => {});
+    return live(() => supabase.from('ribbon_types').select('*'), ['ribbon_types'],
+      rows => setRibbonTypes(fromRows(rows)), () => {});
   }, [canView]);
 
   // ── Ribbon recommendations (pending only) ─────────────────────────────────
   useEffect(() => {
     if (!rosterDocId || !canView) return;
-    const q = query(
-      collection(db, 'ribbonRecommendations'),
-      where('rosterDocId', '==', rosterDocId),
-      where('status', '==', 'pending'),
+    return live(
+      () => supabase.from('ribbon_recommendations').select('*')
+        .eq('roster_doc_id', rosterDocId).eq('status', 'pending'),
+      ['ribbon_recommendations'],
+      rows => setRecommendations(rowsWith(rows, ['createdAt', 'reviewedAt'])),
+      () => {},
     );
-    return onSnapshot(q, snap => {
-      setRecommendations(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => {});
   }, [rosterDocId, canView]);
 
   // ── Cadet yearly history ──────────────────────────────────────────────────
   useEffect(() => {
     if (!rosterDocId || !canView) return;
     setHistoryLoading(true);
-    getDocs(query(collection(db, 'cadetYearlyHistory'), where('rosterId', '==', rosterDocId)))
-      .then(snap => {
-        const recs = snap.docs
-          .map(d => ({ id: d.id, ...d.data() }))
+    supabase.from('cadet_yearly_history').select('*').eq('roster_id', rosterDocId)
+      .then(res => {
+        const recs = fromRows(must(res))
           .sort((a, b) => (b.schoolYear || '').localeCompare(a.schoolYear || ''));
         setHistoryRecs(recs);
         setHistoryLoading(false);
@@ -285,30 +277,29 @@ const AdminCadetProfile = () => {
     if (!rt) { showToast('Ribbon type not found', 'err'); return; }
     setAwardSaving(true);
     try {
-      const awardDocRef = await addDoc(collection(db, 'ribbonAwards'), {
-        rosterDocId,
-        ribbonTypeId:  rt.id,
-        ribbonName:    rt.name,
-        ribbonCode:    rt.code || '',
-        cycleNumber:   awardForm.cycleNumber ? Number(awardForm.cycleNumber) : null,
-        awardedDate:   awardForm.awardedDate || null,
-        citation:      awardForm.citation.trim() || null,
-        recommendedBy: awardForm.recommendedBy.trim() || null,
-        awardedByUid:  user?.uid || '',
-        awardedByName: userData?.fullName || '',
-        status:        awardForm.status,
-        createdAt:     serverTimestamp(),
-      });
+      const awardDocRef = must(await supabase.from('ribbon_awards').insert({
+        roster_doc_id:   rosterDocId,
+        ribbon_type_id:  rt.id,
+        ribbon_name:     rt.name,
+        ribbon_code:     rt.code || '',
+        cycle_number:    awardForm.cycleNumber ? Number(awardForm.cycleNumber) : null,
+        awarded_date:    awardForm.awardedDate || null,
+        citation:        awardForm.citation.trim() || null,
+        recommended_by:  awardForm.recommendedBy.trim() || null,
+        awarded_by_uid:  user?.uid || null,
+        awarded_by_name: userData?.fullName || '',
+        status:          awardForm.status,
+      }).select('id').single());
       // Mark source recommendation as approved if this award came from one
       if (fromRecommendationId) {
         try {
-          await updateDoc(doc(db, 'ribbonRecommendations', fromRecommendationId), {
-            status:             'approved',
-            convertedToAwardId: awardDocRef.id,
-            reviewedByUid:      user?.uid || '',
-            reviewedByName:     userData?.fullName || '',
-            reviewedAt:         serverTimestamp(),
-          });
+          must(await supabase.from('ribbon_recommendations').update({
+            status:                 'approved',
+            converted_to_award_id:  awardDocRef.id,
+            reviewed_by_uid:        user?.uid || null,
+            reviewed_by_name:       userData?.fullName || '',
+            reviewed_at:            new Date().toISOString(),
+          }).eq('id', fromRecommendationId));
         } catch (_) {}
       }
       showToast('Ribbon awarded');
@@ -329,12 +320,12 @@ const AdminCadetProfile = () => {
     setAssigningPortrait(true);
     try {
       const data = await uploadToCloudinary(file, 'image');
-      await updateDoc(doc(db, 'users', rosterDoc.linkedUid), {
-        portrait:               data.secure_url,
-        portraitAssignedByStaff: true,
-        portraitPending:        deleteField(),
-        portraitPendingAt:      deleteField(),
-      });
+      must(await supabase.from('profiles').update({
+        portrait:                   data.secure_url,
+        portrait_assigned_by_staff: true,
+        portrait_pending:           null,
+        portrait_pending_at:        null,
+      }).eq('user_id', rosterDoc.linkedUid));
       setPortrait(data.secure_url);
       setLinkedUserData(prev => ({
         ...(prev || {}),
@@ -344,7 +335,7 @@ const AdminCadetProfile = () => {
       }));
       showToast('Photo assigned');
     } catch (err) {
-      const msg = err?.code === 'permission-denied'
+      const msg = err?.code === '42501' // permission denied
         ? 'Permission denied — contact S6 to adjust your access'
         : 'Upload failed — try again';
       showToast(msg, 'err');
@@ -357,11 +348,11 @@ const AdminCadetProfile = () => {
     if (!linkedUserData?.portraitPending || !rosterDoc?.linkedUid) return;
     setApprovingPortrait(true);
     try {
-      await updateDoc(doc(db, 'users', rosterDoc.linkedUid), {
-        portrait:         linkedUserData.portraitPending,
-        portraitPending:  deleteField(),
-        portraitPendingAt: deleteField(),
-      });
+      must(await supabase.from('profiles').update({
+        portrait:            linkedUserData.portraitPending,
+        portrait_pending:    null,
+        portrait_pending_at: null,
+      }).eq('user_id', rosterDoc.linkedUid));
       setPortrait(linkedUserData.portraitPending);
       setLinkedUserData(prev => ({
         ...(prev || {}),
@@ -379,10 +370,10 @@ const AdminCadetProfile = () => {
   const handleRejectPortrait = async () => {
     if (!rosterDoc?.linkedUid) return;
     try {
-      await updateDoc(doc(db, 'users', rosterDoc.linkedUid), {
-        portraitPending:  deleteField(),
-        portraitPendingAt: deleteField(),
-      });
+      must(await supabase.from('profiles').update({
+        portrait_pending:    null,
+        portrait_pending_at: null,
+      }).eq('user_id', rosterDoc.linkedUid));
       setLinkedUserData(prev => ({ ...(prev || {}), portraitPending: undefined }));
       showToast('Photo request rejected');
     } catch {
@@ -406,12 +397,12 @@ const AdminCadetProfile = () => {
 
   const handleRejectRecommendation = async (id) => {
     try {
-      await updateDoc(doc(db, 'ribbonRecommendations', id), {
-        status:        'rejected',
-        reviewedByUid: user?.uid || '',
-        reviewedByName: userData?.fullName || '',
-        reviewedAt:    serverTimestamp(),
-      });
+      must(await supabase.from('ribbon_recommendations').update({
+        status:           'rejected',
+        reviewed_by_uid:  user?.uid || null,
+        reviewed_by_name: userData?.fullName || '',
+        reviewed_at:      new Date().toISOString(),
+      }).eq('id', id));
       showToast('Recommendation rejected');
     } catch {
       showToast('Failed — try again', 'err');
@@ -423,7 +414,7 @@ const AdminCadetProfile = () => {
     if (!rosterDoc) return;
     setDeleting(true);
     try {
-      await deleteDoc(doc(db, 'roster', rosterDocId));
+      must(await supabase.from('roster').delete().eq('id', rosterDocId));
       navigate('/admin/personnel?tab=roster');
     } catch {
       showToast('Failed — try again', 'err');
@@ -437,20 +428,19 @@ const AdminCadetProfile = () => {
     if (!rosterDoc) return;
     setGraduating(true);
     try {
-      const batch = writeBatch(db);
-      const relatedCollections = [
-        { col: 'cadetChallengeRecords',  field: 'cadetId'     },
-        { col: 'uniformSizes',           field: 'cadetId'     },
-        { col: 'fundraiserEntries',      field: 'cadetId'     },
-        { col: 'cadetYearlyHistory',     field: 'rosterId'    },
-        { col: 'formSubmissions',        field: 'rosterDocId' },
+      // Related records first, then the roster entry, so a failure part way
+      // never leaves records pointing at a deleted cadet.
+      const related = [
+        { table: 'cadet_challenge_records', column: 'cadet_id'      },
+        { table: 'uniform_sizes',           column: 'cadet_id'      },
+        { table: 'fundraiser_entries',      column: 'cadet_id'      },
+        { table: 'cadet_yearly_history',    column: 'roster_id'     },
+        { table: 'form_submissions',        column: 'roster_doc_id' },
       ];
-      for (const { col, field } of relatedCollections) {
-        const snap = await getDocs(query(collection(db, col), where(field, '==', rosterDocId)));
-        snap.docs.forEach(d => batch.delete(d.ref));
-      }
-      batch.delete(doc(db, 'roster', rosterDocId));
-      await batch.commit();
+      await Promise.all(related.map(async ({ table, column }) => {
+        must(await supabase.from(table).delete().eq(column, rosterDocId));
+      }));
+      must(await supabase.from('roster').delete().eq('id', rosterDocId));
       navigate('/admin/personnel?tab=roster');
     } catch {
       showToast('Graduate failed — try again', 'err');

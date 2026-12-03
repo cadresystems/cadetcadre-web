@@ -11,10 +11,8 @@
 //   Phys Fit Ribbon   (N-2-2) — 50th percentile
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { db } from '../firebase';
-import {
-  collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { must, live, fromRows, asTimestamp } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, COMMAND_LEVEL, STAFF_LEVEL } from '../constants';
 import {
@@ -83,22 +81,22 @@ const AdminRibbons = () => {
     let q;
     if (isS4) {
       // Battalion S4 (70+) sees all awards
-      q = query(collection(db, 'ribbonAwards'));
+      q = () => supabase.from('ribbon_awards').select('*');
     } else if (canViewOwn && myCompany) {
       // Company leadership / assistants (35–69) see only their own company
-      q = query(collection(db, 'ribbonAwards'), where('company', '==', myCompany));
+      q = () => supabase.from('ribbon_awards').select('*').eq('company', myCompany);
     } else {
       setAwards([]);
       setLoading(false);
       return;
     }
 
-    const unsub = onSnapshot(q, snap => {
-      setAwards(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    return live(q, ['ribbon_awards'], rows => {
+      setAwards(fromRows(rows).map(r => ({
+        ...r, createdAt: asTimestamp(r.createdAt), issuedAt: asTimestamp(r.issuedAt),
+      })));
       setLoading(false);
     }, () => setLoading(false));
-
-    return () => unsub();
   }, [authLoading, isS4, canViewOwn, myCompany]);
 
   // ── Filtered + grouped awards ─────────────────────────────────────────────────
@@ -135,12 +133,12 @@ const AdminRibbons = () => {
     if (!isS4) return;
     setIssuing(award.id);
     try {
-      await updateDoc(doc(db, 'ribbonAwards', award.id), {
-        status:     'issued',
-        issuedBy:   userData?.fullName || '',
-        issuedByUid: null, // populated server-side if needed
-        issuedAt:   serverTimestamp(),
-      });
+      must(await supabase.from('ribbon_awards').update({
+        status:        'issued',
+        issued_by:     userData?.fullName || '',
+        issued_by_uid: null, // populated server-side if needed
+        issued_at:     new Date().toISOString(),
+      }).eq('id', award.id));
       showToast(`${award.cadetName} · ribbon marked as issued`);
     } catch {
       showToast('Update failed — try again');

@@ -6,11 +6,8 @@
 // Embedded inside S1 area via hideHeader prop.
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { db } from '../firebase';
-import {
-  collection, addDoc, deleteDoc, doc, onSnapshot,
-  serverTimestamp, query, orderBy, getDocs, where, writeBatch, updateDoc,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { must, live, fromRows } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import {
@@ -207,20 +204,21 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
   // ── Live ribbon types ─────────────────────────────────────────────────────
   useEffect(() => {
     if (!canView || authLoading) return;
-    const q = query(collection(db, 'ribbonTypes'), orderBy('createdAt', 'asc'));
-    return onSnapshot(q, snap => {
-      setRibbonTypes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
+    return live(
+      () => supabase.from('ribbon_types').select('*').order('created_at', { ascending: true }),
+      ['ribbon_types'],
+      rows => { setRibbonTypes(fromRows(rows)); setLoading(false); },
+      () => setLoading(false),
+    );
   }, [canView, authLoading]);
 
   // ── Roster for mass award ─────────────────────────────────────────────────
   useEffect(() => {
     if (subTab !== 'mass' || !canManage) return;
     setRosterLoading(true);
-    getDocs(collection(db, 'roster'))
-      .then(snap => {
-        setRoster(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    supabase.from('roster').select('*')
+      .then(res => {
+        setRoster(fromRows(must(res)));
         setRosterLoading(false);
       })
       .catch(() => setRosterLoading(false));
@@ -252,16 +250,15 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
     if (!form.name.trim()) { showToast('Ribbon name is required', 'err'); return; }
     setSaving(true);
     try {
-      await addDoc(collection(db, 'ribbonTypes'), {
-        name:          form.name.trim(),
-        code:          form.code.trim(),
-        description:   form.description.trim(),
-        category:      form.category,
-        precedence:    null,
-        createdAt:     serverTimestamp(),
-        createdByUid:  user?.uid || '',
-        createdByName: userData?.fullName || '',
-      });
+      must(await supabase.from('ribbon_types').insert({
+        name:            form.name.trim(),
+        code:            form.code.trim(),
+        description:     form.description.trim(),
+        category:        form.category,
+        precedence:      null,
+        created_by_uid:  user?.uid || null,
+        created_by_name: userData?.fullName || '',
+      }));
       showToast('Ribbon type created');
       setForm(BLANK_RT);
       setShowModal(false);
@@ -276,7 +273,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
   const handleDelete = async (id, name) => {
     if (!window.confirm(`Delete ribbon type "${name}"?\n\nExisting awards of this type will remain but will show a missing type.`)) return;
     try {
-      await deleteDoc(doc(db, 'ribbonTypes', id));
+      must(await supabase.from('ribbon_types').delete().eq('id', id));
       showToast('Ribbon type deleted');
     } catch {
       showToast('Delete failed', 'err');
@@ -298,12 +295,12 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
     if (!editForm.name.trim()) { showToast('Ribbon name is required', 'err'); return; }
     setEditSaving(true);
     try {
-      await updateDoc(doc(db, 'ribbonTypes', editingRibbon.id), {
+      must(await supabase.from('ribbon_types').update({
         name:        editForm.name.trim(),
         code:        editForm.code.trim(),
         description: editForm.description.trim(),
         category:    editForm.category,
-      });
+      }).eq('id', editingRibbon.id));
       showToast('Ribbon updated');
       setEditingRibbon(null);
     } catch {
@@ -318,31 +315,26 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
     if (!window.confirm(`Import all ${STANDARD_JROTC_RIBBONS.length} standard US Army JROTC regulation ribbons?\n\nRibbons already in the catalog (matched by name) will be skipped.`)) return;
     setImporting(true);
     try {
-      const existingSnap = await getDocs(collection(db, 'ribbonTypes'));
-      const existingNames = new Set(existingSnap.docs.map(d => (d.data().name || '').toLowerCase()));
+      const existing = must(await supabase.from('ribbon_types').select('name'));
+      const existingNames = new Set(existing.map(d => (d.name || '').toLowerCase()));
       const toAdd = STANDARD_JROTC_RIBBONS.filter(r => !existingNames.has(r.name.toLowerCase()));
       if (toAdd.length === 0) {
         showToast('All standard ribbons are already in the catalog');
         return;
       }
-      const CHUNK = 499;
-      for (let i = 0; i < toAdd.length; i += CHUNK) {
-        const batch = writeBatch(db);
-        toAdd.slice(i, i + CHUNK).forEach(r => {
-          const stdIdx = STANDARD_JROTC_RIBBONS.findIndex(s => s.name === r.name);
-          batch.set(doc(collection(db, 'ribbonTypes')), {
-            name:          r.name,
-            code:          r.code,
-            description:   '',
-            category:      r.category,
-            precedence:    stdIdx >= 0 ? stdIdx + 1 : null,
-            createdAt:     serverTimestamp(),
-            createdByUid:  user?.uid || '',
-            createdByName: userData?.fullName || 'System Import',
-          });
-        });
-        await batch.commit();
-      }
+      // One insert, so the import is all-or-nothing.
+      must(await supabase.from('ribbon_types').insert(toAdd.map(r => {
+        const stdIdx = STANDARD_JROTC_RIBBONS.findIndex(s => s.name === r.name);
+        return {
+          name:            r.name,
+          code:            r.code,
+          description:     '',
+          category:        r.category,
+          precedence:      stdIdx >= 0 ? stdIdx + 1 : null,
+          created_by_uid:  user?.uid || null,
+          created_by_name: userData?.fullName || 'System Import',
+        };
+      })));
       showToast(`Imported ${toAdd.length} ribbon${toAdd.length !== 1 ? 's' : ''}`);
     } catch (err) {
       console.error('Ribbon import error:', err);
@@ -361,26 +353,20 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
     if (!window.confirm(`Award "${rt.name}" to ${selectedCadets.size} cadet${selectedCadets.size !== 1 ? 's' : ''}?`)) return;
     setAwarding(true);
     try {
-      const batch = writeBatch(db);
-      const now = serverTimestamp();
-      Array.from(selectedCadets).forEach(rosterDocId => {
-        const ref = doc(collection(db, 'ribbonAwards'));
-        batch.set(ref, {
-          rosterDocId,
-          ribbonTypeId:  rt.id,
-          ribbonName:    rt.name,
-          ribbonCode:    rt.code || '',
-          cycleNumber:   massForm.cycleNumber ? Number(massForm.cycleNumber) : null,
-          awardedDate:   massForm.awardedDate || null,
-          citation:      massForm.citation.trim() || null,
-          recommendedBy: massForm.recommendedBy.trim() || null,
-          awardedByUid:  user?.uid || '',
-          awardedByName: userData?.fullName || '',
-          status:        massForm.status,
-          createdAt:     now,
-        });
-      });
-      await batch.commit();
+      // One insert, so every cadet gets the award or none do.
+      must(await supabase.from('ribbon_awards').insert(Array.from(selectedCadets).map(rosterDocId => ({
+        roster_doc_id:   rosterDocId,
+        ribbon_type_id:  rt.id,
+        ribbon_name:     rt.name,
+        ribbon_code:     rt.code || '',
+        cycle_number:    massForm.cycleNumber ? Number(massForm.cycleNumber) : null,
+        awarded_date:    massForm.awardedDate || null,
+        citation:        massForm.citation.trim() || null,
+        recommended_by:  massForm.recommendedBy.trim() || null,
+        awarded_by_uid:  user?.uid || null,
+        awarded_by_name: userData?.fullName || '',
+        status:          massForm.status,
+      }))));
       showToast(`Awarded "${rt.name}" to ${selectedCadets.size} cadet${selectedCadets.size !== 1 ? 's' : ''}`);
       setSelectedCadets(new Set());
       setMassForm({ awardedDate: '', cycleNumber: '', citation: '', recommendedBy: '', status: 'pending' });
@@ -434,14 +420,9 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
   const saveReorder = async () => {
     setReorderSaving(true);
     try {
-      const CHUNK = 499;
-      for (let i = 0; i < reorderList.length; i += CHUNK) {
-        const batch = writeBatch(db);
-        reorderList.slice(i, i + CHUNK).forEach((rt, j) => {
-          batch.update(doc(db, 'ribbonTypes', rt.id), { precedence: i + j + 1 });
-        });
-        await batch.commit();
-      }
+      await Promise.all(reorderList.map(async (rt, i) => {
+        must(await supabase.from('ribbon_types').update({ precedence: i + 1 }).eq('id', rt.id));
+      }));
       showToast('Order saved');
       setReordering(false);
       setReorderList([]);

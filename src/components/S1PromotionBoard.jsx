@@ -14,26 +14,24 @@
 //   + extra credit (0–100) = 1200 max total
 //   Each category score must be one of: 100 / 90 / 80 / 0
 //
-// DATA MODEL (Firestore)
-//   promotionBoards/{id}:
+// DATA MODEL (Supabase tables, columns in snake_case)
+//   promotion_boards (was promotionBoards/{id}):
 //     title, boardDate (Timestamp), status ('open'|'closed'),
 //     categories [{id, label}], maxExtraCredit, totalPossible,
 //     createdBy, createdByName, createdAt (Timestamp),
 //     companyStatus: { [company]: { submitted, submittedAt, submittedByName } },
 //     totalCadets
 //
-//   promotionScores/{id}:
+//   promotion_scores (was promotionScores/{id}):
 //     boardId, rosterDocId, linkedUid, cadetName, rank, company,
 //     scores: { [categoryId]: 100|90|80|0|null },
 //     extraCredit (0–100), totalScore,
 //     notes, updatedAt, updatedByName
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { db, auth } from '../firebase';
-import {
-  collection, query, where, onSnapshot,
-  writeBatch, doc, getDocs, Timestamp, updateDoc, deleteDoc, setDoc,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
+import { must, live, fromRows, withTimestamps, livePageContent, setPageContent } from '../lib/db';
 import {
   Trophy, Plus, ChevronLeft, ChevronRight, CheckCircle2, Clock,
   X, ChevronDown, ChevronUp, AlertCircle, Unlock, Lock,
@@ -292,6 +290,19 @@ function mistakesToScore(n) {
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
+const nowIso = () => new Date().toISOString();
+const dateIso = (v) => new Date(v).toISOString();
+// Rows -> page objects. linkedUid is linked_user_id in SQL; the named
+// timestamp columns get .toDate()/.seconds like Firestore Timestamps.
+const fromBoardRows = rows => fromRows(rows).map(r => withTimestamps(r, ['boardDate', 'createdAt', 'openedAt']));
+const fromScoreRows = rows => fromRows(rows).map(r => ({
+  ...withTimestamps(r, ['updatedAt', 'testingCompletedAt', 'createdAt']), linkedUid: r.linkedUserId,
+}));
+const fromRosterRows = rows => fromRows(rows).map(r => ({ ...r, linkedUid: r.linkedUserId }));
+// Merges `patch` into promotion_boards.company_status[company] in one statement.
+const patchCompanyStatus = async (boardId, company, patch) =>
+  must(await supabase.rpc('promotion_board_patch_company', { board_id: boardId, company, patch }));
+
 function fmtDate(ts) {
   if (!ts) return '—';
   const d = ts.toDate ? ts.toDate() : new Date(ts);
@@ -474,6 +485,7 @@ function ScoreTableRow({ scoreDoc, canEdit, canEditEC, isLocked = false, formsOk
 
 // ── Main component ─────────────────────────────────────────────────────────────
 const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLevel, isS1 }) => {
+  const { user } = useAuth();
   const { companies } = useCompanies();
   const confirm = useConfirm();
 
@@ -655,16 +667,16 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
     });
     const total = calcTotal(scores, testMode.extraCredit, testMode.categories);
     try {
-      await updateDoc(doc(db, 'promotionScores', testMode.scoreDocId), {
+      must(await supabase.from('promotion_scores').update({
         scores,
-        extraCredit:          testMode.extraCredit,
-        totalScore:           total,
-        updatedAt:            Timestamp.now(),
-        updatedByName:        userData?.fullName || '',
-        testingComplete:      true,
-        testingCompletedAt:   Timestamp.now(),
-        testingCompletedBy:   userData?.fullName || '',
-      });
+        extra_credit:         testMode.extraCredit,
+        total_score:          total,
+        updated_at:           nowIso(),
+        updated_by_name:      userData?.fullName || '',
+        testing_complete:     true,
+        testing_completed_at: nowIso(),
+        testing_completed_by: userData?.fullName || '',
+      }).eq('id', testMode.scoreDocId));
       setTestMode(null);
     } catch (err) {
       console.error('Testing mode save error:', err);
@@ -705,9 +717,9 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
 
   // ── Subscribe: standalone position requirements (pageContent/promotion-board) ──
   useEffect(() => {
-    return onSnapshot(doc(db, 'pageContent', 'promotion-board'), snap => {
-      if (snap.exists() && snap.data().positionRequirements) {
-        setPosReqs(prev => ({ ...DEFAULT_POSITION_REQUIREMENTS, ...snap.data().positionRequirements }));
+    return livePageContent('promotion-board', value => {
+      if (value?.positionRequirements) {
+        setPosReqs(() => ({ ...DEFAULT_POSITION_REQUIREMENTS, ...value.positionRequirements }));
       }
     });
   }, []);
@@ -715,25 +727,22 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
   // ── Subscribe: instructors (for SAI/AI answer key in testing mode) ───────────
   const [instructors, setInstructors] = useState([]);
   useEffect(() => {
-    return onSnapshot(collection(db, 'instructors'), snap => {
-      setInstructors(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
+    return live(() => supabase.from('instructors').select('*'), ['instructors'],
+      rows => setInstructors(fromRows(rows)));
   }, []);
 
   // ── Subscribe: full roster (for chain of command answer key) ─────────────────
   const [rosterAll, setRosterAll] = useState([]);
   useEffect(() => {
     if (!isBattalionLevel) return;
-    return onSnapshot(collection(db, 'roster'), snap => {
-      setRosterAll(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
+    return live(() => supabase.from('roster').select('*'), ['roster'],
+      rows => setRosterAll(fromRosterRows(rows)));
   }, [isBattalionLevel]);
 
   const savePosReqsToPage = async (next) => {
     setSavingPosReqs(true);
     try {
-      await setDoc(doc(db, 'pageContent', 'promotion-board'),
-        { positionRequirements: next }, { merge: true });
+      await setPageContent('promotion-board', { positionRequirements: next });
     } catch (err) {
       console.error('Save position requirements error:', err);
     } finally {
@@ -743,15 +752,14 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
 
   // ── Subscribe: boards ─────────────────────────────────────────────────────────
   useEffect(() => {
-    const q = query(collection(db, 'promotionBoards'));
-    return onSnapshot(q, snap => {
-      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return live(() => supabase.from('promotion_boards').select('*'), ['promotion_boards'], rows => {
+      const docs = fromBoardRows(rows);
       docs.sort((a, b) => (b.boardDate?.seconds || 0) - (a.boardDate?.seconds || 0));
       setBoards(docs);
     });
   }, []);
 
-  // Keep selectedBoard in sync when boards update from Firestore
+  // Keep selectedBoard in sync when boards update from the database
   useEffect(() => {
     if (!selectedBoard) return;
     const updated = boards.find(b => b.id === selectedBoard.id);
@@ -777,16 +785,16 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
 
   // ── Subscribe: scores for selected board ──────────────────────────────────────
   // Battalion-level users see all companies; everyone else gets a company-scoped
-  // query so the Firestore rules (which require company match for level < 70) pass.
+  // query.
   useEffect(() => {
     if (!selectedBoard) { setScores([]); return; }
     const q = isBattalionLevel
-      ? query(collection(db, 'promotionScores'), where('boardId', '==', selectedBoard.id))
-      : query(collection(db, 'promotionScores'),
-          where('boardId', '==', selectedBoard.id),
-          where('company', '==', myCompany || ''));
-    return onSnapshot(q, snap => {
-      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      ? () => supabase.from('promotion_scores').select('*').eq('board_id', selectedBoard.id)
+      : () => supabase.from('promotion_scores').select('*')
+          .eq('board_id', selectedBoard.id)
+          .eq('company', myCompany || '');
+    return live(q, ['promotion_scores'], rows => {
+      const docs = fromScoreRows(rows);
       docs.sort((a, b) => {
         const co = (a.company || '').localeCompare(b.company || '');
         return co !== 0 ? co : (a.cadetName || '').localeCompare(b.cadetName || '');
@@ -813,41 +821,41 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
         //    were opened before letLevel was stored on score docs (pre-v1.6.58).
         //    Battalion users load all roster docs; others load only their company.
         const rosterQ = isBattalionLevel
-          ? query(collection(db, 'roster'))
-          : query(collection(db, 'roster'), where('company', '==', myCompany || ''));
-        const rosterSnap = await getDocs(rosterQ);
+          ? supabase.from('roster').select('id, let_level, position')
+          : supabase.from('roster').select('id, let_level, position').eq('company', myCompany || '');
+        const rosterRows = must(await rosterQ);
         const lMap   = {};
         const posMap = {};
-        rosterSnap.docs.forEach(d => {
-          lMap[d.id]   = d.data().letLevel  || '';
-          posMap[d.id] = d.data().position  || '';
+        rosterRows.forEach(r => {
+          lMap[r.id]   = r.let_level || '';
+          posMap[r.id] = r.position  || '';
         });
         setLetLevelMap(lMap);
         setPositionMap(posMap);
 
         // 1. Active form events (dueDate >= now)
-        const evSnap = await getDocs(collection(db, 'formEvents'));
+        const evRows = fromRows(must(await supabase.from('form_events').select('*')));
         const activeEventIds = new Set(
-          evSnap.docs
-            .filter(d => {
-              const ts = d.data().dueDate;
+          evRows
+            .filter(ev => {
+              const ts = ev.dueDate;
               if (!ts) return false;
               const dt = ts.toDate ? ts.toDate() : new Date(ts);
               return dt >= now;
             })
-            .map(d => d.id),
+            .map(ev => ev.id),
         );
 
         // 2. Pending form submissions for active events — company-scoped for
-        //    non-battalion users to satisfy Firestore security rules.
-        const subSnap = await getDocs(
+        //    non-battalion users to match row-level security.
+        const subRows = fromRows(must(await (
           isBattalionLevel
-            ? query(collection(db, 'formSubmissions'), where('status', '==', 'pending'))
-            : query(collection(db, 'formSubmissions'), where('company', '==', myCompany || '')),
-        );
+            ? supabase.from('form_submissions').select('*').eq('status', 'pending')
+            : supabase.from('form_submissions').select('*').eq('company', myCompany || '')
+        )));
         const pMap = {};
-        subSnap.docs.forEach(d => {
-          const { eventId, rosterDocId, status } = d.data();
+        subRows.forEach(sub => {
+          const { eventId, rosterDocId, status } = sub;
           // For company users the query is not status-filtered, so check client-side.
           if ((isBattalionLevel || status === 'pending') && activeEventIds.has(eventId) && rosterDocId) {
             pMap[rosterDocId] = true;
@@ -856,15 +864,14 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
         setPendingFormMap(pMap);
 
         // 3. CC records — company-scoped for non-battalion users.
-        //    cadetId = roster doc ID (set via { uid: d.id, ...d.data() } in AdminCadetChallenge).
-        const ccSnap = await getDocs(
+        //    cadetId = roster id (set as `uid` in AdminCadetChallenge).
+        const ccRows = fromRows(must(await (
           isBattalionLevel
-            ? collection(db, 'cadetChallengeRecords')
-            : query(collection(db, 'cadetChallengeRecords'), where('company', '==', myCompany || '')),
-        );
+            ? supabase.from('cadet_challenge_records').select('*')
+            : supabase.from('cadet_challenge_records').select('*').eq('company', myCompany || '')
+        )));
         const ccMap = {};
-        ccSnap.docs.forEach(d => {
-          const r = d.data();
+        ccRows.forEach(r => {
           const id = r.cadetId;
           if (!id || id === 'manual' || ccMap[id]) return;
           const allFilled =
@@ -897,7 +904,7 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
   // they should not see their own score doc in the table.
   const SELF_HIDDEN_ROLES = ['company_commander', 'company_xo', 'company_1sg'];
   const visibleScores = useMemo(() => {
-    const myUid = auth.currentUser?.uid;
+    const myUid = user?.uid;
     let list = isBattalionLevel ? scores : scores.filter(s => s.company === myCompany);
     if (SELF_HIDDEN_ROLES.includes(role) && myUid) {
       list = list.filter(s => s.linkedUid !== myUid);
@@ -1176,25 +1183,23 @@ ${nomHtml}
     if (!createForm.title.trim() || !createForm.boardDate) return;
     setCreating(true);
     try {
-      const boardRef = doc(collection(db, 'promotionBoards'));
-      await writeBatch(db).set(boardRef, {
-        title:                createForm.title.trim(),
-        boardDate:            Timestamp.fromDate(new Date(createForm.boardDate)),
-        status:               'draft',
-        categories:           DEFAULT_CATEGORIES,
-        maxExtraCredit:       MAX_EC,
-        totalPossible:        TOTAL_MAX,
-        positionRequirements: DEFAULT_POSITION_REQUIREMENTS,
-        createdBy:            auth.currentUser.uid,
-        createdByName:        userData?.fullName || '',
-        createdAt:            Timestamp.now(),
-        // companyStatus and totalCadets are set when the board is opened
-      }).commit();
+      const boardRef = must(await supabase.from('promotion_boards').insert({
+        title:                 createForm.title.trim(),
+        board_date:            dateIso(createForm.boardDate),
+        status:                'draft',
+        categories:            DEFAULT_CATEGORIES,
+        max_extra_credit:      MAX_EC,
+        total_possible:        TOTAL_MAX,
+        position_requirements: DEFAULT_POSITION_REQUIREMENTS,
+        created_by:            user.uid,
+        created_by_name:       userData?.fullName || '',
+        // company_status and total_cadets are set when the board is opened
+      }).select('id').single());
       setShowCreate(false);
       setCreateForm({ title: '', boardDate: '' });
       // Navigate into the draft so battalion can prepare it
       setSelectedBoard({ id: boardRef.id, title: createForm.title.trim(),
-        boardDate: Timestamp.fromDate(new Date(createForm.boardDate)),
+        boardDate: withTimestamps({ d: dateIso(createForm.boardDate) }, ['d']).d,
         status: 'draft', categories: DEFAULT_CATEGORIES,
         maxExtraCredit: MAX_EC, totalPossible: TOTAL_MAX,
         positionRequirements: DEFAULT_POSITION_REQUIREMENTS });
@@ -1218,19 +1223,18 @@ ${nomHtml}
       const posReqs = posReqsOverride  ?? draftPosReqs;
       const dateVal = dateOverride ?? draftDate;
       const updates = {
-        categories:            cats,
-        totalPossible:         cats.length * 100 + MAX_EC,
-        eligibilityReqs:       reqs,
-        positionRequirements:  posReqs,
+        categories:             cats,
+        total_possible:         cats.length * 100 + MAX_EC,
+        eligibility_reqs:       reqs,
+        position_requirements:  posReqs,
       };
       if (draftTitle.trim()) updates.title = draftTitle.trim();
-      if (dateVal)           updates.boardDate = Timestamp.fromDate(new Date(dateVal));
-      await updateDoc(doc(db, 'promotionBoards', selectedBoard.id), updates);
+      if (dateVal)           updates.board_date = dateIso(dateVal);
+      must(await supabase.from('promotion_boards').update(updates).eq('id', selectedBoard.id));
       // Mirror positionRequirements to pageContent so the public Promotion Board
       // page (which is publicly readable) shows the live board requirements.
       if (posReqs && Object.keys(posReqs).length > 0) {
-        setDoc(doc(db, 'pageContent', 'promotion-board'),
-          { positionRequirements: posReqs }, { merge: true })
+        setPageContent('promotion-board', { positionRequirements: posReqs })
           .catch(() => {}); // non-fatal — public page falls back gracefully
       }
     } catch (err) {
@@ -1254,61 +1258,53 @@ ${nomHtml}
     if (!ok) return;
     setOpeningBoard(true);
     try {
-      const rosterSnap = await getDocs(collection(db, 'roster'));
-      const cadets     = rosterSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (cadets.length > 495) {
-        alert('Roster too large for a single batch (>495). Contact S6.');
-        return;
-      }
+      const cadets = fromRosterRows(must(await supabase.from('roster').select('*')));
 
       const companyStatus = {};
       companies.forEach(co => { companyStatus[co] = { submitted: false }; });
 
-      const batch = writeBatch(db);
-
-      // Update board doc
-      batch.update(doc(db, 'promotionBoards', selectedBoard.id), {
-        title:                draftTitle.trim(),
-        boardDate:            Timestamp.fromDate(new Date(draftDate)),
-        status:               'open',
-        categories:           draftCats,
-        totalPossible:        draftCats.length * 100 + MAX_EC,
-        eligibilityReqs:      draftEligReqs,
-        positionRequirements: draftPosReqs,
-        companyStatus,
-        totalCadets:          cadets.length,
-        openedAt:             Timestamp.now(),
-        openedByName:         userData?.fullName || '',
-      });
-
-      // Create a score doc for every roster cadet
+      // Create a score row for every roster cadet (one insert: all or none)
       const emptyScores = Object.fromEntries(draftCats.map(c => [c.id, null]));
-      cadets.forEach(cadet => {
-        const scoreRef = doc(collection(db, 'promotionScores'));
-        batch.set(scoreRef, {
-          boardId:       selectedBoard.id,
-          rosterDocId:   cadet.id,
-          linkedUid:     cadet.linkedUid || null,
-          cadetName:     cadet.fullName  || '',
-          rank:          cadet.rank      || '',
-          position:      cadet.position  || '',
-          company:       cadet.company   || '',
-          letLevel:      cadet.letLevel  || '',
-          scores:        { ...emptyScores },
-          extraCredit:   0,
-          totalScore:    0,
-          notes:         '',
-          updatedAt:     null,
-          updatedByName: '',
-        });
-      });
+      const inserted = cadets.length ? must(await supabase.from('promotion_scores').insert(cadets.map(cadet => ({
+        board_id:        selectedBoard.id,
+        roster_doc_id:   cadet.id,
+        linked_user_id:  cadet.linkedUid || null,
+        cadet_name:      cadet.fullName  || '',
+        rank:            cadet.rank      || '',
+        position:        cadet.position  || '',
+        company:         cadet.company   || '',
+        let_level:       cadet.letLevel  || '',
+        scores:          { ...emptyScores },
+        extra_credit:    0,
+        total_score:     0,
+        notes:           '',
+        updated_at:      null,
+        updated_by_name: '',
+      }))).select('id')) : [];
 
-      await batch.commit();
-      // Mirror position requirements to pageContent so the public page reflects
+      // Then open the board. If that fails, remove the score rows again so
+      // the draft can be opened cleanly later.
+      const { error: openErr } = await supabase.from('promotion_boards').update({
+        title:                 draftTitle.trim(),
+        board_date:            dateIso(draftDate),
+        status:                'open',
+        categories:            draftCats,
+        total_possible:        draftCats.length * 100 + MAX_EC,
+        eligibility_reqs:      draftEligReqs,
+        position_requirements: draftPosReqs,
+        company_status:        companyStatus,
+        total_cadets:          cadets.length,
+        opened_at:             nowIso(),
+        opened_by_name:        userData?.fullName || '',
+      }).eq('id', selectedBoard.id);
+      if (openErr) {
+        if (inserted.length) await supabase.from('promotion_scores').delete().in('id', inserted.map(r => r.id));
+        throw openErr;
+      }
+      // Mirror position requirements to page content so the public page reflects
       // whatever was configured in the draft.
       if (draftPosReqs && Object.keys(draftPosReqs).length > 0) {
-        setDoc(doc(db, 'pageContent', 'promotion-board'),
-          { positionRequirements: draftPosReqs }, { merge: true })
+        setPageContent('promotion-board', { positionRequirements: draftPosReqs })
           .catch(() => {});
       }
       // selectedBoard will update from the onSnapshot/sync effect → view falls to open detail
@@ -1330,22 +1326,14 @@ ${nomHtml}
     const ok = await confirm(msg, { title: isDraft ? 'Delete Draft Board' : 'Delete Board', destructive: true });
     if (!ok) return;
 
-    // For open/closed boards, cascade-delete all promotionScores docs first.
-    if (!isDraft) {
-      const scoreSnap = await getDocs(
-        query(collection(db, 'promotionScores'), where('boardId', '==', selectedBoard.id))
-      );
-      // writeBatch handles up to 500 ops; chunk if needed.
-      const CHUNK = 499;
-      const allDocs = scoreSnap.docs;
-      for (let i = 0; i < allDocs.length; i += CHUNK) {
-        const batch = writeBatch(db);
-        allDocs.slice(i, i + CHUNK).forEach(d => batch.delete(d.ref));
-        await batch.commit();
-      }
+    // Score rows are removed with the board (on delete cascade).
+    try {
+      must(await supabase.from('promotion_boards').delete().eq('id', selectedBoard.id));
+    } catch (err) {
+      console.error('Delete board error:', err);
+      alert('Failed to delete the board.');
+      return;
     }
-
-    await deleteDoc(doc(db, 'promotionBoards', selectedBoard.id));
     closeDetail();
   };
 
@@ -1361,13 +1349,13 @@ ${nomHtml}
     const newTotal  = calcTotal(newScores, current.extraCredit, cats);
     const newPoss   = calcPossible(newScores, cats);
 
-    await updateDoc(doc(db, 'promotionScores', scoreDocId), {
-      [`scores.${catId}`]: val,
-      totalScore:          newTotal,
-      totalPossible:       newPoss,
-      updatedAt:           Timestamp.now(),
-      updatedByName:       userData?.fullName || '',
-    }).then(() => showSaved()).catch(err => console.error('Score save error:', err));
+    await supabase.from('promotion_scores').update({
+      scores:          newScores,
+      total_score:     newTotal,
+      total_possible:  newPoss,
+      updated_at:      nowIso(),
+      updated_by_name: userData?.fullName || '',
+    }).eq('id', scoreDocId).then(must).then(() => showSaved()).catch(err => console.error('Score save error:', err));
   };
 
   const handleExtraCreditBlur = async (scoreDocId, value) => {
@@ -1377,13 +1365,13 @@ ${nomHtml}
     const cats    = selectedBoard?.categories || DEFAULT_CATEGORIES;
     const newTotal = calcTotal(current.scores, value, cats);
     const newPoss  = calcPossible(current.scores, cats);
-    await updateDoc(doc(db, 'promotionScores', scoreDocId), {
-      extraCredit:   value,
-      totalScore:    newTotal,
-      totalPossible: newPoss,
-      updatedAt:     Timestamp.now(),
-      updatedByName: userData?.fullName || '',
-    }).then(() => showSaved()).catch(err => console.error('Extra credit save error:', err));
+    await supabase.from('promotion_scores').update({
+      extra_credit:    value,
+      total_score:     newTotal,
+      total_possible:  newPoss,
+      updated_at:      nowIso(),
+      updated_by_name: userData?.fullName || '',
+    }).eq('id', scoreDocId).then(must).then(() => showSaved()).catch(err => console.error('Extra credit save error:', err));
   };
 
   const handleSaveBoardSettings = async () => {
@@ -1391,9 +1379,9 @@ ${nomHtml}
     try {
       const updates = { title: editBoardForm.title.trim() };
       if (editBoardForm.boardDate) {
-        updates.boardDate = Timestamp.fromDate(new Date(editBoardForm.boardDate + 'T12:00:00'));
+        updates.board_date = dateIso(editBoardForm.boardDate + 'T12:00:00');
       }
-      await updateDoc(doc(db, 'promotionBoards', selectedBoard.id), updates);
+      must(await supabase.from('promotion_boards').update(updates).eq('id', selectedBoard.id));
       setEditBoardSettings(false);
     } catch (err) {
       console.error('Board settings save error:', err);
@@ -1404,10 +1392,10 @@ ${nomHtml}
     if (!selectedBoard || !myCompany) return;
     setSubmitting(true);
     try {
-      await updateDoc(doc(db, 'promotionBoards', selectedBoard.id), {
-        [`companyStatus.${myCompany}.submitted`]:      true,
-        [`companyStatus.${myCompany}.submittedAt`]:    Timestamp.now(),
-        [`companyStatus.${myCompany}.submittedByName`]: userData?.fullName || '',
+      await patchCompanyStatus(selectedBoard.id, myCompany, {
+        submitted:       true,
+        submittedAt:     nowIso(),
+        submittedByName: userData?.fullName || '',
       });
     } catch (err) {
       console.error('Submit error:', err);
@@ -1421,7 +1409,12 @@ ${nomHtml}
     if (!selectedBoard) return;
     const ok = await confirm('Close this promotion board? All scores will be locked. This cannot be undone.', { title: 'Close Board', destructive: true });
     if (!ok) return;
-    await updateDoc(doc(db, 'promotionBoards', selectedBoard.id), { status: 'closed' });
+    try {
+      must(await supabase.from('promotion_boards').update({ status: 'closed' }).eq('id', selectedBoard.id));
+    } catch (err) {
+      console.error('Close board error:', err);
+      alert('Failed to close the board.');
+    }
   };
 
   // ── Run-Promotions helpers ────────────────────────────────────────────────────
@@ -1429,9 +1422,9 @@ ${nomHtml}
   // Lazy-load (and cache) the full roster so the promo modal doesn't block render.
   const openPromoModal = async () => {
     if (!rosterCache) {
-      const snap = await getDocs(collection(db, 'roster'));
+      const rows = fromRosterRows(must(await supabase.from('roster').select('*')));
       const map  = {};
-      snap.docs.forEach(d => { map[d.id] = { id: d.id, ...d.data() }; });
+      rows.forEach(r => { map[r.id] = r; });
       setRosterCache(map);
     }
     setPromoNum(1);
@@ -1483,16 +1476,16 @@ ${nomHtml}
     setPromoRunning(true);
     try {
       await Promise.all(promoEligible.map(async cadet => {
-        await updateDoc(doc(db, 'roster', cadet.rosterDocId), { rank: cadet.targetRank });
+        must(await supabase.from('roster').update({ rank: cadet.targetRank }).eq('id', cadet.rosterDocId));
         if (cadet.rosterEntry?.linkedUid) {
-          try { await updateDoc(doc(db, 'users', cadet.rosterEntry.linkedUid), { rank: cadet.targetRank }); }
+          try { must(await supabase.from('profiles').update({ rank: cadet.targetRank }).eq('user_id', cadet.rosterEntry.linkedUid)); }
           catch { /* non-fatal */ }
         }
       }));
       await writeLog({
         type: 'roster', action: 'update',
         description: `Promotion Board ${promoNum} run from "${selectedBoard?.title}" — ${promoEligible.length} cadet${promoEligible.length !== 1 ? 's' : ''} promoted`,
-        userId: auth.currentUser?.uid || '', userFullName: userData?.fullName || '', userRole: role || '',
+        userId: user?.uid || '', userFullName: userData?.fullName || '', userRole: role || '',
         targetId: selectedBoard?.id || '', targetName: selectedBoard?.title || '',
       });
       setPromoModal(false);
@@ -1511,10 +1504,10 @@ ${nomHtml}
     if (!ok) return;
     setUnlocking(company);
     try {
-      await updateDoc(doc(db, 'promotionBoards', selectedBoard.id), {
-        [`companyStatus.${company}.submitted`]:      false,
-        [`companyStatus.${company}.unlockedAt`]:     Timestamp.now(),
-        [`companyStatus.${company}.unlockedByName`]: userData?.fullName || '',
+      await patchCompanyStatus(selectedBoard.id, company, {
+        submitted:      false,
+        unlockedAt:     nowIso(),
+        unlockedByName: userData?.fullName || '',
       });
     } catch (err) {
       console.error('Unlock error:', err);
