@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { collection, onSnapshot, doc } from 'firebase/firestore';
+import { fromRows, withTimestamps, liveSetting } from '../lib/db';
+import { profileToUserData } from '../lib/supabase';
+import { liveForSchool, rosterFromRows } from '../lib/roster';
 import { useAuth } from '../contexts/AuthContext';
 import { useCompanies } from '../hooks/useCompanies';
 import { isHQCompany } from '../utils/normalizeCompany';
@@ -86,17 +87,18 @@ const AdminStats = ({ hideHeader = false }) => {
   useEffect(() => {
     if (!isAuthorized) return;
     const unsubs = [
-      onSnapshot(collection(db, "roster"), snap => { setRoster(snap.docs.map(d => d.data())); setDataLoading(false); }),
-      onSnapshot(collection(db, "users"),  snap => setUsers(snap.docs.map(d => d.data()))),
-      onSnapshot(collection(db, "tasks"),  snap => setTasks(snap.docs.map(d => d.data()))),
-      onSnapshot(collection(db, "orders"), snap => setOrders(snap.docs.map(d => d.data()))),
-      onSnapshot(collection(db, "events"), snap => setEvents(snap.docs.map(d => d.data()))),
-      onSnapshot(collection(db, "uniform_requests"), snap => setUniformRequests(snap.docs.map(d => d.data()))),
-      onSnapshot(collection(db, "camps"),             snap => setCamps(snap.docs.map(d => d.data()))),
-      onSnapshot(collection(db, "fundraiserEntries"), snap => setFundraiserEntries(snap.docs.map(d => ({ id: d.id, ...d.data() })))),
-      onSnapshot(doc(db, "settings", "fundraiserGoal"), snap => {
-        if (snap.exists()) {
-          const d = snap.data();
+      // Every list is limited to the signed-in user's school (district and
+      // platform accounts can read several schools).
+      liveForSchool('roster', q => q, rows => { setRoster(rosterFromRows(rows)); setDataLoading(false); }, () => setDataLoading(false)),
+      liveForSchool('profiles', q => q, rows => setUsers(rows.map(r => withTimestamps(profileToUserData(r), ['createdAt'])))),
+      liveForSchool('tasks', q => q, rows => setTasks(fromRows(rows))),
+      liveForSchool('orders', q => q, rows => setOrders(fromRows(rows))),
+      liveForSchool('events', q => q, rows => setEvents(fromRows(rows))),
+      liveForSchool('uniform_requests', q => q, rows => setUniformRequests(fromRows(rows))),
+      liveForSchool('camps', q => q, rows => setCamps(fromRows(rows))),
+      liveForSchool('fundraiser_entries', q => q, rows => setFundraiserEntries(fromRows(rows))),
+      liveSetting('fundraiserGoal', d => {
+        if (d) {
           setPositionReqs(d.positionRequirements || {});
           setDefaultReq(d.defaultRequirement ?? DEFAULT_FLAG_REQUIREMENT);
           setFundraiserStart(d.startDate || '');
