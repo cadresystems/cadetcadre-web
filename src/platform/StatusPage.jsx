@@ -1,5 +1,6 @@
 import React from 'react';
 import { Lockup } from './Brand';
+import AuthFooter from './AuthFooter';
 import './platform.css';
 
 // Full-page message in the Cadet Cadre style (404, crash screen).
@@ -13,6 +14,7 @@ export default function StatusPage({ code, title, children, actions }) {
         <div className="cc-lead cc-status__body">{children}</div>
         {actions && <div className="cc-hero__ctas cc-status__actions">{actions}</div>}
       </div>
+      <AuthFooter />
     </div>
   );
 }

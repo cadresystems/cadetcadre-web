@@ -5,6 +5,11 @@ import { supabase } from '../../lib/supabase';
 import { platformUrl, RESERVED_SLUGS } from '../../lib/site';
 import Turnstile from '../../components/Turnstile';
 import PageHero from './PageHero';
+import {
+  checkPlainName, checkEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword,
+} from '../validate';
+import { FieldError, PasswordChecklist } from '../FormBits';
+import { useTouched, focusFirstInvalid } from '../useTouched';
 
 // Any school can ask to join. The instructor creates their account here; the
 // sign-up trigger (supabase/migrations/*_school_requests.sql) creates the
@@ -38,6 +43,8 @@ export default function RequestSchool() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const captchaRef = useRef(null);
+  const formRef = useRef(null);
+  const { touched, touch, touchAll } = useTouched();
 
   const set = (k) => (e) => {
     const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -62,14 +69,39 @@ export default function RequestSchool() {
   }, [slug, localProblem]);
   const available = slugState.slug === slug ? slugState.available : null;
 
+  // Each field is checked when the person leaves it (see platform/validate.js).
+  const cadets = f.cadets.trim();
+  const errors = {
+    name: f.name.trim().length < 3 ? 'Enter your school\'s full name.' : '',
+    slug: localProblem || (available === false ? 'That address is taken. Try another.' : ''),
+    cadets: cadets && (!/^\d+$/.test(cadets) || +cadets < 1 || +cadets > 5000) ? 'Enter a number of cadets, like 120.' : '',
+    city: checkRequired(f.city, 'Enter your city.'),
+    state: checkRequired(f.state, 'Enter your state.'),
+    fullName: checkPlainName(f.fullName),
+    title: checkRequired(f.title, 'Enter your role, like Senior Army Instructor.'),
+    email: checkEmail(f.email),
+    phone: checkPhone(f.phone, { required: false }),
+    password: isStrongPassword(f.password) ? '' : 'Your password needs everything on the list.',
+    confirm: checkConfirm(f.password, f.confirm),
+    agree: f.agree ? '' : 'Confirm you are an instructor or administrator for this program.',
+  };
+  const bad = (k) => (touched[k] && errors[k]) || '';
+  const fieldProps = (k) => ({
+    onBlur: touch(k),
+    'aria-invalid': bad(k) ? true : undefined,
+    'aria-describedby': bad(k) ? `err-${k}` : undefined,
+  });
+  const showErr = (k) => <FieldError id={`err-${k}`} msg={bad(k)} />;
+
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    if (localProblem) return setError(localProblem);
-    if (available === false) return setError('That address is taken. Try another.');
-    if (f.password.length < 8) return setError('Use a password of at least 8 characters.');
-    if (f.password !== f.confirm) return setError('The passwords don\'t match.');
-    if (!f.agree) return setError('Please confirm you are an instructor or administrator for this program.');
+    touchAll(Object.keys(errors));
+    if (Object.values(errors).some(Boolean)) {
+      setError('Fix the fields marked in red.');
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
 
     setBusy(true);
     try {
@@ -131,17 +163,19 @@ export default function RequestSchool() {
       </PageHero>
       <section className="cc-band">
         <div className="cc-wrap cc-narrow">
-          <form className="cc-card cc-form cc-reqform" onSubmit={submit} noValidate={false}>
+          <form ref={formRef} className="cc-card cc-form cc-reqform" onSubmit={submit} noValidate>
             <h2 className="cc-h3">Your school</h2>
             <label className="cc-field">
               <span>School name</span>
-              <span className="cc-input"><input required minLength={3} maxLength={120} value={f.name} onChange={set('name')} placeholder="Lincoln High School" /></span>
+              <span className="cc-input"><input required minLength={3} maxLength={120} value={f.name} onChange={set('name')} placeholder="Lincoln High School" {...fieldProps('name')} /></span>
+              {showErr('name')}
             </label>
             <label className="cc-field">
               <span>Unit address</span>
               <span className="cc-input">
                 <input required value={f.slug} maxLength={63} autoCapitalize="none" spellCheck={false}
-                  onChange={(e) => { setSlugTouched(true); set('slug')(e); }} placeholder="lincoln" />
+                  onChange={(e) => { setSlugTouched(true); set('slug')(e); }} placeholder="lincoln"
+                  onBlur={touch('slug')} aria-invalid={slug && errors.slug ? true : undefined} />
                 <span className="cc-input__suffix">.cadetcadre.com</span>
               </span>
               {slug && localProblem && <small className="cc-hint cc-hint--bad">{localProblem}</small>}
@@ -163,17 +197,20 @@ export default function RequestSchool() {
               </label>
               <label className="cc-field">
                 <span>About how many cadets?</span>
-                <span className="cc-input"><input inputMode="numeric" pattern="[0-9]*" maxLength={5} value={f.cadets} onChange={set('cadets')} /></span>
+                <span className="cc-input"><input inputMode="numeric" pattern="[0-9]*" maxLength={5} value={f.cadets} onChange={set('cadets')} {...fieldProps('cadets')} /></span>
+                {showErr('cadets')}
               </label>
             </div>
             <div className="cc-row2">
               <label className="cc-field">
                 <span>City</span>
-                <span className="cc-input"><input required maxLength={80} value={f.city} onChange={set('city')} /></span>
+                <span className="cc-input"><input required maxLength={80} value={f.city} onChange={set('city')} {...fieldProps('city')} /></span>
+                {showErr('city')}
               </label>
               <label className="cc-field">
                 <span>State</span>
-                <span className="cc-input"><input required maxLength={40} value={f.state} onChange={set('state')} /></span>
+                <span className="cc-input"><input required maxLength={40} value={f.state} onChange={set('state')} {...fieldProps('state')} /></span>
+                {showErr('state')}
               </label>
             </div>
             <label className="cc-field">
@@ -185,31 +222,38 @@ export default function RequestSchool() {
             <div className="cc-row2">
               <label className="cc-field">
                 <span>Full name</span>
-                <span className="cc-input"><input required maxLength={120} autoComplete="name" value={f.fullName} onChange={set('fullName')} /></span>
+                <span className="cc-input"><input required maxLength={120} autoComplete="name" value={f.fullName} onChange={set('fullName')} {...fieldProps('fullName')} /></span>
+                {showErr('fullName')}
               </label>
               <label className="cc-field">
                 <span>Your role</span>
-                <span className="cc-input"><input required maxLength={80} value={f.title} onChange={set('title')} placeholder="Senior Army Instructor" /></span>
+                <span className="cc-input"><input required maxLength={80} value={f.title} onChange={set('title')} placeholder="Senior Army Instructor" {...fieldProps('title')} /></span>
+                {showErr('title')}
               </label>
             </div>
             <div className="cc-row2">
               <label className="cc-field">
                 <span>School email</span>
-                <span className="cc-input"><input required type="email" autoComplete="email" value={f.email} onChange={set('email')} /></span>
+                <span className="cc-input"><input required type="email" autoComplete="email" value={f.email} onChange={set('email')} {...fieldProps('email')} /></span>
+                {showErr('email')}
               </label>
               <label className="cc-field">
-                <span>Phone</span>
-                <span className="cc-input"><input type="tel" autoComplete="tel" maxLength={40} value={f.phone} onChange={set('phone')} /></span>
+                <span>Phone <small>(optional)</small></span>
+                <span className="cc-input"><input type="tel" autoComplete="tel" maxLength={40} value={f.phone} onChange={set('phone')} {...fieldProps('phone')}
+                  onBlur={() => { touch('phone')(); if (f.phone && !checkPhone(f.phone)) setF(p => ({ ...p, phone: formatPhone(p.phone) })); }} /></span>
+                {showErr('phone')}
               </label>
             </div>
             <div className="cc-row2">
               <label className="cc-field">
                 <span>Password</span>
-                <span className="cc-input"><input required type="password" minLength={8} autoComplete="new-password" value={f.password} onChange={set('password')} /></span>
+                <span className="cc-input"><input required type="password" minLength={8} autoComplete="new-password" value={f.password} onChange={set('password')} {...fieldProps('password')} /></span>
+                <PasswordChecklist password={f.password} confirm={f.confirm} showMatch={!!f.confirm || !!touched.confirm} />
               </label>
               <label className="cc-field">
                 <span>Confirm password</span>
-                <span className="cc-input"><input required type="password" minLength={8} autoComplete="new-password" value={f.confirm} onChange={set('confirm')} /></span>
+                <span className="cc-input"><input required type="password" minLength={8} autoComplete="new-password" value={f.confirm} onChange={set('confirm')} {...fieldProps('confirm')} /></span>
+                {f.confirm ? null : showErr('confirm')}
               </label>
             </div>
             <label className="cc-field">
@@ -218,12 +262,14 @@ export default function RequestSchool() {
             </label>
 
             <label className="cc-check">
-              <input type="checkbox" checked={f.agree} onChange={set('agree')} />
+              <input type="checkbox" checked={f.agree} onChange={set('agree')} {...fieldProps('agree')} />
               <span>
                 I'm an instructor or administrator for this JROTC program, and I agree to the{' '}
                 <Link to="/terms" className="cc-link">Terms</Link> and <Link to="/privacy" className="cc-link">Privacy Policy</Link>.
               </span>
             </label>
+
+            {showErr('agree')}
 
             <Turnstile ref={captchaRef} className="flex justify-center" />
 

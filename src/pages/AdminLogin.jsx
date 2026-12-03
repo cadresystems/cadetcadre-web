@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, ArrowLeft, UserPlus, Loader2, Smartphone, Building2 } from 'lucide-react';
 import { Lockup } from '../platform/Brand';
+import AuthFooter from '../platform/AuthFooter';
 import '../platform/platform.css';
 import { trustDevice } from '../hooks/useIdleLogout';
 import { useAuth } from '../contexts/AuthContext';
@@ -196,7 +197,6 @@ const AdminLogin = () => {
         <div className="cc-card cc-auth__card">
           <p className="cc-eyebrow">Cadet Cadre portal</p>
           <h1 className="cc-h2">Log in</h1>
-          <p className="cc-body">One login for every unit. You'll land in your own school's portal.</p>
 
           {error && <div className="cc-alert" role="alert">{error}</div>}
 
@@ -264,6 +264,7 @@ const AdminLogin = () => {
 
         <p className="cc-auth__foot"><Link to="/" className="cc-link"><ArrowLeft size={14} /> Back to cadetcadre.com</Link></p>
       </div>
+      <AuthFooter />
     </div>
   );
 };
