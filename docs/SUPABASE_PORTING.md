@@ -1,5 +1,7 @@
 # Porting CadetCadre from Firebase to Supabase
 
+**Status (2026-12-03): done.** Every page now runs on Supabase and Firebase has been removed. Keep these rules for new tables and pages.
+
 CadetCadre started as a copy of the PBHS site, which runs on Firebase. Every
 Firestore collection becomes a Postgres table in Supabase, every Firestore rule
 becomes a row-level security (RLS) policy, Storage and Cloudinary move to
