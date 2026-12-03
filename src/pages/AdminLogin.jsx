@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Mail, ArrowLeft, UserPlus, Shield, Loader2, Smartphone, CheckSquare, Square } from 'lucide-react';
+import { Lock, Mail, ArrowLeft, UserPlus, Loader2, Smartphone, Building2 } from 'lucide-react';
+import { Lockup } from '../platform/Brand';
+import '../platform/platform.css';
 import { trustDevice } from '../hooks/useIdleLogout';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
-import SmoothInput from '../components/SmoothInput';
-import Typewriter from '../components/Typewriter';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Turnstile from '../components/Turnstile';
 
@@ -66,7 +66,7 @@ const OtpBoxes = ({ value, onChange }) => {
           onChange={(e) => handleChange(i, e)}
           onKeyDown={(e) => handleKey(i, e)}
           onPaste={handlePaste}
-          className="w-10 h-14 text-center text-xl font-black bg-black/40 border border-white/10 rounded-xl text-white outline-none focus:border-yellow-500 transition-colors caret-transparent"
+          className="cc-otp"
         />
       ))}
     </div>
@@ -74,7 +74,7 @@ const OtpBoxes = ({ value, onChange }) => {
 };
 
 const AdminLogin = () => {
-  usePageMeta({ title: 'Command Login' });
+  usePageMeta({ title: 'Log in' });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -107,7 +107,7 @@ const AdminLogin = () => {
   useEffect(() => {
     if (sessionStorage.getItem('accountSuspended')) {
       sessionStorage.removeItem('accountSuspended');
-      setError('This account has been suspended. Contact battalion staff for details.');
+      setError("This account has been suspended. Contact your unit's instructors for details.");
     }
   }, []);
 
@@ -161,7 +161,7 @@ const AdminLogin = () => {
       } else if (code === 'over_request_rate_limit' || err?.status === 429) {
         setError("Too many attempts. Try again in a few minutes.");
       } else if (code === 'user_banned') {
-        setError("This account has been suspended. Contact battalion staff for details.");
+        setError("This account has been suspended. Contact your unit's instructors for details.");
       } else {
         setError(err?.message?.includes('bot check') ? err.message : "Login failed. Please check your credentials.");
       }
@@ -189,150 +189,80 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-blue-50 dark:bg-slate-950 flex items-center justify-center p-6 relative overflow-hidden transition-colors duration-300">
-      {/* Ambient Glow - Now using Gold/Blue tones */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-yellow-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+    <div className="cc cc-auth">
+      <div className="cc-auth__inner">
+        <Link to="/" className="cc-auth__brand" aria-label="Cadet Cadre home"><Lockup size={34} /></Link>
 
-      <div className="w-full max-w-md z-10">
-        <div className="flex justify-between items-center mb-8">
-          <Link to="/" className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:text-yellow-500 transition-colors text-xs font-black uppercase tracking-widest">
-            <ArrowLeft size={16} /> Back to Menu
-          </Link>
-          <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 px-3 py-1 rounded-full flex items-center gap-2 shadow-sm">
-            <Shield size={12} className="text-yellow-500" />
-            <span className="text-[10px] font-black text-yellow-500 uppercase tracking-tighter">Secure Access</span>
-          </div>
-        </div>
+        <div className="cc-card cc-auth__card">
+          <p className="cc-eyebrow">Cadet Cadre portal</p>
+          <h1 className="cc-h2">Log in</h1>
+          <p className="cc-body">One login for every unit. You'll land in your own school's portal.</p>
 
-        <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 p-10 rounded-[2.5rem] shadow-xl transition-all">
-          <div className="mb-10 text-center">
-            <h1 className="text-4xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
-              Command <span className="text-yellow-500">Login</span>
-            </h1>
-            <p className="text-[10px] text-blue-600 dark:text-slate-500 font-bold uppercase tracking-[0.2em] mt-2">
-              <Typewriter text="Personnel Authorization Required" speed={40} />
-            </p>
-          </div>
-
-          {error && (
-            <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-4 rounded-2xl text-[10px] font-black uppercase mb-6 flex items-center gap-3">
-              <div className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></div>
-              {error}
-            </div>
-          )}
+          {error && <div className="cc-alert" role="alert">{error}</div>}
 
           {/* ── STEP 1: Email + password ─────────────────────────── */}
           {!mfaResolver && (
             <>
-              <form onSubmit={handleLogin} className="space-y-5">
-                <div className="relative group">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-200 group-focus-within:text-yellow-500 transition-colors" size={18} />
-                  <SmoothInput
-                    type="email"
-                    placeholder="CADET EMAIL"
-                    className="w-full bg-blue-50/50 dark:bg-black/40 border border-blue-100 dark:border-white/10 rounded-2xl py-4 pl-12 pr-4 text-sm focus:border-yellow-500 dark:focus:border-yellow-500 outline-none transition-all placeholder:text-blue-200 dark:placeholder:text-slate-700 font-bold text-slate-900 dark:text-white"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="relative group">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-200 group-focus-within:text-yellow-500 transition-colors" size={18} />
-                  <SmoothInput
-                    type="password"
-                    placeholder="PASSWORD"
-                    className="w-full bg-blue-50/50 dark:bg-black/40 border border-blue-100 dark:border-white/10 rounded-2xl py-4 pl-12 pr-4 text-sm focus:border-yellow-500 dark:focus:border-yellow-500 outline-none transition-all placeholder:text-blue-200 dark:placeholder:text-slate-700 font-bold text-slate-900 dark:text-white"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
+              <form onSubmit={handleLogin} className="cc-form">
+                <label className="cc-field">
+                  <span>Email</span>
+                  <span className="cc-input">
+                    <Mail size={17} aria-hidden />
+                    <input type="email" autoComplete="email" value={email}
+                      onChange={(e) => setEmail(e.target.value)} required />
+                  </span>
+                </label>
+                <label className="cc-field">
+                  <span>Password</span>
+                  <span className="cc-input">
+                    <Lock size={17} aria-hidden />
+                    <input type="password" autoComplete="current-password" value={password}
+                      onChange={(e) => setPassword(e.target.value)} required />
+                  </span>
+                </label>
 
                 <Turnstile ref={captchaRef} className="flex justify-center" />
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-2xl hover:bg-yellow-400 transition-all shadow-lg shadow-yellow-500/20 active:scale-[0.98] flex items-center justify-center gap-2 group"
-                >
-                  {loading ? (
-                    <Loader2 className="animate-spin" size={18} />
-                  ) : (
-                    <>
-                      Log In
-                      <Shield size={16} className="opacity-50 group-hover:opacity-100 transition-opacity" />
-                    </>
-                  )}
+                <button type="submit" disabled={loading} className="cc-btn cc-btn--primary cc-btn--block">
+                  {loading ? <Loader2 className="animate-spin" size={18} /> : 'Log in'}
                 </button>
               </form>
 
-              <div className="mt-10 pt-8 border-t border-blue-50 dark:border-white/5 flex flex-col items-center gap-4 text-center">
-                <p className="text-blue-600 dark:text-slate-500 text-[9px] font-black uppercase tracking-[0.2em]">Deployment Access</p>
-                <Link to="/admin/signup" className="flex items-center gap-2 text-slate-900 dark:text-white hover:text-yellow-500 dark:hover:text-yellow-500 transition-colors font-black uppercase text-xs">
-                  <UserPlus size={16} className="text-yellow-500" /> Create Cadet Account
-                </Link>
+              <div className="cc-auth__alt">
+                <Link to="/admin/signup" className="cc-link"><UserPlus size={16} /> Joining your unit? Create a cadet account</Link>
+                <Link to="/request" className="cc-link"><Building2 size={16} /> New school? Request your school</Link>
               </div>
             </>
           )}
 
           {/* ── STEP 2: authenticator-app code (2FA enrolled accounts only) ── */}
           {mfaResolver && (
-            <form onSubmit={handleMfaVerify} className="space-y-5">
-              <div className="flex flex-col items-center gap-3 mb-6">
-                <div className="p-4 rounded-2xl bg-yellow-500/10">
-                  <Smartphone size={28} className="text-yellow-500" />
-                </div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 text-center">
-                  Enter the 6-digit code from your authenticator app.
-                </p>
-              </div>
+            <form onSubmit={handleMfaVerify} className="cc-form">
+              <p className="cc-body" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <Smartphone size={20} aria-hidden /> Enter the 6-digit code from your authenticator app.
+              </p>
 
               <OtpBoxes value={mfaCode} onChange={setMfaCode} />
 
-              {/* Remember this device — stores a 30-day trust token so the idle
-                  soft-lock window extends from 30 min to 30 days, meaning
-                  returning users on this browser aren't asked for a code as often. */}
-              <label className="flex items-center gap-3 cursor-pointer select-none group">
-                <button
-                  type="button"
-                  onClick={() => setRememberDevice(v => !v)}
-                  className="shrink-0 text-yellow-500 hover:text-yellow-400 transition-colors"
-                  aria-checked={rememberDevice}
-                  role="checkbox"
-                >
-                  {rememberDevice ? <CheckSquare size={18} /> : <Square size={18} className="text-slate-300 dark:text-slate-600 group-hover:text-slate-400" />}
-                </button>
-                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-tight">
-                  Remember this device for 30 days<br />
-                  <span className="text-[10px] font-normal text-slate-400 dark:text-slate-600">
-                    Reduces how often you're asked for a verification code
-                  </span>
-                </span>
+              {/* Remember this device: stores a 30-day trust token so the idle
+                  soft-lock window extends from 30 min to 30 days. */}
+              <label className="cc-check">
+                <input type="checkbox" checked={rememberDevice} onChange={(e) => setRememberDevice(e.target.checked)} />
+                <span>Remember this device for 30 days<small>You'll be asked for a code less often.</small></span>
               </label>
 
-              <button
-                type="submit"
-                disabled={loading || mfaCode.length < 6}
-                className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-2xl hover:bg-yellow-400 transition-all shadow-lg shadow-yellow-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {loading ? <Loader2 className="animate-spin" size={18} /> : 'Verify Identity'}
+              <button type="submit" disabled={loading || mfaCode.length < 6} className="cc-btn cc-btn--primary cc-btn--block">
+                {loading ? <Loader2 className="animate-spin" size={18} /> : 'Verify'}
               </button>
-
-              <button
-                type="button"
-                onClick={() => { setMfaResolver(null); setMfaCode(''); setError(''); }}
-                className="w-full py-3 text-slate-400 dark:text-slate-600 font-black uppercase text-[10px] tracking-widest hover:text-slate-600 dark:hover:text-slate-400 transition-colors"
-              >
-                ← Back to Login
+              <button type="button" className="cc-btn cc-btn--ghost cc-btn--block"
+                onClick={() => { setMfaResolver(null); setMfaCode(''); setError(''); }}>
+                Back
               </button>
             </form>
           )}
         </div>
-        
-        <p className="mt-8 text-center text-[9px] font-bold text-blue-200 dark:text-slate-600 uppercase tracking-widest">
-          <Typewriter text="Authorized Cadets Only" speed={55} delay={1400} cursor={false} />
-        </p>
+
+        <p className="cc-auth__foot"><Link to="/" className="cc-link"><ArrowLeft size={14} /> Back to cadetcadre.com</Link></p>
       </div>
     </div>
   );
