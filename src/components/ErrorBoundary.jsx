@@ -1,4 +1,5 @@
 import React from 'react';
+import StatusPage from '../platform/StatusPage';
 
 // React error boundaries have to be class components - there's no hook
 // equivalent (getDerivedStateFromError/componentDidCatch aren't available
@@ -22,23 +23,17 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6 text-center">
-          <div className="max-w-md">
-            <h1 className="text-3xl font-black uppercase italic tracking-tighter mb-3">
-              Something Went <span className="text-yellow-500">Wrong</span>
-            </h1>
-            <p className="text-slate-400 text-sm font-medium mb-8">
-              An unexpected error occurred. Reloading the page usually fixes this - if it
-              keeps happening, let S6 know what you were doing when it broke.
-            </p>
-            <button
-              onClick={() => window.location.reload()}
-              className="bg-yellow-500 text-slate-950 px-8 py-4 rounded-2xl font-black uppercase text-sm hover:bg-yellow-400 transition-all"
-            >
-              Reload Page
-            </button>
-          </div>
-        </div>
+        <StatusPage
+          title="Something went wrong"
+          actions={(
+            <>
+              <button type="button" className="cc-btn cc-btn--primary" onClick={() => window.location.reload()}>Reload page</button>
+              <a href="/" className="cc-btn cc-btn--ghost">Go to home</a>
+            </>
+          )}
+        >
+          <p>An unexpected error stopped this page. Reloading usually fixes it. If it keeps happening, tell your unit's S6 what you were doing when it broke.</p>
+        </StatusPage>
       );
     }
     return this.props.children;

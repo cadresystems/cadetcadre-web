@@ -359,7 +359,6 @@
 }
 .cc-strip__row button:hover, .cc-strip__row button.on { color: var(--on-navy); border-bottom-color: var(--brass); }
 .cc-staff { border-top: 1px solid var(--navy-line); background: #0A1622; }
-.cc-staff__hint { margin: 0; padding-top: 14px; padding-bottom: 14px; text-align: center; font-size: 13px; color: var(--on-navy-muted); }
 .cc-staff__inner { display: grid; gap: 16px 40px; padding-top: 24px; padding-bottom: 28px; animation: cc-staff-in .18s ease-out; }
 @media (min-width: 800px) { .cc-staff__inner { grid-template-columns: 1fr 1.3fr; align-items: start; } }
 .cc-staff__inner .cc-h3 { color: var(--on-navy); }
@@ -399,3 +398,24 @@
   .cc-mock__side button { flex: none; }
   .cc-mock__side button.on { box-shadow: inset 0 -2px 0 var(--brass); }
 }
+
+/* ── Loading and status screens ─────────────────────────────────────────── */
+.cc.cc-loading { min-height: 100vh; align-items: center; justify-content: center; background: var(--command-navy); }
+.cc-loading__mark { display: inline-flex; animation: cc-pulse 1.2s ease-in-out infinite; }
+@keyframes cc-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .cc-loading__mark { animation: none; } }
+.cc-status__inner { max-width: 560px; text-align: center; }
+.cc-status__code { font-family: var(--display); font-weight: 700; font-size: 96px; line-height: 96px; letter-spacing: 0.04em; color: var(--brass); margin: 8px 0 0; }
+.cc-status__title { color: var(--on-navy); margin-top: 8px; }
+.cc-status__body { color: var(--on-navy-muted); margin-left: auto; margin-right: auto; }
+.cc-status__body p { margin: 0; }
+.cc-status__actions { justify-content: center; }
+.cc-status .cc-btn--ghost { border-color: #36506B; color: var(--on-navy); }
+.cc-status .cc-btn--primary { background: var(--command-blue); color: #fff; }
+
+/* One focus outline per field: the .cc-input wrapper draws it, so the input
+   inside it (and OTP boxes, which have their own border) draw none. */
+.cc .cc-input input:focus, .cc .cc-input input:focus-visible,
+.cc .cc-input select:focus, .cc .cc-input select:focus-visible,
+.cc .cc-input textarea:focus, .cc .cc-input textarea:focus-visible,
+.cc .cc-otp:focus-visible { outline: none; box-shadow: none; }

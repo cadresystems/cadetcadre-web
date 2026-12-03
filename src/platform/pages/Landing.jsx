@@ -30,35 +30,33 @@ const STAFF = [
 ];
 
 function StaffStrip() {
-  const [open, setOpen] = useState(null);
-  // Hover opens on devices with a mouse; click or tap toggles everywhere.
+  // S1 shows by default. Hovering (mouse) previews a section; click or tap
+  // picks it, and the strip falls back to the picked one when the mouse leaves.
+  const [picked, setPicked] = useState('s1');
+  const [hovered, setHovered] = useState(null);
   const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches;
-  const current = STAFF.find(s => s.key === open);
+  const open = hovered || picked;
+  const current = STAFF.find(s => s.key === open) || STAFF[0];
   return (
-    <div className="cc-strip" onMouseLeave={() => canHover && setOpen(null)}>
-      <div className="cc-wrap cc-strip__row" role="group" aria-label="What each staff section gets">
+    <div className="cc-strip" onMouseLeave={() => setHovered(null)}>
+      <div className="cc-wrap cc-strip__row" role="tablist" aria-label="What each staff section gets">
         {STAFF.map(s => (
-          <button key={s.key} type="button" className={open === s.key ? 'on' : ''}
-            aria-expanded={open === s.key} aria-controls="cc-staff-panel"
-            onMouseEnter={() => canHover && setOpen(s.key)}
-            onClick={() => setOpen(o => (o === s.key && !canHover ? null : s.key))}>
+          <button key={s.key} type="button" role="tab" className={open === s.key ? 'on' : ''}
+            aria-selected={open === s.key} aria-controls="cc-staff-panel"
+            onMouseEnter={() => canHover && setHovered(s.key)}
+            onClick={() => setPicked(s.key)}>
             {s.label}
           </button>
         ))}
       </div>
-      <div id="cc-staff-panel" className={`cc-staff ${current ? 'is-open' : ''}`} role="region" aria-live="polite"
-        aria-label={current ? current.title : 'Staff sections'}>
-        {current ? (
-          <div className="cc-wrap cc-staff__inner" key={current.key}>
-            <div>
-              <h3 className="cc-h3">{current.title}</h3>
-              <p className="cc-body">{current.body}</p>
-            </div>
-            <ul>{current.points.map(p => <li key={p}><Check size={15} />{p}</li>)}</ul>
+      <div id="cc-staff-panel" className="cc-staff is-open" role="tabpanel" aria-live="polite" aria-label={current.title}>
+        <div className="cc-wrap cc-staff__inner" key={current.key}>
+          <div>
+            <h3 className="cc-h3">{current.title}</h3>
+            <p className="cc-body">{current.body}</p>
           </div>
-        ) : (
-          <p className="cc-wrap cc-staff__hint">Hover over or tap a section to see what it gets.</p>
-        )}
+          <ul>{current.points.map(p => <li key={p}><Check size={15} />{p}</li>)}</ul>
+        </div>
       </div>
     </div>
   );
