@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Shield, Users, Award, ArrowRight, Star, ChevronLeft, ChevronRight, Megaphone, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { db } from '../firebase';
-import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
+import { liveLeadership, liveForSchool } from '../lib/roster';
+import { announcementsFromRows } from '../lib/comms';
 import { BulletinCardSkeleton, TopThreeCardSkeleton } from '../components/Skeleton';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
@@ -60,10 +60,9 @@ const Home = () => {
 
   // --- LIVE FIRESTORE LEADERSHIP DATA FOR TOP 3 & QUOTES ---
   useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, "leadership"), (snapshot) => {
-      const leadersList = snapshot.docs
-        .map(d => {
-          const meta = d.data();
+    const unsubscribe = liveLeadership((rows) => {
+      const leadersList = rows
+        .map(meta => {
           if (!meta.name) return null;
           return {
             name: meta.name.toUpperCase(),
@@ -124,11 +123,15 @@ const Home = () => {
   }, [slides.length]);
 
   useEffect(() => {
-    const q = query(collection(db, "announcements"), orderBy("timestamp", "desc"), limit(3));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      setNews(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      setNewsLoading(false);
-    });
+    const unsubscribe = liveForSchool(
+      'announcements',
+      (q) => q.order('timestamp', { ascending: false }).limit(3),
+      (rows) => {
+        setNews(announcementsFromRows(rows));
+        setNewsLoading(false);
+      },
+      () => setNewsLoading(false),
+    );
     return () => unsubscribe();
   }, []);
 
