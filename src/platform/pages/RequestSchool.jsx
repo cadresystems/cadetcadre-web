@@ -6,10 +6,10 @@ import { platformUrl, RESERVED_SLUGS } from '../../lib/site';
 import Turnstile from '../../components/Turnstile';
 import PageHero from './PageHero';
 import {
-  checkNamePart, rosterName, checkEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword,
+  checkNamePart, rosterName, checkEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword, isLeakedPassword, LEAKED_MSG,
 } from '../validate';
 import { FieldError, PasswordChecklist } from '../FormBits';
-import { useTouched, focusFirstInvalid } from '../useTouched';
+import { useTouched, useLeakCheck, focusFirstInvalid } from '../useTouched';
 
 // Any school can ask to join. The instructor creates their account here; the
 // sign-up trigger (supabase/migrations/*_school_requests.sql) creates the
@@ -45,6 +45,7 @@ export default function RequestSchool() {
   const captchaRef = useRef(null);
   const formRef = useRef(null);
   const { touched, touch, touchAll } = useTouched();
+  const leak = useLeakCheck(f.password);
 
   const set = (k) => (e) => {
     const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -82,7 +83,8 @@ export default function RequestSchool() {
     title: checkRequired(f.title, 'Enter your role, like Senior Army Instructor.'),
     email: checkEmail(f.email),
     phone: checkPhone(f.phone, { required: false }),
-    password: isStrongPassword(f.password) ? '' : 'Your password needs everything on the list.',
+    password: !isStrongPassword(f.password) ? 'Your password needs everything on the list.'
+      : leak.leaked ? LEAKED_MSG : '',
     confirm: checkConfirm(f.password, f.confirm),
     agree: f.agree ? '' : 'Confirm you are an instructor or administrator for this program.',
   };
@@ -101,6 +103,10 @@ export default function RequestSchool() {
     if (Object.values(errors).some(Boolean)) {
       setError('Fix the fields marked in red.');
       requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
+    if (await isLeakedPassword(f.password)) {
+      setError(LEAKED_MSG);
       return;
     }
 
@@ -253,12 +259,12 @@ export default function RequestSchool() {
             <div className="cc-row2">
               <label className="cc-field">
                 <span>Password</span>
-                <span className="cc-input"><input required type="password" minLength={8} autoComplete="new-password" value={f.password} onChange={set('password')} {...fieldProps('password')} /></span>
-                <PasswordChecklist password={f.password} confirm={f.confirm} showMatch={!!f.confirm || !!touched.confirm} />
+                <span className="cc-input"><input required type="password" minLength={12} autoComplete="new-password" value={f.password} onChange={set('password')} {...fieldProps('password')} /></span>
+                <PasswordChecklist password={f.password} confirm={f.confirm} showMatch={!!f.confirm || !!touched.confirm} leak={leak} />
               </label>
               <label className="cc-field">
                 <span>Confirm password</span>
-                <span className="cc-input"><input required type="password" minLength={8} autoComplete="new-password" value={f.confirm} onChange={set('confirm')} {...fieldProps('confirm')} /></span>
+                <span className="cc-input"><input required type="password" minLength={12} autoComplete="new-password" value={f.confirm} onChange={set('confirm')} {...fieldProps('confirm')} /></span>
                 {f.confirm ? null : showErr('confirm')}
               </label>
             </div>

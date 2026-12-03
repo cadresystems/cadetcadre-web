@@ -13,6 +13,9 @@ major_version = 17
 site_url = "https://cadetcadre-web.pages.dev"
 additional_redirect_urls = ["https://app.cadetcadre.com"]
 enable_signup = true
+# Keep in step with src/platform/validate.js (PASSWORD_MIN, letter + number).
+minimum_password_length = 12
+password_requirements = "letters_digits"
 
 [auth.email]
 enable_signup = true
