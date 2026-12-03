@@ -1,4 +1,5 @@
 import React from 'react';
+import { BRAND } from './brand';
 
 // The Cadet Cadre mark: two stacked chevrons, command-blue over brass.
 // From the brand kit (cadet-cadre-mark.svg); never redraw or recolor it.
@@ -14,12 +15,12 @@ export function Mark({ size = 32, reversed = false, title }) {
   );
 }
 
-// Horizontal lockup for navy grounds: mark + live "CADET CADRE" wordmark.
+// Horizontal lockup for navy grounds: mark + live wordmark (from brand.js).
 export function Lockup({ size = 30 }) {
   return (
     <span className="cc-lockup">
       <Mark size={size} />
-      <span className="cc-wordmark">Cadet <span>Cadre</span></span>
+      <span className="cc-wordmark">{BRAND.wordmark[0]} <span>{BRAND.wordmark[1]}</span></span>
     </span>
   );
 }

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { Lockup } from './Brand';
+import { BRAND, SISTER } from './brand';
 import './platform.css';
 
 const NAV = [
@@ -18,7 +19,7 @@ function Nav() {
     <header className="cc-nav">
       <div className="cc-wrap">
         <div className="cc-nav__row">
-          <Link to="/" aria-label="Cadet Cadre home"><Lockup /></Link>
+          <Link to="/" aria-label={`${BRAND.name} home`}><Lockup /></Link>
           <nav className="cc-nav__links" aria-label="Main">
             {NAV.map(n => <NavLink key={n.to} to={n.to}>{n.label}</NavLink>)}
           </nav>
@@ -54,6 +55,7 @@ function Footer() {
           <div>
             <Lockup size={26} />
             <p className="cc-footer__motto">Command your program. One portal for your unit, from a single squad to a whole district.</p>
+            <p className="cc-footer__family">A {BRAND.company} product. {SISTER.name}, {SISTER.pitch}, is coming in {SISTER.when}.</p>
           </div>
           <div>
             <h4>Platform</h4>
@@ -81,7 +83,7 @@ function Footer() {
           </div>
         </div>
         <div className="cc-footer__legal">
-          <span>© {year} Cadet Cadre Systems</span>
+          <span>© {year} {BRAND.company}</span>
           <span>An independent product. Not affiliated with or endorsed by the U.S. Army, U.S. Army Cadet Command or any military service.</span>
         </div>
       </div>
