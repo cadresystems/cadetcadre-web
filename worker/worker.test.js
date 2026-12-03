@@ -48,6 +48,10 @@ beforeEach(() => {
       return Response.json(u ? { user_id: u.id, school_id: SCHOOL, role: u.role, approved: u.approved, suspended: false } : null);
     }
     if (url.pathname === '/rest/v1/rpc/api_rate_limit_hit') return Response.json([{ hits: 1, ttl: 60 }]);
+    if (url.pathname === '/rest/v1/contact_messages' && init.method === 'POST') {
+      env.contactRows = [...(env.contactRows || []), JSON.parse(init.body)];
+      return new Response(null, { status: 201 });
+    }
     throw new Error(`unexpected fetch ${url}`);
   });
 });
@@ -125,5 +129,19 @@ describe('file helpers', () => {
   it('sniffs types', () => {
     expect(sniffMatches(PNG.buffer, 'image/png')).toBe(true);
     expect(sniffMatches(PDF.buffer, 'image/png')).toBe(false);
+  });
+
+  it('stores contact messages and checks them first', async () => {
+    const send = (b) => call('/api/contact', { method: 'POST', body: JSON.stringify(b), headers: { 'Content-Type': 'application/json' } });
+    expect((await send({ name: '', email: 'a@b.co', message: 'Hello there' })).status).toBe(400);
+    expect((await send({ name: 'Pat', email: 'nope', message: 'Hello there' })).status).toBe(400);
+    expect((await send({ name: 'Pat', email: 'a@b.co', message: 'hi' })).status).toBe(400);
+    expect((await send({ name: 'Bot', email: 'a@b.co', message: 'Buy now!!', website: 'x' })).status).toBe(200);
+    expect(env.contactRows).toBeUndefined(); // honeypot stored nothing
+    const res = await send({ name: 'Pat', email: 'Pat@B.co', topic: 'pricing', message: 'How much for 3 schools?' });
+    expect(res.status).toBe(200);
+    expect(env.contactRows).toHaveLength(1);
+    expect(env.contactRows[0]).toMatchObject({ name: 'Pat', email: 'pat@b.co', topic: 'pricing' });
+    expect((await call('/api/contact')).status).toBe(405);
   });
 });
