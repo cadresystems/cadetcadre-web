@@ -2,8 +2,9 @@
 // Interactive zoomable/pannable battalion org chart.
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { live } from '../lib/db';
+import { rosterFromRows } from '../lib/roster';
 import { useAuth } from '../contexts/AuthContext';
 import { Search, Shield, ChevronDown } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -268,11 +269,12 @@ export default function MyLeadership() {
   // ── Fetch roster ────────────────────────────────────────────────────────────
   useEffect(() => {
     if (authLoading || !user) return;
-    const q = query(collection(db, 'roster'), orderBy('fullName', 'asc'));
-    const unsub = onSnapshot(q, snap => {
-      setEntries(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
+    const unsub = live(
+      () => supabase.from('roster').select('*').order('full_name'),
+      ['roster'],
+      rows => { setEntries(rosterFromRows(rows)); setLoading(false); },
+      () => setLoading(false),
+    );
     return () => unsub();
   }, [authLoading, user]);
 

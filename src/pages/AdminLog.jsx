@@ -6,10 +6,8 @@
 // mutations from v1.6.25+) plus manual duty-log entries written by staff.
 
 import React, { useState, useEffect } from 'react';
-import { db, auth } from '../firebase';
-import {
-  collection, onSnapshot, orderBy, query, addDoc, serverTimestamp,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRow, asTimestamp, must } from '../lib/db';
 import {
   // existing
   ScrollText, Plus, X, Clock, LogIn, Shirt, ClipboardList,
@@ -206,33 +204,39 @@ const AdminLog = ({ hideHeader = false }) => {
 
   // ── Live feed ───────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!isAuth) return;
-    const q = query(collection(db, 'adminLog'), orderBy('timestamp', 'desc'));
-    const unsub = onSnapshot(q, snap => {
-      setEntries(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
+    if (!isAuth || !userData?.schoolId) return;
+    // Newest 1,000 entries for this school (RLS limits reads to staff 70+).
+    const unsub = live(
+      () => supabase.from('admin_log').select('*')
+        .eq('school_id', userData?.schoolId)
+        .order('timestamp', { ascending: false }).limit(1000),
+      ['admin_log'],
+      rows => {
+        setEntries((rows || []).map(r => ({ ...fromRow(r), timestamp: asTimestamp(r.timestamp) })));
+        setLoading(false);
+      },
+      () => setLoading(false),
+    );
     return () => unsub();
-  }, [isAuth]);
+  }, [isAuth, userData?.schoolId]);
 
   // ── Manual entry submit ─────────────────────────────────────────────────────
   const handleSubmit = async () => {
     if (!description.trim()) return;
     setSaving(true);
     try {
-      await addDoc(collection(db, 'adminLog'), {
-        type:         'manual',
-        action:       category.toLowerCase().replace(/\s+/g, '-'),
-        description:  description.trim(),
-        userId:       auth.currentUser?.uid || '',
-        userFullName: userData?.fullName || 'Unknown',
-        userRole:     role || '',
-        targetId:     null,
-        targetName:   null,
+      // user_id and timestamp are set by the database.
+      must(await supabase.from('admin_log').insert({
+        type:           'manual',
+        action:         category.toLowerCase().replace(/\s+/g, '-'),
+        description:    description.trim(),
+        user_full_name: userData?.fullName || 'Unknown',
+        user_role:      role || '',
+        target_id:      null,
+        target_name:    null,
         category,
-        notes:        notes.trim() || null,
-        timestamp:    serverTimestamp(),
-      });
+        notes:          notes.trim() || null,
+      }));
       showNotify('Log entry saved');
       resetModal();
     } catch {

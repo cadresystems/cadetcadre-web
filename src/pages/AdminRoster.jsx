@@ -12,12 +12,13 @@
 // cadet_challenge collection (most-recent record per cadet).
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { db } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, must, asTimestamp } from '../lib/db';
+import { profileToUserData } from '../lib/supabase';
 import {
-  collection, doc, addDoc, updateDoc, deleteDoc, setDoc,
-  onSnapshot, query, orderBy, where, serverTimestamp, getDocs,
-  writeBatch, Timestamp, increment, deleteField, runTransaction,
-} from 'firebase/firestore';
+  rosterFromRow, rosterFromRows, rosterToRow, profileSyncRow,
+  newSubmissionFor, saveLeadership, deleteLeadership,
+} from '../lib/roster';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { useCompanies } from '../hooks/useCompanies';
@@ -256,19 +257,16 @@ const AdminRoster = ({ hideHeader = false }) => {
   useEffect(() => {
     if (authLoading || !activeCompany) return;
 
-    const q = canManageAll
-      ? query(collection(db, 'roster'), orderBy('fullName', 'asc'))
-      : query(
-          collection(db, 'roster'),
-          where('company', '==', activeCompany),
-          orderBy('fullName', 'asc'),
-        );
-
     setDataLoading(true);
-    const unsub = onSnapshot(q, (snap) => {
-      setRosterEntries(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setDataLoading(false);
-    }, () => setDataLoading(false));
+    const unsub = live(
+      () => {
+        const q = supabase.from('roster').select('*').order('full_name');
+        return canManageAll ? q : q.eq('company', activeCompany);
+      },
+      ['roster'],
+      (rows) => { setRosterEntries(rosterFromRows(rows)); setDataLoading(false); },
+      () => setDataLoading(false),
+    );
 
     return () => unsub();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -279,13 +277,16 @@ const AdminRoster = ({ hideHeader = false }) => {
   // composite index is needed — sorting happens client-side in challengeMap.
   useEffect(() => {
     if (authLoading || !activeCompany) return;
-    const q = canManageAll
-      ? query(collection(db, 'cadetChallengeRecords'))
-      : query(collection(db, 'cadetChallengeRecords'),
-          where('company', '==', activeCompany));
-    const unsub = onSnapshot(
-      q,
-      (snap) => setChallengeRecords(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+    // cadet_challenge_records belongs to the Awards group; until that table
+    // exists this quietly shows no scores.
+    const unsub = live(
+      () => {
+        const q = supabase.from('cadet_challenge_records').select('*');
+        return canManageAll ? q : q.eq('company', activeCompany);
+      },
+      ['cadet_challenge_records'],
+      (rows) => setChallengeRecords(fromRows(rows).map(r => ({ ...r, createdAt: asTimestamp(r.createdAt) }))),
+      () => setChallengeRecords([]),
     );
     return () => unsub();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -299,17 +300,14 @@ const AdminRoster = ({ hideHeader = false }) => {
       setBnInPeriodDocs([]);
       return;
     }
-    const q = query(
-      collection(db, 'roster'),
-      where('secondaryCompany', '==', activeCompany),
+    const unsub = live(
+      () => supabase.from('roster').select('*').eq('secondary_company', activeCompany),
+      ['roster'],
+      (rows) => setBnInPeriodDocs(
+        rosterFromRows(rows).filter(e => BATTALION_COMPANIES.includes(e.company)),
+      ),
+      () => setBnInPeriodDocs([]),
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setBnInPeriodDocs(
-        snap.docs
-          .map(d => ({ id: d.id, ...d.data() }))
-          .filter(e => BATTALION_COMPANIES.includes(e.company)),
-      );
-    }, () => setBnInPeriodDocs([]));
     return () => unsub();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, activeCompany, canManageAll]);
@@ -317,9 +315,10 @@ const AdminRoster = ({ hideHeader = false }) => {
   // Portal users (for link picker and account indicator)
   useEffect(() => {
     if (authLoading) return;
-    const unsub = onSnapshot(
-      query(collection(db, 'users'), orderBy('fullName', 'asc')),
-      (snap) => setPortalUsers(snap.docs.map(d => ({ uid: d.id, ...d.data() }))),
+    const unsub = live(
+      () => supabase.from('profiles').select('*').order('full_name'),
+      ['profiles'],
+      (rows) => setPortalUsers((rows || []).map(profileToUserData)),
     );
     return () => unsub();
   }, [authLoading]);
@@ -328,12 +327,12 @@ const AdminRoster = ({ hideHeader = false }) => {
   useEffect(() => {
     if (authLoading || !canApproveDeletion) return;
     setPendingLoading(true);
-    const unsub = onSnapshot(
-      query(collection(db, 'rosterPendingActions'),
-        where('status', '==', 'pending'),
-        orderBy('createdAt', 'asc')),
-      (snap) => {
-        setPendingActions(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    const unsub = live(
+      () => supabase.from('roster_pending_actions').select('*')
+        .eq('status', 'pending').order('created_at'),
+      ['roster_pending_actions'],
+      (rows) => {
+        setPendingActions(fromRows(rows).map(a => ({ ...a, createdAt: asTimestamp(a.createdAt) })));
         setPendingLoading(false);
       },
       () => setPendingLoading(false),
@@ -499,19 +498,9 @@ const AdminRoster = ({ hideHeader = false }) => {
     if (!window.confirm(`Assign cadet IDs to ${unassigned.length} cadet${unassigned.length !== 1 ? 's' : ''} without one? IDs are permanent.`)) return;
     setBackfilling(true);
     try {
-      const counterRef = doc(db, 'settings', 'cadetCounter');
-      let startNum;
-      await runTransaction(db, async (tx) => {
-        const snap = await tx.get(counterRef);
-        startNum = snap.exists() ? (snap.data().count || 0) : 0;
-        tx.set(counterRef, { count: startNum + unassigned.length }, { merge: true });
-      });
-      const batch = writeBatch(db);
-      unassigned.forEach((entry, i) => {
-        batch.update(doc(db, 'roster', entry.id), { cadetNumber: startNum + i + 1 });
-      });
-      await batch.commit();
-      showToast(`Assigned IDs to ${unassigned.length} cadet${unassigned.length !== 1 ? 's' : ''}`);
+      // The database numbers them in order of creation, from the school's counter.
+      const n = must(await supabase.rpc('roster_assign_cadet_numbers'));
+      showToast(`Assigned IDs to ${n} cadet${n !== 1 ? 's' : ''}`);
     } catch (err) {
       console.error('Backfill failed:', err);
       showToast('Backfill failed — see console', true);
@@ -524,30 +513,27 @@ const AdminRoster = ({ hideHeader = false }) => {
     if (!window.confirm('Re-sync all Platoon Leader and Squad Leader entries to the leadership collection? This fixes missing PL/SL slots in the Cadet Portal chain of command.')) return;
     setSyncingLeadership(true);
     try {
-      const snap = await getDocs(query(
-        collection(db, 'roster'),
-        where('position', 'in', ['Platoon Leader', 'Squad Leader']),
-      ));
-      const batch = writeBatch(db);
+      const rows = must(await supabase.from('roster').select('*')
+        .in('position', ['Platoon Leader', 'Squad Leader']));
+      const writes = [];
       let count = 0;
-      snap.docs.forEach(d => {
-        const { fullName, position, company, platoon, squad } = d.data();
+      rosterFromRows(rows).forEach(({ fullName, position, company, platoon, squad }) => {
         if (!company) return;
         const docId = leadershipDocId(position, company, platoon, squad);
         if (!docId) return;
         const cfg = LEADERSHIP_SYNC_CONFIG[position];
-        batch.set(doc(db, 'leadership', docId), {
+        writes.push(saveLeadership(docId, {
           name:        fullName || '',
           role:        cfg?.role || position,
           company:     company  || '',
           platoon:     platoon  || '',
           squad:       position === 'Squad Leader' ? (squad || '') : '',
           syncMaster:  'roster',
-          syncedAt:    serverTimestamp(),
-        }, { merge: true });
+          syncedAt:    new Date().toISOString(),
+        }));
         count++;
       });
-      await batch.commit();
+      await Promise.all(writes);
       showToast(`Synced ${count} leadership doc${count !== 1 ? 's' : ''}`);
     } catch (err) {
       console.error('Leadership sync failed:', err);
@@ -641,19 +627,17 @@ const AdminRoster = ({ hideHeader = false }) => {
             // officer or BC/CSM if NCO.
             const rankOrPositionChanged = 'rank' in changedFields || 'position' in changedFields;
             const isS1Change = role === 's1_adjutant';
-            addDoc(collection(db, 'rosterChangelog'), {
-              rosterId: editingId,
-              cadetName: existingEntry.fullName,
+            supabase.from('roster_changelog').insert({
+              roster_id: editingId,
+              cadet_name: existingEntry.fullName,
               changes: changedFields,
-              changedBy: user?.uid || '',
-              changedByName: userData?.fullName || '',
-              changedByRole: role || '',
-              timestamp: serverTimestamp(),
+              changed_by_name: userData?.fullName || '',
+              changed_by_role: role || '',
               ...(rankOrPositionChanged && isS1Change && {
-                flaggedForApproval: true,
-                flagReason: 'S1 adjutant changed rank/position — requires BC/CSM review per chain of command policy',
+                flagged_for_approval: true,
+                flag_reason: 'S1 adjutant changed rank/position — requires BC/CSM review per chain of command policy',
               }),
-            }).catch(err => console.warn('[rosterChangelog] write failed:', err));
+            }).then(({ error }) => { if (error) console.warn('[roster_changelog] write failed:', error); });
 
             // Write an immediate security alert log entry when S1 changes rank/position
             if (rankOrPositionChanged && isS1Change) {
@@ -668,7 +652,7 @@ const AdminRoster = ({ hideHeader = false }) => {
           }
         }
 
-        await updateDoc(doc(db, 'roster', editingId), { ...payload, updatedAt: serverTimestamp() });
+        must(await supabase.from('roster').update(rosterToRow(payload)).eq('id', editingId));
         showToast('Entry updated');
         writeLog({
           type: 'roster', action: 'update',
@@ -687,27 +671,9 @@ const AdminRoster = ({ hideHeader = false }) => {
           setSaving(false);
           return;
         }
-        // Atomically assign the next 5-digit cadet number
-        const counterRef = doc(db, 'settings', 'cadetCounter');
-        let cadetNumber = null;
-        try {
-          await runTransaction(db, async (tx) => {
-            const snap = await tx.get(counterRef);
-            const current = snap.exists() ? (snap.data().count || 0) : 0;
-            cadetNumber = current + 1;
-            tx.set(counterRef, { count: cadetNumber }, { merge: true });
-          });
-        } catch (numErr) {
-          console.warn('cadetCounter transaction failed (non-fatal):', numErr);
-        }
-
-        const newDoc = await addDoc(collection(db, 'roster'), {
-          ...payload,
-          ...(cadetNumber != null ? { cadetNumber } : {}),
-          createdAt:  serverTimestamp(),
-          updatedAt:  serverTimestamp(),
-          createdBy:  user?.uid || '',
-        });
+        // The database assigns the next cadet number and created_by.
+        const newDoc = rosterFromRow(must(await supabase.from('roster')
+          .insert(rosterToRow(payload)).select().single()));
         showToast('Cadet added');
         writeLog({
           type: 'roster', action: 'create',
@@ -722,51 +688,19 @@ const AdminRoster = ({ hideHeader = false }) => {
         // create a pending submission for them so they appear in the tracker.
         // Runs after the roster save succeeds; failures are non-fatal.
         try {
-          const now = Timestamp.now();
-          const evSnap = await getDocs(
-            query(collection(db, 'formEvents'), where('dueDate', '>=', now))
-          );
-          const matchingEvents = evSnap.docs
-            .map(d => ({ id: d.id, ...d.data() }))
+          const evRows = must(await supabase.from('form_events').select('id, scope, company')
+            .gte('due_date', new Date().toISOString()));
+          const matchingEvents = (evRows || [])
             .filter(e => e.scope === 'battalion' || e.company === payload.company);
 
           if (matchingEvents.length > 0) {
-            // Check which events already have a submission for this roster doc
-            // (guards against duplicate inserts if called twice by accident).
-            const existSnap = await getDocs(
-              query(collection(db, 'formSubmissions'), where('rosterDocId', '==', newDoc.id))
-            );
-            const existingEventIds = new Set(existSnap.docs.map(d => d.data().eventId));
-            const missing = matchingEvents.filter(e => !existingEventIds.has(e.id));
-
-            if (missing.length > 0) {
-              const syncBatch = writeBatch(db);
-              missing.forEach(event => {
-                const subRef = doc(collection(db, 'formSubmissions'));
-                syncBatch.set(subRef, {
-                  eventId:          event.id,
-                  rosterDocId:      newDoc.id,
-                  linkedUid:        payload.linkedUid        || null,
-                  cadetName:        payload.fullName         || '',
-                  rank:             payload.rank             || '',
-                  company:          payload.company          || '',
-                  secondaryCompany: payload.secondaryCompany || '',
-                  letLevel:         payload.letLevel         || '',
-                  status:           'pending',
-                  turnedInAt:       null,
-                  turnedInBy:       null,
-                  turnedInByName:   null,
-                  notes:            '',
-                  fileUrl:          null,
-                  fileStoragePath:  null,
-                });
-                syncBatch.update(doc(db, 'formEvents', event.id), {
-                  totalCadets: increment(1),
-                });
-              });
-              await syncBatch.commit();
-              console.log(`S1 sync: added ${payload.fullName} to ${missing.length} active event(s)`);
-            }
+            // One submission per cadet per event; existing ones are skipped.
+            // total_cadets is kept by the database.
+            must(await supabase.from('form_submissions').upsert(
+              matchingEvents.map(ev => newSubmissionFor(ev.id, newDoc)),
+              { onConflict: 'event_id,roster_id', ignoreDuplicates: true },
+            ));
+            console.log(`S1 sync: added ${payload.fullName} to ${matchingEvents.length} active event(s)`);
           }
         } catch (syncErr) {
           // Non-fatal — the cadet is on the roster; S1 can manually add them if needed.
@@ -780,20 +714,9 @@ const AdminRoster = ({ hideHeader = false }) => {
       // regardless of syncMaster — the syncMaster flag only controls the
       // reverse direction (portal → roster, handled in AdminUsers.jsx).
       if (form.linkedUid) {
-        const syncFields = {
-          fullName: payload.fullName,
-          rank:     payload.rank,
-          position: payload.position,
-          company:  payload.company,
-          ...(payload.platoon          !== undefined ? { platoon:          payload.platoon          } : {}),
-          ...(payload.squad            !== undefined ? { squad:            payload.squad            } : {}),
-          ...(payload.secondaryCompany !== undefined ? { secondaryCompany: payload.secondaryCompany } : {}),
-          gender:   payload.gender,
-          letLevel: payload.letLevel,
-          updatedAt: serverTimestamp(),
-        };
+        // (Gender has no profile column, so it stays on the roster only.)
         try {
-          await updateDoc(doc(db, 'users', form.linkedUid), syncFields);
+          must(await supabase.from('profiles').update(profileSyncRow(payload)).eq('user_id', form.linkedUid));
         } catch (syncErr) {
           // Non-fatal — roster save succeeded; just log the sync miss
           console.warn('Roster→portal sync failed:', syncErr);
@@ -811,7 +734,7 @@ const AdminRoster = ({ hideHeader = false }) => {
 
         // If position or company changed, remove the stale leadership entry
         if (oldDocId && oldDocId !== newDocId) {
-          await deleteDoc(doc(db, 'leadership', oldDocId)).catch(() => {});
+          await deleteLeadership(oldDocId).catch(() => {});
         }
 
         if (newDocId) {
@@ -828,11 +751,9 @@ const AdminRoster = ({ hideHeader = false }) => {
           };
           // Only write portrait if we actually have one — preserves a manually-uploaded photo
           if (portrait) syncData.portrait = portrait;
-          await setDoc(
-            doc(db, 'leadership', newDocId),
-            syncData,
-            { merge: true },  // preserves manually-set desc/quote/portrait from Publishing Hub
-          );
+          // Only the given fields change, so a quote or portrait set in the
+          // Publishing Hub is kept.
+          await saveLeadership(newDocId, syncData);
         }
       } catch (lErr) {
         // Non-fatal — leadership display may be stale until next save or manual update
@@ -842,7 +763,7 @@ const AdminRoster = ({ hideHeader = false }) => {
       closeModal();
     } catch (err) {
       console.error('Roster save failed:', err);
-      if (err?.code === 'permission-denied') {
+      if (err?.code === '42501' || /row-level security|not allowed|cannot change/i.test(err?.message || '')) {
         showToast('Permission denied — verify your company matches the entry');
       } else {
         showToast('Save failed — try again');
@@ -857,17 +778,9 @@ const AdminRoster = ({ hideHeader = false }) => {
   // Non-fatal — a failure here should not block the roster deletion.
   const deleteSubmissionsForCadet = async (rosterId) => {
     try {
-      const snap = await getDocs(
-        query(collection(db, 'formSubmissions'), where('rosterDocId', '==', rosterId))
-      );
-      if (snap.empty) return;
-      // Batch-delete in chunks of 490 to stay under the 500-op limit
-      const docs = snap.docs;
-      for (let i = 0; i < docs.length; i += 490) {
-        const batch = writeBatch(db);
-        docs.slice(i, i + 490).forEach(d => batch.delete(d.ref));
-        await batch.commit();
-      }
+      // Deleting the roster row also removes them (on delete cascade); this
+      // just does it first, as before.
+      must(await supabase.from('form_submissions').delete().eq('roster_id', rosterId));
     } catch (err) {
       console.warn('S1 submission cleanup failed (non-fatal):', err);
     }
@@ -883,10 +796,10 @@ const AdminRoster = ({ hideHeader = false }) => {
       if (canApproveDeletion) {
         // Staff (70+): immediate delete — clean up S1 submissions first
         await deleteSubmissionsForCadet(entry.id);
-        await deleteDoc(doc(db, 'roster', entry.id));
+        must(await supabase.from('roster').delete().eq('id', entry.id));
         // Remove the leadership entry if this cadet held a public-facing position
-        const lDocId = entry.position ? leadershipDocId(entry.position, entry.company) : null;
-        if (lDocId) deleteDoc(doc(db, 'leadership', lDocId)).catch(() => {});
+        const lDocId = entry.position ? leadershipDocId(entry.position, entry.company, entry.platoon, entry.squad) : null;
+        if (lDocId) deleteLeadership(lDocId).catch(() => {});
         writeLog({
           type: 'roster', action: 'delete',
           description: `Removed ${entry.fullName} from the roster`,
@@ -896,19 +809,17 @@ const AdminRoster = ({ hideHeader = false }) => {
         showToast('Entry removed');
       } else {
         // Commander / assistant: submit for S1 approval
-        await addDoc(collection(db, 'rosterPendingActions'), {
-          type: 'delete',
-          rosterId:          entry.id,
-          cadetName:         entry.fullName,
-          cadetCompany:      entry.company,
-          cadetRank:         entry.rank    || null,
-          cadetPosition:     entry.position || null,
-          requestedBy:       user?.uid || '',
-          requestedByName:   userData?.fullName || '',
-          requestedByRole:   role || '',
+        must(await supabase.from('roster_pending_actions').insert({
+          type:              'delete',
+          roster_id:         entry.id,
+          cadet_name:        entry.fullName,
+          cadet_company:     entry.company,
+          cadet_rank:        entry.rank     || null,
+          cadet_position:    entry.position || null,
+          requested_by_name: userData?.fullName || '',
+          requested_by_role: role || '',
           status:            'pending',
-          createdAt:         serverTimestamp(),
-        });
+        }));
         writeLog({
           type: 'roster', action: 'delete_requested',
           description: `${userData?.fullName} requested deletion of ${entry.fullName} — pending Battalion S1 approval`,
@@ -931,18 +842,18 @@ const AdminRoster = ({ hideHeader = false }) => {
     try {
       // Clean up S1 Tracker submissions before removing the roster doc
       await deleteSubmissionsForCadet(action.rosterId);
-      await deleteDoc(doc(db, 'roster', action.rosterId));
+      if (action.rosterId) must(await supabase.from('roster').delete().eq('id', action.rosterId));
       // Remove stale leadership entry if the cadet held a public-facing position
       if (action.cadetPosition) {
         const lDocId = leadershipDocId(action.cadetPosition, action.cadetCompany || '');
-        if (lDocId) deleteDoc(doc(db, 'leadership', lDocId)).catch(() => {});
+        if (lDocId) deleteLeadership(lDocId).catch(() => {});
       }
-      await updateDoc(doc(db, 'rosterPendingActions', action.id), {
-        status:          'approved',
-        reviewedBy:      user?.uid || '',
-        reviewedByName:  userData?.fullName || '',
-        reviewedAt:      serverTimestamp(),
-      });
+      must(await supabase.from('roster_pending_actions').update({
+        status:           'approved',
+        reviewed_by:      user?.uid || null,
+        reviewed_by_name: userData?.fullName || '',
+        reviewed_at:      new Date().toISOString(),
+      }).eq('id', action.id));
       writeLog({
         type: 'roster', action: 'delete',
         description: `Approved deletion of ${action.cadetName} (requested by ${action.requestedByName})`,
@@ -962,12 +873,12 @@ const AdminRoster = ({ hideHeader = false }) => {
     if (rejectingAction) return;
     setRejectingAction(action.id);
     try {
-      await updateDoc(doc(db, 'rosterPendingActions', action.id), {
-        status:          'rejected',
-        reviewedBy:      user?.uid || '',
-        reviewedByName:  userData?.fullName || '',
-        reviewedAt:      serverTimestamp(),
-      });
+      must(await supabase.from('roster_pending_actions').update({
+        status:           'rejected',
+        reviewed_by:      user?.uid || null,
+        reviewed_by_name: userData?.fullName || '',
+        reviewed_at:      new Date().toISOString(),
+      }).eq('id', action.id));
       writeLog({
         type: 'roster', action: 'delete_rejected',
         description: `Rejected deletion request for ${action.cadetName} (requested by ${action.requestedByName})`,
@@ -990,10 +901,9 @@ const AdminRoster = ({ hideHeader = false }) => {
     setHistoryExpanded(null);
     setHistoryLoading(true);
     try {
-      const q    = query(collection(db, 'cadetYearlyHistory'), where('rosterId', '==', entry.id));
-      const snap = await getDocs(q);
-      const records = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
+      const rows = must(await supabase.from('cadet_yearly_history').select('*').eq('roster_id', entry.id));
+      const records = fromRows(rows)
+        .map(r => ({ ...r, rosterId: r.rosterId, archivedAt: asTimestamp(r.archivedAt) }))
         .sort((a, b) => (b.schoolYear || '').localeCompare(a.schoolYear || ''));
       setHistoryRecords(records);
       if (records.length > 0) setHistoryExpanded(records[0].schoolYear);
@@ -1011,33 +921,33 @@ const AdminRoster = ({ hideHeader = false }) => {
     setGraduating(true);
     try {
       const rosterId = graduateConf.id;
-      const batch = writeBatch(db);
-
-      // Delete all associated records across collections
-      const relatedCollections = [
-        { col: 'fundraiserEntries',      field: 'cadetId'    },
-        { col: 'cadetChallengeRecords',  field: 'cadetId'    },
-        { col: 'uniformSizes',           field: 'cadetId'    },
-        { col: 'cadetYearlyHistory',     field: 'rosterId'   },
-        { col: 'formSubmissions',        field: 'rosterDocId' },
+      // Delete associated records. Tables owned by other groups may not exist
+      // yet, so a failure there is logged and skipped. Form submissions go
+      // with the roster row (on delete cascade).
+      const related = [
+        { table: 'fundraiser_entries',      column: 'cadet_id'  },
+        { table: 'cadet_challenge_records', column: 'cadet_id'  },
+        { table: 'uniform_sizes',           column: 'cadet_id'  },
+        { table: 'cadet_yearly_history',    column: 'roster_id' },
       ];
-      for (const { col, field } of relatedCollections) {
-        const snap = await getDocs(query(collection(db, col), where(field, '==', rosterId)));
-        snap.forEach(d => batch.delete(d.ref));
+      for (const { table, column } of related) {
+        const { error } = await supabase.from(table).delete().eq(column, rosterId);
+        if (error) console.warn(`Graduate: could not clear ${table}:`, error.message);
       }
 
       // Remove cadet from any S5 Shop completions maps
-      const s5Snap = await getDocs(collection(db, 's5Shop'));
-      s5Snap.forEach(taskDoc => {
-        if (taskDoc.data().completions?.[rosterId] !== undefined) {
-          batch.update(taskDoc.ref, { [`completions.${rosterId}`]: deleteField() });
-        }
-      });
+      const { data: s5Rows, error: s5Err } = await supabase.from('s5_shop').select('id, completions');
+      if (s5Err) console.warn('Graduate: could not read s5_shop:', s5Err.message);
+      for (const task of s5Rows || []) {
+        if (task.completions?.[rosterId] === undefined) continue;
+        const rest = { ...task.completions };
+        delete rest[rosterId];
+        const { error } = await supabase.from('s5_shop').update({ completions: rest }).eq('id', task.id);
+        if (error) console.warn('Graduate: could not update s5_shop:', error.message);
+      }
 
-      // Delete the roster doc itself
-      batch.delete(doc(db, 'roster', rosterId));
-
-      await batch.commit();
+      // Delete the roster row itself
+      must(await supabase.from('roster').delete().eq('id', rosterId));
       setGraduateConf(null);
       showToast(`${graduateConf.fullName} removed from roster`);
     } catch (err) {
@@ -1619,10 +1529,10 @@ const AdminRoster = ({ hideHeader = false }) => {
           try {
             await Promise.all(eligible.map(async e => {
               // Update roster entry
-              await updateDoc(doc(db, 'roster', e.id), { rank: e.targetRank });
+              must(await supabase.from('roster').update({ rank: e.targetRank }).eq('id', e.id));
               // Sync to linked portal account if present
               if (e.linkedUid) {
-                try { await updateDoc(doc(db, 'users', e.linkedUid), { rank: e.targetRank }); }
+                try { must(await supabase.from('profiles').update({ rank: e.targetRank }).eq('user_id', e.linkedUid)); }
                 catch { /* non-fatal */ }
               }
             }));
