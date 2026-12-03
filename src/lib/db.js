@@ -4,6 +4,7 @@
 // patterns that go with them are in docs/SUPABASE_PORTING.md.
 
 import { supabase } from './supabase';
+import { getSite } from './site';
 
 // ── Row <-> object ──────────────────────────────────────────────────────────
 // Tables use snake_case columns named after the old Firestore fields
@@ -120,28 +121,18 @@ export function live(load, tables, onData, onError = (e) => console.error(e)) {
 // Signed-in users belong to one school (profiles.school_id), and inserts get
 // school_id from the column default, so most code never needs this. Public
 // pages (no sign-in) need to know which school's site they are showing:
-//   1. ?school=<slug> in the URL (remembered for the tab)
-//   2. the subdomain, as in <slug>.cadetcadre.com
-//   3. VITE_DEFAULT_SCHOOL_SLUG
-//   4. the only active school, when there is exactly one
+//   1. the school site being shown (src/lib/site.js: <slug>.cadetcadre.com,
+//      or ?school=<slug> on test hosts)
+//   2. VITE_DEFAULT_SCHOOL_SLUG
+//   3. the only active school, when there is exactly one
 // The signed-in user's school wins over all of these.
 
 let schoolPromise = null;
 
 function slugFromLocation() {
   if (typeof window === 'undefined') return null;
-  const fromQuery = new URLSearchParams(window.location.search).get('school');
-  if (fromQuery) {
-    try { sessionStorage.setItem('schoolSlug', fromQuery); } catch { /* private mode */ }
-    return fromQuery;
-  }
-  try {
-    const saved = sessionStorage.getItem('schoolSlug');
-    if (saved) return saved;
-  } catch { /* private mode */ }
-  const host = window.location.hostname;
-  const m = host.match(/^([a-z0-9-]+)\.cadetcadre\.(com|org)$/);
-  if (m && m[1] !== 'www' && m[1] !== 'app') return m[1];
+  const site = getSite();
+  if (site.mode === 'school') return site.slug;
   return import.meta.env.VITE_DEFAULT_SCHOOL_SLUG || null;
 }
 

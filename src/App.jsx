@@ -7,6 +7,7 @@ import { canAccessRoute } from './lib/authz';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ConfirmProvider } from './contexts/ConfirmContext';
 import { setAnalyticsAdminMode } from './lib/analytics';
+import { getSite, platformUrl } from './lib/site';
 
 // --- COMPONENTS ---
 // Navbar/Footer stay eager: they render on almost every route, so splitting
@@ -96,6 +97,11 @@ const AdminAttendance     = lazy(() => import('./pages/AdminAttendance'));
 const AdminScholarshipBoard = lazy(() => import('./pages/AdminScholarshipBoard'));
 const AdminAFIPrep          = lazy(() => import('./pages/AdminAFIPrep'));
 const AdminTeamsPrivate     = lazy(() => import('./pages/AdminTeamsPrivate'));
+
+// --- CADET CADRE PLATFORM SITE (cadetcadre.com) ---
+const PlatformLayout = lazy(() => import('./platform/PlatformLayout'));
+const Landing        = lazy(() => import('./platform/pages/Landing'));
+const ComingSoon     = lazy(() => import('./platform/pages/ComingSoon'));
 
 const RouteFallback = () => (
   <div className="min-h-screen bg-slate-950 flex items-center justify-center">
@@ -212,6 +218,39 @@ const AppContent = () => {
 
   // Logic to hide Navbar and Footer on Admin pages
   const isAdminPage = location.pathname.startsWith('/admin') || location.pathname === '/uniform-requests';
+
+  // cadetcadre.com shows the platform site; <slug>.cadetcadre.com shows that
+  // school's public site (src/lib/site.js). The portal (/admin/*) and its
+  // login live only on the platform site.
+  const site = getSite();
+
+  if (site.mode === 'school' && site.realDomain && isAdminPage) {
+    window.location.replace(platformUrl(location.pathname + location.search));
+    return null;
+  }
+
+  if (site.mode === 'platform' && !isAdminPage) {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route element={<PlatformLayout />}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Navigate to="/admin" replace />} />
+            <Route path="/features" element={<ComingSoon title="Features" />} />
+            <Route path="/for-schools" element={<ComingSoon title="For Schools" />} />
+            <Route path="/for-districts" element={<ComingSoon title="For Districts" />} />
+            <Route path="/find" element={<ComingSoon title="Find a School" />} />
+            <Route path="/request" element={<ComingSoon title="Request your school" />} />
+            <Route path="/contact" element={<ComingSoon title="Contact" />} />
+            <Route path="/privacy" element={<ComingSoon title="Privacy Policy" />} />
+            <Route path="/terms" element={<ComingSoon title="Terms of Service" />} />
+            <Route path="*" element={<ComingSoon title="Page not found" />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    );
+  }
+
 
   if (loading) return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center">
