@@ -70,6 +70,21 @@ export default function PlatformAdmin() {
   const [tab, setTab] = useState('pending');
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
+  const [messages, setMessages] = useState(null);
+
+  const loadMessages = useCallback(async () => {
+    const { data, error: err } = await supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(200);
+    if (err) setError(err.message);
+    setMessages(data || []);
+  }, []);
+
+  const markHandled = async (m) => {
+    const { error: err } = await supabase.from('contact_messages')
+      .update({ handled_at: m.handled_at ? null : new Date().toISOString(), handled_by: m.handled_at ? null : user.id })
+      .eq('id', m.id);
+    if (err) setError(err.message);
+    loadMessages();
+  };
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.from('school_requests')
@@ -85,10 +100,10 @@ export default function PlatformAdmin() {
     supabase.rpc('is_platform_admin').then(({ data }) => {
       if (!live) return;
       setIsAdmin(!!data);
-      if (data) load();
+      if (data) { load(); loadMessages(); }
     });
     return () => { live = false; };
-  }, [user, load]);
+  }, [user, load, loadMessages]);
 
   const review = async (schoolId, approve, note) => {
     setBusyId(schoolId);
@@ -116,7 +131,7 @@ export default function PlatformAdmin() {
       <main className="cc-band">
         <div className="cc-wrap cc-narrow" style={{ maxWidth: 880 }}>
           <p className="cc-eyebrow">Cadet Cadre admin</p>
-          <h1 className="cc-h2">School requests</h1>
+          <h1 className="cc-h2">School requests and messages</h1>
 
           {isAdmin === null && <p className="cc-body">Checking access…</p>}
           {isAdmin === false && <p className="cc-body">This page is only for Cadet Cadre admins.</p>}
@@ -130,13 +145,42 @@ export default function PlatformAdmin() {
                 <button role="tab" aria-selected={tab === 'reviewed'} className={tab === 'reviewed' ? 'on' : ''} onClick={() => setTab('reviewed')}>
                   Reviewed
                 </button>
+                <button role="tab" aria-selected={tab === 'messages'} className={tab === 'messages' ? 'on' : ''} onClick={() => setTab('messages')}>
+                  Messages ({(messages || []).filter(m => !m.handled_at).length})
+                </button>
               </div>
               {error && <div className="cc-alert" role="alert">{error}</div>}
-              {rows === null && <p className="cc-body">Loading…</p>}
-              {rows && shown.length === 0 && (
+              {tab === 'messages' && (
+                <div className="cc-list">
+                  {messages === null && <p className="cc-body">Loading…</p>}
+                  {messages && messages.length === 0 && <p className="cc-body">No messages yet.</p>}
+                  {(messages || []).map(m => (
+                    <article key={m.id} className="cc-card cc-req" style={m.handled_at ? { opacity: 0.7 } : undefined}>
+                      <div className="cc-req__head">
+                        <div>
+                          <h3 className="cc-h3">{m.name}</h3>
+                          <p className="cc-listitem__meta">
+                            <a className="cc-link" href={`mailto:${m.email}`}>{m.email}</a>
+                            {[m.role, m.school].filter(Boolean).map(x => ` · ${x}`).join('')} · {fmt(m.created_at)}
+                          </p>
+                        </div>
+                        <span className={`cc-badge ${m.handled_at ? '' : 'cc-badge--pending'}`}>{m.handled_at ? 'Handled' : m.topic}</span>
+                      </div>
+                      <p className="cc-req__msg">{m.message}</p>
+                      <p style={{ marginTop: 14 }}>
+                        <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => markHandled(m)}>
+                          {m.handled_at ? 'Mark not handled' : 'Mark handled'}
+                        </button>
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
+              {tab !== 'messages' && rows === null && <p className="cc-body">Loading…</p>}
+              {tab !== 'messages' && rows && shown.length === 0 && (
                 <p className="cc-body">{tab === 'pending' ? 'No requests are waiting.' : 'Nothing reviewed yet.'}</p>
               )}
-              <div className="cc-list">
+              <div className="cc-list" hidden={tab === 'messages'}>
                 {shown.map(r => <RequestCard key={r.school_id} r={r} busy={busyId === r.school_id} onReview={review} />)}
               </div>
             </>

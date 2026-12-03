@@ -1,10 +1,68 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users, Award, CalendarDays, Package, Trophy, UserCircle, Globe, Check, ArrowRight, Building2, Landmark,
 } from 'lucide-react';
 
-const STAFF = ['S1 Personnel', 'S2 Security', 'S3 Operations', 'S4 Logistics', 'S5 Public Affairs', 'S6 Technology', 'Company Command'];
+// Staff sections in the hero strip. Hover, click or tap one to open its panel.
+const STAFF = [
+  { key: 's1', label: 'S1 Personnel', title: 'S1 Personnel',
+    body: 'Keep the people side of the battalion in order.',
+    points: ['Battalion roster and cadet profiles', 'Account approvals and position assignments', 'Promotion boards and awards registry', 'Camp attendance, participation and meeting logs'] },
+  { key: 's2', label: 'S2 Security', title: 'S2 Security',
+    body: 'Inspect and account for sensitive equipment.',
+    points: ['List of inspectable items, like drill rifles and cabinets', 'Assign inspections to S2 assistants', 'Checklists with notes and photos', 'Review, approve or send back each inspection'] },
+  { key: 's3', label: 'S3 Operations', title: 'S3 Operations',
+    body: 'Plan the training schedule and track how it went.',
+    points: ['Unit events calendar', 'After-action reviews', 'Honor company standings', 'Leadership calendar and tasks'] },
+  { key: 's4', label: 'S4 Logistics', title: 'S4 Logistics',
+    body: 'Issue uniforms and handle supply without a spreadsheet.',
+    points: ['Uniform sizes for every cadet', 'Uniform items and cadet uniform requests', 'Supply requests and orders', 'Inspection (AFI) prep'] },
+  { key: 's5', label: 'S5 Public Affairs', title: 'S5 Public Affairs',
+    body: 'Run your unit\'s public face.',
+    points: ['Edit your unit\'s public site', 'Photo galleries and newsletters', 'Leadership and team pages', 'Announcements to the battalion'] },
+  { key: 's6', label: 'S6 Technology', title: 'S6 Technology',
+    body: 'Keep the portal running for everyone.',
+    points: ['Battalion stats at a glance', 'Activity log of who changed what', 'Sign-in notices and feedback from cadets', 'Setup checklist for new units'] },
+  { key: 'co', label: 'Company Command', title: 'Company Command',
+    body: 'Commanders, XOs and first sergeants run their own company.',
+    points: ['Company roster and chain of command', 'Company announcements', 'Attendance and service hours', 'Supply and uniform requests for their cadets'] },
+];
+
+function StaffStrip() {
+  const [open, setOpen] = useState(null);
+  // Hover opens on devices with a mouse; click or tap toggles everywhere.
+  const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches;
+  const current = STAFF.find(s => s.key === open);
+  return (
+    <div className="cc-strip" onMouseLeave={() => canHover && setOpen(null)}>
+      <div className="cc-wrap cc-strip__row" role="group" aria-label="What each staff section gets">
+        {STAFF.map(s => (
+          <button key={s.key} type="button" className={open === s.key ? 'on' : ''}
+            aria-expanded={open === s.key} aria-controls="cc-staff-panel"
+            onMouseEnter={() => canHover && setOpen(s.key)}
+            onClick={() => setOpen(o => (o === s.key && !canHover ? null : s.key))}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <div id="cc-staff-panel" className={`cc-staff ${current ? 'is-open' : ''}`} role="region" aria-live="polite"
+        aria-label={current ? current.title : 'Staff sections'}>
+        {current ? (
+          <div className="cc-wrap cc-staff__inner" key={current.key}>
+            <div>
+              <h3 className="cc-h3">{current.title}</h3>
+              <p className="cc-body">{current.body}</p>
+            </div>
+            <ul>{current.points.map(p => <li key={p}><Check size={15} />{p}</li>)}</ul>
+          </div>
+        ) : (
+          <p className="cc-wrap cc-staff__hint">Hover over or tap a section to see what it gets.</p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 const FEATURES = [
   {
@@ -39,42 +97,115 @@ const FEATURES = [
   },
 ];
 
+// Hero preview of the portal, with sample data. Cycles through a few screens
+// on its own; clicking a sidebar item jumps there and stops the cycle.
+// Reduced-motion visitors get no auto-cycle.
+const SCREENS = [
+  {
+    key: 'roster', label: 'Roster', path: 'roster', title: 'Battalion Roster',
+    stats: [['142', 'Cadets'], ['4', 'Companies'], ['12', 'On staff']],
+    cols: ['Cadet', 'Rank', 'Position'],
+    rows: [
+      ['Rivera, M.', 'C/CPT', 'Alpha Co · Commander'],
+      ['Okafor, J.', 'C/1SG', 'Alpha Co · First Sergeant'],
+      ['Nguyen, L.', 'C/SFC', '1st Platoon · Sergeant'],
+      ['Patel, A.', 'C/SSG', '1st Squad · Leader'],
+      ['Brooks, T.', 'C/CPL', '2nd Squad · Team Leader'],
+    ],
+  },
+  {
+    key: 'boards', label: 'Boards', path: 'boards', title: 'Promotion Board',
+    stats: [['9', 'Scheduled'], ['6', 'Passed'], ['Dec 12', 'Next board']],
+    cols: ['Cadet', 'For', 'Result'],
+    rows: [
+      ['Brooks, T.', 'C/SGT', 'Passed · 92'],
+      ['Kim, S.', 'C/CPL', 'Passed · 88'],
+      ['Diaz, R.', 'C/SSG', 'Scheduled'],
+      ['Wright, E.', 'C/SGT', 'Scheduled'],
+      ['Hassan, O.', 'C/CPL', 'Retest'],
+    ],
+  },
+  {
+    key: 'calendar', label: 'Calendar', path: 'calendar', title: 'Training Calendar',
+    stats: [['7', 'This week'], ['3', 'Competitions'], ['0600', 'Next PT']],
+    cols: ['Event', 'When', 'Who'],
+    rows: [
+      ['PT test', 'Tue 0600', 'All companies'],
+      ['Drill practice', 'Wed 1430', 'Drill team'],
+      ['Uniform inspection', 'Thu 0800', 'Alpha, Bravo'],
+      ['Raider meet', 'Sat 0700', 'Raiders'],
+      ['Staff meeting', 'Mon 1500', 'Battalion staff'],
+    ],
+  },
+  {
+    key: 'logistics', label: 'Logistics', path: 'supply', title: 'Uniform Issue',
+    stats: [['118', 'Issued'], ['14', 'Requests'], ['5', 'Low stock']],
+    cols: ['Item', 'Size', 'Status'],
+    rows: [
+      ['ASU coat', '40R', 'Issued'],
+      ['Trousers', '32 x 30', 'Requested'],
+      ['Beret', '7 1/4', 'Issued'],
+      ['Low quarters', '9.5', 'Back-ordered'],
+      ['Belt and buckle', 'One size', 'Issued'],
+    ],
+  },
+  {
+    key: 'teams', label: 'Teams', path: 'teams', title: 'Teams',
+    stats: [['6', 'Teams'], ['58', 'Members'], ['2nd', 'Last meet']],
+    cols: ['Team', 'Captain', 'Members'],
+    rows: [
+      ['Armed drill', 'Rivera, M.', '12'],
+      ['Unarmed drill', 'Kim, S.', '14'],
+      ['Raiders', 'Okafor, J.', '10'],
+      ['Color guard', 'Patel, A.', '6'],
+      ['Academic team', 'Nguyen, L.', '8'],
+    ],
+  },
+];
+const CYCLE_MS = 4000;
+
 function PortalPreview() {
-  const rows = [
-    ['Rivera, M.', 'C/CPT', 'Alpha Co · Commander'],
-    ['Okafor, J.', 'C/1SG', 'Alpha Co · First Sergeant'],
-    ['Nguyen, L.', 'C/SFC', '1st Platoon · Sergeant'],
-    ['Patel, A.', 'C/SSG', '1st Squad · Leader'],
-    ['Brooks, T.', 'C/CPL', '2nd Squad · Team Leader'],
-  ];
+  const [i, setI] = useState(0);
+  const [pinned, setPinned] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  useEffect(() => {
+    if (pinned || hovering || reduceMotion) return undefined;
+    const t = setTimeout(() => setI(n => (n + 1) % SCREENS.length), CYCLE_MS);
+    return () => clearTimeout(t);
+  }, [i, pinned, hovering, reduceMotion]);
+
+  const sc = SCREENS[i];
+  const pick = (n) => { setI(n); setPinned(true); };
+
   return (
-    <div className="cc-mock" role="img" aria-label="Preview of the Cadet Cadre portal roster page, with sample data">
+    <div className="cc-mock" onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
       <div className="cc-mock__bar">
         <div className="cc-mock__dots"><i /><i /><i /></div>
-        <div className="cc-mock__url">cadetcadre.com/admin/roster</div>
+        <div className="cc-mock__url">cadetcadre.com/admin/{sc.path}</div>
       </div>
       <div className="cc-mock__body">
-        <div className="cc-mock__side">
-          <span>My Portal</span>
-          <span className="on">Roster</span>
-          <span>Boards</span>
-          <span>Calendar</span>
-          <span>Logistics</span>
-          <span>Teams</span>
+        <div className="cc-mock__side" role="tablist" aria-label="Portal preview screens">
+          {SCREENS.map((x, n) => (
+            <button key={x.key} type="button" role="tab" aria-selected={n === i} aria-controls="cc-mock-screen"
+              className={n === i ? 'on' : ''} onClick={() => pick(n)}>
+              {x.label}
+              {n === i && !pinned && !reduceMotion && <i className="cc-mock__timer" style={{ animationPlayState: hovering ? 'paused' : 'running' }} key={`${x.key}-${hovering}`} />}
+            </button>
+          ))}
         </div>
-        <div className="cc-mock__main">
+        <div className="cc-mock__main" id="cc-mock-screen" role="tabpanel" aria-label={`${sc.title}, sample data`} key={sc.key}>
           <div className="cc-mock__head">
-            <div className="cc-mock__title">Battalion Roster</div>
+            <div className="cc-mock__title">{sc.title}</div>
             <div className="cc-mock__chip">Sample unit</div>
           </div>
           <div className="cc-mock__stats">
-            <div className="cc-mock__stat"><b>142</b><small>Cadets</small></div>
-            <div className="cc-mock__stat"><b>4</b><small>Companies</small></div>
-            <div className="cc-mock__stat"><b>12</b><small>On staff</small></div>
+            {sc.stats.map(([v, l]) => <div className="cc-mock__stat" key={l}><b>{v}</b><small>{l}</small></div>)}
           </div>
           <div className="cc-mock__table">
-            <div className="cc-mock__row"><span>Cadet</span><span>Rank</span><span>Position</span></div>
-            {rows.map(r => (
+            <div className="cc-mock__row">{sc.cols.map(c => <span key={c}>{c}</span>)}</div>
+            {sc.rows.map(r => (
               <div className="cc-mock__row" key={r[0]}>
                 <span>{r[0]}</span><span className="rank">{r[1]}</span><span>{r[2]}</span>
               </div>
@@ -109,11 +240,7 @@ export default function Landing() {
             <PortalPreview />
           </div>
         </div>
-        <div className="cc-strip">
-          <div className="cc-wrap cc-strip__row">
-            {STAFF.map(s => <span key={s}>{s}</span>)}
-          </div>
-        </div>
+        <StaffStrip />
       </section>
 
       {/* Features */}
