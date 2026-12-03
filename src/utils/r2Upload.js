@@ -1,0 +1,64 @@
+// Uploads a file to the site's R2 storage through the Worker (PUT /api/upload).
+// The Worker stores it under the signed-in account's school and checks the
+// folder's type and size rules (worker/lib/files.js).
+//
+// path: '<folder>/<...>/<name>', folder one of documents, media, s2-inspections,
+// s6-checklists, form-submissions, cadet-documents, meeting-attachments.
+//
+// Resolves to { url, storagePath, fileName, bytes, contentType }.
+
+import { supabase } from '../lib/supabase';
+
+export function safeFileName(name) {
+  return String(name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
+}
+
+async function accessToken() {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error('Please sign in again to upload files.');
+  return token;
+}
+
+export async function uploadToR2(file, path, { onProgress, contentType } = {}) {
+  const token = await accessToken();
+  const type = contentType || file.type || 'application/octet-stream';
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', `/api/upload?path=${encodeURIComponent(path)}`);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.setRequestHeader('Content-Type', type);
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name || path.split('/').pop()));
+    if (onProgress) {
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+      };
+    }
+    xhr.onload = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText || '{}'); } catch { /* not JSON */ }
+      if (xhr.status >= 200 && xhr.status < 300 && data.url) {
+        if (onProgress) onProgress(100);
+        resolve(data);
+      } else {
+        reject(new Error(data.error || `Upload failed (${xhr.status})`));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Upload failed — check your connection and try again.'));
+    xhr.send(file);
+  });
+}
+
+// Deletes a file by the storagePath an upload returned.
+export async function deleteFromR2(storagePath) {
+  const token = await accessToken();
+  const res = await fetch('/api/storage-delete', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ storagePath }),
+  });
+  if (!res.ok) {
+    const { error } = await res.json().catch(() => ({}));
+    throw new Error(error || `Delete failed (${res.status})`);
+  }
+}

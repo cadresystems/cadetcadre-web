@@ -7,12 +7,13 @@
 // The overlay sits on top of AdminLayout so the underlying page is preserved;
 // when the user unlocks, they continue exactly where they left off.
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { clearDeviceTrust } from '../hooks/useIdleLogout';
 import { Lock, LogOut, Loader2, Eye, EyeOff } from 'lucide-react';
 import { getInitials } from '../utils/getInitials';
+import Turnstile from './Turnstile';
 
 const SessionLockScreen = ({ onUnlock }) => {
   const { user, userData } = useAuth();
@@ -21,6 +22,7 @@ const SessionLockScreen = ({ onUnlock }) => {
   const [error,     setError]     = useState('');
   const [loading,   setLoading]   = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const captchaRef = useRef(null);
 
   const handleUnlock = async (e) => {
     e.preventDefault();
@@ -30,7 +32,10 @@ const SessionLockScreen = ({ onUnlock }) => {
     try {
       // Re-checks the password. A correct password unlocks even when the
       // account has 2FA: the session itself was never ended by the soft-lock.
-      const { error: authError } = await supabase.auth.signInWithPassword({ email: user.email, password });
+      const captchaToken = await captchaRef.current?.getToken();
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: user.email, password, options: { captchaToken },
+      });
       if (authError) throw authError;
       sessionStorage.removeItem('sessionLocked');
       setPassword('');
@@ -45,6 +50,7 @@ const SessionLockScreen = ({ onUnlock }) => {
         setError('Unlock failed. Try signing out and back in.');
       }
     } finally {
+      captchaRef.current?.reset();
       setLoading(false);
     }
   };
@@ -113,6 +119,7 @@ const SessionLockScreen = ({ onUnlock }) => {
               </p>
             )}
 
+            <Turnstile ref={captchaRef} className="flex justify-center" />
             <button type="submit" disabled={loading || !password}
               className="w-full py-3.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-black text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-yellow-500/20">
               {loading

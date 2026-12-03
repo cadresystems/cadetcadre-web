@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import SmoothInput from '../components/SmoothInput';
 import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
@@ -22,6 +22,7 @@ import {
   MILITARY_RANKS, INSTRUCTOR_POSITIONS,
 } from '../constants';
 import { usePageMeta } from '../hooks/usePageMeta';
+import Turnstile from '../components/Turnstile';
 
 // Requires the military roster convention: "LASTNAME, FIRSTNAME" (each side
 // may be multiple words, e.g. "DE ALMEIDA, ARTHURO").
@@ -77,6 +78,7 @@ const SignUp = () => {
   
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const captchaRef = useRef(null);
   const navigate = useNavigate();
 
   // JROTC_RANKS and JROTC_POSITIONS imported from constants.js (single source of truth).
@@ -155,10 +157,12 @@ const SignUp = () => {
     try {
       // The database checks the access code again and creates the unapproved
       // profile (supabase/migrations/*_signup.sql); the code is never stored.
+      const captchaToken = await captchaRef.current?.getToken();
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: targetEmail,
         password: formData.password,
         options: {
+          captchaToken,
           data: { school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile },
           emailRedirectTo: `${window.location.origin}/admin`,
         },
@@ -174,6 +178,7 @@ const SignUp = () => {
         : (err?.message || 'SIGN-UP FAILED').toUpperCase();
       setError(msg);
     } finally {
+      captchaRef.current?.reset();
       setLoading(false);
     }
   };
@@ -431,6 +436,7 @@ const SignUp = () => {
             </div>
           </div>
 
+          <Turnstile ref={captchaRef} className="flex justify-center mt-6" />
           <button type="submit" disabled={loading} className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-xl mt-6 hover:bg-yellow-400 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
             {loading ? <Loader2 className="animate-spin" size={18} /> : "Request Access"}
           </button>

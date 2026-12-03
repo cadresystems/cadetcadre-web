@@ -5,6 +5,8 @@ name: Deploy
 # Needs repository secret CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers"
 # template) and VITE_SUPABASE_URL and
 # VITE_SUPABASE_PUBLISHABLE_KEY (public values; repository variables or secrets both work).
+# Optional public variables: VAPID_PUBLIC_KEY (Web Push), VITE_TURNSTILE_SITE_KEY,
+# VITE_CF_ANALYTICS_TOKEN. Worker secrets are set in Cloudflare (see wrangler.jsonc).
 on:
   push:
     branches: [main]
@@ -21,6 +23,9 @@ jobs:
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+      VITE_CF_ANALYTICS_TOKEN: ${{ vars.VITE_CF_ANALYTICS_TOKEN }}
+      VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,9 +37,12 @@ jobs:
         run: npm run build
       - name: Check deploy bundle
         if: github.event_name == 'pull_request'
-        run: npx --yes wrangler@4 deploy --dry-run
+        run: npx --yes wrangler@4 deploy --dry-run --var "SUPABASE_URL:${VITE_SUPABASE_URL:-https://example.supabase.co}"
       - name: Deploy to Cloudflare
         if: github.event_name == 'push'
-        run: npx --yes wrangler@4 deploy
+        run: |
+          args=(--var "SUPABASE_URL:${VITE_SUPABASE_URL}")
+          if [ -n "$VAPID_PUBLIC_KEY" ]; then args+=(--var "VAPID_PUBLIC_KEY:${VAPID_PUBLIC_KEY}"); fi
+          npx --yes wrangler@4 deploy "${args[@]}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

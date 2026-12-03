@@ -1,0 +1,129 @@
+// End-to-end checks of the Worker router with a fake R2 bucket and a fake
+// Supabase (fetch is stubbed): auth, uploads, file serving and deletes.
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import worker from './index.js';
+import { cleanPath, sniffMatches } from './lib/files.js';
+
+const SCHOOL = 'a0000000-0000-0000-0000-000000000000';
+const USERS = {
+  'tok-cadet': { id: '00000000-0000-0000-0000-0000000000a1', role: 'cadet', approved: true },
+  'tok-staff': { id: '00000000-0000-0000-0000-0000000000a2', role: 's1_adjutant', approved: true },
+  'tok-pending': { id: '00000000-0000-0000-0000-0000000000a3', role: 'cadet', approved: false },
+};
+
+function fakeBucket() {
+  const store = new Map();
+  return {
+    store,
+    async put(key, bytes, opts) { store.set(key, { bytes: new Uint8Array(bytes), ...opts }); },
+    async delete(key) { store.delete(key); },
+    async get(key) {
+      const o = store.get(key);
+      if (!o) return null;
+      return {
+        body: new Blob([o.bytes]).stream(), size: o.bytes.length, httpEtag: '"e"', customMetadata: o.customMetadata,
+        writeHttpMetadata(h) { h.set('Content-Type', o.httpMetadata.contentType); },
+      };
+    },
+  };
+}
+
+let env;
+beforeEach(() => {
+  env = {
+    SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_SECRET_KEY: 'sk', APP_SECRET: 'secret',
+    FILES: fakeBucket(), ASSETS: { fetch: async () => new Response('asset') },
+  };
+  vi.stubGlobal('fetch', async (input, init = {}) => {
+    const url = new URL(typeof input === 'string' ? input : input.url);
+    const headers = new Headers(init.headers || (typeof input === 'string' ? {} : input.headers));
+    if (url.pathname.endsWith('/jwks.json')) return Response.json({ keys: [] });
+    if (url.pathname === '/auth/v1/user') {
+      const u = USERS[(headers.get('Authorization') || '').replace('Bearer ', '')];
+      return u ? Response.json({ id: u.id, email: 'x@example.com', aud: 'authenticated' }) : Response.json({ msg: 'bad' }, { status: 401 });
+    }
+    if (url.pathname === '/rest/v1/profiles') {
+      const id = (url.searchParams.get('user_id') || '').replace('eq.', '');
+      const u = Object.values(USERS).find((x) => x.id === id);
+      return Response.json(u ? { user_id: u.id, school_id: SCHOOL, role: u.role, approved: u.approved, suspended: false } : null);
+    }
+    if (url.pathname === '/rest/v1/rpc/api_rate_limit_hit') return Response.json([{ hits: 1, ttl: 60 }]);
+    throw new Error(`unexpected fetch ${url}`);
+  });
+});
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+const PDF = new TextEncoder().encode('%PDF-1.7 test');
+const call = (path, init) => worker.fetch(new Request(`https://site.test${path}`, init), env, { waitUntil() {} });
+const put = (path, body, type, token = 'tok-cadet') => call(`/api/upload?path=${encodeURIComponent(path)}`, {
+  method: 'PUT', body, headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
+});
+
+describe('worker', () => {
+  it('serves the site for non-API paths and 404s unknown API routes', async () => {
+    expect(await (await call('/admin/roster')).text()).toBe('asset');
+    expect((await call('/api/nope')).status).toBe(404);
+  });
+
+  it('requires sign-in and approval to upload', async () => {
+    expect((await put('s2-inspections/1_a.png', PNG, 'image/png', 'bad')).status).toBe(401);
+    expect((await put('s2-inspections/1_a.png', PNG, 'image/png', 'tok-pending')).status).toBe(403);
+  });
+
+  it('checks folder, type and contents', async () => {
+    expect((await put('../x/a.png', PNG, 'image/png')).status).toBe(400);
+    expect((await put('secret/a.png', PNG, 'image/png')).status).toBe(400);
+    expect((await put('s2-inspections/a.pdf', PDF, 'application/pdf')).status).toBe(415);
+    expect((await put('s2-inspections/a.png', PDF, 'image/png')).status).toBe(415);
+    expect((await put('media/x/a.pdf', PDF, 'application/pdf')).status).toBe(403); // PDFs in media need 45+
+  });
+
+  it('stores under the school, serves with the signature, and limits deletes', async () => {
+    const res = await put('form-submissions/evt/sub_1.png', PNG, 'image/png');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.storagePath).toBe('form-submissions/evt/sub_1.png');
+    expect(env.FILES.store.has(`${SCHOOL}/form-submissions/evt/sub_1.png`)).toBe(true);
+
+    const u = new URL(body.url);
+    const got = await call(u.pathname + u.search);
+    expect(got.status).toBe(200);
+    expect(got.headers.get('Content-Type')).toBe('image/png');
+    expect(got.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect((await call(u.pathname)).status).toBe(404); // private folder needs ?t=
+
+    const del = (token) => call('/api/storage-delete', {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ storagePath: body.storagePath }),
+    });
+    expect((await del('tok-cadet')).status).toBe(403); // staff (70+) only
+    expect((await del('tok-staff')).status).toBe(200);
+    expect(env.FILES.store.size).toBe(0);
+  });
+
+  it('serves public documents without a signature', async () => {
+    const body = await (await put('documents/newsletters/1_n.pdf', PDF, 'application/pdf')).json();
+    const res = await call(new URL(body.url).pathname + '?download=1');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Disposition')).toMatch(/^attachment/);
+  });
+
+  it('redirects old document download links to the file', async () => {
+    const res = await call(`/api/cloudinary-sign?download=1&url=${encodeURIComponent('https://site.test/files/a/documents/x.pdf')}`);
+    expect(res.status).toBe(302);
+    expect(res.headers.get('Location')).toBe('/files/a/documents/x.pdf?download=1');
+  });
+});
+
+describe('file helpers', () => {
+  it('cleans paths', () => {
+    expect(cleanPath('documents/news/1_a b.pdf')).toBe('documents/news/1_a b.pdf');
+    expect(cleanPath('documents/x/<script>.pdf')).toBe('documents/x/_script_.pdf');
+    expect(cleanPath('documents')).toBe(null);
+    expect(cleanPath('/etc/passwd')).toBe(null);
+  });
+  it('sniffs types', () => {
+    expect(sniffMatches(PNG.buffer, 'image/png')).toBe(true);
+    expect(sniffMatches(PDF.buffer, 'image/png')).toBe(false);
+  });
+});

@@ -1,101 +1,41 @@
-// Firebase Storage upload for PDF documents (newsletters, regulations, etc.)
-//
-// Cloudinary's ml_default unsigned preset only allows image uploads, so PDFs
-// can't go there without a signed upload API key. Firebase Storage is already
-// in the project and handles any file type natively — PDFs go here instead.
-//
-// Files are stored at:
-//   documents/{folder}/{timestamp}_{filename}   e.g. documents/newsletters/1720000000_Fall2025.pdf
-//
-// The download URL is publicly readable (storage rules allow read: if true for
-// the documents/ path) so cadets can open newsletters without signing in.
+// PDF and attachment uploads (newsletters, regulations, S5 shop, announcements).
+// Files go to R2 through the Worker (see r2Upload.js) at
+//   documents/{folder}/{timestamp}_{filename}
+// and are publicly readable, as the Firebase Storage documents/ path was.
 
-import { storage } from '../firebase';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { validateUpload } from './validateUpload';
+import { uploadToR2, safeFileName } from './r2Upload';
 
 /**
- * Upload a PDF to Firebase Storage.
+ * Upload a PDF.
  *
- * @param {File}   file     — the PDF File object
- * @param {string} folder   — subfolder under `documents/` (e.g. 'newsletters', 'regulations')
+ * @param {File}   file
+ * @param {string} folder   — subfolder under `documents/` (e.g. 'newsletters')
  * @param {function} [onProgress] — optional callback(percent: number)
  * @returns {Promise<{ url: string, fileName: string, bytes: number }>}
  */
 export async function uploadPdfToStorage(file, folder = 'documents', onProgress) {
-  const { valid, error } = await validateUpload(file, 'document');
+  const { valid, error, detectedType } = await validateUpload(file, 'document');
   if (!valid) throw new Error(error);
-
-  // Timestamp prefix prevents name collisions when the same file is
-  // re-uploaded (edited PDF, new version, etc.)
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const path = `documents/${folder}/${Date.now()}_${safeName}`;
-  const storageRef = ref(storage, path);
-
-  return new Promise((resolve, reject) => {
-    const task = uploadBytesResumable(storageRef, file, {
-      contentType: 'application/pdf',
-    });
-
-    task.on(
-      'state_changed',
-      (snapshot) => {
-        if (onProgress) {
-          const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-          onProgress(pct);
-        }
-      },
-      (err) => reject(err),
-      async () => {
-        try {
-          const url = await getDownloadURL(task.snapshot.ref);
-          resolve({ url, fileName: file.name, bytes: file.size });
-        } catch (err) {
-          reject(err);
-        }
-      },
-    );
-  });
+  const path = `documents/${folder}/${Date.now()}_${safeFileName(file.name)}`;
+  const res = await uploadToR2(file, path, { onProgress, contentType: detectedType || 'application/pdf' });
+  return { url: res.url, fileName: file.name, bytes: file.size };
 }
 
 /**
- * Upload a PDF or image (JPEG, PNG, WebP) to Firebase Storage for announcements.
+ * Upload a PDF or image (JPEG, PNG, WebP) for announcements.
  *
- * @param {File}   file     — the File object (PDF or image)
+ * @param {File}   file
  * @param {string} folder   — subfolder under `documents/` (e.g. 'announcements')
  * @param {function} [onProgress] — optional callback(percent: number)
  * @returns {Promise<{ url: string, fileName: string, bytes: number, type: 'pdf'|'image' }>}
  */
 export async function uploadAnnouncementAttachment(file, folder = 'announcements', onProgress) {
   const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-  const { valid, error } = await validateUpload(file, isPdf ? 'document' : 'image');
+  const { valid, error, detectedType } = await validateUpload(file, isPdf ? 'document' : 'image');
   if (!valid) throw new Error(error);
-
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const path = `documents/${folder}/${Date.now()}_${safeName}`;
-  const storageRef = ref(storage, path);
-  const contentType = isPdf ? 'application/pdf' : (file.type || 'application/octet-stream');
-
-  return new Promise((resolve, reject) => {
-    const task = uploadBytesResumable(storageRef, file, { contentType });
-
-    task.on(
-      'state_changed',
-      (snapshot) => {
-        if (onProgress) {
-          const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-          onProgress(pct);
-        }
-      },
-      (err) => reject(err),
-      async () => {
-        try {
-          const url = await getDownloadURL(task.snapshot.ref);
-          resolve({ url, fileName: file.name, bytes: file.size, type: isPdf ? 'pdf' : 'image' });
-        } catch (err) {
-          reject(err);
-        }
-      },
-    );
-  });
+  const path = `documents/${folder}/${Date.now()}_${safeFileName(file.name)}`;
+  const contentType = isPdf ? 'application/pdf' : (detectedType || file.type);
+  const res = await uploadToR2(file, path, { onProgress, contentType });
+  return { url: res.url, fileName: file.name, bytes: file.size, type: isPdf ? 'pdf' : 'image' };
 }
