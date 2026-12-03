@@ -4,6 +4,7 @@ import { Clock, XCircle, PauseCircle } from 'lucide-react';
 import { getCurrentSchool } from '../lib/db';
 import { supabase } from '../lib/supabase';
 import { Lockup } from './Brand';
+import AuthFooter from './AuthFooter';
 import './platform.css';
 
 // Full-page notice in the Cadet Cadre style, shown instead of the portal.
@@ -23,6 +24,7 @@ export function PortalNotice({ icon: Icon = Clock, title, children }) {
         </div>
         <p className="cc-auth__foot"><Link to="/" className="cc-link">Back to cadetcadre.com</Link></p>
       </div>
+      <AuthFooter />
     </div>
   );
 }

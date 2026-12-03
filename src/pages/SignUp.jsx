@@ -12,14 +12,17 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import Turnstile from '../components/Turnstile';
 import { getSite, platformUrl } from '../lib/site';
 import { Lockup } from '../platform/Brand';
+import AuthFooter from '../platform/AuthFooter';
 import '../platform/platform.css';
 
-// Requires the military roster convention: "LASTNAME, FIRSTNAME" (each side
-// may be multiple words, e.g. "DE ALMEIDA, ARTHURO").
-const FULL_NAME_PATTERN = /^[A-Za-z'-]+(?:\s+[A-Za-z'-]+)*,\s*[A-Za-z'-]+(?:\s+[A-Za-z'-]+)*$/;
+import {
+  checkRosterName, checkEmail as validateEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword,
+} from '../platform/validate';
+import { FieldError, PasswordChecklist } from '../platform/FormBits';
+import { useTouched, focusFirstInvalid } from '../platform/useTouched';
 
-// Firebase's own minimum is just 6 characters with no complexity requirement.
-const isStrongPassword = (pw) => pw.length >= 8 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
+// Every field is checked when the person leaves it (see platform/validate.js),
+// so problems show next to the field instead of only at the end.
 
 const SignUp = () => {
   usePageMeta({ title: 'Create your account' });
@@ -71,56 +74,75 @@ const SignUp = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const captchaRef = useRef(null);
+  const formRef = useRef(null);
+  const { touched, touch, touchAll } = useTouched();
+
+  // The access code is checked against the chosen school when the person
+  // leaves the field (and again by the database at sign-up).
+  const [codeCheck, setCodeCheck] = useState({ key: '', ok: null });
+  const codeKey = `${schoolSlug}|${formData.secretCode.trim()}`;
+  const verifyCode = async () => {
+    const code = formData.secretCode.trim();
+    if (!schoolSlug || !code) return null;
+    if (codeCheck.key === codeKey && codeCheck.ok !== null) return codeCheck.ok;
+    const { data, error: err } = await supabase.rpc('check_signup_code', { p_slug: schoolSlug, p_code: code });
+    const ok = err ? null : !!data;
+    setCodeCheck({ key: codeKey, ok });
+    return ok;
+  };
+  const codeBad = codeCheck.key === codeKey && codeCheck.ok === false;
   const navigate = useNavigate();
 
   // JROTC_RANKS and JROTC_POSITIONS imported from constants.js (single source of truth).
   const platoons = ["1st Platoon", "2nd Platoon", "3rd Platoon", "Company HQ"];
   const squads = ["1st Squad", "2nd Squad", "3rd Squad", "4th Squad", "Staff"];
 
+  const isCadet = accountType === 'cadet';
+  let positionError = checkRequired(formData.position, 'Select your position.');
+  if (!positionError && isCadet) {
+    if (formData.letLevel === 'LET 1' && formData.position !== 'Squad Member') positionError = 'LET 1 cadets can only be Squad Member.';
+    else if (formData.letLevel !== 'LET 1' && formData.position === 'Squad Member') positionError = 'Squad Member is only for LET 1. Pick your current position.';
+  }
+  const errors = {
+    school: checkRequired(schoolSlug, 'Select your school.'),
+    code: checkRequired(formData.secretCode, 'Enter your unit access code.')
+      || (codeBad ? 'That code doesn\'t match this school. Ask your instructors for the current code.' : ''),
+    name: checkRosterName(formData.name),
+    email: validateEmail(formData.email),
+    phone: checkPhone(formData.phone),
+    password: isStrongPassword(formData.password) ? '' : 'Your password needs everything on the list.',
+    confirm: checkConfirm(formData.password, formData.confirmPassword),
+    rank: checkRequired(formData.rank, 'Select your rank.')
+      || (isCadet && formData.rank && rankExceedsMax(formData.rank, formData.position) ? 'rank-over' : ''),
+    position: positionError,
+    company: isCadet ? checkRequired(formData.company, 'Select your company.') : '',
+    secondaryCompany: isCadet && BATTALION_COMPANIES.includes(formData.company)
+      ? checkRequired(formData.secondaryCompany, 'Select the company whose class you attend.') : '',
+  };
+  const FIELD_KEYS = Object.keys(errors);
+  const bad = (k) => (touched[k] && errors[k]) || '';
+  const fieldProps = (k) => ({
+    onBlur: touch(k),
+    'aria-invalid': bad(k) ? true : undefined,
+    'aria-describedby': bad(k) ? `err-${k}` : undefined,
+  });
+  // 'rank-over' blocks sign-up; the hint under Position already explains it.
+  const showErr = (k) => <FieldError id={`err-${k}`} msg={bad(k) === 'rank-over' ? '' : bad(k)} />;
+
   const handleSignUpAttempt = async (e) => {
     e.preventDefault();
     setError('');
 
-    if (!FULL_NAME_PATTERN.test(formData.name.trim())) {
-      setError("Enter your name as LASTNAME, FIRSTNAME.");
+    touchAll(FIELD_KEYS);
+    if (Object.values(errors).some(Boolean)) {
+      setError('Fix the fields marked in red.');
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
-
-    if (!schoolSlug) {
-      setError("Select your school.");
+    const codeOk = await verifyCode();
+    if (codeOk === false) {
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
-    }
-    const { data: codeOk } = await supabase.rpc('check_signup_code', { p_slug: schoolSlug, p_code: formData.secretCode });
-    if (!codeOk) {
-      setError("That access code doesn't match your school. Ask your instructors for the current code.");
-      return;
-    }
-
-    if (!isStrongPassword(formData.password)) {
-      setError("Use a password of at least 8 characters with a letter and a number.");
-      return;
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      setError("The passwords don't match.");
-      return;
-    }
-
-    if (accountType === 'cadet') {
-      // LET 1 → Squad Member only; LET 2+ → cannot be Squad Member.
-      if (formData.letLevel === 'LET 1' && formData.position !== 'Squad Member') {
-        setError("LET 1 cadets can only select Squad Member as their position.");
-        return;
-      }
-      if (formData.letLevel !== 'LET 1' && formData.position === 'Squad Member') {
-        setError("Squad Member is only for LET 1 cadets. LET 2 to 4 cadets need a different position.");
-        return;
-      }
-      // Rank ceiling: selected rank cannot exceed the authorized max for position
-      if (rankExceedsMax(formData.rank, formData.position)) {
-        setError(`${formData.rank} is above the highest rank for ${formData.position} (${POSITION_RANKS[formData.position]}). Select a lower rank.`);
-        return;
-      }
     }
 
     setLoading(true);
@@ -190,6 +212,7 @@ const SignUp = () => {
             <Link to="/admin" className="cc-btn cc-btn--ghost cc-btn--block" style={{ marginTop: 24 }}>Back to log in</Link>
           </div>
         </div>
+        <AuthFooter />
       </div>
     );
   }
@@ -204,7 +227,7 @@ const SignUp = () => {
       <div className="cc-auth__inner cc-auth__inner--wide">
         <Link to="/" className="cc-auth__brand" aria-label="Cadet Cadre home"><Lockup size={34} /></Link>
 
-        <form onSubmit={handleSignUpAttempt} className="cc-card cc-auth__card">
+        <form ref={formRef} onSubmit={handleSignUpAttempt} noValidate className="cc-card cc-auth__card">
           <p className="cc-eyebrow">Join your unit</p>
           <h1 className="cc-h2">Create your account</h1>
           <p className="cc-body">You'll need your unit's access code from your instructors. Staff approve each account before it can sign in.</p>
@@ -229,18 +252,22 @@ const SignUp = () => {
               <label className="cc-field">
                 <span>School</span>
                 <span className="cc-input">
-                  <select required value={schoolSlug} onChange={(e) => setSchoolSlug(e.target.value)}>
+                  <select required value={schoolSlug} {...fieldProps('school')} onChange={(e) => { setSchoolSlug(e.target.value); touch('school')(); }}>
                     <option value="">Select your school</option>
                     {schools.map(sc => <option key={sc.slug} value={sc.slug}>{sc.name}</option>)}
                   </select>
                 </span>
+                {showErr('school')}
               </label>
               <label className="cc-field">
                 <span>Unit access code</span>
                 <span className="cc-input">
                   <input type="text" required autoComplete="off" autoCapitalize="characters" spellCheck={false}
-                    value={formData.secretCode} onChange={set('secretCode')} />
+                    value={formData.secretCode} onChange={set('secretCode')}
+                    {...fieldProps('code')} onBlur={() => { touch('code')(); verifyCode(); }} />
                 </span>
+                {showErr('code')}
+                {!bad('code') && codeCheck.key === codeKey && codeCheck.ok === true && <small className="cc-hint cc-hint--ok">Code accepted.</small>}
               </label>
             </div>
 
@@ -249,29 +276,33 @@ const SignUp = () => {
               <span>Full name</span>
               <span className="cc-input">
                 <input type="text" required autoComplete="name" placeholder="LASTNAME, FIRSTNAME" style={{ textTransform: 'uppercase' }}
-                  value={formData.name} onChange={set('name')} />
+                  value={formData.name} onChange={set('name')} {...fieldProps('name')} />
               </span>
-              <small>Last name first, as it appears on the roster.</small>
+              {bad('name') ? showErr('name') : <small>Last name first, as it appears on the roster.</small>}
             </label>
             <div className="cc-row2">
               <label className="cc-field">
                 <span>Email</span>
-                <span className="cc-input"><input type="email" required autoComplete="email" value={formData.email} onChange={set('email')} /></span>
+                <span className="cc-input"><input type="email" required autoComplete="email" value={formData.email} onChange={set('email')} {...fieldProps('email')} /></span>
+                {showErr('email')}
               </label>
               <label className="cc-field">
                 <span>Phone</span>
-                <span className="cc-input"><input type="tel" required autoComplete="tel" value={formData.phone} onChange={set('phone')} /></span>
+                <span className="cc-input"><input type="tel" required autoComplete="tel" value={formData.phone} onChange={set('phone')}
+                  {...fieldProps('phone')} onBlur={() => { touch('phone')(); if (!checkPhone(formData.phone)) setFormData(f => ({ ...f, phone: formatPhone(f.phone) })); }} /></span>
+                {showErr('phone')}
               </label>
             </div>
             <div className="cc-row2">
               <label className="cc-field">
                 <span>Password</span>
-                <span className="cc-input"><input type="password" required minLength={8} autoComplete="new-password" value={formData.password} onChange={set('password')} /></span>
-                <small>8 or more characters, with a letter and a number.</small>
+                <span className="cc-input"><input type="password" required minLength={8} autoComplete="new-password" value={formData.password} onChange={set('password')} {...fieldProps('password')} /></span>
+                <PasswordChecklist password={formData.password} confirm={formData.confirmPassword} showMatch={!!formData.confirmPassword || !!touched.confirm} />
               </label>
               <label className="cc-field">
                 <span>Confirm password</span>
-                <span className="cc-input"><input type="password" required autoComplete="new-password" value={formData.confirmPassword} onChange={set('confirmPassword')} /></span>
+                <span className="cc-input"><input type="password" required autoComplete="new-password" value={formData.confirmPassword} onChange={set('confirmPassword')} {...fieldProps('confirm')} /></span>
+                {formData.confirmPassword ? null : showErr('confirm')}
               </label>
             </div>
 
@@ -280,12 +311,12 @@ const SignUp = () => {
               <label className="cc-field">
                 <span>Rank</span>
                 <span className="cc-input">
-                  <select required value={formData.rank} onChange={set('rank')}>
+                  <select required value={formData.rank} {...fieldProps('rank')} onChange={(e) => { set('rank')(e); touch('rank')(); }}>
                     <option value="" disabled>Select rank</option>
                     {(accountType === 'instructor' ? MILITARY_RANKS : JROTC_RANKS).map(r => <option key={r} value={r}>{r}</option>)}
                   </select>
                 </span>
-                {accountType === 'cadet' && <small>Your current issued rank. If you're not sure, choose C/PVT.</small>}
+                {bad('rank') && bad('rank') !== 'rank-over' ? showErr('rank') : accountType === 'cadet' && <small>Your current issued rank. If you're not sure, choose C/PVT.</small>}
               </label>
 
               {accountType === 'cadet' ? (
@@ -301,11 +332,12 @@ const SignUp = () => {
                 <label className="cc-field">
                   <span>Position</span>
                   <span className="cc-input">
-                    <select required value={formData.position} onChange={set('position')}>
+                    <select required value={formData.position} {...fieldProps('position')} onChange={(e) => { set('position')(e); touch('position')(); }}>
                       <option value="" disabled>Select position</option>
                       {INSTRUCTOR_POSITIONS.map(p => <option key={p} value={p}>{p}</option>)}
                     </select>
                   </span>
+                  {showErr('position')}
                 </label>
               )}
             </div>
@@ -316,7 +348,8 @@ const SignUp = () => {
                   <label className="cc-field">
                     <span>Company</span>
                     <span className="cc-input">
-                      <select required value={formData.company} onChange={(e) => {
+                      <select required value={formData.company} {...fieldProps('company')} onChange={(e) => {
+                        touch('company')();
                         const nextCompany = e.target.value;
                         const isNextBattalion = BATTALION_COMPANIES.includes(nextCompany);
                         const isPrevBattalion = BATTALION_COMPANIES.includes(formData.company);
@@ -335,11 +368,13 @@ const SignUp = () => {
                         {companies.map(c => <option key={c} value={c}>{c} Company</option>)}
                       </select>
                     </span>
+                    {showErr('company')}
                   </label>
                   <label className="cc-field">
                     <span>Position</span>
                     <span className="cc-input">
-                      <select required value={formData.position} onChange={(e) => {
+                      <select required value={formData.position} {...fieldProps('position')} onChange={(e) => {
+                        touch('position')();
                         const newPos = e.target.value;
                         const isHqPos = COMPANY_HQ_LOCKED_POSITIONS.includes(newPos) || COMPANY_HQ_DEFAULT_POSITIONS.includes(newPos);
                         const isNoSquad = NO_SQUAD_POSITIONS.includes(newPos);
@@ -354,6 +389,7 @@ const SignUp = () => {
                         {JROTC_POSITIONS.filter(p => !BATTALION_POSITIONS.includes(p)).map(p => <option key={p} value={p}>{p}</option>)}
                       </select>
                     </span>
+                    {showErr('position')}
                     {authRank && (
                       <small className={rankOver ? 'cc-hint cc-hint--bad' : undefined}>
                         {rankOver ? `${formData.rank} is above the highest rank for this position (${authRank}).` : `Highest rank for this position: ${authRank}.`}
@@ -366,12 +402,12 @@ const SignUp = () => {
                   <label className="cc-field">
                     <span>Class period company</span>
                     <span className="cc-input">
-                      <select required value={formData.secondaryCompany} onChange={set('secondaryCompany')}>
+                      <select required value={formData.secondaryCompany} {...fieldProps('secondaryCompany')} onChange={(e) => { set('secondaryCompany')(e); touch('secondaryCompany')(); }}>
                         <option value="" disabled>Select the company whose class you attend</option>
                         {companies.map(c => <option key={c} value={c}>{c} Company</option>)}
                       </select>
                     </span>
-                    <small>Battalion staff attend one company's class period without being a member of it.</small>
+                    {bad('secondaryCompany') ? showErr('secondaryCompany') : <small>Battalion staff attend one company's class period without being a member of it.</small>}
                   </label>
                 ) : (
                   <div className="cc-row2">
@@ -419,6 +455,7 @@ const SignUp = () => {
 
         <p className="cc-auth__foot"><Link to="/" className="cc-link"><ArrowLeft size={14} /> Back to cadetcadre.com</Link></p>
       </div>
+      <AuthFooter />
     </div>
   );
 };
