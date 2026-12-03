@@ -1,5 +1,24 @@
 import React from 'react';
 import StatusPage from '../platform/StatusPage';
+import PageLoader from '../platform/Loading';
+
+// A tab left open across a deploy still runs the old bundle, whose lazy
+// chunks no longer exist on the server. That isn't a bug in the page, so
+// load the new version once instead of showing the crash screen.
+const STALE_CHUNK = /dynamically imported module|Importing a module script failed|Failed to fetch dynamically|error loading dynamically|ChunkLoadError|Unable to preload CSS/i;
+const RELOAD_KEY = 'cc_stale_reload';
+
+function reloadOnceForNewDeploy() {
+  try {
+    const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
+    if (Date.now() - last < 30000) return false;
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+  } catch { /* storage blocked: still try once */ }
+  const url = new URL(window.location.href);
+  url.searchParams.set('_r', Date.now());
+  window.location.replace(url.toString());
+  return true;
+}
 
 // React error boundaries have to be class components - there's no hook
 // equivalent (getDerivedStateFromError/componentDidCatch aren't available
@@ -9,18 +28,21 @@ import StatusPage from '../platform/StatusPage';
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, reloading: false };
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    return { hasError: true, reloading: STALE_CHUNK.test(String(error?.message || error)) };
   }
 
   componentDidCatch(error, errorInfo) {
+    if (this.state.reloading && reloadOnceForNewDeploy()) return;
+    if (this.state.reloading) this.setState({ reloading: false });
     console.error('Uncaught render error:', error, errorInfo);
   }
 
   render() {
+    if (this.state.hasError && this.state.reloading) return <PageLoader />;
     if (this.state.hasError) {
       return (
         <StatusPage
