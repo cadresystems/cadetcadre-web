@@ -1,0 +1,100 @@
+import React, { useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
+import { Lockup } from './Brand';
+import './platform.css';
+
+const NAV = [
+  { to: '/features', label: 'Features' },
+  { to: '/for-schools', label: 'For Schools' },
+  { to: '/for-districts', label: 'For Districts' },
+  { to: '/find', label: 'Find a School' },
+];
+
+function Nav() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <header className="cc-nav">
+      <div className="cc-wrap">
+        <div className="cc-nav__row">
+          <Link to="/" aria-label="Cadet Cadre home"><Lockup /></Link>
+          <nav className="cc-nav__links" aria-label="Main">
+            {NAV.map(n => <NavLink key={n.to} to={n.to}>{n.label}</NavLink>)}
+          </nav>
+          <div className="cc-nav__actions">
+            <Link to="/login" className="cc-btn cc-btn--ghost cc-btn--sm">Log in</Link>
+            <Link to="/request" className="cc-btn cc-btn--primary cc-btn--sm">Request your school</Link>
+          </div>
+          <button type="button" className="cc-nav__toggle" aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'}
+            onClick={() => setOpen(o => !o)}>
+            {open ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
+        {open && (
+          <div className="cc-nav__sheet" onClick={(e) => { if (e.target.closest('a')) setOpen(false); }}>
+            {NAV.map(n => <Link key={n.to} to={n.to} className="cc-nav__item">{n.label}</Link>)}
+            <div className="cc-nav__sheet-actions">
+              <Link to="/login" className="cc-btn cc-btn--ghost">Log in</Link>
+              <Link to="/request" className="cc-btn cc-btn--primary">Request your school</Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
+
+function Footer() {
+  const year = new Date().getFullYear();
+  return (
+    <footer className="cc-footer">
+      <div className="cc-wrap">
+        <div className="cc-footer__grid">
+          <div>
+            <Lockup size={26} />
+            <p className="cc-footer__motto">Command your program. One portal for your unit, from a single squad to a whole district.</p>
+          </div>
+          <div>
+            <h4>Platform</h4>
+            <ul>
+              <li><Link to="/features">Features</Link></li>
+              <li><Link to="/for-schools">For Schools</Link></li>
+              <li><Link to="/for-districts">For Districts</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Get started</h4>
+            <ul>
+              <li><Link to="/request">Request your school</Link></li>
+              <li><Link to="/find">Find a school</Link></li>
+              <li><Link to="/login">Log in</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Company</h4>
+            <ul>
+              <li><Link to="/contact">Contact</Link></li>
+              <li><Link to="/privacy">Privacy</Link></li>
+              <li><Link to="/terms">Terms</Link></li>
+            </ul>
+          </div>
+        </div>
+        <div className="cc-footer__legal">
+          <span>© {year} Cadet Cadre Systems</span>
+          <span>An independent product. Not affiliated with or endorsed by the U.S. Army, U.S. Army Cadet Command or any military service.</span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export default function PlatformLayout() {
+  return (
+    <div className="cc">
+      <Nav />
+      <main><Outlet /></main>
+      <Footer />
+    </div>
+  );
+}

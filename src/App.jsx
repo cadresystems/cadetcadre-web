@@ -7,6 +7,7 @@ import { canAccessRoute } from './lib/authz';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ConfirmProvider } from './contexts/ConfirmContext';
 import { setAnalyticsAdminMode } from './lib/analytics';
+import { getSite, platformUrl } from './lib/site';
 
 // --- COMPONENTS ---
 // Navbar/Footer stay eager: they render on almost every route, so splitting
@@ -17,6 +18,7 @@ import CookieConsent from './components/CookieConsent';
 import { Analytics } from '@vercel/analytics/react';
 import AdminLayout from './components/AdminLayout';
 import TosGate from './components/TosGate';
+import SchoolStatusGate, { PortalNotice } from './platform/PortalGate';
 
 // --- PAGES ---
 // Lazy-loaded so each route gets its own chunk instead of all ~30 pages
@@ -97,6 +99,17 @@ const AdminScholarshipBoard = lazy(() => import('./pages/AdminScholarshipBoard')
 const AdminAFIPrep          = lazy(() => import('./pages/AdminAFIPrep'));
 const AdminTeamsPrivate     = lazy(() => import('./pages/AdminTeamsPrivate'));
 
+// --- CADET CADRE PLATFORM SITE (cadetcadre.com) ---
+const PlatformLayout = lazy(() => import('./platform/PlatformLayout'));
+const Landing        = lazy(() => import('./platform/pages/Landing'));
+const ComingSoon     = lazy(() => import('./platform/pages/ComingSoon'));
+const Features       = lazy(() => import('./platform/pages/Features'));
+const ForSchools     = lazy(() => import('./platform/pages/ForSchools'));
+const ForDistricts   = lazy(() => import('./platform/pages/ForDistricts'));
+const FindSchool     = lazy(() => import('./platform/pages/FindSchool'));
+const RequestSchool  = lazy(() => import('./platform/pages/RequestSchool'));
+const PlatformAdmin  = lazy(() => import('./platform/pages/PlatformAdmin'));
+
 const RouteFallback = () => (
   <div className="min-h-screen bg-slate-950 flex items-center justify-center">
     <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-yellow-500"></div>
@@ -120,31 +133,18 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles }) => 
 
   if (!user) return <Navigate to="/admin" />;
 
+  // A school still waiting for Cadet Cadre approval (or declined/suspended)
+  // gets a notice before any other gate below.
+  const gated = (() => {
+
   // Approval gate: account must be approved by staff before accessing any portal page.
   // approved is set to false on signup and flipped to true when an admin approves the account.
   // Absent field (undefined) = existing account = treated as approved.
   if (userData && userData.approved === false) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
-        <div className="mb-6 text-center">
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mb-1">PBHS</p>
-          <h1 className="text-2xl font-black uppercase italic tracking-tighter text-white">
-            Battalion <span className="text-yellow-500">Portal</span>
-          </h1>
-        </div>
-        <div className="w-full max-w-xs bg-slate-900 border border-white/5 rounded-3xl p-6 shadow-2xl space-y-4">
-          <div className="w-14 h-14 mx-auto rounded-full bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center">
-            <div className="w-5 h-5 rounded-full border-2 border-yellow-500 border-t-transparent animate-spin" />
-          </div>
-          <div>
-            <h2 className="text-xl font-black uppercase italic tracking-tight text-white mb-2">Pending Approval</h2>
-            <p className="text-xs text-slate-400 font-medium leading-relaxed">
-              Your account is awaiting approval from a staff instructor. You will receive an email once your account is approved.
-            </p>
-          </div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-600">Above and Beyond</p>
-        </div>
-      </div>
+      <PortalNotice title="Waiting for approval">
+        <p>Your account is waiting for approval from your unit's instructors or staff. You'll get an email once it's approved.</p>
+      </PortalNotice>
     );
   }
 
@@ -188,6 +188,9 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles }) => 
   }
 
   return children;
+  })();
+
+  return <SchoolStatusGate>{gated}</SchoolStatusGate>;
 };
 
 const AppContent = () => {
@@ -212,6 +215,39 @@ const AppContent = () => {
 
   // Logic to hide Navbar and Footer on Admin pages
   const isAdminPage = location.pathname.startsWith('/admin') || location.pathname === '/uniform-requests';
+
+  // cadetcadre.com shows the platform site; <slug>.cadetcadre.com shows that
+  // school's public site (src/lib/site.js). The portal (/admin/*) and its
+  // login live only on the platform site.
+  const site = getSite();
+
+  if (site.mode === 'school' && site.realDomain && isAdminPage) {
+    window.location.replace(platformUrl(location.pathname + location.search));
+    return null;
+  }
+
+  if (site.mode === 'platform' && !isAdminPage) {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route element={<PlatformLayout />}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Navigate to="/admin" replace />} />
+            <Route path="/features" element={<Features />} />
+            <Route path="/for-schools" element={<ForSchools />} />
+            <Route path="/for-districts" element={<ForDistricts />} />
+            <Route path="/find" element={<FindSchool />} />
+            <Route path="/request" element={<RequestSchool />} />
+            <Route path="/contact" element={<ComingSoon title="Contact" />} />
+            <Route path="/privacy" element={<ComingSoon title="Privacy Policy" />} />
+            <Route path="/terms" element={<ComingSoon title="Terms of Service" />} />
+            <Route path="*" element={<ComingSoon title="Page not found" />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    );
+  }
+
 
   if (loading) return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center">
@@ -239,6 +275,8 @@ const AppContent = () => {
           <Route path="/commander/:id" element={<CommanderInfo />} />
           <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/signup" element={<SignUp />} />
+          {/* Cadet Cadre owner console (platform admins only; checks inside) */}
+          <Route path="/admin/platform" element={<PlatformAdmin />} />
           <Route path="/admin/set-password" element={<SetPassword />} />
           {/* Welcome/onboarding wizard — no sidebar, accessible to any signed-in user */}
           <Route path="/admin/welcome" element={<ProtectedRoute><AdminWelcome /></ProtectedRoute>} />
