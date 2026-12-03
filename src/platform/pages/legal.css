@@ -26,5 +26,6 @@
 .cc-legal__table { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .cc-legal__table table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 22px; }
 .cc-legal__table th, .cc-legal__table td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-.cc-legal__table th { font-weight: 600; background: var(--field-white); }
+.cc-legal__table th { font-weight: 600; background: var(--command-navy); color: var(--on-navy); }
+.dark .cc-legal__table th { background: var(--navy-line); color: var(--fg); }
 .cc-legal__table tr:last-child td { border-bottom: 0; }
