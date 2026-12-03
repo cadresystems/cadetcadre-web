@@ -1,0 +1,317 @@
+// src/pages/Organizations.jsx
+//
+// Clubs and organizations at the user's school: the ones they belong to, the
+// ones they can join, and tools for leaders (70+: requests, roles, removal;
+// 80+: settings) and school admins (create a club). JROTC membership is shown
+// but managed on the Users page, since it follows each account's JROTC role.
+// See docs/ORGANIZATIONS.md.
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { live, must } from '../lib/db';
+import { useAuth } from '../contexts/AuthContext';
+import { useConfirm } from '../contexts/ConfirmContext';
+import { useMyOrganizations, useIsSchoolAdmin, LEADER_LEVEL, ORG_ADMIN_LEVEL, hoursRules } from '../lib/orgs';
+import AdminPageHeader from '../components/AdminPageHeader';
+import { Users2, Plus, Loader2, Check, X, LogOut, Settings, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+
+const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl';
+const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-yellow-500 outline-none';
+const btn = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50';
+const JOIN_LABEL = { open: 'Anyone can join', request: 'Join by request', invite: 'Invite only' };
+
+function useSchoolOrganizations() {
+  const [rows, setRows] = useState([]);
+  useEffect(() => live(
+    () => supabase.from('organizations').select('*').eq('status', 'active').order('name'),
+    ['organizations'],
+    (data) => setRows(data || []),
+    () => setRows([]),
+  ), []);
+  return rows;
+}
+
+function useOrgRoles() {
+  const [roles, setRoles] = useState([]);
+  useEffect(() => {
+    supabase.from('org_roles').select('*').order('sort').then(({ data }) => setRoles(data || []));
+  }, []);
+  return roles;
+}
+
+export default function Organizations() {
+  const { user } = useAuth();
+  const confirm = useConfirm();
+  const { orgs: mine, loading } = useMyOrganizations();
+  const all = useSchoolOrganizations();
+  const roles = useOrgRoles();
+  const isSchoolAdmin = useIsSchoolAdmin();
+  const [busy, setBusy] = useState(null);
+  const [err, setErr] = useState('');
+
+  const mineById = useMemo(() => Object.fromEntries(mine.map(o => [o.id, o])), [mine]);
+  const others = all.filter(o => !mineById[o.id] || mineById[o.id].membershipStatus === 'left');
+
+  const run = async (key, fn) => {
+    setBusy(key); setErr('');
+    try { await fn(); } catch (e) { setErr(e.message); } finally { setBusy(null); }
+  };
+
+  const join = (org) => run(org.id, async () => {
+    const existing = mineById[org.id];
+    if (existing) {
+      must(await supabase.from('memberships').update({ status: 'pending' })
+        .eq('organization_id', org.id).eq('user_id', user.uid));
+    } else {
+      must(await supabase.from('memberships').insert({ organization_id: org.id, user_id: user.uid }));
+    }
+  });
+
+  const leave = async (org) => {
+    const ok = await confirm('Your logged service hours stay on record.', { title: `Leave ${org.name}?`, destructive: true });
+    if (!ok) return;
+    run(org.id, async () => {
+      if (org.membershipStatus === 'pending') {
+        must(await supabase.from('memberships').delete().eq('organization_id', org.id).eq('user_id', user.uid));
+      } else {
+        must(await supabase.from('memberships').update({ status: 'left' }).eq('organization_id', org.id).eq('user_id', user.uid));
+      }
+    });
+  };
+
+  const managed = all.filter(o => (mineById[o.id]?.level || 0) >= LEADER_LEVEL || isSchoolAdmin);
+
+  return (
+    <div className="p-4 md:p-6 space-y-6">
+      <AdminPageHeader title="Clubs" subtitle="Your school's clubs and organizations" icon={Users2} />
+      {err && <p className="text-sm text-red-500">{err}</p>}
+
+      <section className="space-y-2">
+        <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">My organizations</h2>
+        {loading ? <Loader2 className="animate-spin text-yellow-500" size={20} /> : (
+          mine.filter(o => o.membershipStatus !== 'left').length === 0
+            ? <p className="text-sm text-slate-400">You haven't joined any yet.</p>
+            : (
+              <div className="grid sm:grid-cols-2 gap-2">
+                {mine.filter(o => o.membershipStatus !== 'left').map(o => (
+                  <div key={o.id} className={`${card} p-4 flex items-start gap-3`}>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-slate-900 dark:text-white truncate">{o.name}</p>
+                      <p className="text-xs text-slate-500">
+                        {o.membershipStatus === 'pending' ? 'Request pending'
+                          : o.membershipStatus === 'suspended' ? 'Suspended'
+                          : [o.roleLabel, o.title].filter(Boolean).join(' · ')}
+                      </p>
+                      {o.membershipStatus === 'active' && o.modules.includes('service_hours') && (
+                        <Link to="/admin/service-hours" className="text-xs font-bold text-yellow-600 dark:text-yellow-400 inline-flex items-center gap-1 mt-2">
+                          <Clock size={11} /> Service hours
+                        </Link>
+                      )}
+                    </div>
+                    {o.template !== 'jrotc' && (
+                      <button className={`${btn} text-slate-500 hover:text-red-500`} disabled={busy === o.id} onClick={() => leave(o)}>
+                        <LogOut size={12} /> {o.membershipStatus === 'pending' ? 'Cancel' : 'Leave'}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
+        )}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">Join a club</h2>
+        {others.filter(o => o.template !== 'jrotc').length === 0
+          ? <p className="text-sm text-slate-400">No other clubs at your school use this yet.</p>
+          : (
+            <div className="grid sm:grid-cols-2 gap-2">
+              {others.filter(o => o.template !== 'jrotc').map(o => (
+                <div key={o.id} className={`${card} p-4 flex items-start gap-3`}>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-slate-900 dark:text-white truncate">{o.name}</p>
+                    {o.description && <p className="text-xs text-slate-500 line-clamp-2">{o.description}</p>}
+                    <p className="text-[10px] uppercase font-bold text-slate-400 mt-1">{JOIN_LABEL[o.join_policy]}</p>
+                  </div>
+                  {o.join_policy !== 'invite' && (
+                    <button className={`${btn} bg-yellow-500 hover:bg-yellow-400 text-slate-950`} disabled={busy === o.id} onClick={() => join(o)}>
+                      {busy === o.id ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
+                      {o.join_policy === 'open' ? 'Join' : 'Ask to join'}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+      </section>
+
+      {managed.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">Manage</h2>
+          {managed.map(o => (
+            <ManageOrg key={o.id} org={o} me={mineById[o.id]} roles={roles} isSchoolAdmin={isSchoolAdmin} />
+          ))}
+        </section>
+      )}
+
+      {isSchoolAdmin && <CreateClub />}
+    </div>
+  );
+}
+
+function ManageOrg({ org, me, roles, isSchoolAdmin }) {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [members, setMembers] = useState([]);
+  const [err, setErr] = useState('');
+  const myLevel = me?.level || 0;
+  const canEdit = isSchoolAdmin || myLevel >= ORG_ADMIN_LEVEL;
+  const myRoles = roles.filter(r => r.template === org.template && (isSchoolAdmin || r.level < myLevel));
+  const levelOf = (role) => roles.find(r => r.template === org.template && r.role === role)?.level || 0;
+
+  useEffect(() => {
+    if (!open || org.template === 'jrotc') return undefined;
+    return live(
+      () => supabase.rpc('org_members', { p_org: org.id }),
+      ['memberships'],
+      (rows) => setMembers(rows || []),
+      () => setMembers([]),
+    );
+  }, [open, org.id, org.template]);
+
+  const act = async (fn) => {
+    setErr('');
+    try { must(await fn()); } catch (e) { setErr(e.message); }
+  };
+  const setMember = (id, patch) => act(() => supabase.from('memberships').update(patch).eq('id', id));
+  const remove = (id) => act(() => supabase.from('memberships').delete().eq('id', id));
+
+  const pending = members.filter(m => m.status === 'pending');
+  const active = members.filter(m => m.status !== 'pending');
+  const canTouch = (m) => isSchoolAdmin || (m.user_id !== user?.uid && levelOf(m.role) < myLevel);
+
+  return (
+    <div className={card}>
+      <button className="w-full flex items-center gap-3 px-4 py-3 text-left" onClick={() => setOpen(v => !v)}>
+        <span className="flex-1 font-bold text-slate-900 dark:text-white">{org.name}</span>
+        {open ? <ChevronUp size={14} className="text-slate-400" /> : <ChevronDown size={14} className="text-slate-400" />}
+      </button>
+      {open && (
+        <div className="px-4 pb-4 space-y-4 border-t border-slate-100 dark:border-white/5 pt-3">
+          {err && <p className="text-xs text-red-500">{err}</p>}
+          {org.template === 'jrotc' ? (
+            <p className="text-sm text-slate-500">JROTC membership follows each cadet's role. Manage it on the <Link className="underline" to="/admin/personnel">Personnel Hub</Link>.</p>
+          ) : (
+            <>
+              {pending.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-[10px] uppercase font-black text-slate-400">Requests ({pending.length})</p>
+                  {pending.map(m => (
+                    <div key={m.membership_id} className="flex items-center gap-2 text-sm">
+                      <span className="flex-1 text-slate-700 dark:text-slate-300">{m.full_name}</span>
+                      <button className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-white`} onClick={() => setMember(m.membership_id, { status: 'active' })}><Check size={12} /> Approve</button>
+                      <button className={`${btn} bg-red-500 hover:bg-red-400 text-white`} onClick={() => remove(m.membership_id)}><X size={12} /> Decline</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="space-y-1">
+                <p className="text-[10px] uppercase font-black text-slate-400">Members ({active.length})</p>
+                {active.map(m => (
+                  <div key={m.membership_id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="flex-1 min-w-[8rem] text-slate-700 dark:text-slate-300">
+                      {m.full_name}{m.status === 'suspended' && <span className="text-xs text-red-500"> · suspended</span>}
+                    </span>
+                    {canTouch(m) ? (
+                      <>
+                        <select className={`${input} w-auto py-1`} value={m.role} onChange={e => setMember(m.membership_id, { role: e.target.value })}>
+                          {myRoles.map(r => <option key={r.role} value={r.role}>{r.label}</option>)}
+                        </select>
+                        <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => remove(m.membership_id)}>Remove</button>
+                      </>
+                    ) : <span className="text-xs text-slate-500">{m.role_label}</span>}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {canEdit && <OrgSettings org={org} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OrgSettings({ org }) {
+  const rules = hoursRules(org);
+  const [form, setForm] = useState({
+    name: org.name, description: org.description || '', joinPolicy: org.join_policy,
+    required: rules.required ?? '',
+  });
+  const [saved, setSaved] = useState('');
+  const save = async () => {
+    setSaved('');
+    try {
+      const settings = { ...(org.settings || {}) };
+      settings.service_hours = { ...(settings.service_hours || {}) };
+      if (form.required === '' || form.required === null) delete settings.service_hours.required;
+      else settings.service_hours.required = Number(form.required);
+      must(await supabase.from('organizations').update({
+        name: form.name.trim(), description: form.description.trim() || null,
+        join_policy: form.joinPolicy, settings,
+      }).eq('id', org.id));
+      setSaved('Saved');
+    } catch (e) { setSaved(e.message); }
+  };
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  return (
+    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/5">
+      <p className="text-[10px] uppercase font-black text-slate-400 flex items-center gap-1"><Settings size={11} /> Settings</p>
+      <div className="grid sm:grid-cols-2 gap-2">
+        <input className={input} value={form.name} onChange={e => set('name', e.target.value)} aria-label="Name" />
+        {org.template !== 'jrotc' && (
+          <select className={input} value={form.joinPolicy} onChange={e => set('joinPolicy', e.target.value)} aria-label="Who can join">
+            {Object.entries(JOIN_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        )}
+        <input className={`${input} sm:col-span-2`} placeholder="Short description" value={form.description} onChange={e => set('description', e.target.value)} />
+        <label className="text-xs text-slate-500 sm:col-span-2 flex items-center gap-2">
+          Service hours required each school year
+          <input className={`${input} w-24`} type="number" min="0" step="1" value={form.required} onChange={e => set('required', e.target.value)} placeholder="none" />
+        </label>
+      </div>
+      <div className="flex items-center gap-2">
+        <button className={`${btn} bg-yellow-500 hover:bg-yellow-400 text-slate-950`} onClick={save}>Save</button>
+        {saved && <span className="text-xs text-slate-500">{saved}</span>}
+      </div>
+    </div>
+  );
+}
+
+function CreateClub() {
+  const [name, setName] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const create = async () => {
+    if (name.trim().length < 2) { setMsg('Enter a club name.'); return; }
+    setBusy(true); setMsg('');
+    try {
+      must(await supabase.rpc('create_organization', { p_name: name.trim(), p_template: 'club' }));
+      setName('');
+      setMsg('Club created. Open it under Manage to set it up; members can ask to join from this page.');
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+  return (
+    <section className={`${card} p-4 space-y-2`}>
+      <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">Add a club</h2>
+      <div className="flex gap-2">
+        <input className={input} placeholder="e.g. National Honor Society" value={name} onChange={e => setName(e.target.value)} />
+        <button className={`${btn} bg-yellow-500 hover:bg-yellow-400 text-slate-950 shrink-0`} disabled={busy} onClick={create}>
+          {busy ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />} Create
+        </button>
+      </div>
+      {msg && <p className="text-xs text-slate-500">{msg}</p>}
+    </section>
+  );
+}

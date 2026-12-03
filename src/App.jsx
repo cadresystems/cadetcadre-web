@@ -93,6 +93,7 @@ const MindsetQuiz         = lazy(() => import('./pages/MindsetQuiz'));
 const KnowledgeQuiz       = lazy(() => import('./pages/KnowledgeQuiz'));
 const CadetPortal         = lazy(() => import('./pages/CadetPortal'));
 const AdminServiceHours   = lazy(() => import('./pages/AdminServiceHours'));
+const Organizations       = lazy(() => import('./pages/Organizations'));
 const AdminAttendance     = lazy(() => import('./pages/AdminAttendance'));
 const AdminScholarshipBoard = lazy(() => import('./pages/AdminScholarshipBoard'));
 const AdminAFIPrep          = lazy(() => import('./pages/AdminAFIPrep'));
@@ -121,7 +122,10 @@ const RouteFallback = () => (
 // same constant in AdminSidebar — kept in sync manually.
 const RESTRICTED_CMD = ['sergeant_major', 'battalion_commander', 'battalion_csm'];
 
-const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles }) => {
+// clubRoute: pages that work for any club member, so an account still waiting
+// for JROTC approval (or a club-only account) can use them. Data stays limited
+// by row-level security to the organizations the user belongs to.
+const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, clubRoute = false }) => {
   const { user, role, userData, loading } = useAuth();
   const location = useLocation();
 
@@ -138,7 +142,7 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles }) => 
   // Approval gate: account must be approved by staff before accessing any portal page.
   // approved is set to false on signup and flipped to true when an admin approves the account.
   // Absent field (undefined) = existing account = treated as approved.
-  if (userData && userData.approved === false) {
+  if (userData && userData.approved === false && !clubRoute) {
     return (
       <PortalNotice title="Waiting for approval">
         <p>Your account is waiting for approval from your unit's instructors or staff. You'll get an email once it's approved.</p>
@@ -485,10 +489,13 @@ const AppContent = () => {
               element={<ProtectedRoute><CadetPortal /></ProtectedRoute>}
             />
 
-            {/* Service Hours — all cadets can submit; staff 70+ can review */}
+            {/* Clubs: join, manage and create organizations at your school */}
+            <Route path="/admin/organizations" element={<ProtectedRoute clubRoute><Organizations /></ProtectedRoute>} />
+
+            {/* Service Hours — for every organization the user belongs to; rules per organization */}
             <Route
               path="/admin/service-hours"
-              element={<ProtectedRoute><AdminServiceHours /></ProtectedRoute>}
+              element={<ProtectedRoute clubRoute><AdminServiceHours /></ProtectedRoute>}
             />
 
             {/* Attendance — events/practices/meetings (NOT class attendance) */}
