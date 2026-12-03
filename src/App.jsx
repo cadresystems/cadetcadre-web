@@ -19,6 +19,7 @@ import { Analytics } from '@vercel/analytics/react';
 import AdminLayout from './components/AdminLayout';
 import TosGate from './components/TosGate';
 import SchoolStatusGate, { PortalNotice } from './platform/PortalGate';
+import PageLoader from './platform/Loading';
 
 // --- PAGES ---
 // Lazy-loaded so each route gets its own chunk instead of all ~30 pages
@@ -112,9 +113,7 @@ const Terms          = lazy(() => import('./platform/pages/Terms'));
 const Privacy        = lazy(() => import('./platform/pages/Privacy'));
 
 const RouteFallback = () => (
-  <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-    <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-yellow-500"></div>
-  </div>
+  <PageLoader />
 );
 
 // Command roles whose operational scope doesn't extend to portal-management
@@ -127,9 +126,7 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles }) => 
   const location = useLocation();
 
   if (loading) return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-yellow-500"></div>
-    </div>
+    <PageLoader />
   );
 
   if (!user) return <Navigate to="/admin" />;
@@ -250,7 +247,7 @@ const AppContent = () => {
             <Route path="/contact" element={<Contact />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
-            <Route path="*" element={<ComingSoon title="Page not found" />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
         <CookieConsent />
@@ -260,9 +257,7 @@ const AppContent = () => {
 
 
   if (loading) return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-yellow-500"></div>
-    </div>
+    <PageLoader />
   );
 
   return (

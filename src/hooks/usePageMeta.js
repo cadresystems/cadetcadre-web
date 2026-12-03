@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
-const SITE_NAME = 'PBHS JROTC';
-const BASE_URL = 'https://pbhsjrotc.com';
+const SITE_NAME = 'Cadet Cadre';
+const BASE_URL = 'https://cadetcadre.com';
 
 const setMetaTag = (selector, attr, value) => {
   let el = document.querySelector(selector);
@@ -23,7 +23,7 @@ const setMetaTag = (selector, attr, value) => {
  * That's an inherent tradeoff of this architecture, not something a hook can
  * fix - the alternative is SSR/SSG, a much bigger change.
  *
- * @param {string} title - Page-specific title, shown as "{title} | PBHS JROTC"
+ * @param {string} title - Page-specific title, shown as "{title} | Cadet Cadre"
  * @param {string} description - Page-specific meta description
  * @param {string} path - Route path (e.g. "/about") for the canonical URL
  */

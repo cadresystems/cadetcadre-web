@@ -3,58 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PBHS JROTC</title>
-    <meta name="description" content="Pompano Beach High School JROTC - Tornado Battalion. Building leadership, discipline, and citizenship." />
-    <link rel="canonical" href="https://pbhsjrotc.com/" />
+    <title>Cadet Cadre</title>
+    <meta name="description" content="Cadet Cadre is the command portal for JROTC programs: roster, boards, calendar, logistics and teams in one place, from a single unit to a whole district." />
+    <link rel="canonical" href="https://cadetcadre.com/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#eab308" />
-    <meta name="msvalidate.01" content="43F00251FC4390E2FCDE1B677F9D0FBE" />
+    <meta name="theme-color" content="#0D1B2A" />
 
-    <!-- Structured data: org-wide, so it lives once here rather than per-route -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "EducationalOrganization",
-      "name": "PBHS JROTC - Tornado Battalion",
-      "alternateName": "Pompano Beach High School Army JROTC",
-      "url": "https://pbhsjrotc.com/",
-      "logo": "https://pbhsjrotc.com/icon-512.png",
-      "sameAs": [
-        "https://www.instagram.com/pbhs.battalion",
-        "https://www.youtube.com/@pbhsjrotc"
-      ],
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "600 NE 13th Ave",
-        "addressLocality": "Pompano Beach",
-        "addressRegion": "FL",
-        "postalCode": "33060",
-        "addressCountry": "US"
-      }
-    }
-    </script>
-
-    <!-- Open Graph / Facebook, Discord, LinkedIn, etc. -->
+    <!-- Open Graph / Twitter -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://pbhsjrotc.com/" />
-    <meta property="og:title" content="PBHS JROTC - Tornado Battalion" />
-    <meta property="og:description" content="Pompano Beach High School JROTC - Tornado Battalion. Building leadership, discipline, and citizenship." />
-    <meta property="og:image" content="https://pbhsjrotc.com/og-image.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:site_name" content="Cadet Cadre" />
+    <meta property="og:url" content="https://cadetcadre.com/" />
+    <meta property="og:title" content="Cadet Cadre" />
+    <meta property="og:description" content="The command portal for JROTC programs. Command your program." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Cadet Cadre" />
+    <meta name="twitter:description" content="The command portal for JROTC programs. Command your program." />
 
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://pbhsjrotc.com/" />
-    <meta name="twitter:title" content="PBHS JROTC - Tornado Battalion" />
-    <meta name="twitter:description" content="Pompano Beach High School JROTC - Tornado Battalion. Building leadership, discipline, and citizenship." />
-    <meta name="twitter:image" content="https://pbhsjrotc.com/og-image.jpg" />
-
+    <!-- Navy ground before the app loads, so there is no white flash. -->
+    <style>html,body{background:#0D1B2A;margin:0}#boot{min-height:100vh;display:flex;align-items:center;justify-content:center}#boot svg{animation:boot 1.2s ease-in-out infinite}@keyframes boot{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){#boot svg{animation:none}}</style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot" aria-label="Loading"><svg width="48" height="48" viewBox="0 0 64 64" fill="none" aria-hidden="true"><polyline points="10,36 32,14 54,36" stroke="#1B6CA8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><polyline points="10,50 32,28 54,50" stroke="#C9A84C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
