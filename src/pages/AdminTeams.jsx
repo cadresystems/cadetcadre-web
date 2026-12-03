@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { supabase, profileToUserData } from '../lib/supabase';
+import { live, fromRows, toRow, must } from '../lib/db';
+import { SPECIAL_TEAM_FIELDS, pick, teamFromRow } from '../lib/teams';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate, useSearchParams } from 'react-router-dom';
@@ -50,12 +51,12 @@ const AdminTeams = ({ hideHeader = false }) => {
   // Sync Teams Data
   useEffect(() => {
     if (!authLoading && user) {
-      const q = query(collection(db, "specialTeams"), orderBy("name", "asc"));
-      const unsubscribe = onSnapshot(q, (snapshot) => {
-        setTeams(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-        setDataLoading(false);
-      }, () => setDataLoading(false));
-      return () => unsubscribe();
+      return live(
+        () => supabase.from('special_teams').select('*').order('name', { ascending: true }),
+        ['special_teams'],
+        (rows) => { setTeams(fromRows(rows).map(teamFromRow)); setDataLoading(false); },
+        () => setDataLoading(false),
+      );
     }
   }, [authLoading, user]);
 
@@ -64,14 +65,19 @@ const AdminTeams = ({ hideHeader = false }) => {
   // doesn't pull down every cadet's name/email before the redirect fires.
   useEffect(() => {
     if (!authLoading && user && isAuthorized) {
-      const unsubscribe = onSnapshot(collection(db, "users"), (snapshot) => {
-        const roster = snapshot.docs
-          .map(d => ({ id: d.id, ...d.data() }))
-          .filter(p => p.fullName && p.email)
-          .sort((a, b) => a.fullName.localeCompare(b.fullName));
-        setPersonnel(roster);
-      });
-      return () => unsubscribe();
+      return live(
+        () => supabase.from('profiles').select('*'),
+        ['profiles'],
+        (rows) => {
+          const roster = (rows || [])
+            .map(profileToUserData)
+            .map(p => ({ id: p.uid, ...p }))
+            .filter(p => p.fullName && p.email)
+            .sort((a, b) => a.fullName.localeCompare(b.fullName));
+          setPersonnel(roster);
+        },
+        () => {},
+      );
     }
   }, [authLoading, user, isAuthorized]);
 
@@ -118,12 +124,18 @@ const AdminTeams = ({ hideHeader = false }) => {
       commanderUids,
       requirements: typeof formData.requirements === 'string' ? formData.requirements.split(',').map(r => r.trim()).filter(Boolean) : formData.requirements,
       disciplines: typeof formData.disciplines === 'string' ? formData.disciplines.split(',').map(d => d.trim()).filter(Boolean) : formData.disciplines,
-      updatedAt: new Date(),
+      updatedAt: new Date().toISOString(),
       lastUpdatedBy: userEmail
     };
 
     try {
-      await setDoc(doc(db, "specialTeams", docId), finalData);
+      // Update by slug, insert if new. Commanders (below admin) can only
+      // update teams they command; the database enforces that.
+      const row = toRow(pick(finalData, SPECIAL_TEAM_FIELDS));
+      const updated = must(await supabase.from('special_teams').update(row).eq('key', docId).select('id'));
+      if (!updated?.length) {
+        must(await supabase.from('special_teams').insert({ ...row, key: docId }));
+      }
       setEditingId(null);
       setFormData({ name: '', status: 'Open Practice', description: '', practice: '', location: '', requirements: '', disciplines: '', leadership: [], photo: '' });
       triggerStatus('success');
@@ -355,7 +367,7 @@ const AdminTeams = ({ hideHeader = false }) => {
             <div className="flex flex-col gap-3">
               <button onClick={async () => {
                   try {
-                    await deleteDoc(doc(db, 'specialTeams', deleteConfirm.id));
+                    must(await supabase.from('special_teams').delete().eq('key', deleteConfirm.id));
                     setDeleteConfirm({ open: false, id: null, name: '' });
                     triggerStatus('success');
                     writeLog({

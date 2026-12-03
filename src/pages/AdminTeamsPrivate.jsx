@@ -2,11 +2,9 @@
 // Teams private side — roster management, competition results, internal notes per team.
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  collection, query, orderBy, onSnapshot, addDoc, updateDoc, deleteDoc, doc,
-  serverTimestamp, getDocs,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase, profileToUserData } from '../lib/supabase';
+import { live, fromRows, must } from '../lib/db';
+import { teamFromRow } from '../lib/teams';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -30,13 +28,14 @@ const AddResultForm = ({ teamId, teamName, user, onDone }) => {
     if (!form.event) { setErr('Event name is required.'); return; }
     setSaving(true); setErr('');
     try {
-      await addDoc(collection(db, `specialTeams/${teamId}/results`), {
-        ...form,
+      must(await supabase.from('special_team_results').insert({
+        team_id: teamId,
         event: form.event.trim(),
+        date: form.date || null,
+        placement: form.placement,
         notes: form.notes.trim(),
-        createdBy: user.uid,
-        createdAt: serverTimestamp(),
-      });
+        created_by: user.uid,
+      }));
       writeLog(`Added competition result for ${teamName}: ${form.event}`);
       onDone();
     } catch (e) { setErr(e.message); }
@@ -90,25 +89,35 @@ const TeamCard = ({ team, canEdit }) => {
 
   useEffect(() => {
     if (!expanded) return;
-    const q1 = query(collection(db, `specialTeams/${team.id}/results`), orderBy('createdAt', 'desc'));
-    const q2 = getDocs(query(collection(db, 'roster')));
-    const unsub = onSnapshot(q1, snap => setResults(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    q2.then(snap => {
-      const emails = new Set([...(team.commanderEmails || []), ...(team.memberEmails || [])]);
-      setRoster(snap.docs.filter(d => emails.has(d.data().email)).map(d => ({ id: d.id, ...d.data() })));
-    }).catch(() => {});
+    const unsub = live(
+      () => supabase.from('special_team_results').select('*').eq('team_id', team.rowId).order('created_at', { ascending: false }),
+      ['special_team_results'],
+      rows => setResults(fromRows(rows)),
+    );
+    // Team members are matched to accounts by email (the roster has no email).
+    const emails = [...new Set([...(team.commanderEmails || []), ...(team.memberEmails || [])])];
+    if (emails.length) {
+      supabase.from('profiles').select('*').in('email', emails).then(({ data }) => {
+        setRoster((data || []).map(profileToUserData).map(p => ({ id: p.uid, ...p })));
+      });
+    } else {
+      setRoster([]);
+    }
     return () => unsub();
-  }, [expanded, team.id]);
+  }, [expanded, team.rowId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveNotes = async () => {
     setSavingNotes(true);
-    await updateDoc(doc(db, 'specialTeams', team.id), { internalNotes: notes });
-    setSavingNotes(false);
+    try {
+      must(await supabase.from('special_teams').update({ internal_notes: notes }).eq('id', team.rowId));
+    } finally {
+      setSavingNotes(false);
+    }
   };
 
   const removeResult = async (id) => {
     if (!confirm('Delete this result?')) return;
-    await deleteDoc(doc(db, `specialTeams/${team.id}/results`, id));
+    must(await supabase.from('special_team_results').delete().eq('id', id));
   };
 
   return (
@@ -165,7 +174,7 @@ const TeamCard = ({ team, canEdit }) => {
               )}
             </div>
             {showResultForm && (
-              <AddResultForm teamId={team.id} teamName={team.name} user={user} onDone={() => setShowResultForm(false)} />
+              <AddResultForm teamId={team.rowId} teamName={team.name} user={user} onDone={() => setShowResultForm(false)} />
             )}
             {results.length === 0 && !showResultForm ? (
               <p className="text-xs text-slate-400 italic">No competition results yet.</p>
@@ -225,12 +234,12 @@ export default function AdminTeamsPrivate() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const q = query(collection(db, 'specialTeams'), orderBy('name'));
-    const unsub = onSnapshot(q, snap => {
-      setTeams(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
-    return () => unsub();
+    return live(
+      () => supabase.from('special_teams').select('*').order('name'),
+      ['special_teams'],
+      rows => { setTeams(fromRows(rows).map(teamFromRow)); setLoading(false); },
+      () => setLoading(false),
+    );
   }, []);
 
   return (

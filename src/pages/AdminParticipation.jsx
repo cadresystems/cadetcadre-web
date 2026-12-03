@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { db } from '../firebase';
-import {
-  collection, doc, addDoc, deleteDoc, onSnapshot,
-  query, orderBy, where, getDocs, serverTimestamp,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, must } from '../lib/db';
+import { rowsToDocs } from '../lib/rows';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
@@ -79,34 +77,34 @@ const AdminParticipation = ({ hideHeader = false }) => {
   // Load events
   useEffect(() => {
     if (!canLog && myLevel < 45) return;
-    const unsub = onSnapshot(
-      query(collection(db, 'participationEvents'), orderBy('date', 'desc')),
-      snap => {
-        const evts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        setEvents(evts);
+    return live(
+      () => supabase.from('participation_events').select('*').order('date', { ascending: false }),
+      ['participation_events'],
+      rows => {
+        setEvents(rowsToDocs(rows, ['createdAt']));
         setLoading(false);
       },
       () => setLoading(false)
     );
-    return unsub;
   }, [canLog, myLevel]);
 
   // Load all entries
   useEffect(() => {
     if (!canLog && myLevel < 45) return;
-    return onSnapshot(
-      query(collection(db, 'participationEntries'), orderBy('loggedAt', 'asc')),
-      snap => setEntries(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+    return live(
+      () => supabase.from('participation_entries').select('*').order('logged_at', { ascending: true }),
+      ['participation_entries'],
+      rows => setEntries(rowsToDocs(rows, ['loggedAt']))
     );
   }, [canLog, myLevel]);
 
   // Load roster cadets (all active) for the add-cadet search
   useEffect(() => {
     if (!canLog) return;
-    getDocs(query(collection(db, 'roster'), orderBy('fullName', 'asc')))
-      .then(snap => setCadets(
-        snap.docs
-          .map(d => ({ uid: d.id, ...d.data() }))
+    supabase.from('roster').select('*').order('full_name', { ascending: true })
+      .then(({ data }) => setCadets(
+        fromRows(data)
+          .map(c => ({ ...c, uid: c.id }))
           .filter(c => c.fullName && !c.graduated)
       ));
   }, [canLog]);
@@ -178,9 +176,16 @@ const AdminParticipation = ({ hideHeader = false }) => {
         quarter,
         createdBy:     user.uid,
         createdByName: userData?.fullName || '',
-        createdAt:     serverTimestamp(),
       };
-      const ref = await addDoc(collection(db, 'participationEvents'), payload);
+      const ref = must(await supabase.from('participation_events').insert({
+        name:            payload.name,
+        event_type:      payload.eventType,
+        date:            payload.date,
+        notes:           payload.notes,
+        quarter:         payload.quarter,
+        created_by:      payload.createdBy,
+        created_by_name: payload.createdByName,
+      }).select('id').single());
       writeLog({
         type: 'participation', action: 'create_event',
         description: `Created participation event: ${payload.name} (${payload.eventType}, ${payload.date})`,
@@ -204,12 +209,9 @@ const AdminParticipation = ({ hideHeader = false }) => {
     if (!canLog) return;
     setDeletingEvent(evt.id);
     try {
-      // Delete all entries for this event first
-      const entriesSnap = await getDocs(
-        query(collection(db, 'participationEntries'), where('eventId', '==', evt.id))
-      );
-      await Promise.all(entriesSnap.docs.map(d => deleteDoc(d.ref)));
-      await deleteDoc(doc(db, 'participationEvents', evt.id));
+      // Entries are removed with the event (on delete cascade).
+      const entriesSnap = { size: entries.filter(e => e.eventId === evt.id).length };
+      must(await supabase.from('participation_events').delete().eq('id', evt.id));
       if (selectedEvent?.id === evt.id) setSelectedEvent(null);
       writeLog({
         type: 'participation', action: 'delete_event',
@@ -250,9 +252,15 @@ const AdminParticipation = ({ hideHeader = false }) => {
         company:      cadet?.company || '',
         loggedBy:     user.uid,
         loggedByName: userData?.fullName || '',
-        loggedAt:     serverTimestamp(),
       };
-      await addDoc(collection(db, 'participationEntries'), payload);
+      must(await supabase.from('participation_entries').insert({
+        event_id:       payload.eventId,
+        cadet_id:       payload.cadetId,
+        cadet_name:     payload.cadetName,
+        company:        payload.company,
+        logged_by:      payload.loggedBy,
+        logged_by_name: payload.loggedByName,
+      }));
       writeLog({
         type: 'participation', action: 'add_entry',
         description: `Logged ${payload.cadetName} (${payload.company}) for event: ${selectedEvent.name}`,
@@ -273,7 +281,7 @@ const AdminParticipation = ({ hideHeader = false }) => {
     if (!canLog) return;
     setDeletingEntry(entry.id);
     try {
-      await deleteDoc(doc(db, 'participationEntries', entry.id));
+      must(await supabase.from('participation_entries').delete().eq('id', entry.id));
       writeLog({
         type: 'participation', action: 'remove_entry',
         description: `Removed ${entry.cadetName} (${entry.company}) from event: ${selectedEvent?.name}`,

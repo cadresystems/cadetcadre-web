@@ -16,11 +16,14 @@
 // $2 = 1 flag, rounded down.  e.g. $5 → 2 flags ($4 credited).
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { db } from '../firebase';
-import {
-  collection, addDoc, updateDoc, setDoc, doc, onSnapshot,
-  query, where, serverTimestamp, getDocs, orderBy,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, must, liveSetting, setSetting } from '../lib/db';
+import { rowsToDocs, nowIso } from '../lib/rows';
+
+const ENTRY_TS = ['submittedAt', 'createdAt', 'voidedAt'];
+const entriesQuery = () => supabase.from('fundraiser_entries').select('*');
+// Roster rows in the shape the page used (uid = roster id, linkedUid).
+const rosterDocs = (rows) => fromRows(rows).map(c => ({ ...c, uid: c.id, linkedUid: c.linkedUserId }));
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { useCompanies } from '../hooks/useCompanies';
@@ -190,17 +193,16 @@ const AdminFundraiser = () => {
   const [togglingOpen,     setTogglingOpen]     = useState(false);
 
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, 'settings', 'fundraiser'), snap => {
-      setFundraiserIsOpen(snap.exists() ? (snap.data().isOpen === true) : false);
-    }, () => setFundraiserIsOpen(false));
-    return () => unsub();
+    return liveSetting('fundraiser',
+      value => setFundraiserIsOpen(value?.isOpen === true),
+      () => setFundraiserIsOpen(false));
   }, []);
 
   const handleToggleFundraiser = async () => {
     const opening = !fundraiserIsOpen;
     setTogglingOpen(true);
     try {
-      await setDoc(doc(db, 'settings', 'fundraiser'), { isOpen: opening }, { merge: true });
+      await setSetting('fundraiser', { isOpen: opening });
       writeLog({
         type: 'fundraiser', action: 'settings',
         description: `Fundraiser ${opening ? 'opened' : 'closed'} for submissions`,
@@ -232,9 +234,8 @@ const AdminFundraiser = () => {
   const [migrateResult,    setMigrateResult]    = useState(null);
 
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, 'settings', 'fundraiserGoal'), snap => {
-      if (snap.exists()) {
-        const d = snap.data();
+    return liveSetting('fundraiserGoal', d => {
+      if (d) {
         const merged = d.positionRequirements && Object.keys(d.positionRequirements).length > 0
           ? { ...FLAG_REQUIREMENTS_BY_POSITION, ...d.positionRequirements }
           : FLAG_REQUIREMENTS_BY_POSITION;
@@ -244,7 +245,6 @@ const AdminFundraiser = () => {
         setFundraiserEnd(d.endDate || '');
       }
     }, () => {});
-    return () => unsub();
   }, []);
 
   // ── Print options state ───────────────────────────────────────────────────────
@@ -297,42 +297,43 @@ const AdminFundraiser = () => {
     if (canViewFull || !user) return;
     setMyDataLoading(true);
 
-    const q = query(collection(db, 'fundraiserEntries'), where('linkedUid', '==', user.uid));
-
-    const unsub = onSnapshot(q, snap => {
-      const all = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
-        .filter(e => !e.voided) // personal view never shows voided entries
-        .sort((a, b) => (b.submittedAt?.seconds ?? 0) - (a.submittedAt?.seconds ?? 0));
-      setMyEntries(all);
-      setMyDataLoading(false);
-    }, err => {
-      console.error('personal fundraiser snapshot error:', err);
-      setMyDataLoading(false);
-    });
-
-    return () => unsub();
+    return live(
+      () => entriesQuery().eq('linked_user_id', user.uid),
+      ['fundraiser_entries'],
+      rows => {
+        const all = rowsToDocs(rows, ENTRY_TS)
+          .filter(e => !e.voided) // personal view never shows voided entries
+          .sort((a, b) => (b.submittedAt?.seconds ?? 0) - (a.submittedAt?.seconds ?? 0));
+        setMyEntries(all);
+        setMyDataLoading(false);
+      },
+      err => {
+        console.error('personal fundraiser load error:', err);
+        setMyDataLoading(false);
+      },
+    );
   }, [canViewFull, user]);
 
   // ── Full-view subscriptions ───────────────────────────────────────────────────
   useEffect(() => {
     if (!canViewFull || authLoading) return;
     setDataLoading(true);
-    let q;
+    let filter;
     if (canViewAll && !filterCompany) {
-      q = query(collection(db, 'fundraiserEntries'));
+      filter = (q) => q;
     } else if (filterCompany === '_battalion') {
-      q = query(collection(db, 'fundraiserEntries'), where('company', 'in', BATTALION_COMPANIES));
+      filter = (q) => q.in('company', BATTALION_COMPANIES);
     } else if (activeCompany) {
-      q = query(collection(db, 'fundraiserEntries'), where('company', '==', activeCompany));
+      filter = (q) => q.eq('company', activeCompany);
     } else {
       setEntries([]); setDataLoading(false); return;
     }
-    const unsub = onSnapshot(q, snap => {
-      setEntries(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setDataLoading(false);
-    }, err => { console.error('fundraiserEntries snapshot error:', err); setDataLoading(false); });
-    return () => unsub();
+    return live(
+      () => filter(entriesQuery()),
+      ['fundraiser_entries'],
+      rows => { setEntries(rowsToDocs(rows, ENTRY_TS)); setDataLoading(false); },
+      err => { console.error('fundraiser_entries load error:', err); setDataLoading(false); },
+    );
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canViewFull, authLoading, filterCompany, activeCompany, canViewAll, role]);
 
@@ -346,19 +347,20 @@ const AdminFundraiser = () => {
     // canViewAll users (battalion S1/S3, staff 70+) can query everything;
     // company-level users (XO, commander, 1SG) are scoped to own company so
     // Firestore security rules don't reject the subscription.
-    const entriesQ = canViewAll
-      ? collection(db, 'fundraiserEntries')
-      : query(collection(db, 'fundraiserEntries'), where('company', '==', myCompany || ''));
-    const unsubAll = onSnapshot(entriesQ, snap => {
-      setAllEntries(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => setAllEntries([]));
+    const unsubAll = live(
+      () => canViewAll ? entriesQuery() : entriesQuery().eq('company', myCompany || ''),
+      ['fundraiser_entries'],
+      rows => setAllEntries(rowsToDocs(rows, ENTRY_TS)),
+      () => setAllEntries([]),
+    );
     // Roster for per-company goal calculations — same scoping.
-    const rosterQ = canViewAll
-      ? query(collection(db, 'roster'))
-      : query(collection(db, 'roster'), where('company', '==', myCompany || ''));
-    const unsubRoster = onSnapshot(
-      rosterQ,
-      snap => setAllRoster(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+    const unsubRoster = live(
+      () => {
+        const q = supabase.from('roster').select('*');
+        return canViewAll ? q : q.eq('company', myCompany || '');
+      },
+      ['roster'],
+      rows => setAllRoster(fromRows(rows)),
       () => setAllRoster([]),
     );
     return () => { unsubAll(); unsubRoster(); };
@@ -431,37 +433,30 @@ const AdminFundraiser = () => {
   useEffect(() => {
     if (!canViewFull) { setCadets([]); return; }
     if (filterCompany === '_battalion') {
-      const q = query(
-        collection(db, 'roster'),
-        where('company', 'in', ['Battalion', 'Zulu']),
+      return live(
+        () => supabase.from('roster').select('*').in('company', ['Battalion', 'Zulu']),
+        ['roster'],
+        rows => setCadets(
+          rosterDocs(rows)
+            .filter(c => !c.graduated)
+            .sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''))
+        ),
       );
-      const unsub = onSnapshot(q, snap => {
-        const docs = snap.docs
-          .map(d => ({ uid: d.id, ...d.data() }))
-          .filter(c => !c.graduated)
-          .sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''));
-        setCadets(docs);
-      });
-      return () => unsub();
     }
     if (canViewAll && !filterCompany) {
       // All-companies view: load every cadet so the modal can search across the battalion
-      const q = query(collection(db, 'roster'), orderBy('fullName', 'asc'));
-      const unsub = onSnapshot(q, snap => {
-        setCadets(snap.docs.map(d => ({ uid: d.id, ...d.data() })));
-      });
-      return () => unsub();
+      return live(
+        () => supabase.from('roster').select('*').order('full_name', { ascending: true }),
+        ['roster'],
+        rows => setCadets(rosterDocs(rows)),
+      );
     }
     if (!activeCompany) { setCadets([]); return; }
-    const q = query(
-      collection(db, 'roster'),
-      where('company', '==', activeCompany),
-      orderBy('fullName', 'asc'),
+    return live(
+      () => supabase.from('roster').select('*').eq('company', activeCompany).order('full_name', { ascending: true }),
+      ['roster'],
+      rows => setCadets(rosterDocs(rows)),
     );
-    const unsub = onSnapshot(q, snap => {
-      setCadets(snap.docs.map(d => ({ uid: d.id, ...d.data() })));
-    });
-    return () => unsub();
   }, [canViewFull, canViewAll, filterCompany, activeCompany]);
 
   // ── Full-view computed ────────────────────────────────────────────────────────
@@ -630,8 +625,9 @@ const AdminFundraiser = () => {
       setSaving(true);
       try {
         // Duplicate order number check (skip voided entries)
-        const dupSnap = await getDocs(query(collection(db, 'fundraiserEntries'), where('orderNumber', '==', on)));
-        if (dupSnap.docs.some(d => !d.data().voided)) {
+        // Checked across the whole school, including companies this user can't read.
+        const taken = must(await supabase.rpc('fundraiser_order_number_taken', { p_order_number: on }));
+        if (taken) {
           showToast('Order # already logged — use a different number.');
           setSaving(false);
           return;
@@ -644,7 +640,7 @@ const AdminFundraiser = () => {
         const perCents   = Math.floor(totalCents / n);
         const extraCents = totalCents - perCents * n;
 
-        await Promise.all(splitCadets.map((sc, i) => {
+        must(await supabase.from('fundraiser_entries').insert(splitCadets.map((sc, i) => {
           const amtCents = perCents + (i === 0 ? extraCents : 0);
           const amt      = amtCents / 100;
           const flags    = toFlags(amt);
@@ -652,16 +648,15 @@ const AdminFundraiser = () => {
           const company  = cadet?.company || sc.company ||
             (canViewAll && !filterCompany ? modalCompany : activeCompany);
           const linkedUid = cadet?.linkedUid || null;
-          return addDoc(collection(db, 'fundraiserEntries'), {
-            company, cadetId: sc.cadetId || 'manual', cadetName: sc.cadetName,
-            paymentType: 'estore', amount: amt, flags,
+          return {
+            company, cadet_id: sc.cadetId || 'manual', cadet_name: sc.cadetName,
+            payment_type: 'estore', amount: amt, flags,
             notes: form.notes.trim() || null,
-            orderNumber: on, orderDate: form.orderDate,
-            splitCount: n, linkedUid,
-            submittedByUid: user.uid, submittedByName: userData?.fullName || '',
-            submittedAt: serverTimestamp(), createdAt: serverTimestamp(),
-          });
-        }));
+            order_number: on, order_date: form.orderDate,
+            split_count: n, linked_user_id: linkedUid,
+            submitted_by_uid: user.uid, submitted_by_name: userData?.fullName || '',
+          };
+        })));
 
         const names = splitCadets.map(sc => sc.cadetName).join(', ');
         showToast(n === 1 ? 'E-Store payment logged' : `E-Store split ${n} ways`);
@@ -704,14 +699,13 @@ const AdminFundraiser = () => {
       const linkedUid = form.cadetId !== 'manual'
         ? (cadets.find(c => c.uid === form.cadetId)?.linkedUid || null)
         : null;
-      await addDoc(collection(db, 'fundraiserEntries'), {
-        company: paymentCompany, cadetId: form.cadetId || 'manual', cadetName: name,
-        paymentType: form.paymentType, amount: amt, flags,
-        notes: form.notes.trim() || null, orderNumber: null,
-        linkedUid,
-        submittedByUid: user.uid, submittedByName: userData?.fullName || '',
-        submittedAt: serverTimestamp(), createdAt: serverTimestamp(),
-      });
+      must(await supabase.from('fundraiser_entries').insert({
+        company: paymentCompany, cadet_id: form.cadetId || 'manual', cadet_name: name,
+        payment_type: form.paymentType, amount: amt, flags,
+        notes: form.notes.trim() || null, order_number: null,
+        linked_user_id: linkedUid,
+        submitted_by_uid: user.uid, submitted_by_name: userData?.fullName || '',
+      }));
       showToast('Payment logged');
       setShowModal(false);
       setForm(EMPTY_FORM);
@@ -735,12 +729,12 @@ const AdminFundraiser = () => {
   const handleDelete = async () => {
     if (!deleteConf) return;
     try {
-      await updateDoc(doc(db, 'fundraiserEntries', deleteConf.id), {
-        voided:        true,
-        voidedAt:      serverTimestamp(),
-        voidedByUid:   user.uid,
-        voidedByName:  userData?.fullName || '',
-      });
+      must(await supabase.from('fundraiser_entries').update({
+        voided:          true,
+        voided_at:       nowIso(),
+        voided_by_uid:   user.uid,
+        voided_by_name:  userData?.fullName || '',
+      }).eq('id', deleteConf.id));
       setDeleteConf(null);
       showToast('Entry voided');
       writeLog({
@@ -767,14 +761,14 @@ const AdminFundraiser = () => {
   const handleSaveSettings = async () => {
     setSavingSettings(true);
     try {
-      await setDoc(doc(db, 'settings', 'fundraiserGoal'), {
+      await setSetting('fundraiserGoal', {
         startDate: editStart,
         endDate:   editEnd,
         positionRequirements: Object.fromEntries(
           Object.entries(editReqs).map(([k, v]) => [k, Number(v) || 0])
         ),
         defaultRequirement: Number(editDefaultReq) || DEFAULT_FLAG_REQUIREMENT,
-      }, { merge: true });
+      });
       writeLog({
         type: 'fundraiser', action: 'settings',
         description: `Updated fundraiser requirements: ${editStart} → ${editEnd}, ${Object.keys(editReqs).length} positions`,
@@ -796,18 +790,18 @@ const AdminFundraiser = () => {
     setMigrating(true);
     setMigrateResult(null);
     try {
-      const snap = await getDocs(collection(db, 'fundraiserEntries'));
+      const rows = must(await supabase.from('fundraiser_entries').select('id, order_number, notes'));
       const updates = [];
       let migrated = 0;
-      snap.docs.forEach(d => {
-        const data = d.data();
+      rows.forEach(d => {
+        const data = { orderNumber: d.order_number, notes: d.notes };
         if (data.orderNumber) return;
         if (!data.notes) return;
         const match = data.notes.match(ORDER_NUMBER_SCAN_RE);
         if (!match) return;
         const orderNumber = match[0].toUpperCase();
         const cleanedNotes = data.notes.replace(ORDER_NUMBER_SCAN_RE, '').replace(/^[\s,;·\-–—]+|[\s,;·\-–—]+$/g, '').trim() || null;
-        updates.push(updateDoc(doc(db, 'fundraiserEntries', d.id), { orderNumber, notes: cleanedNotes }));
+        updates.push(supabase.from('fundraiser_entries').update({ order_number: orderNumber, notes: cleanedNotes }).eq('id', d.id).then(must));
         migrated++;
       });
       await Promise.all(updates);

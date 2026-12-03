@@ -1,10 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  collection, addDoc, query, where, orderBy, onSnapshot,
-  updateDoc, doc, serverTimestamp,
-} from 'firebase/firestore';
-import { db } from '../firebase';
-import { getAuth } from 'firebase/auth';
+import { supabase } from '../lib/supabase';
+import { live, must } from '../lib/db';
+import { rowsToDocs, nowIso } from '../lib/rows';
 import {
   ShoppingCart, Clock, CheckCircle, XCircle, Package,
   Plus, Loader2, X, ChevronDown, AlertTriangle, FileText,
@@ -159,33 +156,27 @@ function SubmitForm({ userProfile }) {
     setError('');
     setSaving(true);
     try {
-      await addDoc(collection(db, 'supplyRequests'), {
-        requestedByUid:     userProfile.uid,
-        requestedByName:    userProfile.fullName || 'Unknown',
-        requestedByCompany: userProfile.company  || '',
-        requestedAt:        serverTimestamp(),
-        category:           form.category,
-        item:               resolvedItem,
-        customItem:         isOther ? resolvedItem : null,
-        quantity:           Number(form.quantity),
-        unit:               form.unit.trim() || 'units',
-        reason:             form.reason.trim(),
-        priority:           form.priority,
-        status:             'Pending',
-        adminNotes:         '',
-        approvedByName:     null,
-        approvedAt:         null,
-        denialReason:       null,
-        fulfilledByName:    null,
-        fulfilledAt:        null,
-      });
+      must(await supabase.from('supply_requests').insert({
+        requested_by_uid:     userProfile.uid,
+        requested_by_name:    userProfile.fullName || 'Unknown',
+        requested_by_company: userProfile.company  || '',
+        category:             form.category,
+        item:                 resolvedItem,
+        custom_item:          isOther ? resolvedItem : null,
+        quantity:             Number(form.quantity),
+        unit:                 form.unit.trim() || 'units',
+        reason:               form.reason.trim(),
+        priority:             form.priority,
+        status:               'Pending',
+        admin_notes:          '',
+      }));
 
       // Fire-and-forget email notification
-      const auth = getAuth();
-      auth.currentUser?.getIdToken().then(idToken => {
+      supabase.auth.getSession().then(({ data }) => data.session?.access_token).then(idToken => {
+        if (!idToken) return;
         fetch('/api/notify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
           body: JSON.stringify({
             handler: 'supply',
             idToken,
@@ -404,27 +395,27 @@ function ActionModal({ request, onClose, adminName }) {
     setSaving(true);
     setError('');
     try {
-      const ref = doc(db, 'supplyRequests', request.id);
+      const update = (row) => supabase.from('supply_requests').update(row).eq('id', request.id);
       if (action === 'approve') {
-        await updateDoc(ref, {
-          status:         'Approved',
-          adminNotes:     notes.trim(),
-          approvedByName: adminName,
-          approvedAt:     serverTimestamp(),
-        });
+        must(await update({
+          status:           'Approved',
+          admin_notes:      notes.trim(),
+          approved_by_name: adminName,
+          approved_at:      nowIso(),
+        }));
       } else if (action === 'deny') {
-        await updateDoc(ref, {
+        must(await update({
           status:        'Denied',
-          adminNotes:    notes.trim(),
-          denialReason:  denial.trim(),
-        });
+          admin_notes:   notes.trim(),
+          denial_reason: denial.trim(),
+        }));
       } else if (action === 'fulfill') {
-        await updateDoc(ref, {
-          status:          'Fulfilled',
-          adminNotes:      notes.trim(),
-          fulfilledByName: adminName,
-          fulfilledAt:     serverTimestamp(),
-        });
+        must(await update({
+          status:            'Fulfilled',
+          admin_notes:       notes.trim(),
+          fulfilled_by_name: adminName,
+          fulfilled_at:      nowIso(),
+        }));
       }
       writeLog({
         type: 'supply', action,
@@ -636,25 +627,23 @@ export default function AdminSupplyRequests({ hideHeader = false }) {
   useEffect(() => {
     if (!canSubmit) { setLoading(false); return; }
 
-    let q;
-    if (isAdmin) {
-      q = query(collection(db, 'supplyRequests'), orderBy('requestedAt', 'desc'));
-    } else {
-      q = query(
-        collection(db, 'supplyRequests'),
-        where('requestedByUid', '==', user?.uid || ''),
-        orderBy('requestedAt', 'desc')
-      );
-    }
-
-    const unsub = onSnapshot(q, snap => {
-      setRequests(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, err => {
-      console.error('supplyRequests listener error:', err);
-      setLoading(false);
-    });
-    return unsub;
+    if (!user?.uid) return;
+    return live(
+      () => {
+        let q = supabase.from('supply_requests').select('*');
+        if (!isAdmin) q = q.eq('requested_by_uid', user.uid);
+        return q.order('requested_at', { ascending: false });
+      },
+      ['supply_requests'],
+      rows => {
+        setRequests(rowsToDocs(rows, ['requestedAt', 'approvedAt', 'fulfilledAt']));
+        setLoading(false);
+      },
+      err => {
+        console.error('supply_requests listener error:', err);
+        setLoading(false);
+      },
+    );
   }, [isAdmin, canSubmit, user?.uid]);
 
   if (!canSubmit) {

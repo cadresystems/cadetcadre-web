@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { db } from '../firebase';
-import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, getCurrentSchoolId } from '../lib/db';
+import { SPECIAL_TEAM_PUBLIC_COLUMNS } from '../lib/teams';
 import {
   Crosshair, Shield, Flag, Trophy, Target,
   ChevronRight, Clock, MapPin
@@ -31,31 +32,37 @@ const Teams = () => {
   };
 
   useEffect(() => {
-    // Listen to the 'specialTeams' collection in Firestore
-    const q = query(collection(db, "specialTeams"), orderBy("name", "asc"));
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const teams = {};
-      snapshot.docs.forEach(doc => {
-        const data = doc.data();
-        // We use the name as the key for the state object
-        teams[data.name] = {
-          id: doc.id, // This captures 'drones-team'
-          ...data,
-          icon: iconMap[data.iconName] || <Shield size={32} />
-        };
-      });
-
-      setTeamsData(teams);
-
-      // Set the first team as active if none is selected
-      if (snapshot.docs.length > 0 && !activeTeam) {
-        setActiveTeam(snapshot.docs[0].data().name);
-      }
-      setLoading(false);
+    // Public page: list the current school's teams (only public columns are
+    // readable without signing in).
+    let unsub = () => {};
+    let stopped = false;
+    getCurrentSchoolId().then((sid) => {
+      if (stopped) return;
+      if (!sid) { setLoading(false); return; }
+      unsub = live(
+        () => supabase.from('special_teams').select(SPECIAL_TEAM_PUBLIC_COLUMNS)
+          .eq('school_id', sid).order('name', { ascending: true }),
+        ['special_teams'],
+        (rows) => {
+          const list = fromRows(rows);
+          const teams = {};
+          list.forEach(data => {
+            // We use the name as the key for the state object
+            teams[data.name] = {
+              ...data,
+              id: data.key || data.id,
+              icon: iconMap[data.iconName] || <Shield size={32} />
+            };
+          });
+          setTeamsData(teams);
+          // Set the first team as active if none is selected
+          if (list.length > 0) setActiveTeam(prev => prev || list[0].name);
+          setLoading(false);
+        },
+        () => setLoading(false),
+      );
     });
-
-    return () => unsubscribe();
+    return () => { stopped = true; unsub(); };
   }, []);
 
   const currentTeam = teamsData[activeTeam];

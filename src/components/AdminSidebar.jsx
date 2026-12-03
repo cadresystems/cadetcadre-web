@@ -3,9 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { db } from '../firebase';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { supabase } from '../lib/supabase';
+import { live } from '../lib/db';
 import {
   UserCircle,
   LogOut,
@@ -46,30 +45,36 @@ const AdminSidebar = ({
   useEffect(() => {
     const currentLevel = ROLE_HIERARCHY[role] || 0;
     if (currentLevel < 70) return; // isStaffObserver/canApproveUniform/isAdmin required for full-collection read
-    const unsub = onSnapshot(collection(db, 'uniform_requests'), (snapshot) => {
-      const pending = snapshot.docs.filter(d => d.data().status === 'Pending').length;
-      setRequestCount(pending);
-    }, () => {});
-    return () => unsub();
+    return live(
+      () => supabase.from('uniform_requests').select('id', { count: 'exact', head: true }).eq('status', 'Pending')
+        .then(({ count, error }) => ({ data: count || 0, error })),
+      ['uniform_requests'],
+      setRequestCount,
+      () => {},
+    );
   }, [role]);
 
   useEffect(() => {
     const currentLevel = ROLE_HIERARCHY[role] || 0;
     if (currentLevel < ADMIN_LEVEL) return;
-    const q = query(collection(db, 'supplyRequests'), where('status', '==', 'Pending'));
-    const unsub = onSnapshot(q, snap => setSupplyCount(snap.size), () => {});
-    return () => unsub();
+    return live(
+      () => supabase.from('supply_requests').select('id', { count: 'exact', head: true }).eq('status', 'Pending')
+        .then(({ count, error }) => ({ data: count || 0, error })),
+      ['supply_requests'],
+      setSupplyCount,
+      () => {},
+    );
   }, [role]);
 
   useEffect(() => {
     const uid = userData?.uid || undefined;
     if (role !== 'sergeant_major' || !uid) { setIsOnTeam(false); return; }
-    const q = query(
-      collection(db, 'specialTeams'),
-      where('commanderUids', 'array-contains', uid)
+    return live(
+      () => supabase.from('special_teams').select('id').contains('commander_uids', [uid]).limit(1),
+      ['special_teams'],
+      rows => setIsOnTeam((rows || []).length > 0),
+      () => {},
     );
-    const unsub = onSnapshot(q, snap => setIsOnTeam(!snap.empty), () => {});
-    return () => unsub();
   }, [role, userData?.uid]);
 
   const uid = userData?.uid || undefined;

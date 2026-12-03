@@ -10,11 +10,8 @@
 //   Other staff (70–90): all staff roles
 
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import {
-  collection, addDoc, serverTimestamp, query,
-  orderBy, onSnapshot, deleteDoc, doc, limit,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, must } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -85,19 +82,20 @@ const AdminOrders = () => {
 
   // ── Subscriptions ─────────────────────────────────────────────────────────────
   useEffect(() => {
-    const q = query(collection(db, 'orders'), orderBy('timestamp', 'desc'));
-    const unsub = onSnapshot(q, snap => {
-      setRecentOrders(snap.docs.map(d => ({ id: d.id, ...d.data() })).slice(0, 5));
-    });
-    return () => unsub();
+    return live(
+      () => supabase.from('orders').select('*').order('timestamp', { ascending: false }).limit(5),
+      ['orders'],
+      rows => setRecentOrders(fromRows(rows)),
+    );
   }, []);
 
   useEffect(() => {
-    const q = query(collection(db, 'tasks'), orderBy('timestamp', 'desc'), limit(10));
-    const unsub = onSnapshot(q, snap => {
-      setRecentTasks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
-    return () => unsub();
+    // tasks is owned by the Communication & calendar group (same column names).
+    return live(
+      () => supabase.from('tasks').select('*').order('timestamp', { ascending: false }).limit(10),
+      ['tasks'],
+      rows => setRecentTasks(fromRows(rows)),
+    );
   }, []);
 
   // Set initial task target once role loads
@@ -130,16 +128,15 @@ const AdminOrders = () => {
     if (!orderText.trim())            return showError('Order content cannot be empty.');
     setOrderStatus({ loading: true, success: false });
     try {
-      await addDoc(collection(db, 'orders'), {
-        content:      orderText,
-        targets:      selectedTargets,
-        issuer:       `${userData?.rank || ''} ${userData?.fullName || userData?.name || ''}`.trim(),
-        issuerRole:   role,
-        issuedByUid:  user?.uid || '',
-        company:      userData?.company || 'Battalion',
-        timestamp:    serverTimestamp(),
-        active:       true,
-      });
+      must(await supabase.from('orders').insert({
+        content:        orderText,
+        targets:        selectedTargets,
+        issuer:         `${userData?.rank || ''} ${userData?.fullName || userData?.name || ''}`.trim(),
+        issuer_role:    role,
+        issued_by_uid:  user?.uid || null,
+        company:        userData?.company || 'Battalion',
+        active:         true,
+      }));
       setOrderText('');
       setSelectedTargets([]);
       setOrderStatus({ loading: false, success: true });
@@ -178,7 +175,7 @@ const AdminOrders = () => {
 
   const confirmOrderDelete = async () => {
     try {
-      await deleteDoc(doc(db, 'orders', deleteConfirm.id));
+      must(await supabase.from('orders').delete().eq('id', deleteConfirm.id));
       setDeleteConfirm({ show: false, id: null });
       writeLog({
         type: 'order', action: 'delete',
@@ -197,15 +194,14 @@ const AdminOrders = () => {
     if (!taskText.trim()) return;
     setIsSending(true);
     try {
-      await addDoc(collection(db, 'tasks'), {
-        taskContent:        taskText,
-        assignedBy:         userData?.fullName || userData?.name || '',
-        assignedByPos:      userData?.position || '',
-        assignedToPosition: taskTarget,
-        status:             'pending',
-        timestamp:          serverTimestamp(),
-        issuedByUid:        user?.uid || '',
-      });
+      must(await supabase.from('tasks').insert({
+        task_content:         taskText,
+        assigned_by:          userData?.fullName || userData?.name || '',
+        assigned_by_pos:      userData?.position || '',
+        assigned_to_position: taskTarget,
+        status:               'pending',
+        issued_by_uid:        user?.uid || null,
+      }));
       setTaskText('');
       showToast('success', `Task deployed to ${taskTarget}`);
       writeLog({
@@ -226,7 +222,7 @@ const AdminOrders = () => {
   const handleDeleteTask = async () => {
     if (!taskDeleteConf) return;
     try {
-      await deleteDoc(doc(db, 'tasks', taskDeleteConf));
+      must(await supabase.from('tasks').delete().eq('id', taskDeleteConf));
       setTaskDeleteConf(null);
       showToast('success', 'Task removed.');
       writeLog({
