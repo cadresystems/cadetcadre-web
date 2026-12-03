@@ -70,13 +70,42 @@ export function formatPhone(v) {
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
+export const PASSWORD_MIN = 12;
+
 export const passwordRules = (pw) => [
-  { key: 'len', label: '8 or more characters', ok: pw.length >= 8 },
+  { key: 'len', label: `${PASSWORD_MIN} or more characters`, ok: pw.length >= PASSWORD_MIN },
   { key: 'letter', label: 'A letter', ok: /[A-Za-z]/.test(pw) },
   { key: 'number', label: 'A number', ok: /[0-9]/.test(pw) },
 ];
 
 export const isStrongPassword = (pw) => passwordRules(pw).every(r => r.ok);
+
+// Checks the password against Have I Been Pwned's list of passwords from data
+// breaches. Only the first 5 characters of its SHA-1 hash leave the browser
+// (k-anonymity); the match happens here. Returns true (leaked), false (not
+// found) or null (couldn't check: the form then relies on the other rules).
+const leakCache = new Map();
+export async function isLeakedPassword(pw) {
+  if (!pw) return false;
+  if (leakCache.has(pw)) return leakCache.get(pw);
+  try {
+    const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(pw));
+    const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const res = await fetch(`https://api.pwnedpasswords.com/range/${hex.slice(0, 5)}`, { headers: { 'Add-Padding': 'true' } });
+    if (!res.ok) return null;
+    const body = await res.text();
+    const leaked = body.split('\n').some(line => {
+      const [suffix, count] = line.trim().split(':');
+      return suffix === hex.slice(5) && Number(count) > 0;
+    });
+    leakCache.set(pw, leaked);
+    return leaked;
+  } catch {
+    return null;
+  }
+}
+
+export const LEAKED_MSG = 'This password has shown up in a data breach. Pick a different one.';
 
 export function checkConfirm(pw, confirm) {
   if (!confirm) return 'Type your password again.';

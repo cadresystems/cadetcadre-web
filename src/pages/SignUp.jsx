@@ -16,10 +16,10 @@ import AuthFooter from '../platform/AuthFooter';
 import '../platform/platform.css';
 
 import {
-  checkNamePart, rosterName, checkEmail as validateEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword,
+  checkNamePart, rosterName, checkEmail as validateEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword, isLeakedPassword, LEAKED_MSG,
 } from '../platform/validate';
 import { FieldError, PasswordChecklist } from '../platform/FormBits';
-import { useTouched, focusFirstInvalid } from '../platform/useTouched';
+import { useTouched, useLeakCheck, focusFirstInvalid } from '../platform/useTouched';
 
 // Every field is checked when the person leaves it (see platform/validate.js),
 // so problems show next to the field instead of only at the end.
@@ -77,6 +77,7 @@ const SignUp = () => {
   const captchaRef = useRef(null);
   const formRef = useRef(null);
   const { touched, touch, touchAll } = useTouched();
+  const leak = useLeakCheck(formData.password);
 
   // The access code is checked against the chosen school when the person
   // leaves the field (and again by the database at sign-up).
@@ -112,7 +113,8 @@ const SignUp = () => {
     lastName: checkNamePart(formData.lastName, 'last'),
     email: validateEmail(formData.email),
     phone: checkPhone(formData.phone),
-    password: isStrongPassword(formData.password) ? '' : 'Your password needs everything on the list.',
+    password: !isStrongPassword(formData.password) ? 'Your password needs everything on the list.'
+      : leak.leaked ? LEAKED_MSG : '',
     confirm: checkConfirm(formData.password, formData.confirmPassword),
     rank: checkRequired(formData.rank, 'Select your rank.')
       || (isCadet && formData.rank && rankExceedsMax(formData.rank, formData.position) ? 'rank-over' : ''),
@@ -138,6 +140,11 @@ const SignUp = () => {
     touchAll(FIELD_KEYS);
     if (Object.values(errors).some(Boolean)) {
       setError('Fix the fields marked in red.');
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
+    if (await isLeakedPassword(formData.password)) {
+      setError(LEAKED_MSG);
       requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
@@ -308,8 +315,8 @@ const SignUp = () => {
             <div className="cc-row2">
               <label className="cc-field">
                 <span>Password</span>
-                <span className="cc-input"><input type="password" required minLength={8} autoComplete="new-password" value={formData.password} onChange={set('password')} {...fieldProps('password')} /></span>
-                <PasswordChecklist password={formData.password} confirm={formData.confirmPassword} showMatch={!!formData.confirmPassword || !!touched.confirm} />
+                <span className="cc-input"><input type="password" required minLength={12} autoComplete="new-password" value={formData.password} onChange={set('password')} {...fieldProps('password')} /></span>
+                <PasswordChecklist password={formData.password} confirm={formData.confirmPassword} showMatch={!!formData.confirmPassword || !!touched.confirm} leak={leak} />
               </label>
               <label className="cc-field">
                 <span>Confirm password</span>

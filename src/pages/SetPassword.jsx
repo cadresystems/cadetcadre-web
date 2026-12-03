@@ -9,8 +9,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { KeyRound, Loader2, Mail, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import SmoothInput from '../components/SmoothInput';
+import { isStrongPassword, isLeakedPassword, LEAKED_MSG } from '../platform/validate';
+import { PasswordChecklist } from '../platform/FormBits';
+import { useLeakCheck } from '../platform/useTouched';
+import '../platform/platform.css';
 
-const MIN_LENGTH = 8;
 const inputClass = 'w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-sm font-bold text-white focus:border-yellow-500 outline-none transition-all';
 const buttonClass = 'w-full py-3.5 rounded-xl font-black uppercase text-sm flex items-center justify-center gap-2 bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50 transition-all';
 
@@ -21,6 +24,7 @@ const SetPassword = () => {
   const [confirm, setConfirm] = useState('');
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState(null); // null | 'saving' | 'sent' | error string
+  const leak = useLeakCheck(password);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -30,7 +34,8 @@ const SetPassword = () => {
 
   const save = async (e) => {
     e.preventDefault();
-    if (password.length < MIN_LENGTH) { setStatus(`Use at least ${MIN_LENGTH} characters.`); return; }
+    if (!isStrongPassword(password)) { setStatus('Your password needs everything on the list.'); return; }
+    if (await isLeakedPassword(password)) { setStatus(LEAKED_MSG); return; }
     if (password !== confirm) { setStatus('The two passwords don\'t match.'); return; }
     setStatus('saving');
     const { error } = await supabase.auth.updateUser({ password });
@@ -76,6 +81,7 @@ const SetPassword = () => {
               value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
             <SmoothInput type="password" required autoComplete="new-password" placeholder="Confirm new password"
               value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} />
+            <PasswordChecklist password={password} confirm={confirm} showMatch={!!confirm} leak={leak} />
             {status && status !== 'saving' && <p className="text-[10px] font-bold text-red-400">{status}</p>}
             <button type="submit" disabled={status === 'saving'} className={buttonClass}>
               {status === 'saving' ? <><Loader2 className="animate-spin" size={14} /> Saving…</> : <><KeyRound size={14} /> Save Password</>}

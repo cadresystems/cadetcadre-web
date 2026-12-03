@@ -426,11 +426,11 @@
 .dark .cc .cc-input:has([aria-invalid="true"]), .cc.dark .cc-input:has([aria-invalid="true"]) { border-color: #FF8A80; }
 .cc .cc-input:has([aria-invalid="true"]):focus-within { box-shadow: 0 0 0 1px #B3261E; }
 .cc-pwrules { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; line-height: 18px; }
-.cc-pwrules li { display: flex; align-items: center; gap: 6px; color: var(--muted); transition: color .15s; }
+.cc-pwrules li { display: flex; align-items: center; gap: 6px; color: var(--muted, #94a3b8); transition: color .15s; }
 .cc-pwrules li svg { flex: none; color: #B3261E; }
 .cc-pwrules li.ok { color: #1E7A46; }
 .cc-pwrules li.ok svg { color: #1E7A46; }
-.dark .cc-pwrules li svg { color: #FF8A80; }
+.dark .cc-pwrules li svg, :not(.cc) > .cc-pwrules li svg { color: #FF8A80; }
 .dark .cc-pwrules li.ok, .dark .cc-pwrules li.ok svg { color: #5FD38F; }
 
 /* Standalone pages: the card centers in the space left, legal links sit at the bottom. */
