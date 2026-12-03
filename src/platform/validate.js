@@ -3,10 +3,7 @@
 // message once the field has been left (blur) so people fix problems as they
 // go instead of at the end.
 
-// Military roster convention: "LASTNAME, FIRSTNAME" (each side may be several
-// words, e.g. "DE ALMEIDA, ARTHURO").
-const ROSTER_NAME = /^[A-Za-z'-]+(?:\s+[A-Za-z'-]+)*,\s*[A-Za-z'-]+(?:\s+[A-Za-z'-]+)*$/;
-const PLAIN_NAME = /^[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*)+$/;
+const NAME_PART = /^[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*)*$/;
 const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 
 // Domains that are placeholders or throwaway inboxes, not a real person's mail.
@@ -27,23 +24,20 @@ const DOMAIN_TYPOS = {
 
 const isRepeat = (s) => /^(.)\1+$/i.test(s.replace(/[\s,'-]/g, ''));
 
-export function checkRosterName(v) {
+// One name box (first or last). Letters, spaces, apostrophes, hyphens and
+// periods, e.g. "De Almeida", "O'Neil", "Smith-Jones".
+export function checkNamePart(v, which) {
   const s = v.trim();
-  if (!s) return 'Enter your name.';
-  if (!s.includes(',')) return 'Put your last name first, then a comma: LASTNAME, FIRSTNAME.';
-  if (!ROSTER_NAME.test(s)) return 'Use letters only, as LASTNAME, FIRSTNAME.';
-  const [last, first] = s.split(',').map(p => p.trim());
-  if (last.length < 2 || first.length < 2 || isRepeat(last) || isRepeat(first)) return 'Enter your real last and first name.';
+  if (!s) return `Enter your ${which} name.`;
+  if (s.includes(',')) return `Only your ${which} name goes here.`;
+  if (!NAME_PART.test(s)) return 'Use letters only.';
+  if (s.replace(/[^A-Za-z]/g, '').length < 2 || isRepeat(s)) return `Enter your real ${which} name.`;
   return '';
 }
 
-export function checkPlainName(v) {
-  const s = v.trim();
-  if (!s) return 'Enter your name.';
-  if (!PLAIN_NAME.test(s)) return 'Enter your first and last name.';
-  if (s.split(/\s+/).some(p => isRepeat(p) && p.length > 1)) return 'Enter your real name.';
-  return '';
-}
+// Roster display name, "LASTNAME, FIRSTNAME". The database also keeps first
+// and last name in their own columns (see *_split_names.sql).
+export const rosterName = (first, last) => `${last.trim().replace(/\s+/g, ' ')}, ${first.trim().replace(/\s+/g, ' ')}`.toUpperCase();
 
 export function checkEmail(v) {
   const s = v.trim().toLowerCase();
@@ -65,9 +59,14 @@ export function checkPhone(v, { required = true } = {}) {
   return '';
 }
 
+// Formats while typing: keeps digits only and lays them out as (561) 555-1234,
+// so nobody has to add dashes or brackets themselves.
 export function formatPhone(v) {
-  const d = v.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
-  if (d.length !== 10) return v;
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.length > 10 && d[0] === '1') d = d.slice(1);
+  d = d.slice(0, 10);
+  if (d.length < 4) return d;
+  if (d.length < 7) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 

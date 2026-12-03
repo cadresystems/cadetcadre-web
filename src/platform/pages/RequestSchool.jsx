@@ -6,7 +6,7 @@ import { platformUrl, RESERVED_SLUGS } from '../../lib/site';
 import Turnstile from '../../components/Turnstile';
 import PageHero from './PageHero';
 import {
-  checkPlainName, checkEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword,
+  checkNamePart, rosterName, checkEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword,
 } from '../validate';
 import { FieldError, PasswordChecklist } from '../FormBits';
 import { useTouched, focusFirstInvalid } from '../useTouched';
@@ -32,7 +32,7 @@ function slugProblem(slug) {
 
 const EMPTY = {
   name: '', slug: '', branch: 'army', city: '', state: '', district: '', cadets: '', message: '',
-  fullName: '', title: '', email: '', phone: '', password: '', confirm: '', agree: false,
+  firstName: '', lastName: '', title: '', email: '', phone: '', password: '', confirm: '', agree: false,
 };
 
 export default function RequestSchool() {
@@ -77,7 +77,8 @@ export default function RequestSchool() {
     cadets: cadets && (!/^\d+$/.test(cadets) || +cadets < 1 || +cadets > 5000) ? 'Enter a number of cadets, like 120.' : '',
     city: checkRequired(f.city, 'Enter your city.'),
     state: checkRequired(f.state, 'Enter your state.'),
-    fullName: checkPlainName(f.fullName),
+    firstName: checkNamePart(f.firstName, 'first'),
+    lastName: checkNamePart(f.lastName, 'last'),
     title: checkRequired(f.title, 'Enter your role, like Senior Army Instructor.'),
     email: checkEmail(f.email),
     phone: checkPhone(f.phone, { required: false }),
@@ -117,7 +118,7 @@ export default function RequestSchool() {
               name: f.name.trim(), slug, branch: f.branch, city: f.city.trim(), state: f.state.trim(),
               district_name: f.district.trim(), cadet_count: f.cadets.trim(), message: f.message.trim(),
             },
-            profile: { full_name: f.fullName.trim(), title: f.title.trim(), phone: f.phone.trim() },
+            profile: { full_name: rosterName(f.firstName, f.lastName), title: f.title.trim(), phone: f.phone.trim() },
           },
         },
       });
@@ -221,16 +222,21 @@ export default function RequestSchool() {
             <h2 className="cc-h3 cc-reqform__section">You</h2>
             <div className="cc-row2">
               <label className="cc-field">
-                <span>Full name</span>
-                <span className="cc-input"><input required maxLength={120} autoComplete="name" value={f.fullName} onChange={set('fullName')} {...fieldProps('fullName')} /></span>
-                {showErr('fullName')}
+                <span>First name</span>
+                <span className="cc-input"><input required maxLength={60} autoComplete="given-name" value={f.firstName} onChange={set('firstName')} {...fieldProps('firstName')} /></span>
+                {showErr('firstName')}
               </label>
               <label className="cc-field">
-                <span>Your role</span>
-                <span className="cc-input"><input required maxLength={80} value={f.title} onChange={set('title')} placeholder="Senior Army Instructor" {...fieldProps('title')} /></span>
-                {showErr('title')}
+                <span>Last name</span>
+                <span className="cc-input"><input required maxLength={60} autoComplete="family-name" value={f.lastName} onChange={set('lastName')} {...fieldProps('lastName')} /></span>
+                {showErr('lastName')}
               </label>
             </div>
+            <label className="cc-field">
+              <span>Your role</span>
+              <span className="cc-input"><input required maxLength={80} value={f.title} onChange={set('title')} placeholder="Senior Army Instructor" {...fieldProps('title')} /></span>
+              {showErr('title')}
+            </label>
             <div className="cc-row2">
               <label className="cc-field">
                 <span>School email</span>
@@ -239,8 +245,8 @@ export default function RequestSchool() {
               </label>
               <label className="cc-field">
                 <span>Phone <small>(optional)</small></span>
-                <span className="cc-input"><input type="tel" autoComplete="tel" maxLength={40} value={f.phone} onChange={set('phone')} {...fieldProps('phone')}
-                  onBlur={() => { touch('phone')(); if (f.phone && !checkPhone(f.phone)) setF(p => ({ ...p, phone: formatPhone(p.phone) })); }} /></span>
+                <span className="cc-input"><input type="tel" autoComplete="tel" maxLength={40} value={f.phone} placeholder="(561) 555-1234"
+                  onChange={(e) => setF(p => ({ ...p, phone: formatPhone(e.target.value) }))} {...fieldProps('phone')} /></span>
                 {showErr('phone')}
               </label>
             </div>
