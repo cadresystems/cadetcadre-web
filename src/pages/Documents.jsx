@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { FileText, Download, File, ImageIcon, X, ZoomIn } from 'lucide-react';
-import { db } from '../firebase';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live } from '../lib/db';
+import { schoolQuery, rowsWithTimestamps } from '../lib/comms';
 import { DocumentRowSkeleton } from '../components/Skeleton';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
@@ -45,8 +46,11 @@ const Documents = () => {
   }, [lightbox, closeLightbox]);
 
   useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, "documents"), (snap) => {
-      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return live(
+      () => schoolQuery(sid => supabase.from('documents').select('*').eq('school_id', sid)),
+      ['documents'],
+      (rows) => {
+      const docs = rowsWithTimestamps(rows, ['uploadedAt']);
       docs.sort((a, b) => {
         if (a.sortOrder != null && b.sortOrder != null) return a.sortOrder - b.sortOrder;
         if (a.sortOrder != null) return -1;
@@ -56,7 +60,6 @@ const Documents = () => {
       setDocuments(docs);
       setLoading(false);
     }, () => setLoading(false));
-    return () => unsubscribe();
   }, []);
 
   const grouped = documents.reduce((acc, doc) => {

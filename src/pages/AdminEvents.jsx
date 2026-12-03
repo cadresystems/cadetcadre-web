@@ -6,11 +6,9 @@
 // Past events are shown in a collapsible Archived section.
 
 import React, { useState, useEffect } from 'react';
-import {
-  collection, onSnapshot, query, orderBy,
-  addDoc, updateDoc, deleteDoc, doc, setDoc, serverTimestamp, Timestamp,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { live, must, toRow, fromRows, liveSetting, setSetting } from '../lib/db';
+import { schoolQuery, blankToNull } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { useCompanies } from '../hooks/useCompanies';
 import { writeLog } from '../lib/writeLog';
@@ -370,16 +368,15 @@ const AdminEvents = ({ hideHeader = false }) => {
   const [anchorSaved,  setAnchorSaved]  = useState(false);
 
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, 'settings', 'blueGoldCalendar'), (snap) => {
-      if (snap.exists() && snap.data().anchorDate) setAnchorDate(snap.data().anchorDate);
+    return liveSetting('blueGoldCalendar', (value) => {
+      if (value?.anchorDate) setAnchorDate(value.anchorDate);
     });
-    return () => unsub();
   }, []);
 
   const saveAnchorDate = async () => {
     setAnchorSaving(true);
     try {
-      await setDoc(doc(db, 'settings', 'blueGoldCalendar'), { anchorDate }, { merge: true });
+      await setSetting('blueGoldCalendar', { anchorDate });
       setAnchorSaved(true);
       setTimeout(() => setAnchorSaved(false), 2500);
       writeLog({
@@ -412,18 +409,23 @@ const AdminEvents = ({ hideHeader = false }) => {
       setLoading(false);
     };
 
-    const qPub = query(collection(db, 'events'), orderBy('date', 'asc'));
-    const unsubPub = onSnapshot(qPub, (snap) => {
-      publicEvents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      publicLoaded = true;
-      merge();
-    });
+    const unsubPub = live(
+      () => schoolQuery(sid => supabase.from('events').select('*').eq('school_id', sid).order('date')),
+      ['events'],
+      (rows) => {
+        publicEvents = fromRows(rows);
+        publicLoaded = true;
+        merge();
+      },
+    );
 
     if (!canSetPrivate) return () => unsubPub();
 
-    const qPriv = query(collection(db, 'leadershipCalendar'), orderBy('date', 'asc'));
-    const unsubPriv = onSnapshot(qPriv, (snap) => {
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const unsubPriv = live(
+      () => schoolQuery(sid => supabase.from('leadership_calendar').select('*').eq('school_id', sid).order('date')),
+      ['leadership_calendar'],
+      (rows) => {
+      const all = fromRows(rows);
       privateEvents = isBattalion
         ? all
         : all.filter(ev =>
@@ -440,10 +442,12 @@ const AdminEvents = ({ hideHeader = false }) => {
   // ── Task listener (battalion staff only) ─────────────────────────────────
   useEffect(() => {
     if (!isBattalion) return;
-    const q = query(collection(db, 'leadershipTasks'), orderBy('dueDate', 'asc'));
-    return onSnapshot(q, snap => {
-      setTasks(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.isAssigned));
-    });
+    return live(
+      () => schoolQuery(sid => supabase.from('leadership_tasks').select('*')
+        .eq('school_id', sid).eq('is_assigned', true).order('due_date')),
+      ['leadership_tasks'],
+      rows => setTasks(fromRows(rows)),
+    );
   }, [isBattalion]);
 
   const saveTask = async () => {
@@ -461,14 +465,13 @@ const AdminEvents = ({ hideHeader = false }) => {
         completed:           false,
         completedByCompany:  {},
         createdBy:       userData?.displayName || userData?.fullName || userData?.email || 'Staff',
-        createdByUid:    user?.uid || '',
-        createdAt:       Timestamp.now(),
+        createdByUid:    user?.uid,
       };
       if (editingTask.id) {
-        const { createdAt, createdByUid, createdBy, ...updates } = payload;
-        await updateDoc(doc(db, 'leadershipTasks', editingTask.id), updates);
+        const { createdByUid, createdBy, ...updates } = payload;
+        must(await supabase.from('leadership_tasks').update(toRow(updates)).eq('id', editingTask.id));
       } else {
-        await addDoc(collection(db, 'leadershipTasks'), payload);
+        must(await supabase.from('leadership_tasks').insert(toRow(payload)));
       }
       setEditingTask(null);
     } finally {
@@ -477,21 +480,21 @@ const AdminEvents = ({ hideHeader = false }) => {
   };
 
   const toggleTask = async (task) => {
-    await updateDoc(doc(db, 'leadershipTasks', task.id), {
-      completed:   !task.completed,
-      completedAt: !task.completed ? Timestamp.now() : null,
-    });
+    must(await supabase.from('leadership_tasks').update({
+      completed:    !task.completed,
+      completed_at: !task.completed ? new Date().toISOString() : null,
+    }).eq('id', task.id));
   };
 
   const deleteTask = async (id) => {
-    await deleteDoc(doc(db, 'leadershipTasks', id));
+    must(await supabase.from('leadership_tasks').delete().eq('id', id));
   };
 
   // ── Save (create or update) ───────────────────────────────────────────────
   const handleSave = async () => {
     if (!editingEvent?.title || !editingEvent?.date) return;
     const isPrivate = editingEvent._isPrivate ?? editingEvent.isPrivate ?? false;
-    const targetCol = isPrivate ? 'leadershipCalendar' : 'events';
+    const targetCol = isPrivate ? 'leadership_calendar' : 'events';
     setSaving(true);
     try {
       const payload = {
@@ -503,21 +506,21 @@ const AdminEvents = ({ hideHeader = false }) => {
         location:    (editingEvent.location || '').trim(),
         time:        (editingEvent.time || '').trim(),
         description: (editingEvent.description || '').trim(),
-        updatedAt:   serverTimestamp(),
+        updatedAt:   new Date().toISOString(),
       };
       if (isPrivate) {
         payload.scope   = editingEvent.scope   || 'all';
         payload.company = editingEvent.scope === 'company' ? (editingEvent.company || '') : '';
       }
+      const row = toRow(blankToNull(payload, ['endDate']));
       if (editingEvent.id) {
-        await updateDoc(doc(db, targetCol, editingEvent.id), payload);
+        must(await supabase.from(targetCol).update(row).eq('id', editingEvent.id));
       } else {
-        await addDoc(collection(db, targetCol), {
-          ...payload,
-          createdBy:    userData?.fullName || 'Staff',
-          createdByUid: user?.uid || '',
-          createdAt:    serverTimestamp(),
-        });
+        must(await supabase.from(targetCol).insert({
+          ...row,
+          created_by:     userData?.fullName || 'Staff',
+          created_by_uid: user?.uid,
+        }));
       }
       setEditingEvent(null);
       writeLog({
@@ -538,14 +541,14 @@ const AdminEvents = ({ hideHeader = false }) => {
   const handleDelete = async (id) => {
     const ev = events.find(e => e.id === id);
     const isPrivate = ev?._isPrivate ?? false;
-    const targetCol = isPrivate ? 'leadershipCalendar' : 'events';
+    const targetCol = isPrivate ? 'leadership_calendar' : 'events';
     const ok = await confirm(
       `"${ev?.title || 'This event'}" will be removed from the ${isPrivate ? 'leadership calendar' : 'public calendar'}. This cannot be undone.`,
       { title: 'Delete Event', destructive: true }
     );
     if (!ok) return;
     try {
-      await deleteDoc(doc(db, targetCol, id));
+      must(await supabase.from(targetCol).delete().eq('id', id));
       writeLog({
         type: isPrivate ? 'leadership_calendar' : 'event', action: 'delete',
         description: `Deleted ${isPrivate ? 'private' : ''} event: "${ev?.title || id}"`,

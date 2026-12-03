@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import {
-  collection, doc, addDoc, deleteDoc, updateDoc, onSnapshot, serverTimestamp, getDoc, writeBatch
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, must, toRow, getSetting } from '../lib/db';
+import { schoolQuery, rowsWithTimestamps } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
@@ -63,14 +62,15 @@ const AdminDocuments = ({ hideHeader = false }) => {
 
   useEffect(() => {
     if (!isAuthorized) return;
-    getDoc(doc(db, 'settings', 'documentCategories')).then(snap => {
-      if (snap.exists()) {
-        const cats = snap.data()?.categories;
-        if (Array.isArray(cats) && cats.length > 0) setCategories(cats);
-      }
-    });
-    const unsub = onSnapshot(collection(db, "documents"), (snap) => {
-      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    getSetting('documentCategories').then(value => {
+      const cats = value?.categories;
+      if (Array.isArray(cats) && cats.length > 0) setCategories(cats);
+    }).catch(() => {});
+    return live(
+      () => schoolQuery(sid => supabase.from('documents').select('*').eq('school_id', sid)),
+      ['documents'],
+      (rows) => {
+      const docs = rowsWithTimestamps(rows, ['uploadedAt']);
       docs.sort((a, b) => {
         if (a.sortOrder != null && b.sortOrder != null) return a.sortOrder - b.sortOrder;
         if (a.sortOrder != null) return -1;
@@ -80,7 +80,6 @@ const AdminDocuments = ({ hideHeader = false }) => {
       setDocuments(docs);
       setDataLoading(false);
     }, () => setDataLoading(false));
-    return () => unsub();
   }, [isAuthorized]);
 
   // Sync localDocs from Firestore when not dragging and no unsaved order changes.
@@ -126,9 +125,9 @@ const AdminDocuments = ({ hideHeader = false }) => {
   const handleSaveOrder = async () => {
     setSavingOrder(true);
     try {
-      const batch = writeBatch(db);
-      localDocs.forEach((d, i) => batch.update(doc(db, 'documents', d.id), { sortOrder: i }));
-      await batch.commit();
+      const results = await Promise.all(localDocs.map((d, i) =>
+        supabase.from('documents').update({ sort_order: i }).eq('id', d.id)));
+      results.forEach(must);
       setOrderDirty(false);
       showStatus('Order Saved');
       writeLog({
@@ -156,11 +155,11 @@ const AdminDocuments = ({ hideHeader = false }) => {
     if (!editDoc) return;
     setEditSaving(true);
     try {
-      await updateDoc(doc(db, 'documents', editDoc.id), {
+      must(await supabase.from('documents').update({
         title:       editForm.title.trim(),
         description: editForm.description.trim(),
         category:    editForm.category,
-      });
+      }).eq('id', editDoc.id));
       showStatus('Document updated');
       writeLog({
         type: 'document', action: 'edit',
@@ -203,16 +202,15 @@ const AdminDocuments = ({ hideHeader = false }) => {
     if (!form.fileUrl) return showStatus("Choose a file first");
     setSaving(true);
     try {
-      await addDoc(collection(db, "documents"), {
+      must(await supabase.from('documents').insert(toRow({
         title: form.title.trim(),
         description: form.description.trim(),
         category: form.category,
         fileUrl: form.fileUrl,
         fileName: form.fileName,
         fileSize: form.fileSize || null,
-        uploadedAt: serverTimestamp(),
         uploadedBy: userData?.fullName || 'Battalion Staff'
-      });
+      })));
       showStatus("Document Published");
       setShowModal(false);
       writeLog({
@@ -234,7 +232,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
     if (!deleteConfirm) return;
     const { id, title } = deleteConfirm;
     try {
-      await deleteDoc(doc(db, "documents", id));
+      must(await supabase.from('documents').delete().eq('id', id));
       showStatus("Document Removed");
       writeLog({
         type: 'document', action: 'delete',

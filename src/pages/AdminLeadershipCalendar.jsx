@@ -5,11 +5,9 @@
 // Only available to L45+ (COMMAND_LEVEL). Private events filtered by scope.
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  collection, onSnapshot, query, orderBy, doc,
-  addDoc, updateDoc, deleteDoc, Timestamp,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { supabase } from '../lib/supabase';
+import { live, must, toRow, fromRows, liveSetting } from '../lib/db';
+import { schoolQuery } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { useCompanies } from '../hooks/useCompanies';
 import {
@@ -750,9 +748,8 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
 
   // ── Load Blue/Gold settings ───────────────────────────────────────────────
   useEffect(() => {
-    return onSnapshot(doc(db, 'settings', 'blueGoldCalendar'), snap => {
-      if (!snap.exists()) return;
-      const d = snap.data();
+    return liveSetting('blueGoldCalendar', d => {
+      if (!d) return;
       if (d.anchorDate) setAnchorDate(d.anchorDate);
       if (d.endDate)    setBlueGoldEnd(d.endDate);
     });
@@ -773,16 +770,21 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
       setLoading(false);
     };
 
-    const qPub = query(collection(db, 'events'), orderBy('date', 'asc'));
-    const unsubPub = onSnapshot(qPub, snap => {
-      pubEvents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      pubDone = true;
-      merge();
-    });
+    const unsubPub = live(
+      () => schoolQuery(sid => supabase.from('events').select('*').eq('school_id', sid).order('date')),
+      ['events'],
+      rows => {
+        pubEvents = fromRows(rows);
+        pubDone = true;
+        merge();
+      },
+    );
 
-    const qPriv = query(collection(db, 'leadershipCalendar'), orderBy('date', 'asc'));
-    const unsubPriv = onSnapshot(qPriv, snap => {
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const unsubPriv = live(
+      () => schoolQuery(sid => supabase.from('leadership_calendar').select('*').eq('school_id', sid).order('date')),
+      ['leadership_calendar'],
+      rows => {
+      const all = fromRows(rows);
       privEvents = isBattalion
         ? all
         : all.filter(ev =>
@@ -801,13 +803,15 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
   // ── Load tasks ────────────────────────────────────────────────────────────
   useEffect(() => {
     let retryTimer = null;
-    const q = query(collection(db, 'leadershipTasks'), orderBy('dueDate', 'asc'));
-    const unsub = onSnapshot(q, snap => {
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const unsub = live(
+      () => schoolQuery(sid => supabase.from('leadership_tasks').select('*').eq('school_id', sid).order('due_date')),
+      ['leadership_tasks'],
+      rows => {
+      const all = fromRows(rows);
       setTasks(all);
       setSelectedTask(prev => prev ? (all.find(t => t.id === prev.id) ?? prev) : null);
     }, err => {
-      console.warn('[leadershipTasks] snapshot error:', err.code, '— retrying in 3 s');
+      console.warn('[leadership_tasks] load error:', err?.code || err?.message, '— retrying in 3 s');
       retryTimer = setTimeout(() => setTaskFetchKey(k => k + 1), 3000);
     });
     return () => { unsub(); if (retryTimer) clearTimeout(retryTimer); };
@@ -840,18 +844,17 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
 
   const createTask = async (form) => {
     const displayName = userData?.displayName || userData?.fullName || userData?.email || 'Unknown';
-    await addDoc(collection(db, 'leadershipTasks'), {
+    must(await supabase.from('leadership_tasks').insert(toRow({
       title:          form.title.trim(),
-      dueDate:        form.dueDate,
+      dueDate:        form.dueDate || null,
       description:    form.description.trim(),
       priority:       form.priority,
       completed:      false,
       isAssigned:     false,
       assignedScope:  'personal',
-      createdByUid:   user?.uid || '',
+      createdByUid:   user?.uid,
       createdBy:      displayName,
-      createdAt:      Timestamp.now(),
-    });
+    })));
   };
 
   const isCompletedByMe = (t) => t.isAssigned
@@ -860,27 +863,27 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
 
   const toggleTask = async (task) => {
     if (!task.isAssigned) {
-      await updateDoc(doc(db, 'leadershipTasks', task.id), {
-        completed:   !task.completed,
-        completedAt: !task.completed ? Timestamp.now() : null,
-      });
+      must(await supabase.from('leadership_tasks').update({
+        completed:    !task.completed,
+        completed_at: !task.completed ? new Date().toISOString() : null,
+      }).eq('id', task.id));
     } else if (myCompany && !isBattalion) {
       const done = task.completedByCompany?.[myCompany] === true;
-      await updateDoc(doc(db, 'leadershipTasks', task.id), {
-        [`completedByCompany.${myCompany}`]: !done,
-      });
+      must(await supabase.rpc('set_leadership_task_company_done', {
+        task_id: task.id, company: myCompany, done: !done,
+      }));
     }
   };
 
   const toggleCompanyTask = async (task, company) => {
     const done = task.completedByCompany?.[company] === true;
-    await updateDoc(doc(db, 'leadershipTasks', task.id), {
-      [`completedByCompany.${company}`]: !done,
-    });
+    must(await supabase.rpc('set_leadership_task_company_done', {
+      task_id: task.id, company, done: !done,
+    }));
   };
 
   const deleteTask = async (id) => {
-    await deleteDoc(doc(db, 'leadershipTasks', id));
+    must(await supabase.from('leadership_tasks').delete().eq('id', id));
   };
 
   // ── Blue/Gold map for current month ──────────────────────────────────────

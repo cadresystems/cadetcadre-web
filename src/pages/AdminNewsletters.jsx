@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import {
-  collection, doc, addDoc, updateDoc, deleteDoc,
-  onSnapshot, query, orderBy, serverTimestamp,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, must, toRow } from '../lib/db';
+import { schoolQuery, rowsWithTimestamps } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
@@ -52,12 +50,16 @@ const AdminNewsletters = ({ hideHeader = false }) => {
 
   useEffect(() => {
     if (!isAuthorized) return;
-    const q = query(collection(db, 'newsletters'), orderBy('publishedAt', 'desc'));
-    const unsub = onSnapshot(q, (snap) => {
-      setNewsletters(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setDataLoading(false);
-    }, () => setDataLoading(false));
-    return () => unsub();
+    return live(
+      () => schoolQuery(sid => supabase.from('newsletters').select('*')
+        .eq('school_id', sid).order('published_at', { ascending: false })),
+      ['newsletters'],
+      (rows) => {
+        setNewsletters(rowsWithTimestamps(rows, ['publishedAt', 'updatedAt', 'createdAt']));
+        setDataLoading(false);
+      },
+      () => setDataLoading(false),
+    );
   }, [isAuthorized]);
 
   const openCreate = () => { setForm(EMPTY_FORM); setEditingId(null); setShowModal(true); };
@@ -97,16 +99,16 @@ const AdminNewsletters = ({ hideHeader = false }) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = {
+      const now = new Date().toISOString();
+      const payload = toRow({
         ...form,
-        publishedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
+        publishedAt: now,
+        updatedAt: now,
+      });
       if (editingId) {
-        await updateDoc(doc(db, 'newsletters', editingId), payload);
+        must(await supabase.from('newsletters').update(payload).eq('id', editingId));
       } else {
-        payload.createdAt = serverTimestamp();
-        await addDoc(collection(db, 'newsletters'), payload);
+        must(await supabase.from('newsletters').insert(payload));
       }
       setStatus('success');
       setTimeout(() => setStatus(null), 3000);
@@ -129,7 +131,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
   const handleDelete = async (id) => {
     const item = newsletters.find(n => n.id === id);
     try {
-      await deleteDoc(doc(db, 'newsletters', id));
+      must(await supabase.from('newsletters').delete().eq('id', id));
       setDeleteConfirm(null);
       setStatus('success');
       setTimeout(() => setStatus(null), 3000);

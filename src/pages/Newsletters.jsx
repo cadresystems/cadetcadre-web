@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Newspaper, Download, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
-import { db } from '../firebase';
-import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live } from '../lib/db';
+import { schoolQuery, rowsWithTimestamps } from '../lib/comms';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
 import ScrambleText from '../components/ScrambleText';
@@ -104,16 +105,16 @@ const Newsletters = () => {
   const [loading, setLoading]         = useState(true);
 
   useEffect(() => {
-    const q = query(
-      collection(db, 'newsletters'),
-      where('status', '==', 'published'),
-      orderBy('publishedAt', 'desc')
+    return live(
+      () => schoolQuery(sid => supabase.from('newsletters').select('*')
+        .eq('school_id', sid).eq('status', 'published').order('published_at', { ascending: false })),
+      ['newsletters'],
+      (rows) => {
+        setNewsletters(rowsWithTimestamps(rows, ['publishedAt', 'updatedAt', 'createdAt']));
+        setLoading(false);
+      },
+      () => setLoading(false),
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setNewsletters(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
-    return () => unsub();
   }, []);
 
   return (

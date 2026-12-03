@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import {
-  collection, query, where, onSnapshot,
-  doc, updateDoc, orderBy,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, fromRows, must } from '../lib/db';
+import { schoolQuery, announcementsFromRows } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { CheckCircle2, Circle, Megaphone, ClipboardCheck, AlertTriangle, Clock, FileText, ExternalLink } from 'lucide-react';
 import { ROLE_HIERARCHY } from '../constants';
@@ -63,36 +61,27 @@ const MyDuties = () => {
   useEffect(() => {
     if (!role || !userData?.company) return;
 
-    // Leadership tasks — assigned only; Firestore rules scope to what this user can read
-    const qTasks = query(
-      collection(db, 'leadershipTasks'),
-      where('isAssigned', '==', true),
-      orderBy('dueDate'),
-    );
-
-    // Global broadcasts — active announcements addressed to everyone
-    const qAnnouncements = query(
-      collection(db, 'announcements'),
-      where('active', '==', true),
-      where('target', '==', 'All'),
-      orderBy('timestamp', 'desc'),
-    );
-
-    const unsubTasks = onSnapshot(
-      qTasks,
-      (snap) => {
-        setLeadershipTasks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    // Leadership tasks — assigned only; row-level security limits what this user can read
+    const unsubTasks = live(
+      () => schoolQuery(sid => supabase.from('leadership_tasks').select('*')
+        .eq('school_id', sid).eq('is_assigned', true).order('due_date')),
+      ['leadership_tasks'],
+      (rows) => {
+        setLeadershipTasks(fromRows(rows));
         setLoadingTasks(false);
       },
       (err) => { console.error('Task query failed:', err); setLoadingTasks(false); },
     );
 
-    const unsubAnnouncements = onSnapshot(
-      qAnnouncements,
-      (snap) => {
+    // Global broadcasts — active announcements addressed to everyone
+    const unsubAnnouncements = live(
+      () => schoolQuery(sid => supabase.from('announcements').select('*')
+        .eq('school_id', sid).eq('active', true).eq('target', 'All')
+        .order('timestamp', { ascending: false })),
+      ['announcements'],
+      (rows) => {
         const now = Date.now();
-        const active = snap.docs
-          .map(d => ({ id: d.id, ...d.data() }))
+        const active = announcementsFromRows(rows)
           .filter(a => !a.expiresAt || a.expiresAt > now);
         setAnnouncements(active);
         setLoadingOrders(false);
@@ -107,9 +96,9 @@ const MyDuties = () => {
     if (!canToggle) return;
     const done = task.completedByCompany?.[myCompany] === true;
     try {
-      await updateDoc(doc(db, 'leadershipTasks', task.id), {
-        [`completedByCompany.${myCompany}`]: !done,
-      });
+      must(await supabase.rpc('set_leadership_task_company_done', {
+        task_id: task.id, company: myCompany, done: !done,
+      }));
     } catch (err) {
       console.error('Toggle failed:', err);
     }

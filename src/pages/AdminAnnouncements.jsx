@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { db } from '../firebase';
-import { collection, addDoc, serverTimestamp, deleteDoc, doc, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, must, toRow } from '../lib/db';
+import { schoolQuery, announcementsFromRows } from '../lib/comms';
 import { Megaphone, Trash2, AlertTriangle, CheckCircle2, Paperclip, X, FileText, Clock, ExternalLink, Building2, Send, Image, BarChart2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
@@ -59,18 +60,22 @@ const AdminAnnouncements = () => {
   };
 
   useEffect(() => {
-    const q = query(collection(db, "announcements"), orderBy("timestamp", "desc"));
-    const unsubscribe = onSnapshot(q, (snap) => {
-      setExistingAnnouncements(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, (err) => console.error(err));
-    return () => unsubscribe();
+    return live(
+      () => schoolQuery(sid => supabase.from('announcements').select('*')
+        .eq('school_id', sid).order('timestamp', { ascending: false })),
+      ['announcements'],
+      rows => setExistingAnnouncements(announcementsFromRows(rows)),
+    );
   }, []);
 
   useEffect(() => {
     if (!userData) return;
-    const q = query(collection(db, 'companyAnnouncements'), orderBy('timestamp', 'desc'), limit(50));
-    return onSnapshot(q, snap => {
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return live(
+      () => schoolQuery(sid => supabase.from('company_announcements').select('*')
+        .eq('school_id', sid).order('timestamp', { ascending: false }).limit(50)),
+      ['company_announcements'],
+      rows => {
+      const all = announcementsFromRows(rows);
       const now = Date.now();
       const filtered = all
         .filter(p => userPower >= STAFF_LEVEL || (!p.expiresAt || p.expiresAt > now))
@@ -120,13 +125,12 @@ const AdminAnnouncements = () => {
         setCompanyPdfProgress(null);
       }
 
-      await addDoc(collection(db, 'companyAnnouncements'), {
+      must(await supabase.from('company_announcements').insert(toRow({
         content:     trimmed,
         company:     targetCompany,
         issuer,
         issuerLevel: userPower,
-        issuerUid:   user?.uid || '',
-        timestamp:   serverTimestamp(),
+        issuerUid:   user?.uid,
         active:      true,
         ...(companyTitle.trim() && { title: companyTitle.trim() }),
         ...(pdfUrl && { pdfUrl, pdfFileName, attachmentType }),
@@ -147,7 +151,7 @@ const AdminAnnouncements = () => {
               })),
           }
         }),
-      });
+      })));
       setCompanyPostText('');
       setCompanyTitle('');
       setCompanyPdfFile(null);
@@ -167,7 +171,7 @@ const AdminAnnouncements = () => {
         try {
           const r = await fetch('/api/send-push', {
             method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
             body:    JSON.stringify({
               idToken,
               announcementType: 'company',
@@ -195,7 +199,7 @@ const AdminAnnouncements = () => {
 
   const handleDeleteCompanyPost = async (postId, postIssuerLevel) => {
     if (userPower < postIssuerLevel && userPower < STAFF_LEVEL) return;
-    try { await deleteDoc(doc(db, 'companyAnnouncements', postId)); } catch (err) { console.error(err); }
+    try { must(await supabase.from('company_announcements').delete().eq('id', postId)); } catch (err) { console.error(err); }
   };
 
   const handleBroadcast = async (e) => {
@@ -227,13 +231,12 @@ const AdminAnnouncements = () => {
 
       // Optional expiry — store as unix ms so client-side comparison stays simple
       const expiresAt = expiresDate
-        ? new Date(expiresDate + 'T23:59:59').getTime()
+        ? new Date(expiresDate + 'T23:59:59').toISOString()
         : null;
 
       const payload = {
         content: text,
-        timestamp: serverTimestamp(),
-        issuerUid:   user?.uid || '',
+        issuerUid:   user?.uid,
         issuerLevel: userPower,
         target: 'All',
         active: true,
@@ -258,7 +261,7 @@ const AdminAnnouncements = () => {
           }
         }),
       };
-      await addDoc(collection(db, "announcements"), payload);
+      must(await supabase.from('announcements').insert(toRow(payload)));
       setText('');
       setTitle('');
       setExpiresDate('');
@@ -282,7 +285,7 @@ const AdminAnnouncements = () => {
         try {
           const r = await fetch('/api/send-push', {
             method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
             body:    JSON.stringify({
               idToken,
               title: 'Broadcast — PBHS JROTC',
@@ -325,7 +328,7 @@ const AdminAnnouncements = () => {
   const handleDelete = async () => {
     if (!deleteConfirm) return;
     try {
-      await deleteDoc(doc(db, "announcements", deleteConfirm.id));
+      must(await supabase.from('announcements').delete().eq('id', deleteConfirm.id));
       setDeleteConfirm(null);
       showToast('success', 'Broadcast removed.');
       writeLog({
@@ -337,7 +340,7 @@ const AdminAnnouncements = () => {
     } catch (err) {
       console.error("Delete error:", err);
       setDeleteConfirm(null);
-      showToast('error', 'Delete failed — check Firestore rules.');
+      showToast('error', 'Delete failed — you may not have permission.');
     }
   };
 

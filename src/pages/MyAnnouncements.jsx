@@ -4,10 +4,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { db } from '../firebase';
-import {
-  collection, query, where, orderBy, onSnapshot,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live } from '../lib/db';
+import { schoolQuery, announcementsFromRows } from '../lib/comms';
 import { Megaphone, Building2 } from 'lucide-react';
 import { ROLE_HIERARCHY } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -62,20 +61,20 @@ export default function MyAnnouncements() {
   // Global announcements
   useEffect(() => {
     if (authLoading || !user) return;
-    const q = query(
-      collection(db, 'announcements'),
-      orderBy('timestamp', 'desc'),
+    return live(
+      () => schoolQuery(sid => supabase.from('announcements').select('*')
+        .eq('school_id', sid).order('timestamp', { ascending: false })),
+      ['announcements'],
+      rows => {
+        const now = Date.now();
+        setGlobalAnns(
+          announcementsFromRows(rows)
+            .filter(a => a.active !== false && (!a.expiresAt || a.expiresAt > now)),
+        );
+        setLoadingGlobal(false);
+      },
+      () => setLoadingGlobal(false),
     );
-    const unsub = onSnapshot(q, snap => {
-      const now = Date.now();
-      setGlobalAnns(
-        snap.docs
-          .map(d => ({ id: d.id, ...d.data() }))
-          .filter(a => a.active !== false && (!a.expiresAt || a.expiresAt > now)),
-      );
-      setLoadingGlobal(false);
-    }, () => setLoadingGlobal(false));
-    return () => unsub();
   }, [authLoading, user]);
 
   // Company announcements (filtered client-side by expiresAt)
@@ -83,21 +82,19 @@ export default function MyAnnouncements() {
     if (authLoading || !user) return;
     const co = userData?.company || '';
     if (!co) { setLoadingCompany(false); return; }
-    const q = query(
-      collection(db, 'companyAnnouncements'),
-      where('company', '==', co),
-      orderBy('timestamp', 'desc'),
+    return live(
+      () => schoolQuery(sid => supabase.from('company_announcements').select('*')
+        .eq('school_id', sid).eq('company', co).order('timestamp', { ascending: false })),
+      ['company_announcements'],
+      rows => {
+        const now = Date.now();
+        setCompanyAnns(
+          announcementsFromRows(rows).filter(p => !p.expiresAt || p.expiresAt > now),
+        );
+        setLoadingCompany(false);
+      },
+      () => setLoadingCompany(false),
     );
-    const now = Date.now();
-    const unsub = onSnapshot(q, snap => {
-      setCompanyAnns(
-        snap.docs
-          .map(d => ({ id: d.id, ...d.data() }))
-          .filter(p => !p.expiresAt || p.expiresAt > now),
-      );
-      setLoadingCompany(false);
-    }, () => setLoadingCompany(false));
-    return () => unsub();
   }, [authLoading, user, userData?.company]);
 
   const loading = authLoading || loadingGlobal || loadingCompany;

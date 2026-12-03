@@ -4,8 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 import MyDuties from '../components/MyDuties';
 import OnboardingChecklist from '../components/OnboardingChecklist';
 import { getInitials } from '../utils/getInitials';
-import { db } from '../firebase';
-import { collection, query, orderBy, limit, where, onSnapshot } from 'firebase/firestore';
+import { live, fromRows } from '../lib/db';
+import { schoolQuery, announcementsFromRows } from '../lib/comms';
 import { Building2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
@@ -33,36 +33,36 @@ const AdminDashboard = () => {
 
     // Filter to today-or-future events so the dashboard never shows stale past events.
     const todayStr = new Date().toISOString().split('T')[0]; // "YYYY-MM-DD"
-    const eventsQuery = query(
-      collection(db, "events"),
-      where("date", ">=", todayStr),
-      orderBy("date", "asc"),
-      limit(3)
+    const unsubEvents = live(
+      () => schoolQuery(sid => supabase.from('events').select('*')
+        .eq('school_id', sid).gte('date', todayStr).order('date').limit(3)),
+      ['events'],
+      rows => setEvents(fromRows(rows)),
+      (error) => console.error("Events Sync Error:", error),
     );
-
-    const unsubEvents = onSnapshot(eventsQuery, (snapshot) => {
-      setEvents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    }, (error) => console.error("Events Sync Error:", error));
 
     const userLvl = ROLE_HIERARCHY[userData.role] || 0;
     const unsubs = [unsubEvents];
 
     if (userLvl >= STAFF_LEVEL) {
       // Staff and above: show pending uniform requests they can action.
-      const unsubRequests = onSnapshot(collection(db, "uniform_requests"), (snapshot) => {
-        const pending = snapshot.docs.filter(d => d.data().status === 'Pending').length;
-        setRequestCount(pending);
-      }, () => {});
+      const unsubRequests = live(
+        () => schoolQuery(sid => supabase.from('uniform_requests').select('id')
+          .eq('school_id', sid).eq('status', 'Pending')),
+        ['uniform_requests'],
+        rows => setRequestCount((rows || []).length),
+        () => {},
+      );
       unsubs.push(unsubRequests);
     } else if (userLvl >= COMMAND_LEVEL && userData.company) {
       // Company leadership (45–69): show cadets still pending turn-in in their company.
-      const s1Query = query(
-        collection(db, 'formSubmissions'),
-        where('company', '==', userData.company),
-        where('status',  '==', 'pending'),
+      const unsubS1 = live(
+        () => schoolQuery(sid => supabase.from('form_submissions').select('id')
+          .eq('school_id', sid).eq('company', userData.company).eq('status', 'pending')),
+        ['form_submissions'],
+        rows => setS1PendingCount((rows || []).length),
+        () => setS1PendingCount(0),
       );
-      const unsubS1 = onSnapshot(s1Query, snap => setS1PendingCount(snap.size),
-        () => setS1PendingCount(0));
       unsubs.push(unsubS1);
     }
 
@@ -78,14 +78,13 @@ const AdminDashboard = () => {
     const userLvl = ROLE_HIERARCHY[userData.role] || 0;
     // Battalion staff (L70+) see all companies; company cadets see their own only
     if (userLvl < STAFF_LEVEL && !userData.company) return;
-    const q = query(
-      collection(db, 'companyAnnouncements'),
-      orderBy('timestamp', 'desc'),
-      limit(50)
-    );
-    return onSnapshot(q, snap => {
+    return live(
+      () => schoolQuery(sid => supabase.from('company_announcements').select('*')
+        .eq('school_id', sid).order('timestamp', { ascending: false }).limit(50)),
+      ['company_announcements'],
+      rows => {
       const now = Date.now();
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      const all = announcementsFromRows(rows)
         .filter(p => !p.expiresAt || p.expiresAt > now);
       setCompanyPosts(
         userLvl >= STAFF_LEVEL

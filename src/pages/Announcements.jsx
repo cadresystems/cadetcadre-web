@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Megaphone, Calendar, User, Clock, AlertCircle, Tag, FileText, ExternalLink } from 'lucide-react';
 import PollDisplay from '../components/PollDisplay';
 import FormDisplay from '../components/FormDisplay';
-import { db } from '../firebase';
-import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live } from '../lib/db';
+import { schoolQuery, announcementsFromRows } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY } from '../constants';
 import { AnnouncementCardSkeleton } from '../components/Skeleton';
@@ -38,16 +39,16 @@ const Announcements = () => {
   const userPower = ROLE_HIERARCHY[role] || 1;
 
   useEffect(() => {
-    // Filtering "active" client-side (rather than in the query) avoids needing
-    // a composite Firestore index for active + timestamp.
-    const q = query(collection(db, "announcements"), orderBy("timestamp", "desc"));
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
+    // Active, expiry and target are filtered client-side from one live query.
+    return live(
+      () => schoolQuery(sid => supabase.from('announcements').select('*')
+        .eq('school_id', sid).order('timestamp', { ascending: false })),
+      ['announcements'],
+      (rows) => {
       const now = Date.now();
       const allowedTargets = getAllowedTargets(userData, userPower);
 
-      const loaded = snapshot.docs
-        .map(d => ({ id: d.id, ...d.data() }))
+      const loaded = announcementsFromRows(rows)
         .filter(item => item.active)
         .filter(item => !item.expiresAt || item.expiresAt > now)
         .filter(item => allowedTargets.includes(item.target));
@@ -58,8 +59,6 @@ const Announcements = () => {
       console.error("Announcements Sync Error:", error);
       setLoading(false);
     });
-
-    return () => unsubscribe();
   }, [userData?.officerTeams, userPower]);
 
   return (

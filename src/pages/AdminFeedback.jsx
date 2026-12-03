@@ -9,11 +9,9 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
-import { db, auth } from '../firebase';
-import {
-  collection, query, onSnapshot, addDoc, updateDoc, deleteDoc,
-  doc, Timestamp, orderBy,
-} from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { live, must, fromRows } from '../lib/db';
+import { schoolQuery } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY, ADMIN_LEVEL } from '../constants';
@@ -81,11 +79,16 @@ const AdminFeedback = ({ hideHeader = false }) => {
 
   useEffect(() => {
     if (!canView) return;
-    const q = query(collection(db, 'feedback'), orderBy('submittedAt', 'desc'));
-    return onSnapshot(q, snap => {
-      setItems(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoadingData(false);
-    });
+    return live(
+      () => schoolQuery(sid => supabase.from('feedback').select('*')
+        .eq('school_id', sid).order('submitted_at', { ascending: false })),
+      ['feedback'],
+      rows => {
+        setItems(fromRows(rows));
+        setLoadingData(false);
+      },
+      () => setLoadingData(false),
+    );
   }, [canView]);
 
   const filtered = useMemo(() => items.filter(it => {
@@ -98,13 +101,13 @@ const AdminFeedback = ({ hideHeader = false }) => {
     const item = items.find(i => i.id === id);
     setUpdating(id);
     try {
-      await updateDoc(doc(db, 'feedback', id), {
+      must(await supabase.from('feedback').update({
         status: newStatus,
         ...(newStatus === 'Resolved' ? {
-          resolvedAt: Timestamp.now(),
-          resolvedByName: userData?.fullName || '',
+          resolved_at: new Date().toISOString(),
+          resolved_by_name: userData?.fullName || '',
         } : {}),
-      });
+      }).eq('id', id));
       writeLog({
         type: 'feedback', action: 'status_change',
         description: `Feedback "${item?.title || id}" marked ${newStatus}`,
@@ -122,7 +125,7 @@ const AdminFeedback = ({ hideHeader = false }) => {
     if (!ok) return;
     setDeleting(item.id);
     try {
-      await deleteDoc(doc(db, 'feedback', item.id));
+      must(await supabase.from('feedback').delete().eq('id', item.id));
       writeLog({
         type: 'feedback', action: 'delete',
         description: `Deleted feedback: "${item.title}"`,
