@@ -109,6 +109,7 @@ const ForDistricts   = lazy(() => import('./platform/pages/ForDistricts'));
 const FindSchool     = lazy(() => import('./platform/pages/FindSchool'));
 const RequestSchool  = lazy(() => import('./platform/pages/RequestSchool'));
 const PlatformAdmin  = lazy(() => import('./platform/pages/PlatformAdmin'));
+const Contact        = lazy(() => import('./platform/pages/Contact'));
 
 const RouteFallback = () => (
   <div className="min-h-screen bg-slate-950 flex items-center justify-center">
@@ -238,12 +239,13 @@ const AppContent = () => {
             <Route path="/for-districts" element={<ForDistricts />} />
             <Route path="/find" element={<FindSchool />} />
             <Route path="/request" element={<RequestSchool />} />
-            <Route path="/contact" element={<ComingSoon title="Contact" />} />
+            <Route path="/contact" element={<Contact />} />
             <Route path="/privacy" element={<ComingSoon title="Privacy Policy" />} />
             <Route path="/terms" element={<ComingSoon title="Terms of Service" />} />
             <Route path="*" element={<ComingSoon title="Page not found" />} />
           </Route>
         </Routes>
+        <CookieConsent />
       </Suspense>
     );
   }

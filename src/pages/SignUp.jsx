@@ -1,20 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import SmoothInput from '../components/SmoothInput';
 import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
-import { 
-  ShieldCheck, 
-  Mail, 
-  Lock, 
-  User, 
-  Phone, 
-  Briefcase, 
-  Medal, 
-  KeyRound, 
-  ArrowLeft,
-  Loader2,
-  School,
-} from 'lucide-react';
+import { ArrowLeft, Loader2, MailCheck, Building2 } from 'lucide-react';
 import {
   JROTC_RANKS, JROTC_POSITIONS, BATTALION_POSITIONS, POSITION_RANKS,
   COMPANY_HQ_LOCKED_POSITIONS, COMPANY_HQ_DEFAULT_POSITIONS, NO_SQUAD_POSITIONS,
@@ -23,6 +10,9 @@ import {
 } from '../constants';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Turnstile from '../components/Turnstile';
+import { getSite, platformUrl } from '../lib/site';
+import { Lockup } from '../platform/Brand';
+import '../platform/platform.css';
 
 // Requires the military roster convention: "LASTNAME, FIRSTNAME" (each side
 // may be multiple words, e.g. "DE ALMEIDA, ARTHURO").
@@ -32,7 +22,7 @@ const FULL_NAME_PATTERN = /^[A-Za-z'-]+(?:\s+[A-Za-z'-]+)*,\s*[A-Za-z'-]+(?:\s+[
 const isStrongPassword = (pw) => pw.length >= 8 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
 
 const SignUp = () => {
-  usePageMeta({ title: 'Create Account' });
+  usePageMeta({ title: 'Create your account' });
 
   // Schools that accept sign-ups (active schools are public), and the
   // chosen school's company names (its public `companies` setting).
@@ -44,7 +34,9 @@ const SignUp = () => {
     supabase.from('schools').select('id, slug, name').eq('status', 'active').order('name')
       .then(({ data }) => {
         setSchools(data || []);
-        if (data?.length === 1) setSchoolSlug(data[0].slug);
+        const fromSite = getSite().slug;
+        if (fromSite && data?.some(sc => sc.slug === fromSite)) setSchoolSlug(fromSite);
+        else if (data?.length === 1) setSchoolSlug(data[0].slug);
       });
   }, []);
   useEffect(() => {
@@ -90,43 +82,43 @@ const SignUp = () => {
     setError('');
 
     if (!FULL_NAME_PATTERN.test(formData.name.trim())) {
-      setError("FULL NAME MUST BE FORMATTED AS: LASTNAME, FIRSTNAME");
+      setError("Enter your name as LASTNAME, FIRSTNAME.");
       return;
     }
 
     if (!schoolSlug) {
-      setError("SELECT YOUR SCHOOL.");
+      setError("Select your school.");
       return;
     }
     const { data: codeOk } = await supabase.rpc('check_signup_code', { p_slug: schoolSlug, p_code: formData.secretCode });
     if (!codeOk) {
-      setError("INVALID ACCESS CODE: ACCESS DENIED.");
+      setError("That access code doesn't match your school. Ask your instructors for the current code.");
       return;
     }
 
     if (!isStrongPassword(formData.password)) {
-      setError("PASSWORD MUST BE AT LEAST 8 CHARACTERS AND INCLUDE A LETTER AND A NUMBER.");
+      setError("Use a password of at least 8 characters with a letter and a number.");
       return;
     }
 
     if (formData.password !== formData.confirmPassword) {
-      setError("PASSWORDS DO NOT MATCH.");
+      setError("The passwords don't match.");
       return;
     }
 
     if (accountType === 'cadet') {
       // LET 1 → Squad Member only; LET 2+ → cannot be Squad Member.
       if (formData.letLevel === 'LET 1' && formData.position !== 'Squad Member') {
-        setError("LET 1 CADETS MAY ONLY SELECT SQUAD MEMBER AS THEIR POSITION.");
+        setError("LET 1 cadets can only select Squad Member as their position.");
         return;
       }
       if (formData.letLevel !== 'LET 1' && formData.position === 'Squad Member') {
-        setError("SQUAD MEMBER IS ONLY AVAILABLE FOR LET 1 CADETS. LET 2–4 CADETS MUST SELECT A DIFFERENT POSITION.");
+        setError("Squad Member is only for LET 1 cadets. LET 2 to 4 cadets need a different position.");
         return;
       }
       // Rank ceiling: selected rank cannot exceed the authorized max for position
       if (rankExceedsMax(formData.rank, formData.position)) {
-        setError(`${formData.rank} EXCEEDS THE AUTHORIZED MAX RANK (${POSITION_RANKS[formData.position]}) FOR ${formData.position}. PLEASE SELECT A LOWER RANK.`);
+        setError(`${formData.rank} is above the highest rank for ${formData.position} (${POSITION_RANKS[formData.position]}). Select a lower rank.`);
         return;
       }
     }
@@ -164,7 +156,7 @@ const SignUp = () => {
         options: {
           captchaToken,
           data: { school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile },
-          emailRedirectTo: `${window.location.origin}/admin`,
+          emailRedirectTo: platformUrl('/admin'),
         },
       });
       if (signUpError) throw signUpError;
@@ -174,8 +166,8 @@ const SignUp = () => {
         setCheckEmail(true);
       }
     } catch (err) {
-      const msg = err?.code === 'user_already_exists' ? 'EMAIL ALREADY REGISTERED.'
-        : (err?.message || 'SIGN-UP FAILED').toUpperCase();
+      const msg = err?.code === 'user_already_exists' ? 'That email already has an account. Log in instead.'
+        : (err?.message || 'Sign-up failed. Try again.');
       setError(msg);
     } finally {
       captchaRef.current?.reset();
@@ -185,264 +177,248 @@ const SignUp = () => {
 
   if (checkEmail) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 font-sans">
-        <div className="w-full max-w-md bg-slate-900 p-8 rounded-3xl border border-white/5 text-center space-y-4">
-          <Mail className="mx-auto text-yellow-500" size={36} />
-          <h2 className="text-2xl font-black uppercase italic text-yellow-500">Check your email</h2>
-          <p className="text-sm text-slate-400">
-            We sent a confirmation link to {formData.email.trim()}. Open it to finish creating your account.
-            Your instructor or staff will then approve your access.
-          </p>
-          <Link to="/admin" className="inline-block text-xs font-black uppercase tracking-widest text-slate-400 hover:text-white">Back to Login</Link>
+      <div className="cc cc-auth">
+        <div className="cc-auth__inner">
+          <Link to="/" className="cc-auth__brand" aria-label="Cadet Cadre home"><Lockup size={34} /></Link>
+          <div className="cc-card cc-auth__card">
+            <MailCheck size={28} style={{ color: 'var(--action)' }} aria-hidden />
+            <h1 className="cc-h2" style={{ marginTop: 12 }}>Check your email</h1>
+            <p className="cc-body">
+              We sent a confirmation link to <b>{formData.email.trim()}</b>. Open it to finish creating your account.
+              Your instructors or staff will then approve your access.
+            </p>
+            <Link to="/admin" className="cc-btn cc-btn--ghost cc-btn--block" style={{ marginTop: 24 }}>Back to log in</Link>
+          </div>
         </div>
       </div>
     );
   }
 
+  const set = (k) => (e) => setFormData(f => ({ ...f, [k]: e.target.value }));
+  const isBattalion = BATTALION_COMPANIES.includes(formData.company);
+  const authRank = accountType === 'cadet' ? (POSITION_RANKS[formData.position] || '') : '';
+  const rankOver = authRank && formData.rank && rankExceedsMax(formData.rank, formData.position);
+
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 font-sans">
-      <div className="w-full max-w-2xl">
-        <Link to="/admin" className="text-slate-500 hover:text-white flex items-center gap-2 mb-6 text-xs font-bold uppercase tracking-widest transition-all">
-          <ArrowLeft size={14} /> Back to Login
-        </Link>
+    <div className="cc cc-auth">
+      <div className="cc-auth__inner cc-auth__inner--wide">
+        <Link to="/" className="cc-auth__brand" aria-label="Cadet Cadre home"><Lockup size={34} /></Link>
 
-        <form onSubmit={handleSignUpAttempt} className="bg-slate-900 p-8 rounded-3xl border border-white/5 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-yellow-500 to-transparent opacity-50"></div>
+        <form onSubmit={handleSignUpAttempt} className="cc-card cc-auth__card">
+          <p className="cc-eyebrow">Join your unit</p>
+          <h1 className="cc-h2">Create your account</h1>
+          <p className="cc-body">You'll need your unit's access code from your instructors. Staff approve each account before it can sign in.</p>
 
-          <div className="mb-8">
-            <h2 className="text-3xl font-black uppercase italic text-yellow-500 tracking-tighter">Sign Up</h2>
-            <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.3em] mt-1">
-              {accountType === 'instructor' ? 'Create Your Instructor Account' : 'Create Your Cadet Account'}
-            </p>
-          </div>
-
-          {/* Account type toggle */}
-          <div className="flex gap-2 mb-6 p-1 bg-black/40 border border-white/5 rounded-xl">
-            {[
-              { key: 'cadet', label: 'Cadet' },
-              { key: 'instructor', label: 'Instructor / Cadre' },
-            ].map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
+          <div className="cc-seg" role="radiogroup" aria-label="Account type">
+            {[{ key: 'cadet', label: 'Cadet' }, { key: 'instructor', label: 'Instructor / Cadre' }].map(({ key, label }) => (
+              <button key={key} type="button" role="radio" aria-checked={accountType === key}
+                className={accountType === key ? 'on' : ''}
                 onClick={() => {
                   setAccountType(key);
                   setFormData(f => ({ ...f, rank: '', position: '', letLevel: 'LET 1', company: '', platoon: '1st Platoon', squad: '1st Squad', secondaryCompany: '' }));
                   setError('');
-                }}
-                className={`flex-1 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
-                  accountType === key
-                    ? 'bg-yellow-500 text-slate-950'
-                    : 'text-slate-500 hover:text-slate-300'
-                }`}
-              >
+                }}>
                 {label}
               </button>
             ))}
           </div>
-          
-          {error && (
-            <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-4 rounded-xl text-[10px] font-black mb-6 flex items-center gap-2">
-              <div className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse" />
-              {error}
-            </div>
-          )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="relative col-span-full">
-              <User className="absolute left-3 top-3 text-slate-600" size={18} />
-              <SmoothInput type="text" placeholder="FULL NAME (LAST, FIRST)" required className="w-full bg-black/40 border border-white/10 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none transition-all uppercase font-bold text-white" onChange={(e) => setFormData({...formData, name: e.target.value})} />
-            </div>
-
-            <div className="relative">
-              <Mail className="absolute left-3 top-3 text-slate-600" size={18} />
-              <SmoothInput type="email" placeholder="EMAIL ADDRESS" required className="w-full bg-black/40 border border-white/10 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none transition-all font-bold text-white" onChange={(e) => setFormData({...formData, email: e.target.value})} />
-            </div>
-
-            <div className="relative">
-              <Phone className="absolute left-3 top-3 text-slate-600" size={18} />
-              <SmoothInput type="tel" placeholder="PHONE NUMBER" required className="w-full bg-black/40 border border-white/10 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none transition-all font-bold text-white" onChange={(e) => setFormData({...formData, phone: e.target.value})} />
+          <div className="cc-form">
+            <h2 className="cc-h3">Your unit</h2>
+            <div className="cc-row2">
+              <label className="cc-field">
+                <span>School</span>
+                <span className="cc-input">
+                  <select required value={schoolSlug} onChange={(e) => setSchoolSlug(e.target.value)}>
+                    <option value="">Select your school</option>
+                    {schools.map(sc => <option key={sc.slug} value={sc.slug}>{sc.name}</option>)}
+                  </select>
+                </span>
+              </label>
+              <label className="cc-field">
+                <span>Unit access code</span>
+                <span className="cc-input">
+                  <input type="text" required autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                    value={formData.secretCode} onChange={set('secretCode')} />
+                </span>
+              </label>
             </div>
 
-            <div className="relative">
-              <Lock className="absolute left-3 top-3 text-slate-600" size={18} />
-              <SmoothInput type="password" placeholder="PASSWORD" required minLength={8} className="w-full bg-black/40 border border-white/10 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none transition-all font-bold text-white" onChange={(e) => setFormData({...formData, password: e.target.value})} />
-              <p className="text-slate-600 text-[9px] font-bold uppercase tracking-widest mt-1.5 ml-1">8+ Characters, 1 Letter, 1 Number</p>
+            <h2 className="cc-h3 cc-reqform__section">You</h2>
+            <label className="cc-field">
+              <span>Full name</span>
+              <span className="cc-input">
+                <input type="text" required autoComplete="name" placeholder="LASTNAME, FIRSTNAME" style={{ textTransform: 'uppercase' }}
+                  value={formData.name} onChange={set('name')} />
+              </span>
+              <small>Last name first, as it appears on the roster.</small>
+            </label>
+            <div className="cc-row2">
+              <label className="cc-field">
+                <span>Email</span>
+                <span className="cc-input"><input type="email" required autoComplete="email" value={formData.email} onChange={set('email')} /></span>
+              </label>
+              <label className="cc-field">
+                <span>Phone</span>
+                <span className="cc-input"><input type="tel" required autoComplete="tel" value={formData.phone} onChange={set('phone')} /></span>
+              </label>
+            </div>
+            <div className="cc-row2">
+              <label className="cc-field">
+                <span>Password</span>
+                <span className="cc-input"><input type="password" required minLength={8} autoComplete="new-password" value={formData.password} onChange={set('password')} /></span>
+                <small>8 or more characters, with a letter and a number.</small>
+              </label>
+              <label className="cc-field">
+                <span>Confirm password</span>
+                <span className="cc-input"><input type="password" required autoComplete="new-password" value={formData.confirmPassword} onChange={set('confirmPassword')} /></span>
+              </label>
             </div>
 
-            <div className="relative">
-              <KeyRound className="absolute left-3 top-3 text-slate-600" size={18} />
-              <SmoothInput type="password" placeholder="CONFIRM PASSWORD" required className="w-full bg-black/40 border border-white/10 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none transition-all font-bold text-white" onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})} />
-            </div>
+            <h2 className="cc-h3 cc-reqform__section">{accountType === 'instructor' ? 'Rank and position' : 'Rank and assignment'}</h2>
+            <div className="cc-row2">
+              <label className="cc-field">
+                <span>Rank</span>
+                <span className="cc-input">
+                  <select required value={formData.rank} onChange={set('rank')}>
+                    <option value="" disabled>Select rank</option>
+                    {(accountType === 'instructor' ? MILITARY_RANKS : JROTC_RANKS).map(r => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </span>
+                {accountType === 'cadet' && <small>Your current issued rank. If you're not sure, choose C/PVT.</small>}
+              </label>
 
-            {/* Rank — cadet ranks vs. military ranks */}
-            <div className="relative">
-              <Medal className="absolute left-3 top-3 text-slate-600" size={18} />
-              <select required value={formData.rank} className="w-full bg-black/40 border border-white/10 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none appearance-none font-bold text-white" onChange={(e) => setFormData({...formData, rank: e.target.value})}>
-                <option value="" disabled>SELECT RANK</option>
-                {accountType === 'instructor'
-                  ? MILITARY_RANKS.map(r => <option key={r} value={r} className="bg-slate-900">{r}</option>)
-                  : JROTC_RANKS.map(r => <option key={r} value={r} className="bg-slate-900">{r}</option>)
-                }
-              </select>
-              {accountType === 'cadet' && (
-                <p className="text-amber-400 text-[9px] font-black uppercase tracking-widest mt-1.5 ml-1">
-                  ⚠ Enter your current issued rank — not your max rank or position-associated rank. If unsure, select C/PVT.
-                </p>
-              )}
-            </div>
-
-            {/* LET level — cadets only */}
-            {accountType === 'cadet' && (
-              <div className="relative">
-                <select required value={formData.letLevel} className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm focus:border-yellow-500 outline-none appearance-none font-bold text-white" onChange={(e) => setFormData(f => ({...f, letLevel: e.target.value}))}>
-                  <option value="" disabled>SELECT LET LEVEL</option>
-                  {["LET 1", "LET 2", "LET 3", "LET 4"].map(l => <option key={l} value={l} className="bg-slate-900">{l}</option>)}
-                </select>
-              </div>
-            )}
-
-            {/* Position — cadet positions vs. instructor positions */}
-            <div className={`relative ${accountType === 'instructor' ? 'col-span-full md:col-span-1' : ''}`}>
-              <Briefcase className="absolute left-3 top-3 text-slate-600" size={18} />
-              {accountType === 'instructor' ? (
-                <select
-                  required
-                  value={formData.position}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none appearance-none font-bold text-white"
-                  onChange={(e) => setFormData(f => ({ ...f, position: e.target.value }))}
-                >
-                  <option value="" disabled>SELECT POSITION</option>
-                  {INSTRUCTOR_POSITIONS.map(p => <option key={p} value={p} className="bg-slate-900">{p}</option>)}
-                </select>
+              {accountType === 'cadet' ? (
+                <label className="cc-field">
+                  <span>LET level</span>
+                  <span className="cc-input">
+                    <select required value={formData.letLevel} onChange={set('letLevel')}>
+                      {['LET 1', 'LET 2', 'LET 3', 'LET 4'].map(l => <option key={l} value={l}>{l}</option>)}
+                    </select>
+                  </span>
+                </label>
               ) : (
-                <select
-                  required
-                  value={formData.position}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none appearance-none font-bold text-white"
-                  onChange={(e) => {
-                    const newPos = e.target.value;
-                    const isHqPos   = COMPANY_HQ_LOCKED_POSITIONS.includes(newPos) || COMPANY_HQ_DEFAULT_POSITIONS.includes(newPos);
-                    const isNoSquad = NO_SQUAD_POSITIONS.includes(newPos);
-                    setFormData(f => ({
-                      ...f,
-                      position: newPos,
-                      ...(isHqPos && !BATTALION_COMPANIES.includes(f.company)
-                        ? { platoon: 'Company HQ', squad: '' }
-                        : {}),
-                      ...(!isHqPos && isNoSquad ? { squad: '' } : {}),
-                    }));
-                  }}
-                >
-                  <option value="" disabled>SELECT POSITION</option>
-                  {JROTC_POSITIONS
-                    .filter(p => !BATTALION_POSITIONS.includes(p))
-                    .map(p => <option key={p} value={p} className="bg-slate-900">{p}</option>)}
-                </select>
+                <label className="cc-field">
+                  <span>Position</span>
+                  <span className="cc-input">
+                    <select required value={formData.position} onChange={set('position')}>
+                      <option value="" disabled>Select position</option>
+                      {INSTRUCTOR_POSITIONS.map(p => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </span>
+                </label>
               )}
-              {accountType === 'cadet' && (() => {
-                const authRank = POSITION_RANKS[formData.position] || '';
-                if (!authRank) return null;
-                const isOver = formData.rank && rankExceedsMax(formData.rank, formData.position);
-                return (
-                  <p className={`text-[9px] font-black uppercase tracking-widest mt-1.5 ml-1 ${isOver ? 'text-rose-400' : 'text-slate-500'}`}>
-                    {isOver
-                      ? `⛔ ${formData.rank} exceeds max rank for this position (${authRank})`
-                      : `Max authorized rank for this position: ${authRank}`
-                    }
-                  </p>
-                );
-              })()}
             </div>
 
-            {/* Platoon / Squad — hidden for Battalion members and instructors */}
-            {accountType === 'cadet' && !BATTALION_COMPANIES.includes(formData.company) && (
-              <div className="relative">
-                <select required value={formData.platoon} className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm focus:border-yellow-500 outline-none appearance-none font-bold text-white" onChange={(e) => {
-                  const newPlatoon = e.target.value;
-                  setFormData(f => ({
-                    ...f,
-                    platoon: newPlatoon,
-                    // Clear squad when platoon is Company HQ — no squad for HQ
-                    ...(newPlatoon === 'Company HQ' ? { squad: '' } : {})
-                  }));
-                }}>
-                  {platoons.map(p => <option key={p} value={p} className="bg-slate-900">{p}</option>)}
-                </select>
-              </div>
+            {accountType === 'cadet' && (
+              <>
+                <div className="cc-row2">
+                  <label className="cc-field">
+                    <span>Company</span>
+                    <span className="cc-input">
+                      <select required value={formData.company} onChange={(e) => {
+                        const nextCompany = e.target.value;
+                        const isNextBattalion = BATTALION_COMPANIES.includes(nextCompany);
+                        const isPrevBattalion = BATTALION_COMPANIES.includes(formData.company);
+                        setFormData({
+                          ...formData,
+                          company: nextCompany,
+                          secondaryCompany: isNextBattalion ? formData.secondaryCompany : '',
+                          ...(isNextBattalion
+                            ? { platoon: 'Company HQ', squad: 'Staff' }
+                            : (isPrevBattalion ? { platoon: '1st Platoon', squad: '1st Squad' } : {})),
+                        });
+                      }}>
+                        <option value="" disabled>Select company</option>
+                        {/* Battalion is not a company: separate HQ designation */}
+                        <option value="Battalion">Battalion (HQ)</option>
+                        {companies.map(c => <option key={c} value={c}>{c} Company</option>)}
+                      </select>
+                    </span>
+                  </label>
+                  <label className="cc-field">
+                    <span>Position</span>
+                    <span className="cc-input">
+                      <select required value={formData.position} onChange={(e) => {
+                        const newPos = e.target.value;
+                        const isHqPos = COMPANY_HQ_LOCKED_POSITIONS.includes(newPos) || COMPANY_HQ_DEFAULT_POSITIONS.includes(newPos);
+                        const isNoSquad = NO_SQUAD_POSITIONS.includes(newPos);
+                        setFormData(f => ({
+                          ...f,
+                          position: newPos,
+                          ...(isHqPos && !BATTALION_COMPANIES.includes(f.company) ? { platoon: 'Company HQ', squad: '' } : {}),
+                          ...(!isHqPos && isNoSquad ? { squad: '' } : {}),
+                        }));
+                      }}>
+                        <option value="" disabled>Select position</option>
+                        {JROTC_POSITIONS.filter(p => !BATTALION_POSITIONS.includes(p)).map(p => <option key={p} value={p}>{p}</option>)}
+                      </select>
+                    </span>
+                    {authRank && (
+                      <small className={rankOver ? 'cc-hint cc-hint--bad' : undefined}>
+                        {rankOver ? `${formData.rank} is above the highest rank for this position (${authRank}).` : `Highest rank for this position: ${authRank}.`}
+                      </small>
+                    )}
+                  </label>
+                </div>
+
+                {isBattalion ? (
+                  <label className="cc-field">
+                    <span>Class period company</span>
+                    <span className="cc-input">
+                      <select required value={formData.secondaryCompany} onChange={set('secondaryCompany')}>
+                        <option value="" disabled>Select the company whose class you attend</option>
+                        {companies.map(c => <option key={c} value={c}>{c} Company</option>)}
+                      </select>
+                    </span>
+                    <small>Battalion staff attend one company's class period without being a member of it.</small>
+                  </label>
+                ) : (
+                  <div className="cc-row2">
+                    <label className="cc-field">
+                      <span>Platoon</span>
+                      <span className="cc-input">
+                        <select required value={formData.platoon} onChange={(e) => {
+                          const newPlatoon = e.target.value;
+                          // No squad for Company HQ
+                          setFormData(f => ({ ...f, platoon: newPlatoon, ...(newPlatoon === 'Company HQ' ? { squad: '' } : {}) }));
+                        }}>
+                          {platoons.map(p => <option key={p} value={p}>{p}</option>)}
+                        </select>
+                      </span>
+                    </label>
+                    {formData.platoon !== 'Company HQ' && !NO_SQUAD_POSITIONS.includes(formData.position) && (
+                      <label className="cc-field">
+                        <span>Squad</span>
+                        <span className="cc-input">
+                          <select required value={formData.squad} onChange={set('squad')}>
+                            {squads.map(sq => <option key={sq} value={sq}>{sq}</option>)}
+                          </select>
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                )}
+              </>
             )}
 
-            {accountType === 'cadet' && !BATTALION_COMPANIES.includes(formData.company) && formData.platoon !== 'Company HQ' && !NO_SQUAD_POSITIONS.includes(formData.position) && (
-              <div className="relative">
-                <select required value={formData.squad} className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm focus:border-yellow-500 outline-none appearance-none font-bold text-white" onChange={(e) => setFormData({...formData, squad: e.target.value})}>
-                  {squads.map(s => <option key={s} value={s} className="bg-slate-900">{s}</option>)}
-                </select>
-              </div>
-            )}
+            <Turnstile ref={captchaRef} className="flex justify-center" />
 
-            {/* Secondary Company — only for Battalion cadet members */}
-            {accountType === 'cadet' && BATTALION_COMPANIES.includes(formData.company) && (
-              <div className="relative col-span-full">
-                <select
-                  required
-                  value={formData.secondaryCompany}
-                  className="w-full bg-black/40 border border-yellow-500/20 rounded-xl p-3 text-sm focus:border-yellow-500 outline-none appearance-none font-bold text-yellow-400"
-                  onChange={(e) => setFormData({...formData, secondaryCompany: e.target.value})}
-                >
-                  <option value="" disabled>— CLASS PERIOD (SECONDARY COMPANY) —</option>
-                  {companies.map(c => (
-                    <option key={c} value={c} className="bg-slate-900 text-white">{c} Company (Class Period)</option>
-                  ))}
-                </select>
-                <p className="text-[9px] text-slate-500 font-bold uppercase mt-1.5 ml-1 tracking-widest">
-                  The company whose class you attend — you observe, not a member.
-                </p>
-              </div>
-            )}
+            {error && <div className="cc-alert" role="alert">{error}</div>}
 
-            {/* Company — cadets only */}
-            {accountType === 'cadet' && <div className="relative col-span-full">
-              <select required value={formData.company} className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm focus:border-yellow-500 outline-none appearance-none text-center font-black text-white" onChange={(e) => {
-                const nextCompany = e.target.value;
-                const isNextBattalion = BATTALION_COMPANIES.includes(nextCompany);
-                const isPrevBattalion = BATTALION_COMPANIES.includes(formData.company);
-                setFormData({
-                  ...formData,
-                  company: nextCompany,
-                  secondaryCompany: isNextBattalion ? formData.secondaryCompany : '',
-                  ...(isNextBattalion
-                    ? { platoon: 'Company HQ', squad: 'Staff' }
-                    : (isPrevBattalion ? { platoon: '1st Platoon', squad: '1st Squad' } : {}))
-                });
-              }}>
-                <option value="" disabled>— ASSIGN COMPANY —</option>
-                {/* Battalion is not a company — separate HQ designation */}
-                <option value="Battalion" className="bg-slate-900">Battalion (HQ)</option>
-                {companies.map(c => <option key={c} value={c} className="bg-slate-900">{c} Company</option>)}
-              </select>
-            </div>}
-
-            <div className="relative col-span-full">
-              <School className="absolute left-3 top-3 text-slate-500" size={18} />
-              <select required value={schoolSlug} onChange={(e) => setSchoolSlug(e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-xl p-3 pl-10 text-sm text-white outline-none focus:border-yellow-500">
-                <option value="" className="bg-slate-900">SELECT YOUR SCHOOL</option>
-                {schools.map(sc => <option key={sc.slug} value={sc.slug} className="bg-slate-900">{sc.name}</option>)}
-              </select>
-            </div>
-
-            <div className="relative col-span-full">
-              <ShieldCheck className="absolute left-3 top-3 text-yellow-500" size={18} />
-              <SmoothInput type="text" placeholder="UNIT ACCESS CODE" required className="w-full bg-yellow-500/5 border border-yellow-500/20 rounded-xl p-3 pl-10 text-sm focus:border-yellow-500 outline-none text-yellow-500 font-black" onChange={(e) => setFormData({...formData, secretCode: e.target.value})} />
-            </div>
+            <button type="submit" disabled={loading} className="cc-btn cc-btn--primary cc-btn--block">
+              {loading ? <Loader2 className="animate-spin" size={18} /> : 'Create account'}
+            </button>
           </div>
 
-          <Turnstile ref={captchaRef} className="flex justify-center mt-6" />
-          <button type="submit" disabled={loading} className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-xl mt-6 hover:bg-yellow-400 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-            {loading ? <Loader2 className="animate-spin" size={18} /> : "Request Access"}
-          </button>
+          <div className="cc-auth__alt">
+            <Link to="/admin" className="cc-link">Already have an account? Log in</Link>
+            <Link to="/request" className="cc-link"><Building2 size={16} /> Your school isn't listed? Request your school</Link>
+          </div>
         </form>
-      </div>
 
+        <p className="cc-auth__foot"><Link to="/" className="cc-link"><ArrowLeft size={14} /> Back to cadetcadre.com</Link></p>
+      </div>
     </div>
   );
 };

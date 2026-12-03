@@ -23,12 +23,14 @@ import syncMeetingLogs from './api/sync-meeting-logs.js';
 import uniformFormWebhook from './api/uniform-form-webhook.js';
 import upload from './api/upload.js';
 import verifyCaptcha from './api/verify-captcha.js';
+import contact from './api/contact.js';
 
 export const ROUTES = {
   'activity-digest': activityDigest,
   'admin-update-account': adminUpdateAccount,
   'calendar.ics': calendarIcs,
   'cloudinary-sign': cloudinarySign,
+  contact,
   'leadership-calendar.ics': leadershipCalendar,
   notify,
   'notify-security': notifySecurity,
