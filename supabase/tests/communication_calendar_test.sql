@@ -220,13 +220,32 @@ select t.ok(t.rows($$update public.meeting_logs set attendance = 'all' where mee
 select t.ok(t.rows($$delete from public.meeting_logs$$) = 0, 'Staff creator cannot delete');
 select t.as('00000000-0000-0000-0000-0000000000a3');  -- CC
 select t.ok((select count(*) from public.meeting_logs) = 1, 'Command reads only shared meeting logs');
-select t.fails($$insert into public.meeting_logs (meeting_name) values ('x')$$, 'Command cannot create meeting logs');
+select t.fails($$insert into public.meeting_logs (meeting_name) values ('x')$$,
+               'Command cannot create a battalion-wide meeting log');
 select t.as('00000000-0000-0000-0000-0000000000a5');  -- cadet (level 1)
 select t.ok((select count(*) from public.meeting_logs) = 0, 'Cadet below level 5 reads no meeting logs');
 select t.as('00000000-0000-0000-0000-0000000000a8');  -- squad member (5)
 select t.ok((select count(*) from public.meeting_logs) = 1, 'Squad member reads shared meeting logs');
 select t.as('00000000-0000-0000-0000-0000000000a6');  -- BC
 select t.ok(t.rows($$delete from public.meeting_logs where meeting_number = 2$$) = 1, 'BC deletes meeting logs');
+
+-- Company command logs for their own company (2026-12-03).
+select t.as('00000000-0000-0000-0000-0000000000a3');  -- Alpha CC
+insert into public.meeting_logs (meeting_number, meeting_name, log_company, access_groups)
+  values (10, 'Alpha company meeting', 'Alpha', '{whole_company}');
+select t.fails($$insert into public.meeting_logs (meeting_name, log_company, access_groups)
+                 values ('x', 'Bravo', '{whole_company}')$$, 'Command cannot log a meeting for another company');
+select t.ok(t.rows($$update public.meeting_logs set attendance = 'all' where meeting_number = 10$$) = 1,
+            'Company creator edits own meeting log');
+select t.fails($$update public.meeting_logs set log_company = 'Bravo' where meeting_number = 10$$,
+               'Company creator cannot move the log to another company');
+select t.ok(t.rows($$delete from public.meeting_logs$$) = 0, 'Company creator cannot delete');
+select t.as('00000000-0000-0000-0000-0000000000a8');  -- Alpha squad member
+select t.ok(exists (select 1 from public.meeting_logs where meeting_number = 10),
+            'Company member reads their company''s meeting log');
+select t.as('00000000-0000-0000-0000-0000000000a4');  -- Bravo CC
+select t.ok(not exists (select 1 from public.meeting_logs where meeting_number = 10),
+            'Other company cannot read the company meeting log');
 
 -- ── aar_logs ────────────────────────────────────────────────────────────────
 select t.as('00000000-0000-0000-0000-0000000000a3');  -- Alpha CC
