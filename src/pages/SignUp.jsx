@@ -16,7 +16,7 @@ import AuthFooter from '../platform/AuthFooter';
 import '../platform/platform.css';
 
 import {
-  checkRosterName, checkEmail as validateEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword,
+  checkNamePart, rosterName, checkEmail as validateEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword,
 } from '../platform/validate';
 import { FieldError, PasswordChecklist } from '../platform/FormBits';
 import { useTouched, focusFirstInvalid } from '../platform/useTouched';
@@ -51,7 +51,8 @@ const SignUp = () => {
 
   const [accountType, setAccountType] = useState('cadet'); // 'cadet' | 'instructor'
   const [formData, setFormData] = useState({
-    name: '',
+    firstName: '',
+    lastName: '',
     email: '',
     password: '',
     confirmPassword: '',
@@ -107,7 +108,8 @@ const SignUp = () => {
     school: checkRequired(schoolSlug, 'Select your school.'),
     code: checkRequired(formData.secretCode, 'Enter your unit access code.')
       || (codeBad ? 'That code doesn\'t match this school. Ask your instructors for the current code.' : ''),
-    name: checkRosterName(formData.name),
+    firstName: checkNamePart(formData.firstName, 'first'),
+    lastName: checkNamePart(formData.lastName, 'last'),
     email: validateEmail(formData.email),
     phone: checkPhone(formData.phone),
     password: isStrongPassword(formData.password) ? '' : 'Your password needs everything on the list.',
@@ -150,14 +152,14 @@ const SignUp = () => {
     const profile = accountType === 'instructor'
       ? {
           account_type: 'instructor',
-          full_name: formData.name,
+          full_name: rosterName(formData.firstName, formData.lastName),
           phone: formData.phone,
           rank: formData.rank,
           position: formData.position,
         }
       : {
           account_type: 'cadet',
-          full_name: formData.name,
+          full_name: rosterName(formData.firstName, formData.lastName),
           phone: formData.phone,
           rank: formData.rank,
           position: formData.position,
@@ -272,14 +274,24 @@ const SignUp = () => {
             </div>
 
             <h2 className="cc-h3 cc-reqform__section">You</h2>
-            <label className="cc-field">
-              <span>Full name</span>
-              <span className="cc-input">
-                <input type="text" required autoComplete="name" placeholder="LASTNAME, FIRSTNAME" style={{ textTransform: 'uppercase' }}
-                  value={formData.name} onChange={set('name')} {...fieldProps('name')} />
-              </span>
-              {bad('name') ? showErr('name') : <small>Last name first, as it appears on the roster.</small>}
-            </label>
+            <div className="cc-row2">
+              <label className="cc-field">
+                <span>First name</span>
+                <span className="cc-input">
+                  <input type="text" required autoComplete="given-name" maxLength={60}
+                    value={formData.firstName} onChange={set('firstName')} {...fieldProps('firstName')} />
+                </span>
+                {showErr('firstName')}
+              </label>
+              <label className="cc-field">
+                <span>Last name</span>
+                <span className="cc-input">
+                  <input type="text" required autoComplete="family-name" maxLength={60}
+                    value={formData.lastName} onChange={set('lastName')} {...fieldProps('lastName')} />
+                </span>
+                {showErr('lastName')}
+              </label>
+            </div>
             <div className="cc-row2">
               <label className="cc-field">
                 <span>Email</span>
@@ -288,8 +300,8 @@ const SignUp = () => {
               </label>
               <label className="cc-field">
                 <span>Phone</span>
-                <span className="cc-input"><input type="tel" required autoComplete="tel" value={formData.phone} onChange={set('phone')}
-                  {...fieldProps('phone')} onBlur={() => { touch('phone')(); if (!checkPhone(formData.phone)) setFormData(f => ({ ...f, phone: formatPhone(f.phone) })); }} /></span>
+                <span className="cc-input"><input type="tel" required autoComplete="tel" value={formData.phone} placeholder="(561) 555-1234"
+                  onChange={(e) => setFormData(f => ({ ...f, phone: formatPhone(e.target.value) }))} {...fieldProps('phone')} /></span>
                 {showErr('phone')}
               </label>
             </div>
