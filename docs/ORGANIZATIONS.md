@@ -25,8 +25,27 @@ number, like the JROTC rules already are.
 | `club` | Adviser 100, Co-Adviser 95, President 80, Vice President 75, Secretary / Treasurer / Officer 70, Committee Chair 45, Member 1 |
 
 Common thresholds: **70** leaders run membership and approve things,
-**80** leaders edit the organization's settings, **95+** in JROTC (SAI/AI)
-also counts as a school admin.
+**80** leaders edit the organization's settings. Levels never carry from one
+organization to another.
+
+## Chain of command: buying is not seeing
+
+Who pays for or administers the platform does not decide who sees an
+organization's records. Every organization's records are visible only through
+its own roles:
+
+| Account | JROTC records | Club records |
+|---|---|---|
+| JROTC roles (SAI, AI, cadet staff by level) | Yes, by existing levels | Only clubs they are a member of, by their club role |
+| Club roles (adviser, officers, members) | Only as a JROTC member, by JROTC level | Their own club only |
+| School admin (`school_admins` row) | **No** | All clubs at the school: create, archive, appoint, oversee |
+| District admin / viewer | **No** | Read-only, clubs in the district |
+| JROTC district account (`district_members.role = 'jrotc_district'`, e.g. a DAI) | Read-only, JROTC in the district | **No** |
+| Cadet Cadre platform admins | Read (support) | Read (support) |
+
+A JROTC SAI is not a school admin because of their rank. School admins are
+appointed by platform admins or by existing school admins.
+`supabase/tests/chain_of_command_test.sql` checks this table.
 
 An organization can override words (`terminology`), switch features
 (`modules`, null = the template's list) and keep settings such as
@@ -37,13 +56,13 @@ An organization can override words (`terminology`), switch features
 | Action | Who |
 |---|---|
 | See a school's organizations | Anyone with an account at the school; district; platform |
-| Create, archive, delete a club; appoint its adviser | School admins: JROTC 95+ or a `school_admins` row |
+| Create, archive, delete a club; appoint its adviser | School admins (`school_admins` row); never the JROTC program |
 | Create the JROTC program | The system (one per school) |
-| Edit an organization's name, words, modules, settings, join policy | Its members at 80+ and school admins |
+| Edit an organization's name, words, modules, settings, join policy | Its members at 80+; school admins for clubs |
 | Ask to join | Anyone at the school, unless the club is invite-only. `open` clubs accept at once; `request` clubs leave it pending |
-| Approve, add, change or remove members | Members at 70+, only for roles below their own level; school admins for anyone |
+| Approve, add, change or remove members | Members at 70+, only for roles below their own level; school admins for anyone in a club |
 | Leave | The member themselves (status `left`); they can ask to rejoin later |
-| Read members and requests | Active members see active members; leaders 70+ also see requests and emails; school admins, district and platform see all |
+| Read members and requests | Active members see active members; leaders 70+ also see requests and emails; oversight (see the chain of command table) reads all |
 
 ## SQL helpers
 
@@ -54,8 +73,10 @@ Use these in policies for organization-scoped tables, the same way
 |---|---|
 | `app.in_org(org_id, N)` | Caller is an active member at level N or above (account not suspended, organization and school active) |
 | `app.my_org_level(org_id)` / `app.my_org_role(org_id)` | Caller's level / role (0 / null if not active) |
-| `app.org_oversight(org_id)` | School admin, district or platform admin (read-only oversight) |
-| `app.is_school_admin(school_id)` | JROTC 95+ or a `school_admins` row |
+| `app.org_oversight(org_id)` | Read-only oversight: JROTC district account for JROTC; school admin or district admin/viewer for clubs; platform admin |
+| `app.can_admin_org(org_id)` | School admin of a club's school (never JROTC) |
+| `app.is_school_admin(school_id)` | A `school_admins` row (no JROTC rank implies it) |
+| `app.district_can_read(school_id)` | JROTC district account only (used by every JROTC policy) |
 | `app.org_school_id(org_id)` | The organization's school |
 
 The app calls `my_organizations()` (my organizations with role, level, words,

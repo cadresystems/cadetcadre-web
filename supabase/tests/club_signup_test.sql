@@ -7,6 +7,9 @@ insert into public.schools (id, slug, name, status) values
 select t.user('00000000-0000-0000-0000-0000000000a1', 'a0000000-0000-0000-0000-000000000000', 'senior_army_instructor');
 select t.user('00000000-0000-0000-0000-0000000000a2', 'a0000000-0000-0000-0000-000000000000', 'cadet', null, false);
 select t.user('00000000-0000-0000-0000-0000000000a3', 'a0000000-0000-0000-0000-000000000000', 's1_adjutant');
+select t.user('00000000-0000-0000-0000-0000000000a4', 'a0000000-0000-0000-0000-000000000000', 'cadet', null, false);
+update public.profiles set extra = '{"jrotc": false}' where user_id = '00000000-0000-0000-0000-0000000000a4';
+insert into public.school_admins (school_id, user_id) values ('a0000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-0000000000a4');
 insert into public.organizations (id, school_id, template, name, slug, join_policy) values
   ('0a000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000000', 'club', 'NHS', 'nhs', 'request'),
   ('0a000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000000', 'club', 'Chess', 'chess', 'open'),
@@ -23,7 +26,7 @@ select t.fails($$select public.set_org_signup_code('0a000000-0000-0000-0000-0000
                'Cannot set another club''s code');
 select t.fails($$select public.set_org_signup_code('0a000000-0000-0000-0000-000000000001', 'abc')$$, 'Codes need 6+ characters');
 select t.fails($$select * from public.org_signup_codes$$, 'Nobody reads code hashes directly');
-select t.as('00000000-0000-0000-0000-0000000000a1');  -- SAI = school admin
+select t.as('00000000-0000-0000-0000-0000000000a4');  -- school admin (activities director)
 select public.set_org_signup_code('0a000000-0000-0000-0000-000000000002', 'CHESS-KING');
 select t.fails($$select public.set_org_signup_code('0a000000-0000-0000-0000-000000000002', 'NHS-2027')$$,
                'Two clubs at a school cannot share a code');

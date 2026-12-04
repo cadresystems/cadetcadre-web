@@ -53,9 +53,11 @@ select t.ok((select role = 'adviser' and status = 'active' and joined_at is not 
 select t.fails($$select public.create_organization('Second NHS', 'club', 'nhs')$$, 'Slugs are unique within a school');
 select t.fails($$select public.create_organization('JROTC', 'jrotc')$$, 'School admin cannot create a JROTC program');
 
-select t.as('00000000-0000-0000-0000-0000000000a1');
 select public.create_organization('Key Club', 'club', null, null);
-select t.ok(exists (select 1 from public.organizations where slug = 'key-club'), 'SAI (95+) is a school admin; slug made from name');
+select t.ok(exists (select 1 from public.organizations where slug = 'key-club'), 'Slug made from the name');
+select t.as('00000000-0000-0000-0000-0000000000a1');
+select t.fails($$select public.create_organization('Chess Club')$$, 'The JROTC SAI is not a school admin by rank');
+select t.as('00000000-0000-0000-0000-0000000000a2');
 select set_config('t.nhs', id::text, false) from public.organizations where slug = 'nhs';
 reset role;
 insert into public.organizations (id, school_id, template, name, slug, join_policy) values
@@ -191,19 +193,19 @@ select t.ok((select status from public.organizations where slug = 'key-club') = 
 select t.ok(t.rows($$delete from public.organizations where slug = 'key-club'$$) = 1, 'School admin deletes a club');
 select t.fails($$update public.memberships set role = 'nonsense' where user_id = '00000000-0000-0000-0000-0000000000a4'$$,
                'Unknown roles are refused for admins too');
-select t.fails($$insert into public.school_admins (school_id, user_id)
-                 values ('a0000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-0000000000a3')$$,
-               'A school admin cannot appoint more school admins (SAI or platform only)');
-
-select t.as('00000000-0000-0000-0000-0000000000a1');
+select t.ok(t.rows($$update public.memberships set role = 'co_adviser' where user_id = '00000000-0000-0000-0000-0000000000a5'$$) = 1,
+            'School admin can change any club role');
 insert into public.school_admins (school_id, user_id) values ('a0000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-0000000000a3');
 select t.ok(exists (select 1 from public.school_admins where user_id = '00000000-0000-0000-0000-0000000000a3'),
-            'SAI appoints a school admin');
+            'A school admin appoints another school admin');
 select t.fails($$insert into public.school_admins (school_id, user_id)
-                 values ('b0000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-0000000000a3')$$,
-               'SAI cannot appoint admins for another school');
-select t.ok(t.rows($$update public.memberships set role = 'co_adviser' where user_id = '00000000-0000-0000-0000-0000000000a5'$$) = 1,
-            'School admin (SAI) can change any club role');
+                 values ('b0000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-0000000000a5')$$,
+               'Cannot appoint admins for another school');
+
+select t.as('00000000-0000-0000-0000-0000000000a1');
+select t.fails($$insert into public.school_admins (school_id, user_id)
+                 values ('a0000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-0000000000a6')$$,
+               'The JROTC SAI cannot appoint school admins');
 reset role;
 select t.as('');
 
