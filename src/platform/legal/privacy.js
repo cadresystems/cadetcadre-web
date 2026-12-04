@@ -1,5 +1,7 @@
-// Cadet Cadre Privacy Policy. DRAFT: must be reviewed by a lawyer before
-// launch. Text in [BRACKETS] is a placeholder still to be filled in.
+// Cadre Systems Privacy Policy (covers CadetCadre and ClubCadre).
+// DRAFT: must be reviewed by a lawyer before launch. Text in [BRACKETS] is a
+// placeholder still to be filled in. Source of truth is the Claude Doc
+// "Cadre Systems Privacy Policy (Draft)"; keep the two in sync.
 // Written in simple Markdown (see LegalPage.jsx for what it supports).
 
 export const PRIVACY = {
@@ -7,7 +9,7 @@ export const PRIVACY = {
   effective: '[EFFECTIVE DATE]',
   updated: '[LAST UPDATED DATE]',
   body: `
-This Privacy Policy explains how [OPERATOR LEGAL NAME] ("CadetCadre," "we," "us") handles personal information on cadetcadre.com, school subdomains, and related apps (the "Service"). CadetCadre is an independent service and is not affiliated with the U.S. Army, U.S. Army Cadet Command, or the Department of Defense.
+This Privacy Policy explains how Cadre Systems ("we," "us") handles personal information in CadetCadre (cadetcadre.com) and ClubCadre ([CLUBCADRE DOMAIN]), their school subdomains, and related apps (together, the "Service"). CadetCadre helps high schools run JROTC units; ClubCadre helps them run clubs, honor societies, teams, student government, and service groups. Both are independent and are not affiliated with any government agency or national organization, including the U.S. Army, U.S. Army Cadet Command, or the Department of Defense.
 
 ## Our student privacy promises
 
@@ -24,8 +26,10 @@ We collect only what is reasonably needed to run the Service.
 
 | Category | Examples | Where it comes from |
 | --- | --- | --- |
-| Account details | Name, school email, role, rank, unit, password (stored hashed) | The user or their school |
-| Cadet program records | Roster details, grade level, company/platoon, awards and ribbons, PT scores, uniform sizes and issued items, attendance, merits/demerits, event sign-ups | Instructors and authorized cadet leaders |
+| Account details | Name, school email, grade level, role, password (stored hashed) | The user or their school |
+| Organization membership | Which organizations a student belongs to, officer positions, advisor and sponsor roles, dues status | Advisors and authorized student officers |
+| Activity records | Meeting attendance, event sign-ups, service hours and who verified them, points, awards, eligibility status (for example, for an honor society) | Students, advisors, and officers |
+| Program-specific records | Only for organizations that use them. JROTC: rank, company, PT scores, uniform sizes and issued items. Others as the school sets up. | Advisors and instructors |
 | Content | Announcements, messages, photos, uploaded files | Users and the school |
 | School and district details | School name, address, district, staff contacts | The school or district when it requests an account |
 | Technical data | IP address, device and browser type, sign-in times, security logs, push notification tokens | Collected automatically when the Service is used |
@@ -35,37 +39,37 @@ We ask schools not to put sensitive data into the Service that it does not need,
 
 ## 2. How we use information
 
-- To provide the Service to the school: show rosters, track awards and PT, send announcements and notifications, and let instructors manage their unit.
+- To provide the Service to the school: keep rosters and records, track attendance and service hours, send announcements and notifications, and let advisors manage their organizations.
 - To keep the Service secure, prevent abuse, and fix problems.
 - To provide support when a school or user contacts us.
 - To send service emails (account approval, password resets, important notices). We do not send marketing emails to students.
 - To improve the Service using information that does not identify any student.
 - To comply with law.
 
-We do **not** use student information for targeted advertising, sell or rent it, or use it to build a profile of a student for any purpose other than the school's own program.
+We do **not** use student information for targeted advertising, sell or rent it, or use it to build a profile of a student for any purpose other than the school's own programs.
 
 ## 3. Student records and the law
 
-**FERPA.** When a school or district uses CadetCadre, student information in the Service may be part of the student's education records under the Family Educational Rights and Privacy Act (FERPA). We act as a "school official" with a legitimate educational interest, under the school's direct control, as allowed by 34 CFR 99.31(a)(1)(i)(B). That means:
+**FERPA.** When a school or district uses the Service, student information in the Service may be part of the student's education records under the Family Educational Rights and Privacy Act (FERPA). We act as a "school official" with a legitimate educational interest, under the school's direct control, as allowed by 34 CFR 99.31(a)(1)(i)(B). That means:
 
 - We use education records only for the purposes the school authorized.
 - We do not re-disclose them except as the school directs or the law allows.
 - Parents and eligible students (18 or older) who want to see, correct, or delete records should contact their **school**. We will help the school respond.
 
-**COPPA (children under 13).** CadetCadre is built for high school students and is not directed to children under 13. If a school chooses to enroll a cadet under 13, the school authorizes collection of that student's information for the school's educational use, in place of the parent, as the Federal Trade Commission's COPPA guidance allows for school-directed services. We use that information only for the school's purposes, never for commercial ones. If we learn we have collected information from a child under 13 without school authorization, we will delete it. Parents may contact the school or us at [CONTACT EMAIL] to review or delete their child's information.
+**COPPA (children under 13).** The Service is built for high school students and is not directed to children under 13. If a school chooses to enroll a student under 13, the school authorizes collection of that student's information for the school's educational use, in place of the parent, as the Federal Trade Commission's COPPA guidance allows for school-directed services. We use that information only for the school's purposes, never for commercial ones. If we learn we have collected information from a child under 13 without school authorization, we will delete it. Parents may contact the school or us at [CONTACT EMAIL] to review or delete their child's information.
 
 **Florida student privacy law.** For Florida schools, we follow section 1006.1494, Florida Statutes (Student Online Personal Information Protection). We do not engage in targeted advertising, amass student profiles except for school purposes, or sell, rent, or share student information. We collect only what is reasonably necessary, keep reasonable security, and delete a student's covered information at the end of the program and no later than 90 days after the district tells us the student is no longer enrolled, unless a parent or guardian asks us to keep it.
 
 **Other states.** Many states have similar student privacy laws (for example, California's SOPIPA and New York Education Law 2-d). Where a school is in a state with additional requirements, we will meet them through that school's agreement with us, including any state student data privacy agreement the district requires.
 
-**Student-generated content.** Cadets can download or ask their school for copies of content they created. When a student leaves, the school can transfer that content to the student or delete it.
+**Service hours and records students need later.** Students can download or ask their school for copies of their own records, such as verified service hours, for college, scholarship, or graduation applications. When a student leaves, the school can transfer that information to the student or delete it.
 
 ## 4. Who can see information
 
-- **Inside a school.** Users see only what their role allows. Instructors see their whole unit; cadet leaders see what instructors grant them; cadets see their own records and unit-wide content.
-- **Districts.** A district with a CadetCadre agreement may view data from the schools it oversees.
-- **The public.** Only content a school chooses to put on its public school page.
-- **CadetCadre staff.** Only as needed to run, secure, and support the Service, under confidentiality duties.
+- **Inside a school.** Users see only what their roles allow. Administrators see the school's organizations; an advisor sees the organizations they run; student officers see what their advisor grants them; members see their own records and their organization's shared content. A student in several organizations is visible to each organization only for that membership.
+- **Districts.** A district with an agreement may view data from the schools it oversees.
+- **The public.** Only content a school chooses to put on a public school or organization page.
+- **Cadre Systems staff.** Only as needed to run, secure, and support the Service, under confidentiality duties.
 
 ## 5. Service providers we use
 
@@ -73,13 +77,13 @@ We use a small number of vendors to host and run the Service. Each may process d
 
 | Provider | What it does | Data it handles |
 | --- | --- | --- |
-| Cloudflare, Inc. | Website hosting, file storage, security and CAPTCHA (Turnstile), DNS | All Service data in transit and stored files |
-| Supabase, Inc. | Database and sign-in | Account and program records |
+| Cloudflare, Inc. | Website hosting, file storage (R2), security and CAPTCHA (Turnstile), DNS | All Service data in transit and stored files |
+| Supabase, Inc. | Database and sign-in | Account, membership, and activity records |
 | Resend | Sending service emails | Email addresses and message content |
 
 Data is stored in the United States. We will update this list and notify school administrators before adding a provider that handles student data.
 
-We may also disclose information when required by law or valid legal process, to protect someone's safety, or, with the same protections, to a company that acquires CadetCadre.
+We may also disclose information when required by law or valid legal process, to protect someone's safety, or, with the same protections, to a company that acquires Cadre Systems.
 
 ## 6. Security
 
@@ -88,14 +92,14 @@ We use encryption in transit (HTTPS) and at rest, role-based access controls enf
 ## 7. How long we keep information
 
 - We keep Customer data while the school's account is active.
-- When a school removes a cadet, the school can delete their records. Covered student information is deleted no later than 90 days after the school tells us the student has left, unless a parent asks us to keep it or the school must keep it longer.
-- When a school closes its account, it can export its data for [30] days. We then delete it from active systems within [60] days and from backups within [90] days.
+- When a school removes a student, the school can delete their records. Covered student information is deleted no later than 90 days after the school tells us the student has left, unless a parent asks us to keep it or the school must keep it longer.
+- When a school closes its account or removes an organization, it can export that data for [30] days. We then delete it from active systems within [60] days and from backups within [90] days.
 - Security logs are kept for up to [12] months.
 
 ## 8. Your choices and rights
 
-- **Students and parents:** contact your school to view, correct, or delete records. You may also email us at [CONTACT EMAIL], and we will route your request to the school.
-- **Staff:** you can update your profile in the Service or contact us.
+- **Students and parents:** contact your school or advisor to view, correct, or delete records. You may also email us at [CONTACT EMAIL], and we will route your request to the school.
+- **Staff and advisors:** you can update your profile in the Service or contact us.
 - **Notifications:** you can turn off push notifications in your device or account settings.
 - Residents of some states have additional privacy rights. We will honor them as required by law.
 
@@ -105,7 +109,7 @@ If we make a material change to how we handle student data, we will notify schoo
 
 ## 10. Contact
 
-[OPERATOR LEGAL NAME]
+Cadre Systems
 [MAILING ADDRESS]
 Privacy questions: [CONTACT EMAIL]
 `,
