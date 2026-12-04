@@ -158,6 +158,7 @@ export default function Organizations() {
       )}
 
       {isSchoolAdmin && <CreateClub />}
+      <MyNetworksLink />
     </div>
   );
 }
@@ -240,6 +241,7 @@ function ManageOrg({ org, me, roles, isSchoolAdmin }) {
           )}
           {canEdit && <OrgSettings org={org} />}
           {canEdit && org.template !== 'jrotc' && <SignupCode org={org} />}
+          {(org.template === 'jrotc' ? myLevel >= 95 : canEdit) && <OrgNetworks org={org} />}
         </div>
       )}
     </div>
@@ -355,5 +357,140 @@ function CreateClub() {
       </div>
       {msg && <p className="text-xs text-slate-500">{msg}</p>}
     </section>
+  );
+}
+
+// Staff of a brigade, national office or district who also have a school
+// account get a way to their network dashboard.
+function MyNetworksLink() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('my_networks').then(({ data }) => { if (alive) setCount((data || []).length); });
+    return () => { alive = false; };
+  }, []);
+  if (!count) return null;
+  return (
+    <p className="text-sm">
+      <Link to="/admin/network" className="font-bold text-yellow-600 dark:text-yellow-400 underline">Open your network dashboard</Link>
+      <span className="text-slate-500"> (brigade, district or national organization)</span>
+    </p>
+  );
+}
+
+const NETWORK_STATUS = { requested: 'Waiting for the network to approve', active: 'Linked', declined: 'Declined by the network', ended: 'Ended' };
+
+// Links this organization to a JROTC brigade / region or a national
+// organization. Only the school side chooses what is shared. See docs/NETWORKS.md.
+function OrgNetworks({ org }) {
+  const confirm = useConfirm();
+  const isJrotc = org.template === 'jrotc';
+  const [links, setLinks] = useState(null);
+  const [code, setCode] = useState('');
+  const [preview, setPreview] = useState(null);
+  const [msg, setMsg] = useState('');
+  const [audit, setAudit] = useState(null);
+
+  const [tick, setTick] = useState(0);
+  const load = () => setTick(t => t + 1);
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('org_networks', { p_org: org.id }).then(({ data, error }) => {
+      if (!alive) return;
+      if (error) setMsg(error.message);
+      setLinks(data || []);
+    });
+    return () => { alive = false; };
+  }, [org.id, tick]);
+
+  const check = async () => {
+    setMsg(''); setPreview(null);
+    const { data, error } = await supabase.rpc('check_network_code', { p_org: org.id, p_code: code });
+    if (error) { setMsg(error.message); return; }
+    setPreview(data?.[0] || null);
+  };
+  const request = async () => {
+    setMsg('');
+    const { error } = await supabase.rpc('request_network_link', { p_org: org.id, p_code: code });
+    if (error) { setMsg(error.message); return; }
+    setCode(''); setPreview(null);
+    setMsg('Request sent. The network sees nothing until it approves, and then only totals unless you turn on names.');
+    load();
+  };
+  const share = async (l, level) => {
+    if (level === 'roster') {
+      const ok = await confirm(
+        `${l.network_name} will see each member's name, role and service hours, in addition to totals. You can turn this off at any time, and you'll see each time they look.`,
+        { title: 'Share names with this network?' });
+      if (!ok) return;
+    }
+    const { error } = await supabase.rpc('set_network_share_level', { p_link: l.link_id, p_level: level });
+    if (error) setMsg(error.message);
+    load();
+  };
+  const end = async (l) => {
+    const ok = await confirm(`${l.network_name} stops seeing ${org.name} right away.`, { title: l.status === 'requested' ? 'Withdraw this request?' : 'Unlink from this network?', destructive: true });
+    if (!ok) return;
+    const { error } = await supabase.rpc('end_network_link', { p_link: l.link_id });
+    if (error) setMsg(error.message);
+    load();
+  };
+  const showAudit = async () => {
+    if (audit) { setAudit(null); return; }
+    const { data } = await supabase.rpc('org_network_audit', { p_org: org.id });
+    setAudit(data || []);
+  };
+
+  const current = (links || []).filter(l => l.status === 'active' || l.status === 'requested');
+  const ACTION = { rollup: 'Viewed totals', roster: 'Viewed names', link_requested: 'Link requested', link_approved: 'Link approved',
+    link_declined: 'Link declined', link_ended: 'Link ended', share_changed: 'Sharing changed' };
+
+  return (
+    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/5">
+      <p className="text-[10px] uppercase font-black text-slate-400">{isJrotc ? 'Brigade or region' : 'National or state organization'}</p>
+      <p className="text-xs text-slate-500">
+        {isJrotc
+          ? 'Link the unit to your JROTC brigade or region so its staff see unit totals (members, hours, attendance). Names are shared only if you turn them on.'
+          : 'Link this chapter to its national or state office so it sees chapter totals. Names are shared only if you turn them on.'}
+      </p>
+      {current.map(l => (
+        <div key={l.link_id} className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="flex-1 min-w-[10rem] text-slate-700 dark:text-slate-300">
+            <b>{l.network_name}</b>
+            <span className="block text-xs text-slate-500">
+              {NETWORK_STATUS[l.status]}
+              {l.status === 'active' && l.roster_views_30d > 0 && ` · names viewed ${l.roster_views_30d} times in 30 days`}
+              {l.status === 'active' && l.last_viewed_at && ` · last looked ${new Date(l.last_viewed_at).toLocaleDateString()}`}
+            </span>
+          </span>
+          {l.status === 'active' && (
+            <select className={`${input} w-auto py-1`} value={l.share_level} onChange={e => share(l, e.target.value)} aria-label="What this network sees">
+              <option value="rollup">Totals only</option>
+              <option value="roster">Totals and names</option>
+            </select>
+          )}
+          <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => end(l)}>{l.status === 'requested' ? 'Withdraw' : 'Unlink'}</button>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <input className={`${input} w-auto flex-1 min-w-[10rem]`} placeholder="Join code from the network"
+               value={code} onChange={e => { setCode(e.target.value); setPreview(null); }} autoComplete="off" />
+        {preview
+          ? <button className={`${btn} bg-yellow-500 hover:bg-yellow-400 text-slate-950`} onClick={request}>Ask to join {preview.name}</button>
+          : <button className={`${btn} bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-white`} disabled={code.trim().length < 8} onClick={check}>Check code</button>}
+      </div>
+      {msg && <p className="text-xs text-slate-500">{msg}</p>}
+      {(links || []).length > 0 && (
+        <button className="text-xs font-bold text-slate-500 underline" onClick={showAudit}>{audit ? 'Hide' : 'Show'} network activity</button>
+      )}
+      {audit && (
+        <ul className="text-xs text-slate-500 space-y-0.5 max-h-48 overflow-y-auto">
+          {audit.length === 0 && <li>No activity yet.</li>}
+          {audit.map((a, i) => (
+            <li key={i}>{new Date(a.at).toLocaleString()} · {a.network_name} · {ACTION[a.action] || a.action}{a.viewer_email ? ` · ${a.viewer_email}` : ''}{a.detail ? ` (${a.detail === 'roster' ? 'names on' : 'totals only'})` : ''}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
