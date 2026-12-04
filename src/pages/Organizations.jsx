@@ -81,7 +81,8 @@ export default function Organizations() {
     });
   };
 
-  const managed = all.filter(o => (mineById[o.id]?.level || 0) >= LEADER_LEVEL || isSchoolAdmin);
+  // School admins run ordinary clubs only; JROTC is managed inside its own chain of command.
+  const managed = all.filter(o => (mineById[o.id]?.level || 0) >= LEADER_LEVEL || (isSchoolAdmin && o.template !== 'jrotc'));
 
   return (
     <div className="p-4 md:p-6 space-y-6">
@@ -151,7 +152,7 @@ export default function Organizations() {
         <section className="space-y-2">
           <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">Manage</h2>
           {managed.map(o => (
-            <ManageOrg key={o.id} org={o} me={mineById[o.id]} roles={roles} isSchoolAdmin={isSchoolAdmin} />
+            <ManageOrg key={o.id} org={o} me={mineById[o.id]} roles={roles} isSchoolAdmin={isSchoolAdmin && o.template !== 'jrotc'} />
           ))}
         </section>
       )}

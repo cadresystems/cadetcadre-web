@@ -22,8 +22,9 @@ select t.user('00000000-0000-0000-0000-0000000000b1', 'b0000000-0000-0000-0000-0
 select t.user('00000000-0000-0000-0000-0000000000b2', 'b0000000-0000-0000-0000-000000000000', 'cadet', 'Alpha');
 -- District viewer
 insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000d1');
-insert into public.district_members (user_id, district_id) values
-  ('00000000-0000-0000-0000-0000000000d1', 'd1000000-0000-0000-0000-000000000000');
+-- A JROTC district account (DAI); plain district admins can't read JROTC data.
+insert into public.district_members (user_id, district_id, role) values
+  ('00000000-0000-0000-0000-0000000000d1', 'd1000000-0000-0000-0000-000000000000', 'jrotc_district');
 
 insert into public.roster (id, school_id, full_name, company, rank, position, linked_user_id) values
   ('a1000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000000', 'ALPHA ONE', 'Alpha', 'C/PVT', null, null),

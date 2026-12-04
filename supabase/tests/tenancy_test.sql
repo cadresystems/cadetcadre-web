@@ -34,8 +34,9 @@ insert into public.profiles (user_id, school_id, full_name, role, approved, comp
   ('00000000-0000-0000-0000-0000000000b1', 'b0000000-0000-0000-0000-000000000000', 'B Cadet', 'cadet', true, 'Alpha'),
   ('00000000-0000-0000-0000-0000000000b2', 'b0000000-0000-0000-0000-000000000000', 'B CO', 'company_commander', true, 'Alpha');
 
-insert into public.district_members (user_id, district_id) values
-  ('00000000-0000-0000-0000-0000000000d1', 'd1000000-0000-0000-0000-000000000000');
+-- A JROTC district account (DAI); plain district admins can't read JROTC data.
+insert into public.district_members (user_id, district_id, role) values
+  ('00000000-0000-0000-0000-0000000000d1', 'd1000000-0000-0000-0000-000000000000', 'jrotc_district');
 insert into public.platform_admins (user_id) values ('00000000-0000-0000-0000-0000000000ff');
 
 insert into public.roster (school_id, full_name, company, linked_user_id, rank) values
