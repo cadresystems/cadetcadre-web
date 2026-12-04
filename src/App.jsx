@@ -142,6 +142,11 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, clubR
   // Approval gate: account must be approved by staff before accessing any portal page.
   // approved is set to false on signup and flipped to true when an admin approves the account.
   // Absent field (undefined) = existing account = treated as approved.
+  // Club-only accounts (NHS, Key Club… but not JROTC) use the club pages only.
+  if (userData?.jrotc === false && !clubRoute) {
+    return <Navigate to="/admin/organizations" replace />;
+  }
+
   if (userData && userData.approved === false && !clubRoute) {
     return (
       <PortalNotice title="Waiting for approval">

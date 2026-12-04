@@ -14,6 +14,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { useMyOrganizations, useIsSchoolAdmin, LEADER_LEVEL, ORG_ADMIN_LEVEL, hoursRules } from '../lib/orgs';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { platformUrl } from '../lib/site';
 import { Users2, Plus, Loader2, Check, X, LogOut, Settings, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 
 const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl';
@@ -237,6 +238,7 @@ function ManageOrg({ org, me, roles, isSchoolAdmin }) {
             </>
           )}
           {canEdit && <OrgSettings org={org} />}
+          {canEdit && org.template !== 'jrotc' && <SignupCode org={org} />}
         </div>
       )}
     </div>
@@ -285,6 +287,45 @@ function OrgSettings({ org }) {
         <button className={`${btn} bg-yellow-500 hover:bg-yellow-400 text-slate-950`} onClick={save}>Save</button>
         {saved && <span className="text-xs text-slate-500">{saved}</span>}
       </div>
+    </div>
+  );
+}
+
+// Students who aren't in JROTC create an account with the school and this
+// code (Sign up > Club member). The code is stored hashed and never shown again.
+function SignupCode({ org }) {
+  const [hasCode, setHasCode] = useState(null);
+  const [code, setCode] = useState('');
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('org_has_signup_code', { p_org: org.id }).then(({ data }) => { if (alive) setHasCode(!!data); });
+    return () => { alive = false; };
+  }, [org.id]);
+  const save = async (value) => {
+    setMsg('');
+    try {
+      must(await supabase.rpc('set_org_signup_code', { p_org: org.id, p_code: value }));
+      setHasCode(!!value.trim());
+      setCode('');
+      setMsg(value.trim() ? `Code saved. Share it with new members along with ${platformUrl('/admin/signup?type=club')}` : 'Code removed. New sign-ups with the old code stop working.');
+    } catch (e) { setMsg(e.message); }
+  };
+  return (
+    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/5">
+      <p className="text-[10px] uppercase font-black text-slate-400">Sign-up code for new members</p>
+      <p className="text-xs text-slate-500">
+        {hasCode === null ? 'Checking…' : hasCode
+          ? 'A code is set. Students not in JROTC can create an account with it. Enter a new one to replace it.'
+          : 'No code yet. Set one so students who aren\'t in JROTC can create an account and ask to join.'}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <input className={`${input} w-auto flex-1 min-w-[10rem]`} placeholder="6 to 40 characters, e.g. NHS-2027"
+               value={code} onChange={e => setCode(e.target.value)} autoComplete="off" />
+        <button className={`${btn} bg-yellow-500 hover:bg-yellow-400 text-slate-950`} disabled={code.trim().length < 6} onClick={() => save(code)}>Save code</button>
+        {hasCode && <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => save('')}>Remove</button>}
+      </div>
+      {msg && <p className="text-xs text-slate-500 break-all">{msg}</p>}
     </div>
   );
 }
