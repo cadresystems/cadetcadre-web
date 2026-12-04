@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BRAND, SISTER } from '../brand';
 import {
   Users, Award, CalendarDays, Package, Trophy, UserCircle, Globe, Check, ArrowRight, Building2, Landmark,
 } from 'lucide-react';
@@ -352,6 +353,10 @@ export default function Landing() {
             <Link to="/request" className="cc-btn cc-btn--primary">Request your school</Link>
             <Link to="/contact" className="cc-btn cc-btn--ghost">Contact us</Link>
           </div>
+          <p className="cc-hero__note" style={{ marginTop: 28 }}>
+            Clubs coming in {SISTER.when}: {SISTER.name}, {SISTER.pitch}, from {BRAND.company}.{' '}
+            <Link to="/contact" className="cc-link">Tell us about your school</Link>
+          </p>
         </div>
       </section>
     </>
