@@ -1,21 +1,20 @@
 // src/pages/AdminServiceHours.jsx
-// Service Hours management — staff 70+ approve/reject; cadets see own submissions.
+// Service hours for any organization the user belongs to (JROTC, NHS, Key Club…).
+// Each organization sets who logs and who reviews (organizations.settings.service_hours);
+// JROTC keeps its rules: command 45+ log their own, staff 70+ review.
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { live, must } from '../lib/db';
-import { rowsToDocs, nowIso } from '../lib/rows';
+import { rowsToDocs } from '../lib/rows';
 import { useAuth } from '../contexts/AuthContext';
-import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { writeLog } from '../lib/writeLog';
+import { useMyOrganizations, hoursRules, hoursYearStart, downloadCsv } from '../lib/orgs';
 import {
-  Clock, CheckCircle, XCircle, Plus, Filter, User, Calendar,
-  Phone, ChevronDown, ChevronUp, Loader2, Award,
+  Clock, CheckCircle, XCircle, Plus, User, Calendar,
+  Phone, ChevronDown, ChevronUp, Loader2, Award, Download, FileText,
 } from 'lucide-react';
-
-const ADMIN_LEVEL = 80;
-const STAFF_REVIEW_LEVEL = 70;
 
 const STATUS_STYLES = {
   pending:  'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
@@ -39,10 +38,10 @@ const fmt = (ts) => {
 };
 
 // ── Submit form ────────────────────────────────────────────────────────────────
-const SubmitForm = ({ userData, user, onDone }) => {
+const SubmitForm = ({ userData, user, org, onDone }) => {
   const [form, setForm] = useState({
     activityName: '', date: '', timeIn: '', timeOut: '',
-    totalHours: '', contactName: '', contactPhone: '',
+    totalHours: '', contactName: '', contactPhone: '', description: '',
   });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -59,10 +58,11 @@ const SubmitForm = ({ userData, user, onDone }) => {
     setSaving(true); setErr('');
     try {
       must(await supabase.from('service_hours').insert({
+        organization_id: org.id,
         submitted_by: user.uid,
         linked_user_id: user.uid,
         cadet_name: userData?.fullName || '',
-        company: userData?.company || '',
+        company: org.template === 'jrotc' ? (userData?.company || '') : null,
         activity_name: form.activityName.trim(),
         date: form.date,
         time_in: form.timeIn,
@@ -70,6 +70,7 @@ const SubmitForm = ({ userData, user, onDone }) => {
         total_hours: hrs,
         contact_name: form.contactName.trim(),
         contact_phone: form.contactPhone.trim(),
+        description: form.description.trim() || null,
         status: 'pending',
       }));
       onDone();
@@ -119,6 +120,7 @@ const SubmitForm = ({ userData, user, onDone }) => {
         </div>
         {field('Contact Person Name', 'contactName', 'text', true)}
         {field('Contact Phone', 'contactPhone', 'tel')}
+        <div className="sm:col-span-2">{field('What did you do? (optional)', 'description')}</div>
       </div>
       {err && <p className="text-xs text-red-500">{err}</p>}
       <button
@@ -134,7 +136,8 @@ const SubmitForm = ({ userData, user, onDone }) => {
 };
 
 // ── Entry card ─────────────────────────────────────────────────────────────────
-const EntryCard = ({ entry, canReview, onApprove, onReject }) => {
+const EntryCard = ({ entry, canReview: canReviewOrg, isOwn, onApprove, onReject }) => {
+  const canReview = canReviewOrg && !isOwn;
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -154,7 +157,7 @@ const EntryCard = ({ entry, canReview, onApprove, onReject }) => {
           <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{entry.activityName}</p>
           <div className="flex items-center gap-2 mt-0.5">
             <span className="text-xs text-slate-500">{fmt(entry.submittedAt)}</span>
-            {canReview && <span className="text-xs text-slate-400 dark:text-slate-500">· {entry.cadetName}</span>}
+            {canReviewOrg && <span className="text-xs text-slate-400 dark:text-slate-500">· {entry.cadetName}</span>}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -171,6 +174,8 @@ const EntryCard = ({ entry, canReview, onApprove, onReject }) => {
             <Info icon={Clock} label="Hours" value={`${entry.timeIn || '—'} → ${entry.timeOut || '—'}`} />
             <Info icon={User} label="Contact" value={entry.contactName || '—'} />
             <Info icon={Phone} label="Phone" value={entry.contactPhone || '—'} />
+            {entry.description && <div className="col-span-2"><Info icon={FileText} label="Details" value={entry.description} /></div>}
+            {entry.reviewNote && <div className="col-span-2"><Info icon={CheckCircle} label="Reviewer note" value={entry.reviewNote} /></div>}
           </div>
 
           {canReview && entry.status === 'pending' && (
@@ -221,38 +226,62 @@ const Info = ({ icon: Icon, label, value }) => (
 );
 
 // ── Main page ──────────────────────────────────────────────────────────────────
-export default function AdminServiceHours({ hideHeader = false }) {
-  const { user, userData, role } = useAuth();
-  const userLevel = ROLE_HIERARCHY[role] || 0;
-  const canReview = userLevel >= STAFF_REVIEW_LEVEL;
-  const canSubmit = userLevel >= COMMAND_LEVEL;
+const HOURS_TIMESTAMPS = ['submittedAt', 'reviewedAt'];
 
-  const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(true);
+export default function AdminServiceHours({ hideHeader = false }) {
+  const { user, userData } = useAuth();
+  const { orgs, loading: orgsLoading } = useMyOrganizations();
+  const hoursOrgs = useMemo(
+    () => orgs.filter(o => o.membershipStatus === 'active' && o.level > 0 && o.modules.includes('service_hours')),
+    [orgs],
+  );
+  const [orgId, setOrgId] = useState(null);
+  const org = hoursOrgs.find(o => o.id === orgId) || hoursOrgs.find(o => o.template === 'jrotc') || hoursOrgs[0] || null;
+  const rules = hoursRules(org);
+  const canReview = !!org && org.level >= rules.approveLevel;
+  const canSubmit = !!org && org.level >= rules.submitLevel;
+
+  const uid = user?.uid;
+  const orgKey = org?.id;
+  const listKey = orgKey ? `${orgKey}:${canReview}` : null;
+  const [list, setList] = useState({ key: null, rows: [] });
+  const [sum, setSum] = useState({ key: null, rows: [] });
   const [filter, setFilter] = useState('all');
+  const [view, setView] = useState('entries');
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!uid || !orgKey) return undefined;
+    const key = `${orgKey}:${canReview}`;
     return live(
       () => {
-        let q = supabase.from('service_hours').select('*');
-        if (!canReview) q = q.eq('linked_user_id', user.uid);
+        let q = supabase.from('service_hours').select('*').eq('organization_id', orgKey);
+        if (!canReview) q = q.eq('linked_user_id', uid);
         return q.order('submitted_at', { ascending: false });
       },
       ['service_hours'],
-      rows => { setEntries(rowsToDocs(rows, ['submittedAt', 'reviewedAt'])); setLoading(false); },
-      () => setLoading(false),
+      rows => setList({ key, rows: rowsToDocs(rows, HOURS_TIMESTAMPS) }),
+      () => setList({ key, rows: [] }),
     );
-  }, [user?.uid, canReview]);
+  }, [uid, orgKey, canReview]);
 
-  const approve = async (id, status = 'approved') => {
-    must(await supabase.from('service_hours').update({ status, reviewed_by: user.uid, reviewed_at: nowIso() }).eq('id', id));
-    if (status === 'approved') writeLog(`Approved service hours: ${id}`);
-  };
-  const reject = async (id) => {
-    must(await supabase.from('service_hours').update({ status: 'rejected', reviewed_by: user.uid, reviewed_at: nowIso() }).eq('id', id));
-    writeLog(`Rejected service hours: ${id}`);
+  useEffect(() => {
+    if (!orgKey || !canReview) return undefined;
+    return live(
+      () => supabase.rpc('org_hours_summary', { p_org: orgKey }),
+      ['service_hours', 'memberships'],
+      rows => setSum({ key: orgKey, rows: rows || [] }),
+      () => setSum({ key: orgKey, rows: [] }),
+    );
+  }, [orgKey, canReview]);
+
+  const entries = useMemo(() => (list.key === listKey ? list.rows : []), [list, listKey]);
+  const loading = orgsLoading || (!!listKey && list.key !== listKey);
+  const summary = canReview && sum.key === orgKey ? sum.rows : [];
+
+  const setStatus = async (id, status) => {
+    must(await supabase.from('service_hours').update({ status }).eq('id', id));
+    if (status !== 'pending') writeLog(`${status === 'approved' ? 'Approved' : 'Rejected'} service hours: ${id}`);
   };
 
   const filtered = useMemo(() => {
@@ -260,20 +289,67 @@ export default function AdminServiceHours({ hideHeader = false }) {
     return entries.filter(e => e.status === filter);
   }, [entries, filter]);
 
-  // Per-cadet totals
-  const myApproved = entries.filter(e => e.linkedUid === user?.uid && e.status === 'approved')
-    .reduce((s, e) => s + (e.totalHours || 0), 0);
-
+  const yearStart = hoursYearStart(rules.yearStart);
+  const mine = entries.filter(e => e.linkedUid === user?.uid);
+  const myApproved = mine.filter(e => e.status === 'approved').reduce((s, e) => s + Number(e.totalHours || 0), 0);
+  const myApprovedYear = mine.filter(e => e.status === 'approved' && (e.date || '') >= yearStart)
+    .reduce((s, e) => s + Number(e.totalHours || 0), 0);
   const totalPending = entries.filter(e => e.status === 'pending').length;
+  // JROTC keeps the Florida graduation goal it always showed; clubs use their own requirement.
+  const goal = rules.required ?? (org?.template === 'jrotc' ? 40 : null);
+  const goalLabel = rules.required != null ? `Goal (${rules.required}h)` : 'FL Grad (40h)';
+
+  const exportEntries = () => downloadCsv(
+    `${org.slug}-service-hours.csv`,
+    ['Name', 'Activity', 'Date', 'Hours', 'Status', 'Contact', 'Contact phone', 'Details', 'Submitted'],
+    filtered.map(e => [e.cadetName, e.activityName, e.date, e.totalHours, e.status, e.contactName,
+                       e.contactPhone, e.description, e.submittedAt?.toDate?.().toISOString().slice(0, 10)]),
+  );
+  const exportSummary = () => downloadCsv(
+    `${org.slug}-service-hours-totals.csv`,
+    ['Name', 'Approved this year', 'Pending this year', 'Approved all time', 'Required', 'Met'],
+    summary.map(r => [r.full_name, r.approved_year, r.pending_year, r.approved_total, r.required ?? '',
+                      r.required == null ? '' : Number(r.approved_year) >= Number(r.required) ? 'yes' : 'no']),
+  );
+
+  const header = !hideHeader && (
+    <AdminPageHeader
+      title="Service Hours"
+      subtitle={!org ? 'Log and track community service hours'
+        : canReview ? `Review ${org.name} service hours` : `Log and track your ${org.name} service hours`}
+      icon={Award}
+    />
+  );
+
+  if (!orgsLoading && !org) {
+    return (
+      <div className={hideHeader ? 'w-full' : 'p-4 md:p-6 space-y-6'}>
+        {header}
+        <div className="text-center py-12 text-slate-400 dark:text-slate-600">
+          <Award size={32} className="mx-auto mb-3 opacity-40" />
+          <p className="text-sm font-bold">No organizations with service hours</p>
+          <p className="text-xs mt-1">Join a club on the Clubs page to log hours with it.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className={hideHeader ? 'w-full' : 'p-4 md:p-6 space-y-6'}>
-      {!hideHeader && (
-        <AdminPageHeader
-          title="Service Hours"
-          subtitle={canReview ? 'Review and approve cadet community service submissions' : canSubmit ? 'Log and track community service hours for your company' : 'View your community service hours'}
-          icon={Award}
-        />
+    <div className={hideHeader ? 'w-full space-y-6' : 'p-4 md:p-6 space-y-6'}>
+      {header}
+
+      {hoursOrgs.length > 1 && (
+        <div className="flex flex-wrap gap-1 bg-slate-100 dark:bg-white/5 rounded-lg p-1 w-fit">
+          {hoursOrgs.map(o => (
+            <button
+              key={o.id}
+              onClick={() => { setOrgId(o.id); setShowForm(false); setFilter('all'); setView('entries'); }}
+              className={`text-xs font-bold px-3 py-1 rounded-md transition-colors ${org?.id === o.id ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
+            >
+              {o.shortName || o.name}
+            </button>
+          ))}
+        </div>
       )}
 
       {/* Stats row */}
@@ -283,48 +359,80 @@ export default function AdminServiceHours({ hideHeader = false }) {
             <Stat label="Total Submissions" value={entries.length} />
             <Stat label="Pending Review" value={totalPending} accent />
             <Stat label="Approved" value={entries.filter(e=>e.status==='approved').length} />
-            <Stat label="Rejected" value={entries.filter(e=>e.status==='rejected').length} />
+            <Stat label={goal != null ? 'Members at goal' : 'Rejected'}
+                  value={goal != null && rules.required != null
+                    ? `${summary.filter(r => Number(r.approved_year) >= Number(r.required)).length}/${summary.length}`
+                    : entries.filter(e=>e.status==='rejected').length} />
           </>
         ) : (
           <>
-            <Stat label="My Total" value={entries.reduce((s,e)=>s+(e.totalHours||0),0).toFixed(1) + 'h'} />
+            <Stat label="My Total" value={mine.reduce((s,e)=>s+Number(e.totalHours||0),0).toFixed(1) + 'h'} />
             <Stat label="Approved" value={myApproved.toFixed(1) + 'h'} accent />
-            <Stat label="Pending" value={entries.filter(e=>e.status==='pending').length} />
-            <Stat label="FL Grad (40h)" value={`${Math.min(100, Math.round(myApproved/40*100))}%`} />
+            <Stat label="Pending" value={mine.filter(e=>e.status==='pending').length} />
+            {goal != null
+              ? <Stat label={goalLabel} value={`${Math.min(100, Math.round((rules.required != null ? myApprovedYear : myApproved) / goal * 100))}%`} />
+              : <Stat label="This year" value={myApprovedYear.toFixed(1) + 'h'} />}
           </>
         )}
       </div>
 
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex gap-1 bg-slate-100 dark:bg-white/5 rounded-lg p-1">
-          {['all', 'pending', 'approved', 'rejected'].map(s => (
-            <button
-              key={s}
-              onClick={() => setFilter(s)}
-              className={`text-xs font-bold px-3 py-1 rounded-md capitalize transition-colors ${filter === s ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-        {canSubmit && (
-          <button
-            onClick={() => setShowForm(f => !f)}
-            className="ml-auto flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-xs px-3 py-2 rounded-lg transition-colors"
-          >
-            <Plus size={13} />
-            {showForm ? 'Cancel' : 'Log Hours'}
-          </button>
+        {canReview && (
+          <div className="flex gap-1 bg-slate-100 dark:bg-white/5 rounded-lg p-1">
+            {[['entries', 'Entries'], ['members', 'Member totals']].map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => setView(k)}
+                className={`text-xs font-bold px-3 py-1 rounded-md transition-colors ${view === k ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         )}
+        {view === 'entries' && (
+          <div className="flex gap-1 bg-slate-100 dark:bg-white/5 rounded-lg p-1">
+            {['all', 'pending', 'approved', 'rejected'].map(s => (
+              <button
+                key={s}
+                onClick={() => setFilter(s)}
+                className={`text-xs font-bold px-3 py-1 rounded-md capitalize transition-colors ${filter === s ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="ml-auto flex gap-2">
+          {canReview && (
+            <button
+              onClick={view === 'members' ? exportSummary : exportEntries}
+              className="flex items-center gap-1.5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 font-bold text-xs px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
+            >
+              <Download size={13} />
+              Export CSV
+            </button>
+          )}
+          {canSubmit && (
+            <button
+              onClick={() => setShowForm(f => !f)}
+              className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-xs px-3 py-2 rounded-lg transition-colors"
+            >
+              <Plus size={13} />
+              {showForm ? 'Cancel' : 'Log Hours'}
+            </button>
+          )}
+        </div>
       </div>
 
-      {canSubmit && showForm && (
-        <SubmitForm userData={userData} user={user} onDone={() => setShowForm(false)} />
+      {canSubmit && showForm && org && (
+        <SubmitForm userData={userData} user={user} org={org} onDone={() => setShowForm(false)} />
       )}
 
-      {/* List */}
-      {loading ? (
+      {view === 'members' && canReview ? (
+        <MemberTotals rows={summary} />
+      ) : loading ? (
         <div className="flex justify-center py-12">
           <Loader2 size={24} className="animate-spin text-yellow-500" />
         </div>
@@ -341,8 +449,9 @@ export default function AdminServiceHours({ hideHeader = false }) {
               key={e.id}
               entry={e}
               canReview={canReview}
-              onApprove={(status) => approve(e.id, status)}
-              onReject={() => reject(e.id)}
+              isOwn={e.linkedUid === user?.uid}
+              onApprove={(status = 'approved') => setStatus(e.id, status)}
+              onReject={() => setStatus(e.id, 'rejected')}
             />
           ))}
         </div>
@@ -350,6 +459,42 @@ export default function AdminServiceHours({ hideHeader = false }) {
     </div>
   );
 }
+
+const MemberTotals = ({ rows }) => (
+  rows.length === 0 ? (
+    <p className="text-center py-12 text-sm text-slate-400">No active members yet.</p>
+  ) : (
+    <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-white/5">
+            <th className="px-4 py-2">Member</th>
+            <th className="px-4 py-2 text-right">This year</th>
+            <th className="px-4 py-2 text-right">Pending</th>
+            <th className="px-4 py-2 text-right">All time</th>
+            <th className="px-4 py-2 text-right">Goal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(r => {
+            const met = r.required != null && Number(r.approved_year) >= Number(r.required);
+            return (
+              <tr key={r.user_id} className="border-b last:border-0 border-slate-100 dark:border-white/5 text-slate-700 dark:text-slate-300">
+                <td className="px-4 py-2 font-bold">{r.full_name}</td>
+                <td className="px-4 py-2 text-right">{Number(r.approved_year).toFixed(1)}h</td>
+                <td className="px-4 py-2 text-right text-slate-400">{Number(r.pending_year).toFixed(1)}h</td>
+                <td className="px-4 py-2 text-right">{Number(r.approved_total).toFixed(1)}h</td>
+                <td className={`px-4 py-2 text-right font-bold ${met ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
+                  {r.required == null ? '—' : met ? 'Met' : `${Math.max(0, Number(r.required) - Number(r.approved_year)).toFixed(1)}h to go`}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+);
 
 const Stat = ({ label, value, accent }) => (
   <div className={`rounded-xl p-3 border ${accent ? 'bg-yellow-50 dark:bg-yellow-500/10 border-yellow-200 dark:border-yellow-500/20' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10'}`}>

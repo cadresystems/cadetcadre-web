@@ -1,0 +1,88 @@
+// src/lib/orgs.js
+//
+// Organizations (JROTC, NHS, Key Club…) the signed-in user belongs to.
+// See docs/ORGANIZATIONS.md. Levels use the same scale as ROLE_HIERARCHY:
+// 70+ leaders run membership and review hours, 80+ edit the organization.
+
+import { useEffect, useState } from 'react';
+import { supabase } from './supabase';
+import { live } from './db';
+import { useAuth } from '../contexts/AuthContext';
+
+export const LEADER_LEVEL = 70;
+export const ORG_ADMIN_LEVEL = 80;
+
+// Service-hours rules for an organization (defaults match the database).
+export function hoursRules(org) {
+  const s = org?.settings?.service_hours || {};
+  const num = (v) => (v === undefined || v === null || v === '' || isNaN(Number(v)) ? null : Number(v));
+  return {
+    required: num(s.required),
+    yearStart: s.year_start || '08-01',
+    submitLevel: num(s.submit_level) ?? (org?.template === 'jrotc' ? 45 : 1),
+    approveLevel: num(s.approve_level) ?? 70,
+  };
+}
+
+// Start of the current hours year (yearStart is "MM-DD").
+export function hoursYearStart(yearStart = '08-01') {
+  const now = new Date();
+  const [m, d] = yearStart.split('-').map(Number);
+  const start = new Date(now.getFullYear(), (m || 8) - 1, d || 1);
+  if (start > now) start.setFullYear(start.getFullYear() - 1);
+  return start.toISOString().slice(0, 10);
+}
+
+// Live list from my_organizations(): { id, name, template, role, roleLabel,
+// level, membershipStatus, terminology, modules, settings, ... }.
+const toOrg = (r) => ({
+  id: r.id, schoolId: r.school_id, template: r.template, name: r.name, shortName: r.short_name,
+  slug: r.slug, role: r.role, roleLabel: r.role_label, level: r.level || 0,
+  membershipStatus: r.membership_status, title: r.title,
+  terminology: r.terminology || {}, modules: r.modules || [], settings: r.settings || {},
+});
+
+export function useMyOrganizations() {
+  const { user } = useAuth();
+  const uid = user?.uid;
+  const [state, setState] = useState({ uid: null, orgs: [] });
+  useEffect(() => {
+    if (!uid) return undefined;
+    return live(
+      () => supabase.rpc('my_organizations'),
+      ['memberships', 'organizations'],
+      (rows) => setState({ uid, orgs: (rows || []).map(toOrg) }),
+      () => setState({ uid, orgs: [] }),
+    );
+  }, [uid]);
+  const ready = !!uid && state.uid === uid;
+  return { orgs: ready ? state.orgs : [], loading: !!uid && !ready };
+}
+
+export function useIsSchoolAdmin() {
+  const { user } = useAuth();
+  const uid = user?.uid;
+  const [state, setState] = useState({ uid: null, value: false });
+  useEffect(() => {
+    let alive = true;
+    if (!uid) return undefined;
+    supabase.rpc('is_school_admin').then(({ data }) => { if (alive) setState({ uid, value: !!data }); });
+    return () => { alive = false; };
+  }, [uid]);
+  return !!uid && state.uid === uid && state.value;
+}
+
+// Turns rows into a CSV file download.
+export function downloadCsv(filename, header, rows) {
+  const esc = (v) => {
+    const s = v === null || v === undefined ? '' : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const text = [header, ...rows].map((r) => r.map(esc).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

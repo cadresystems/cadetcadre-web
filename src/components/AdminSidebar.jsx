@@ -270,7 +270,9 @@ const AdminSidebar = ({
           )}
         </Link>
 
-        {navLink('/admin/my', Award, 'My Record')}
+        {userData?.jrotc !== false && navLink('/admin/my', Award, 'My Record')}
+        {navLink('/admin/organizations', Users2, 'Clubs')}
+        {userData?.jrotc === false && navLink('/admin/service-hours', Award, 'Service Hours')}
 
         {loading ? (
           <div className="space-y-1.5 mt-3 px-1">

@@ -1,0 +1,72 @@
+# Organizations
+
+A school runs many student organizations: its JROTC program, NHS, Key Club,
+Robotics and so on. A student has one account at their school and can belong
+to several organizations, with a different role in each.
+
+```
+schools ─┬─ organizations (template: jrotc | club)
+         │     └─ memberships (user_id, role, status, title)
+         ├─ school_admins (people who run clubs without a JROTC role)
+         └─ profiles (one per account)
+```
+
+## Templates and roles
+
+`org_templates` describes each kind of organization: its words
+(`terminology`: member, group, leader…), the features it starts with
+(`modules`) and the role a new member gets (`base_role`). `org_roles` holds the
+roles of each template on one level scale, so every permission check is a
+number, like the JROTC rules already are.
+
+| Template | Roles (level) |
+|---|---|
+| `jrotc` | Exactly `public.roles` / `ROLE_HIERARCHY`: SAI 100 … Cadet 1 |
+| `club` | Adviser 100, Co-Adviser 95, President 80, Vice President 75, Secretary / Treasurer / Officer 70, Committee Chair 45, Member 1 |
+
+Common thresholds: **70** leaders run membership and approve things,
+**80** leaders edit the organization's settings, **95+** in JROTC (SAI/AI)
+also counts as a school admin.
+
+An organization can override words (`terminology`), switch features
+(`modules`, null = the template's list) and keep settings such as
+`{"service_hours": {"required": 20}}`.
+
+## Who can do what
+
+| Action | Who |
+|---|---|
+| See a school's organizations | Anyone with an account at the school; district; platform |
+| Create, archive, delete a club; appoint its adviser | School admins: JROTC 95+ or a `school_admins` row |
+| Create the JROTC program | The system (one per school) |
+| Edit an organization's name, words, modules, settings, join policy | Its members at 80+ and school admins |
+| Ask to join | Anyone at the school, unless the club is invite-only. `open` clubs accept at once; `request` clubs leave it pending |
+| Approve, add, change or remove members | Members at 70+, only for roles below their own level; school admins for anyone |
+| Leave | The member themselves (status `left`); they can ask to rejoin later |
+| Read members and requests | Active members see active members; leaders 70+ also see requests and emails; school admins, district and platform see all |
+
+## SQL helpers
+
+Use these in policies for organization-scoped tables, the same way
+`app.in_school` is used for school-scoped ones:
+
+| Helper | Meaning |
+|---|---|
+| `app.in_org(org_id, N)` | Caller is an active member at level N or above (account not suspended, organization and school active) |
+| `app.my_org_level(org_id)` / `app.my_org_role(org_id)` | Caller's level / role (0 / null if not active) |
+| `app.org_oversight(org_id)` | School admin, district or platform admin (read-only oversight) |
+| `app.is_school_admin(school_id)` | JROTC 95+ or a `school_admins` row |
+| `app.org_school_id(org_id)` | The organization's school |
+
+The app calls `my_organizations()` (my organizations with role, level, words,
+modules and settings), `org_members(org_id)` (member list with names, since
+club members can't read `profiles`) and `create_organization(name, template,
+slug, adviser)`.
+
+## Rollout
+
+1. **Schema** (this): templates, organizations, memberships, school admins, helpers. Nothing existing changes.
+2. **JROTC as an organization**: every school gets a `jrotc` organization (made by a trigger on `schools`; invite only, its address and status are fixed). Each profile has a matching membership kept in step by a trigger on `profiles` (role, approved → active, suspended → suspended), so `in_org(jrotc, N)` always equals `in_school(school, N)`. JROTC memberships can't be edited directly; use the Users page. A profile with `extra.jrotc = false` (a club-only account) gets none. Every JROTC table has a required `organization_id` that the database always fills with the school's JROTC organization; it can't be updated, and `toRow()` never sends it. JROTC screens and policies keep working unchanged.
+3. **Service hours for any organization**: `service_hours.organization_id` is any organization at the school (JROTC when left out). Rules live in `organizations.settings.service_hours` (`required`, `year_start` "MM-DD", `submit_level`, `approve_level`); JROTC defaults keep the old rules (45+ log, 70+ review), clubs default to every member logging and officers (70+) reviewing. Nobody reviews their own hours; members can withdraw pending entries and keep seeing their hours after leaving. `org_hours_summary(org)` gives reviewers per-member totals. Pages: `/admin/service-hours` (organization switcher, member totals, CSV export) and `/admin/organizations` ("Clubs": join, leave, approve requests, set roles, settings, create a club). Both open for accounts not yet approved for JROTC (`clubRoute`), since RLS limits them to their own organizations.
+4. **Club-only sign-up**: club leaders (80+) or school admins set a club sign-up code on the Clubs page (`set_org_signup_code`, stored hashed in `org_signup_codes`). On Sign up > Club member (`/admin/signup?type=club`), a student picks their school and enters that code (`check_club_code` names the club). The sign-up trigger creates a club-only profile (`extra.jrotc = false`) and a join request (active at once for open clubs). Club-only accounts are sent to the Clubs and Service Hours pages, never show up in JROTC user/roster pages, and can't be approved into JROTC there.
+5. Later: move JROTC policies from `in_school` to `in_org`, an organization switcher in the portal, club sign-up, groups (`org_units`) instead of the company/platoon/squad text columns.

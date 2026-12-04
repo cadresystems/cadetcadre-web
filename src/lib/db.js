@@ -24,10 +24,11 @@ export function fromRow(row) {
 export const fromRows = (rows) => (rows || []).map(fromRow);
 
 // `omit` drops keys the client must never send (id, schoolId, createdAt...).
+// organizationId is always dropped: the database sets it, and it can't be updated.
 export function toRow(obj, omit = ['id', 'schoolId', 'createdAt']) {
   const out = {};
   for (const [k, v] of Object.entries(obj || {})) {
-    if (v === undefined || omit.includes(k)) continue;
+    if (v === undefined || omit.includes(k) || k === 'organizationId' || k === 'organization_id') continue;
     out[toSnake(k)] = v;
   }
   return out;

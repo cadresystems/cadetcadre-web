@@ -49,7 +49,11 @@ const SignUp = () => {
       .then(({ data }) => { if (data?.value?.names?.length) setCompanies(data.value.names); });
   }, [schoolSlug, schools]);
 
-  const [accountType, setAccountType] = useState('cadet'); // 'cadet' | 'instructor'
+  // 'club' = a club-only account (NHS, Key Club…) with the club's own code;
+  // ?type=club on the link opens it directly.
+  const [accountType, setAccountType] = useState(() =>
+    (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('type') === 'club') ? 'club' : 'cadet');
+  const isClub = accountType === 'club';
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -81,15 +85,17 @@ const SignUp = () => {
 
   // The access code is checked against the chosen school when the person
   // leaves the field (and again by the database at sign-up).
-  const [codeCheck, setCodeCheck] = useState({ key: '', ok: null });
-  const codeKey = `${schoolSlug}|${formData.secretCode.trim()}`;
+  const [codeCheck, setCodeCheck] = useState({ key: '', ok: null, club: '' });
+  const codeKey = `${accountType === 'club' ? 'club' : 'unit'}|${schoolSlug}|${formData.secretCode.trim()}`;
   const verifyCode = async () => {
     const code = formData.secretCode.trim();
     if (!schoolSlug || !code) return null;
     if (codeCheck.key === codeKey && codeCheck.ok !== null) return codeCheck.ok;
-    const { data, error: err } = await supabase.rpc('check_signup_code', { p_slug: schoolSlug, p_code: code });
+    const { data, error: err } = accountType === 'club'
+      ? await supabase.rpc('check_club_code', { p_slug: schoolSlug, p_code: code })
+      : await supabase.rpc('check_signup_code', { p_slug: schoolSlug, p_code: code });
     const ok = err ? null : !!data;
-    setCodeCheck({ key: codeKey, ok });
+    setCodeCheck({ key: codeKey, ok, club: typeof data === 'string' ? data : '' });
     return ok;
   };
   const codeBad = codeCheck.key === codeKey && codeCheck.ok === false;
@@ -107,8 +113,9 @@ const SignUp = () => {
   }
   const errors = {
     school: checkRequired(schoolSlug, 'Select your school.'),
-    code: checkRequired(formData.secretCode, 'Enter your unit access code.')
-      || (codeBad ? 'That code doesn\'t match this school. Ask your instructors for the current code.' : ''),
+    code: checkRequired(formData.secretCode, isClub ? 'Enter your club\'s sign-up code.' : 'Enter your unit access code.')
+      || (codeBad ? (isClub ? 'That code doesn\'t match a club at this school. Ask your club\'s officers or adviser.'
+                            : 'That code doesn\'t match this school. Ask your instructors for the current code.') : ''),
     firstName: checkNamePart(formData.firstName, 'first'),
     lastName: checkNamePart(formData.lastName, 'last'),
     email: validateEmail(formData.email),
@@ -116,9 +123,9 @@ const SignUp = () => {
     password: !isStrongPassword(formData.password) ? 'Your password needs everything on the list.'
       : leak.leaked ? LEAKED_MSG : '',
     confirm: checkConfirm(formData.password, formData.confirmPassword),
-    rank: checkRequired(formData.rank, 'Select your rank.')
+    rank: isClub ? '' : checkRequired(formData.rank, 'Select your rank.')
       || (isCadet && formData.rank && rankExceedsMax(formData.rank, formData.position) ? 'rank-over' : ''),
-    position: positionError,
+    position: isClub ? '' : positionError,
     company: isCadet ? checkRequired(formData.company, 'Select your company.') : '',
     secondaryCompany: isCadet && BATTALION_COMPANIES.includes(formData.company)
       ? checkRequired(formData.secondaryCompany, 'Select the company whose class you attend.') : '',
@@ -156,7 +163,9 @@ const SignUp = () => {
 
     setLoading(true);
     const targetEmail = formData.email.trim().toLowerCase();
-    const profile = accountType === 'instructor'
+    const profile = isClub
+      ? { full_name: rosterName(formData.firstName, formData.lastName), phone: formData.phone }
+      : accountType === 'instructor'
       ? {
           account_type: 'instructor',
           full_name: rosterName(formData.firstName, formData.lastName),
@@ -186,7 +195,9 @@ const SignUp = () => {
         password: formData.password,
         options: {
           captchaToken,
-          data: { school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile },
+          data: isClub
+            ? { club_signup: { school_slug: schoolSlug, code: formData.secretCode.trim() }, profile }
+            : { school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile },
           emailRedirectTo: platformUrl('/admin'),
         },
       });
@@ -216,7 +227,7 @@ const SignUp = () => {
             <h1 className="cc-h2" style={{ marginTop: 12 }}>Check your email</h1>
             <p className="cc-body">
               We sent a confirmation link to <b>{formData.email.trim()}</b>. Open it to finish creating your account.
-              Your instructors or staff will then approve your access.
+              {isClub ? 'Your club\'s officers will then approve your membership.' : 'Your instructors or staff will then approve your access.'}
             </p>
             <Link to="/admin" className="cc-btn cc-btn--ghost cc-btn--block" style={{ marginTop: 24 }}>Back to log in</Link>
           </div>
@@ -237,12 +248,14 @@ const SignUp = () => {
         <Link to="/" className="cc-auth__brand" aria-label="Cadet Cadre home"><Lockup size={34} /></Link>
 
         <form ref={formRef} onSubmit={handleSignUpAttempt} noValidate className="cc-card cc-auth__card">
-          <p className="cc-eyebrow">Join your unit</p>
+          <p className="cc-eyebrow">{isClub ? 'Join your club' : 'Join your unit'}</p>
           <h1 className="cc-h2">Create your account</h1>
-          <p className="cc-body">You'll need your unit's access code from your instructors. Staff approve each account before it can sign in.</p>
+          <p className="cc-body">{isClub
+            ? 'You\'ll need your club\'s sign-up code from its officers or adviser. They approve each new member.'
+            : 'You\'ll need your unit\'s access code from your instructors. Staff approve each account before it can sign in.'}</p>
 
           <div className="cc-seg" role="radiogroup" aria-label="Account type">
-            {[{ key: 'cadet', label: 'Cadet' }, { key: 'instructor', label: 'Instructor / Cadre' }].map(({ key, label }) => (
+            {[{ key: 'cadet', label: 'Cadet' }, { key: 'instructor', label: 'Instructor / Cadre' }, { key: 'club', label: 'Club member' }].map(({ key, label }) => (
               <button key={key} type="button" role="radio" aria-checked={accountType === key}
                 className={accountType === key ? 'on' : ''}
                 onClick={() => {
@@ -256,7 +269,7 @@ const SignUp = () => {
           </div>
 
           <div className="cc-form">
-            <h2 className="cc-h3">Your unit</h2>
+            <h2 className="cc-h3">{isClub ? 'Your club' : 'Your unit'}</h2>
             <div className="cc-row2">
               <label className="cc-field">
                 <span>School</span>
@@ -269,14 +282,14 @@ const SignUp = () => {
                 {showErr('school')}
               </label>
               <label className="cc-field">
-                <span>Unit access code</span>
+                <span>{isClub ? 'Club sign-up code' : 'Unit access code'}</span>
                 <span className="cc-input">
                   <input type="text" required autoComplete="off" autoCapitalize="characters" spellCheck={false}
                     value={formData.secretCode} onChange={set('secretCode')}
                     {...fieldProps('code')} onBlur={() => { touch('code')(); verifyCode(); }} />
                 </span>
                 {showErr('code')}
-                {!bad('code') && codeCheck.key === codeKey && codeCheck.ok === true && <small className="cc-hint cc-hint--ok">Code accepted.</small>}
+                {!bad('code') && codeCheck.key === codeKey && codeCheck.ok === true && <small className="cc-hint cc-hint--ok">{codeCheck.club ? `Code accepted: ${codeCheck.club}.` : 'Code accepted.'}</small>}
               </label>
             </div>
 
@@ -325,6 +338,7 @@ const SignUp = () => {
               </label>
             </div>
 
+            {!isClub && (<>
             <h2 className="cc-h3 cc-reqform__section">{accountType === 'instructor' ? 'Rank and position' : 'Rank and assignment'}</h2>
             <div className="cc-row2">
               <label className="cc-field">
@@ -456,6 +470,7 @@ const SignUp = () => {
                 )}
               </>
             )}
+            </>)}
 
             <Turnstile ref={captchaRef} className="flex justify-center" />
 
