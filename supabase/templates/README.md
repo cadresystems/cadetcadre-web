@@ -26,10 +26,12 @@ Subjects are in `supabase/config.toml` under `[auth.email.template.*]` and
 
 ## Putting them live
 
-Either run `supabase config push` from a linked checkout, or paste by hand:
-Supabase Dashboard → Authentication → Emails. For each row above, open it, set
+Paste by hand: Supabase Dashboard → Authentication → Emails. For each row above, open it, set
 the Subject from `config.toml`, switch the body to Source, paste the whole
 file, and Save. Security notices also need their toggle turned on.
+
+(`supabase config push` can also upload them, but it pushes the rest of
+`config.toml` too, including `site_url`, so check those values first.)
 
 The logo is `public/email/cadetcadre-mark.png`, loaded from
 `{{ .SiteURL }}/email/cadetcadre-mark.png`. Set Authentication → URL
@@ -40,7 +42,7 @@ templates names a domain, so buying one needs no template change.
 ## Sender address
 
 Supabase's built-in mailer sends from its own address, is rate-limited to a
-few emails an hour, and is meant for testing. To send from
+couple of emails an hour, and is meant for testing. To send from
 `no-reply@<our domain>`, once the domain is bought: verify it in Resend (the
 same account the Worker uses), then in Supabase → Authentication → Emails →
 SMTP Settings turn on custom SMTP with host `smtp.resend.com`, port 465,

@@ -24,7 +24,8 @@ enable_confirmations = true
 # Branded account emails. Built from scripts/build-email-templates.mjs (edit
 # that, then run `node scripts/build-email-templates.mjs`). The hosted project
 # does not read these paths by itself: paste the HTML into Dashboard ->
-# Authentication -> Emails, or run `supabase config push`. See
+# Authentication -> Emails (`supabase config push` also works but pushes
+# site_url and the rest of this file too). See
 # supabase/templates/README.md. The logo loads from {{ .SiteURL }}/email/, so
 # the project's Site URL must be the live site.
 
