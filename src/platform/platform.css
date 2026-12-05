@@ -286,6 +286,10 @@
 .cc-auth__brand { display: flex; justify-content: center; margin-bottom: 28px; }
 .cc-auth__card { padding: 32px 28px; }
 .cc-auth__alt { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); display: grid; gap: 10px; font-size: 14px; }
+.cc-oauth { display: grid; gap: 10px; margin-bottom: 4px; }
+.cc-oauth__btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.cc-oauth__or { display: flex; align-items: center; gap: 12px; margin: 8px 0 4px; color: var(--muted); font-size: 13px; }
+.cc-oauth__or::before, .cc-oauth__or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .cc-auth__foot { margin-top: 20px; text-align: center; font-size: 14px; }
 .cc-auth__foot .cc-link { color: var(--steel); }
 

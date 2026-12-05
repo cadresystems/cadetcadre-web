@@ -80,6 +80,11 @@ export default function NetworkDashboard() {
                 This page is for brigade, district and national organization staff. Your account isn't part of one.
                 If it should be, ask your network's admin to add your email.
               </p>
+              {!userData && (
+                <p className="cc-body">
+                  Joining a unit or club? <Link to="/admin/signup" className="cc-link">Finish creating your account</Link> with your school's code.
+                </p>
+              )}
             </div>
           )}
           {networks && networks.length > 0 && (

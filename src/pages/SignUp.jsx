@@ -19,13 +19,30 @@ import {
   checkNamePart, rosterName, checkEmail as validateEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword, isLeakedPassword, LEAKED_MSG,
 } from '../platform/validate';
 import { FieldError, PasswordChecklist } from '../platform/FormBits';
+import OAuthButtons from '../platform/OAuthButtons';
+import { useAuth } from '../contexts/AuthContext';
+import { takeOAuthError, providerNames, destinationAfterSignIn, OAUTH_PENDING_KEY } from '../lib/oauth';
 import { useTouched, useLeakCheck, focusFirstInvalid } from '../platform/useTouched';
 
 // Every field is checked when the person leaves it (see platform/validate.js),
 // so problems show next to the field instead of only at the end.
 
+// What the person picked before leaving for Google/Microsoft, restored when
+// they come back to finish signing up.
+const OAUTH_DRAFT_KEY = 'signupDraft';
+const readDraft = () => {
+  try { return JSON.parse(sessionStorage.getItem(OAUTH_DRAFT_KEY) || 'null') || {}; } catch { return {}; }
+};
+
 const SignUp = () => {
   usePageMeta({ title: 'Create your account' });
+  const [draft] = useState(readDraft);
+
+  // Signed in with Google or Microsoft but no account yet: "finish" mode asks
+  // for the school, code and details only (no email or password).
+  const { user: currentUser, loading: authLoading } = useAuth();
+  const [finishing, setFinishing] = useState(null); // null = checking, true/false
+  const [done, setDone] = useState(false);
 
   // Schools that accept sign-ups (active schools are public), and the
   // chosen school's company names (its public `companies` setting).
@@ -37,11 +54,11 @@ const SignUp = () => {
     supabase.from('schools').select('id, slug, name').eq('status', 'active').order('name')
       .then(({ data }) => {
         setSchools(data || []);
-        const fromSite = getSite().slug;
+        const fromSite = draft.schoolSlug || getSite().slug;
         if (fromSite && data?.some(sc => sc.slug === fromSite)) setSchoolSlug(fromSite);
         else if (data?.length === 1) setSchoolSlug(data[0].slug);
       });
-  }, []);
+  }, [draft.schoolSlug]);
   useEffect(() => {
     const school = schools.find(sc => sc.slug === schoolSlug);
     if (!school) return;
@@ -52,7 +69,8 @@ const SignUp = () => {
   // 'club' = a club-only account (NHS, Key Club…) with the club's own code;
   // ?type=club on the link opens it directly.
   const [accountType, setAccountType] = useState(() =>
-    (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('type') === 'club') ? 'club' : 'cadet');
+    (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('type') === 'club') ? 'club'
+      : ['cadet', 'instructor', 'club'].includes(draft.accountType) ? draft.accountType : 'cadet');
   const isClub = accountType === 'club';
   const [formData, setFormData] = useState({
     firstName: '',
@@ -77,8 +95,26 @@ const SignUp = () => {
   const BATTALION_COMPANIES = ['Battalion', 'Zulu'];
   
   const [error, setError] = useState('');
+  const [oauthError, setOauthError] = useState(() => takeOAuthError());
   const [loading, setLoading] = useState(false);
   const captchaRef = useRef(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (authLoading) return undefined;
+    if (!currentUser) { setFinishing(false); return undefined; }
+    let alive = true;
+    destinationAfterSignIn(currentUser.id).then((dest) => {
+      if (!alive) return;
+      if (dest !== '/admin/signup' && !done) { navigate(dest, { replace: true }); return; }
+      sessionStorage.removeItem(OAUTH_PENDING_KEY);
+      const n = providerNames(currentUser);
+      setFormData(f => ({ ...f, firstName: f.firstName || n.first, lastName: f.lastName || n.last, email: currentUser.email || '' }));
+      setFinishing(true);
+    });
+    return () => { alive = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, authLoading]);
   const formRef = useRef(null);
   const { touched, touch, touchAll } = useTouched();
   const leak = useLeakCheck(formData.password);
@@ -99,7 +135,6 @@ const SignUp = () => {
     return ok;
   };
   const codeBad = codeCheck.key === codeKey && codeCheck.ok === false;
-  const navigate = useNavigate();
 
   // JROTC_RANKS and JROTC_POSITIONS imported from constants.js (single source of truth).
   const platoons = ["1st Platoon", "2nd Platoon", "3rd Platoon", "Company HQ"];
@@ -118,11 +153,11 @@ const SignUp = () => {
                             : 'That code doesn\'t match this school. Ask your instructors for the current code.') : ''),
     firstName: checkNamePart(formData.firstName, 'first'),
     lastName: checkNamePart(formData.lastName, 'last'),
-    email: validateEmail(formData.email),
+    email: finishing ? '' : validateEmail(formData.email),
     phone: checkPhone(formData.phone),
-    password: !isStrongPassword(formData.password) ? 'Your password needs everything on the list.'
+    password: finishing ? '' : !isStrongPassword(formData.password) ? 'Your password needs everything on the list.'
       : leak.leaked ? LEAKED_MSG : '',
-    confirm: checkConfirm(formData.password, formData.confirmPassword),
+    confirm: finishing ? '' : checkConfirm(formData.password, formData.confirmPassword),
     rank: isClub ? '' : checkRequired(formData.rank, 'Select your rank.')
       || (isCadet && formData.rank && rankExceedsMax(formData.rank, formData.position) ? 'rank-over' : ''),
     position: isClub ? '' : positionError,
@@ -150,7 +185,7 @@ const SignUp = () => {
       requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
-    if (await isLeakedPassword(formData.password)) {
+    if (!finishing && await isLeakedPassword(formData.password)) {
       setError(LEAKED_MSG);
       requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
@@ -186,6 +221,26 @@ const SignUp = () => {
           secondary_company: formData.secondaryCompany || null,
         };
 
+    if (finishing) {
+      // Signed in with Google/Microsoft: the database checks the code and makes
+      // the same unapproved profile (supabase/migrations/*_oauth_signin.sql).
+      const meta = isClub
+        ? { club_signup: { school_slug: schoolSlug, code: formData.secretCode.trim() }, profile }
+        : { school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile };
+      const { error: rpcError } = await supabase.rpc('complete_signup', { p_meta: meta });
+      setLoading(false);
+      if (rpcError) {
+        setError(/code/i.test(rpcError.message)
+          ? (isClub ? 'That code doesn\'t match a club at this school.' : 'That code doesn\'t match this school. Ask your instructors for the current code.')
+          : rpcError.message.includes('already set up') ? 'This account is already set up. Go to log in.'
+          : 'Could not create your account. Try again.');
+        return;
+      }
+      sessionStorage.removeItem(OAUTH_DRAFT_KEY);
+      setDone(true);
+      return;
+    }
+
     try {
       // The database checks the access code again and creates the unapproved
       // profile (supabase/migrations/*_signup.sql); the code is never stored.
@@ -216,6 +271,37 @@ const SignUp = () => {
       setLoading(false);
     }
   };
+
+  if (done) {
+    return (
+      <div className="cc cc-auth">
+        <div className="cc-auth__inner">
+          <Link to="/" className="cc-auth__brand" aria-label="Cadet Cadre home"><Lockup size={34} /></Link>
+          <div className="cc-card cc-auth__card">
+            <MailCheck size={28} style={{ color: 'var(--action)' }} aria-hidden />
+            <h1 className="cc-h2" style={{ marginTop: 12 }}>Account created</h1>
+            <p className="cc-body">
+              {isClub ? 'Your club\'s officers will approve your membership.' : 'Your instructors or staff will approve your access.'}{' '}
+              Next time, log in with the same {currentUser?.app_metadata?.provider === 'azure' ? 'Microsoft' : 'Google'} account.
+            </p>
+            {/* A full load so the portal picks up the new profile. */}
+            <a href="/admin/dashboard" className="cc-btn cc-btn--primary cc-btn--block" style={{ marginTop: 24 }}>Continue</a>
+          </div>
+        </div>
+        <AuthFooter />
+      </div>
+    );
+  }
+
+  if (finishing === null) {
+    return (
+      <div className="cc cc-auth">
+        <div className="cc-auth__inner" style={{ display: 'flex', justifyContent: 'center' }}>
+          <Loader2 className="animate-spin" size={28} style={{ color: 'var(--on-navy)' }} aria-label="Loading" />
+        </div>
+      </div>
+    );
+  }
 
   if (checkEmail) {
     return (
@@ -249,7 +335,14 @@ const SignUp = () => {
 
         <form ref={formRef} onSubmit={handleSignUpAttempt} noValidate className="cc-card cc-auth__card">
           <p className="cc-eyebrow">{isClub ? 'Join your club' : 'Join your unit'}</p>
-          <h1 className="cc-h2">Create your account</h1>
+          <h1 className="cc-h2">{finishing ? 'Finish creating your account' : 'Create your account'}</h1>
+          {finishing && (
+            <p className="cc-body">
+              You're signed in as <b>{currentUser?.email}</b>, but that email doesn't have a Cadet Cadre account yet.{' '}
+              <button type="button" className="cc-link" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }}
+                onClick={() => supabase.auth.signOut()}>Use a different account</button>
+            </p>
+          )}
           <p className="cc-body">{isClub
             ? 'You\'ll need your club\'s sign-up code from its officers or adviser. They approve each new member.'
             : 'You\'ll need your unit\'s access code from your instructors. Staff approve each account before it can sign in.'}</p>
@@ -267,6 +360,14 @@ const SignUp = () => {
               </button>
             ))}
           </div>
+
+          {oauthError && <div className="cc-alert" role="alert" style={{ marginTop: 16 }}>{oauthError}</div>}
+          {!finishing && (
+            <div style={{ marginTop: 20 }}>
+              <OAuthButtons returnPath="/admin/signup" verb="Sign up" onError={setOauthError} dividerText="or sign up with your email"
+                beforeLeave={() => sessionStorage.setItem(OAUTH_DRAFT_KEY, JSON.stringify({ accountType, schoolSlug }))} />
+            </div>
+          )}
 
           <div className="cc-form">
             <h2 className="cc-h3">{isClub ? 'Your club' : 'Your unit'}</h2>
@@ -315,8 +416,8 @@ const SignUp = () => {
             <div className="cc-row2">
               <label className="cc-field">
                 <span>Email</span>
-                <span className="cc-input"><input type="email" required autoComplete="email" value={formData.email} onChange={set('email')} {...fieldProps('email')} /></span>
-                {showErr('email')}
+                <span className="cc-input"><input type="email" required autoComplete="email" value={formData.email} onChange={set('email')} readOnly={!!finishing} {...fieldProps('email')} /></span>
+                {finishing ? <small>From your sign-in account.</small> : showErr('email')}
               </label>
               <label className="cc-field">
                 <span>Phone</span>
@@ -325,7 +426,7 @@ const SignUp = () => {
                 {showErr('phone')}
               </label>
             </div>
-            <div className="cc-row2">
+            {!finishing && <div className="cc-row2">
               <label className="cc-field">
                 <span>Password</span>
                 <span className="cc-input"><input type="password" required minLength={12} autoComplete="new-password" value={formData.password} onChange={set('password')} {...fieldProps('password')} /></span>
@@ -336,7 +437,7 @@ const SignUp = () => {
                 <span className="cc-input"><input type="password" required autoComplete="new-password" value={formData.confirmPassword} onChange={set('confirmPassword')} {...fieldProps('confirm')} /></span>
                 {formData.confirmPassword ? null : showErr('confirm')}
               </label>
-            </div>
+            </div>}
 
             {!isClub && (<>
             <h2 className="cc-h3 cc-reqform__section">{accountType === 'instructor' ? 'Rank and position' : 'Rank and assignment'}</h2>
@@ -472,12 +573,12 @@ const SignUp = () => {
             )}
             </>)}
 
-            <Turnstile ref={captchaRef} className="flex justify-center" />
+            {!finishing && <Turnstile ref={captchaRef} className="flex justify-center" />}
 
             {error && <div className="cc-alert" role="alert">{error}</div>}
 
             <button type="submit" disabled={loading} className="cc-btn cc-btn--primary cc-btn--block">
-              {loading ? <Loader2 className="animate-spin" size={18} /> : 'Create account'}
+              {loading ? <Loader2 className="animate-spin" size={18} /> : finishing ? 'Finish sign-up' : 'Create account'}
             </button>
           </div>
 
