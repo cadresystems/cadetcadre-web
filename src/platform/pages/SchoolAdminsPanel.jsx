@@ -62,7 +62,7 @@ export default function SchoolAdminsPanel() {
         <h3 className="cc-h3">School admins</h3>
         <p className="cc-listitem__meta" style={{ marginTop: 4 }}>
           School admins create and run a school's clubs. They never see JROTC records, and a JROTC instructor is not one
-          unless named here. Name the first one; they can add others from the Clubs page. The person needs a Cadet Cadre
+          unless named here. Name the first one; they can add others from the Clubs page. The person needs a CadetCadre
           account (invite them in Supabase Auth first if they have none).
         </p>
         <label className="cc-field" style={{ marginTop: 16 }}><span>School</span>

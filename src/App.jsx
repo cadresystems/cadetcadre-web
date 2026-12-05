@@ -158,7 +158,7 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, clubR
   // staff, platform admins) use the network dashboard.
   if (!userData) return <Navigate to="/admin/network" replace />;
 
-  // A school still waiting for Cadet Cadre approval (or declined/suspended)
+  // A school still waiting for CadetCadre approval (or declined/suspended)
   // gets a notice before any other gate below.
   const gated = (() => {
 
@@ -321,7 +321,7 @@ const AppContent = () => {
           <Route path="/commander/:id" element={<CommanderInfo />} />
           <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/signup" element={<SignUp />} />
-          {/* Cadet Cadre owner console (platform admins only; checks inside) */}
+          {/* CadetCadre owner console (platform admins only; checks inside) */}
           <Route path="/admin/platform" element={<PlatformAdmin />} />
           {/* Brigades, national organizations and districts (checks inside; no school profile needed) */}
           <Route path="/admin/network" element={<NetworkDashboard />} />

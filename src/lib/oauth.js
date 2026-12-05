@@ -76,7 +76,7 @@ export function oauthErrorMessage(code, desc = '') {
   if (d.includes('signups not allowed') || d.includes('signup is disabled'))
     return 'New accounts are not open right now. Log in with an existing account.';
   if (d.includes('admin') || d.includes('consent') || d.includes('approval'))
-    return 'Your school has not approved Cadet Cadre for Google or Microsoft sign-in yet. Ask your school\'s IT team, or log in with your password.';
+    return 'Your school has not approved CadetCadre for Google or Microsoft sign-in yet. Ask your school\'s IT team, or log in with your password.';
   if (code === 'access_denied' && !d.includes('database')) return 'Sign-in was cancelled.';
   return 'Google or Microsoft sign-in did not work. Try again, or log in with your email and password.';
 }

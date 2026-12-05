@@ -9,7 +9,7 @@ import NetworksPanel from './NetworksPanel';
 import SchoolAdminsPanel from './SchoolAdminsPanel';
 import '../platform.css';
 
-// Cadet Cadre owner console: review school requests. Only platform admins
+// CadetCadre owner console: review school requests. Only platform admins
 // (public.platform_admins) get in; review_school_request() checks again.
 
 const BRANCH = { army: 'Army', air_force: 'Air Force', navy: 'Navy', marine_corps: 'Marine Corps' };
@@ -126,17 +126,17 @@ export default function PlatformAdmin() {
     <div className="cc">
       <header className="cc-nav">
         <div className="cc-wrap cc-nav__row">
-          <Link to="/" aria-label="Cadet Cadre home"><Lockup /></Link>
+          <Link to="/" aria-label="CadetCadre home"><Lockup /></Link>
           <Link to="/admin/my" className="cc-btn cc-btn--ghost cc-btn--sm">Back to portal</Link>
         </div>
       </header>
       <main className="cc-band">
         <div className="cc-wrap cc-narrow" style={{ maxWidth: 880 }}>
-          <p className="cc-eyebrow">Cadet Cadre admin</p>
+          <p className="cc-eyebrow">CadetCadre admin</p>
           <h1 className="cc-h2">School requests, messages, networks and admins</h1>
 
           {isAdmin === null && <p className="cc-body">Checking access…</p>}
-          {isAdmin === false && <p className="cc-body">This page is only for Cadet Cadre admins.</p>}
+          {isAdmin === false && <p className="cc-body">This page is only for CadetCadre admins.</p>}
 
           {isAdmin && (
             <>

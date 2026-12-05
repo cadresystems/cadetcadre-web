@@ -75,8 +75,8 @@ function layout({ title, preheader, kicker, heading, body, footnote }) {
                   <td valign="middle" style="padding-right:12px;">
                     <img src="{{ .SiteURL }}/email/cadetcadre-mark.png" width="36" height="36" alt="" style="display:block; width:36px; height:36px; border:0; outline:none;">
                   </td>
-                  <td valign="middle" style="font-family:${HEAD}; font-size:24px; font-weight:700; letter-spacing:0.5px; color:#FFFFFF; line-height:1;">
-                    Cadet<span style="color:${C.brass};">Cadre</span>
+                  <td valign="middle" style="font-family:${HEAD}; font-size:22px; font-weight:700; letter-spacing:2px; color:#FFFFFF; line-height:1;">
+                    CADET<span style="color:${C.brass};">CADRE</span>
                   </td>
                 </tr>
               </table>
