@@ -98,6 +98,7 @@ const CadetPortal         = lazy(() => import('./pages/CadetPortal'));
 const AdminServiceHours   = lazy(() => import('./pages/AdminServiceHours'));
 const Organizations       = lazy(() => import('./pages/Organizations'));
 const ClubHome            = lazy(() => import('./pages/ClubHome'));
+const ClubEvents          = lazy(() => import('./pages/ClubEvents'));
 const AdminAttendance     = lazy(() => import('./pages/AdminAttendance'));
 const AdminScholarshipBoard = lazy(() => import('./pages/AdminScholarshipBoard'));
 const AdminAFIPrep          = lazy(() => import('./pages/AdminAFIPrep'));
@@ -532,6 +533,9 @@ const AppContent = () => {
 
             {/* Club home — the club picked in the sidebar's organization switcher */}
             <Route path="/admin/club" element={<ProtectedRoute clubRoute><ClubHome /></ProtectedRoute>} />
+
+            {/* Club calendar and attendance for the club picked in the switcher */}
+            <Route path="/admin/club/events" element={<ProtectedRoute clubRoute><ClubEvents /></ProtectedRoute>} />
 
             {/* Service Hours — for every organization the user belongs to; rules per organization */}
             <Route

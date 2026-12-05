@@ -51,10 +51,9 @@ describe('pathAfterSwitch', () => {
     expect(orgHome(nhs)).toBe('/admin/club');
     expect(pathAfterSwitch('/admin/personnel', nhs)).toBe('/admin/club');
     expect(pathAfterSwitch('/admin/club', jrotc)).toBe('/admin/my');
-    expect(pathAfterSwitch('/admin/club/events', key)).toBe('/admin/club');
   });
   it('stays on pages that work for every organization', () => {
-    for (const p of ['/admin/service-hours', '/admin/organizations', '/admin/profile', '/admin/changelog']) {
+    for (const p of ['/admin/service-hours', '/admin/club/events', '/admin/organizations', '/admin/profile', '/admin/changelog']) {
       expect(isSharedPath(p)).toBe(true);
       expect(pathAfterSwitch(p, nhs)).toBeNull();
     }

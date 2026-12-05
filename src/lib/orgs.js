@@ -24,6 +24,14 @@ export function hoursRules(org) {
   };
 }
 
+// Club calendar rules (defaults match app.events_level in the database):
+// leaders at manageLevel add events and take attendance.
+export function eventsRules(org) {
+  const v = org?.settings?.events?.manage_level;
+  const n = v === undefined || v === null || v === '' || isNaN(Number(v)) ? null : Number(v);
+  return { manageLevel: n ?? LEADER_LEVEL };
+}
+
 // Start of the current hours year (yearStart is "MM-DD").
 export function hoursYearStart(yearStart = '08-01') {
   const now = new Date();

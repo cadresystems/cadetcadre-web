@@ -35,7 +35,7 @@ export function pickActiveOrg(orgs = [], storedId = null) {
 export const orgHome = (o) => (isJrotc(o) ? '/admin/my' : '/admin/club');
 
 // Pages that work for any organization: switching orgs keeps you on them.
-const SHARED_PATHS = ['/admin/service-hours', '/admin/organizations', '/admin/profile', '/admin/changelog'];
+const SHARED_PATHS = ['/admin/service-hours', '/admin/club/events', '/admin/organizations', '/admin/profile', '/admin/changelog'];
 
 export const isSharedPath = (pathname) => SHARED_PATHS.includes(pathname);
 
