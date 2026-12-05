@@ -34,13 +34,13 @@ const CookieConsent = () => {
     setDismissed(true);
   };
 
-  // Cadet Cadre style (src/platform/platform.css). The privacy link always
+  // CadetCadre style (src/platform/platform.css). The privacy link always
   // goes to the platform's policy, also from a school subdomain.
   return (
     <div className="cc cc-cookie" role="region" aria-label="Cookie notice">
       <div className="cc-cookie__bar">
         <p>
-          Cadet Cadre uses cookies only for basic usage analytics. We never sell your data or share it with advertisers.{' '}
+          CadetCadre uses cookies only for basic usage analytics. We never sell your data or share it with advertisers.{' '}
           <a href={platformUrl('/privacy')} className="cc-link">Privacy Policy</a>
         </p>
         <div className="cc-cookie__actions">

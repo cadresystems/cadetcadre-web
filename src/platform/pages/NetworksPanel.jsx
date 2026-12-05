@@ -46,7 +46,7 @@ export default function NetworksPanel() {
   };
 
   const addAdmin = async (n) => {
-    const email = window.prompt(`Email of an admin for ${n.name} (they need a Cadet Cadre account):`);
+    const email = window.prompt(`Email of an admin for ${n.name} (they need a CadetCadre account):`);
     if (!email) return;
     const { error } = await supabase.rpc('network_add_member', { p_network: n.id, p_email: email, p_role: 'network_admin' });
     setMsg(error ? error.message : `${email} is now an admin of ${n.name}.`);
@@ -60,7 +60,7 @@ export default function NetworksPanel() {
         <h3 className="cc-h3">New network</h3>
         <p className="cc-listitem__meta" style={{ marginTop: 4 }}>
           A JROTC brigade or region sees linked JROTC units of its branch. A national organization sees linked club chapters.
-          The admin needs a Cadet Cadre account (invite them in Supabase Auth first if they have none).
+          The admin needs a CadetCadre account (invite them in Supabase Auth first if they have none).
         </p>
         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', marginTop: 16 }}>
           <label className="cc-field"><span>Kind</span>

@@ -7,7 +7,7 @@ import { Lockup } from './Brand';
 import AuthFooter from './AuthFooter';
 import './platform.css';
 
-// Full-page notice in the Cadet Cadre style, shown instead of the portal.
+// Full-page notice in the CadetCadre style, shown instead of the portal.
 export function PortalNotice({ icon: Icon = Clock, title, children }) {
   return (
     <div className="cc cc-auth">
@@ -30,7 +30,7 @@ export function PortalNotice({ icon: Icon = Clock, title, children }) {
 }
 
 // Blocks the portal while the user's school is not active (a new school waiting
-// for Cadet Cadre approval, or a declined or suspended one). The database
+// for CadetCadre approval, or a declined or suspended one). The database
 // enforces the same rule: app.my_level() is 0 outside active schools.
 export default function SchoolStatusGate({ children }) {
   const [school, setSchool] = useState(undefined);
@@ -47,7 +47,7 @@ export default function SchoolStatusGate({ children }) {
     return (
       <PortalNotice title="Your unit is under review">
         <p>
-          Thanks for requesting <b>{school.name}</b>. Cadet Cadre is reviewing it now. Once it's approved,{' '}
+          Thanks for requesting <b>{school.name}</b>. CadetCadre is reviewing it now. Once it's approved,{' '}
           <b>{school.slug}.cadetcadre.com</b> goes live and you can set up your unit here.
         </p>
       </PortalNotice>
@@ -56,13 +56,13 @@ export default function SchoolStatusGate({ children }) {
   if (school.status === 'declined') {
     return (
       <PortalNotice icon={XCircle} title="Request not approved">
-        <p>The request for <b>{school.name}</b> wasn't approved. If you think this is a mistake, contact Cadet Cadre.</p>
+        <p>The request for <b>{school.name}</b> wasn't approved. If you think this is a mistake, contact CadetCadre.</p>
       </PortalNotice>
     );
   }
   return (
     <PortalNotice icon={PauseCircle} title="Unit paused">
-      <p><b>{school.name}</b> is paused on Cadet Cadre. Contact your instructors or Cadet Cadre for details.</p>
+      <p><b>{school.name}</b> is paused on CadetCadre. Contact your instructors or CadetCadre for details.</p>
     </PortalNotice>
   );
 }

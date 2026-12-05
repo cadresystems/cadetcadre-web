@@ -5,7 +5,7 @@ import Turnstile from '../../components/Turnstile';
 import PageHero from './PageHero';
 
 // Messages go to /api/contact (worker/api/contact.js), which stores them for
-// Cadet Cadre admins to read at /admin/platform.
+// CadetCadre admins to read at /admin/platform.
 
 const TOPICS = [
   { value: 'general', label: 'General question' },
@@ -50,7 +50,7 @@ export default function Contact() {
 
   return (
     <>
-      <PageHero eyebrow="Contact" title="Talk to Cadet Cadre">
+      <PageHero eyebrow="Contact" title="Talk to CadetCadre">
         Questions about bringing your unit on, district plans or pricing? Send us a message and we'll get back to you by email.
       </PageHero>
 

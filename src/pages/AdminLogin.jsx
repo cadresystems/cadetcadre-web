@@ -221,10 +221,10 @@ const AdminLogin = () => {
   return (
     <div className="cc cc-auth">
       <div className="cc-auth__inner">
-        <Link to="/" className="cc-auth__brand" aria-label="Cadet Cadre home"><Lockup size={34} /></Link>
+        <Link to="/" className="cc-auth__brand" aria-label="CadetCadre home"><Lockup size={34} /></Link>
 
         <div className="cc-card cc-auth__card">
-          <p className="cc-eyebrow">Cadet Cadre portal</p>
+          <p className="cc-eyebrow">CadetCadre portal</p>
           <h1 className="cc-h2">Log in</h1>
 
           {error && <div className="cc-alert" role="alert">{error}</div>}

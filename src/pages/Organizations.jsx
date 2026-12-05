@@ -427,7 +427,7 @@ function SchoolAdmins({ schoolId }) {
         </div>
       )}
       <div className="flex flex-wrap gap-2 pt-1">
-        <input className={`${input} w-auto flex-1 min-w-[12rem]`} type="email" placeholder="Their Cadet Cadre account email"
+        <input className={`${input} w-auto flex-1 min-w-[12rem]`} type="email" placeholder="Their CadetCadre account email"
                value={email} onChange={e => setEmail(e.target.value)} autoComplete="off" />
         <input className={`${input} w-auto flex-1 min-w-[10rem]`} placeholder="Title (optional), e.g. Activities Director"
                value={title} onChange={e => setTitle(e.target.value)} />
@@ -435,7 +435,7 @@ function SchoolAdmins({ schoolId }) {
           {busy ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />} Add
         </button>
       </div>
-      <p className="text-[11px] text-slate-400">They need a Cadet Cadre account first. Someone with no account at this school yet gets a clubs-only one.</p>
+      <p className="text-[11px] text-slate-400">They need a CadetCadre account first. Someone with no account at this school yet gets a clubs-only one.</p>
       {msg && <p className="text-xs text-slate-500">{msg}</p>}
     </section>
   );

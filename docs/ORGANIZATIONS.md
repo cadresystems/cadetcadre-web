@@ -41,7 +41,7 @@ its own roles:
 | School admin (`school_admins` row) | **No** | All clubs at the school: create, archive, appoint, oversee |
 | District admin / viewer | **No** | Read-only, clubs in the district |
 | JROTC district account (`district_members.role = 'jrotc_district'`, e.g. a DAI) | Read-only, JROTC in the district | **No** |
-| Cadet Cadre platform admins | Read (support) | Read (support) |
+| CadetCadre platform admins | Read (support) | Read (support) |
 
 A JROTC SAI is not a school admin because of their rank. School admins are
 appointed by platform admins (console > School admins, which also shows schools

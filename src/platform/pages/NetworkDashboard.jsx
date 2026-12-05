@@ -59,7 +59,7 @@ export default function NetworkDashboard() {
     <div className="cc">
       <header className="cc-nav">
         <div className="cc-wrap cc-nav__row">
-          <Link to="/" aria-label="Cadet Cadre home"><Lockup /></Link>
+          <Link to="/" aria-label="CadetCadre home"><Lockup /></Link>
           <div style={{ display: 'flex', gap: 8 }}>
             {isPlatform && <Link to="/admin/platform" className="cc-btn cc-btn--ghost cc-btn--sm">Platform console</Link>}
             {userData
@@ -217,7 +217,7 @@ function Network({ net }) {
         {rows && rows.length === 0 && (
           <p className="cc-body" style={{ marginTop: 8 }}>
             {isDistrict
-              ? 'No organizations at your schools use Cadet Cadre yet.'
+              ? 'No organizations at your schools use CadetCadre yet.'
               : `No ${unitWord(net)} yet. Share your join code with them; they enter it on their Clubs page and you approve the request here.`}
           </p>
         )}
@@ -401,7 +401,7 @@ function NetworkAdmin({ net }) {
       <div className="cc-card">
         <h2 className="cc-h3">People</h2>
         <p className="cc-body" style={{ marginTop: 8 }}>
-          Admins manage people and the code. Staff approve requests. Viewers only look. Everyone needs a Cadet Cadre account first.
+          Admins manage people and the code. Staff approve requests. Viewers only look. Everyone needs a CadetCadre account first.
         </p>
         <div className="cc-list" style={{ marginTop: 12 }}>
           {people.map(p => (

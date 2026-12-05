@@ -2,7 +2,7 @@ import React from 'react';
 import { Mark } from './Brand';
 import './platform.css';
 
-// Full-page loading screen: the Cadet Cadre mark, gently pulsing, on navy.
+// Full-page loading screen: the CadetCadre mark, gently pulsing, on navy.
 // Matches the #boot screen in index.html so there is no jump between them.
 export default function PageLoader() {
   return (

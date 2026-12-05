@@ -136,7 +136,7 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
 }
 
 // Name of the organization in view, for the mobile top bar.
-export function ActiveOrgName({ fallback = 'Cadet Cadre' }) {
+export function ActiveOrgName({ fallback = 'CadetCadre' }) {
   const { activeOrg } = useActiveOrg();
   return <>{activeOrg ? orgLabel(activeOrg) : fallback}</>;
 }

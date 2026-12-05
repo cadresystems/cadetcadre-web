@@ -276,7 +276,7 @@ const SignUp = () => {
     return (
       <div className="cc cc-auth">
         <div className="cc-auth__inner">
-          <Link to="/" className="cc-auth__brand" aria-label="Cadet Cadre home"><Lockup size={34} /></Link>
+          <Link to="/" className="cc-auth__brand" aria-label="CadetCadre home"><Lockup size={34} /></Link>
           <div className="cc-card cc-auth__card">
             <MailCheck size={28} style={{ color: 'var(--action)' }} aria-hidden />
             <h1 className="cc-h2" style={{ marginTop: 12 }}>Account created</h1>
@@ -307,7 +307,7 @@ const SignUp = () => {
     return (
       <div className="cc cc-auth">
         <div className="cc-auth__inner">
-          <Link to="/" className="cc-auth__brand" aria-label="Cadet Cadre home"><Lockup size={34} /></Link>
+          <Link to="/" className="cc-auth__brand" aria-label="CadetCadre home"><Lockup size={34} /></Link>
           <div className="cc-card cc-auth__card">
             <MailCheck size={28} style={{ color: 'var(--action)' }} aria-hidden />
             <h1 className="cc-h2" style={{ marginTop: 12 }}>Check your email</h1>
@@ -331,14 +331,14 @@ const SignUp = () => {
   return (
     <div className="cc cc-auth">
       <div className="cc-auth__inner cc-auth__inner--wide">
-        <Link to="/" className="cc-auth__brand" aria-label="Cadet Cadre home"><Lockup size={34} /></Link>
+        <Link to="/" className="cc-auth__brand" aria-label="CadetCadre home"><Lockup size={34} /></Link>
 
         <form ref={formRef} onSubmit={handleSignUpAttempt} noValidate className="cc-card cc-auth__card">
           <p className="cc-eyebrow">{isClub ? 'Join your club' : 'Join your unit'}</p>
           <h1 className="cc-h2">{finishing ? 'Finish creating your account' : 'Create your account'}</h1>
           {finishing && (
             <p className="cc-body">
-              You're signed in as <b>{currentUser?.email}</b>, but that email doesn't have a Cadet Cadre account yet.{' '}
+              You're signed in as <b>{currentUser?.email}</b>, but that email doesn't have a CadetCadre account yet.{' '}
               <button type="button" className="cc-link" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }}
                 onClick={() => supabase.auth.signOut()}>Use a different account</button>
             </p>
