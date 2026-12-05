@@ -13,6 +13,7 @@ import Turnstile from '../components/Turnstile';
 import { getSite, platformUrl } from '../lib/site';
 import { Lockup } from '../platform/Brand';
 import AuthFooter from '../platform/AuthFooter';
+import ResendConfirmation from '../platform/ResendConfirmation';
 import '../platform/platform.css';
 
 import {
@@ -312,10 +313,11 @@ const SignUp = () => {
             <MailCheck size={28} style={{ color: 'var(--action)' }} aria-hidden />
             <h1 className="cc-h2" style={{ marginTop: 12 }}>Check your email</h1>
             <p className="cc-body">
-              We sent a confirmation link to <b>{formData.email.trim()}</b>. Open it to finish creating your account.
+              We sent a confirmation link to <b>{formData.email.trim()}</b>. Open it to finish creating your account.{' '}
               {isClub ? 'Your club\'s officers will then approve your membership.' : 'Your instructors or staff will then approve your access.'}
             </p>
-            <Link to="/admin" className="cc-btn cc-btn--ghost cc-btn--block" style={{ marginTop: 24 }}>Back to log in</Link>
+            <ResendConfirmation email={formData.email} style={{ marginTop: 20 }} />
+            <Link to="/admin" className="cc-btn cc-btn--ghost cc-btn--block" style={{ marginTop: 12 }}>Back to log in</Link>
           </div>
         </div>
         <AuthFooter />
