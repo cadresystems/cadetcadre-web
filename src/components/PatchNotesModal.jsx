@@ -8,6 +8,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Zap, Wrench, Shield, Info } from 'lucide-react';
 import { liveSetting } from '../lib/db';
+import { BRAND } from '../platform/brand';
 
 const SECTION_STYLES = {
   feat:      { icon: Zap,    text: 'text-yellow-500', bg: 'bg-yellow-500/10', border: 'border-yellow-500/20', dot: 'bg-yellow-500' },
@@ -89,7 +90,7 @@ const PatchNotesModal = () => {
                   {notification.title || "What's New"}
                 </h2>
                 <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500 mt-1">
-                  {notification.subtitle || 'PBHS Battalion Command Portal'}
+                  {notification.subtitle || `${BRAND.name} Portal`}
                 </p>
               </div>
               <button
