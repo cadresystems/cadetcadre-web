@@ -284,7 +284,7 @@ const TosGate = ({ userData }) => {
             </p>
             <p className="mt-3 text-[11px] text-slate-500">
               Last updated: August 2026 · Version {CURRENT_TOS_VERSION} ·{' '}
-              Logged-in as: <span className="text-slate-400">{userData?.fullName || auth.currentUser?.email}</span>
+              Logged-in as: <span className="text-slate-400">{userData?.fullName || userData?.email}</span>
             </p>
           </section>
         </div>
