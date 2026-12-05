@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Mail, ArrowLeft, UserPlus, Loader2, Smartphone, Building2 } from 'lucide-react';
+import { Lock, Mail, ArrowLeft, UserPlus, Loader2, Smartphone, Building2, Fingerprint } from 'lucide-react';
 import { Lockup } from '../platform/Brand';
 import AuthFooter from '../platform/AuthFooter';
 import '../platform/platform.css';
@@ -11,7 +11,11 @@ import { writeLog } from '../lib/writeLog';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Turnstile from '../components/Turnstile';
 import OAuthButtons from '../platform/OAuthButtons';
-import { takeOAuthError, destinationAfterSignIn, OAUTH_PENDING_KEY } from '../lib/oauth';
+import { takeOAuthError, destinationAfterSignIn, OAUTH_PENDING_KEY, enabledProviders } from '../lib/oauth';
+import {
+  passkeysAvailable, conditionalUiAvailable, passkeyButtonLabel, signInWithPasskey,
+  passkeyErrorMessage, isPasskeyCancel,
+} from '../lib/passkeys';
 
 const OtpBoxes = ({ value, onChange }) => {
   const refs = useRef(Array.from({ length: 6 }, () => ({ current: null })));
@@ -90,6 +94,16 @@ const AdminLogin = () => {
   // True while the password form is working, so the effect below leaves the
   // sign-in (and its 2FA step) to handleLogin.
   const passwordBusy = useRef(false);
+  // 'passkey' while a passkey sign-in is under way. The effect below then
+  // finishes it (2FA step or portal), the same as a return from Google.
+  const pendingMethod = useRef(null);
+  const [passkeysOn] = useState(() => passkeysAvailable());
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  // The autofill passkey request that waits in the email field (conditional
+  // UI). Aborted before any other sign-in so only one runs at a time.
+  const conditionalAbort = useRef(null);
+  // True once that request used up the bot-check token.
+  const captchaUsed = useRef(false);
 
   // A signed-in visitor (already signed in, or back from Google/Microsoft)
   // goes straight on: to the 2FA step if their account has an authenticator
@@ -104,10 +118,10 @@ const AdminLogin = () => {
       if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
         const { data: factors } = await supabase.auth.mfa.listFactors();
         const totp = factors?.totp?.find(f => f.status === 'verified');
-        if (alive && totp) { setMfaResolver(totp.id); return; }
+        if (alive && totp) { setMfaResolver(totp.id); setLoading(false); setPasskeyBusy(false); return; }
       }
       if (!alive) return;
-      if (sessionStorage.getItem(OAUTH_PENDING_KEY)) { finishSignIn(currentUser, { replace: true }); return; }
+      if (sessionStorage.getItem(OAUTH_PENDING_KEY) || pendingMethod.current) { finishSignIn(currentUser, { replace: true }); return; }
       // Clear any stale soft-lock so the dashboard doesn't immediately show
       // the lock screen after a fresh sign-in.
       sessionStorage.removeItem('sessionLocked');
@@ -136,14 +150,16 @@ const AdminLogin = () => {
     // Clear any stale soft-lock before entering the admin area so the lock
     // screen never appears right after a fresh sign-in.
     sessionStorage.removeItem('sessionLocked');
-    const provider = sessionStorage.getItem(OAUTH_PENDING_KEY);
+    const provider = pendingMethod.current || sessionStorage.getItem(OAUTH_PENDING_KEY);
     sessionStorage.removeItem(OAUTH_PENDING_KEY);
+    pendingMethod.current = null;
     const dest = await destinationAfterSignIn(authUser.id);
     if (dest !== '/admin/signup') {
       writeLog({
         type: 'auth', action: 'login',
         description: provider === 'google' ? 'Signed in to the admin portal with Google'
           : provider === 'azure' ? 'Signed in to the admin portal with Microsoft'
+          : provider === 'passkey' ? 'Signed in to the admin portal with a passkey'
           : 'Signed in to the admin portal',
         userId: authUser.id,
         userFullName: authUser.email,
@@ -155,11 +171,79 @@ const AdminLogin = () => {
 
   const captchaRef = useRef(null);
 
+  // Stops the waiting autofill passkey request, and gets a fresh bot-check
+  // token if that request used the current one.
+  const stopConditional = () => {
+    conditionalAbort.current?.abort();
+    conditionalAbort.current = null;
+    if (captchaUsed.current) { captchaUsed.current = false; captchaRef.current?.reset(); }
+  };
+
+  // Passkeys in the email field's autofill list (Safari, Chrome, Edge). The
+  // request waits until the person picks one; Supabase's challenge lasts
+  // 5 minutes, so an expired one is quietly renewed a few times.
+  useEffect(() => {
+    if (!passkeysOn || mfaResolver) return undefined;
+    let alive = true;
+    (async () => {
+      if (!(await conditionalUiAvailable())) return;
+      for (let tries = 0; alive && tries < 6; tries++) {
+        const ctl = new AbortController();
+        conditionalAbort.current = ctl;
+        try {
+          if (captchaUsed.current) { captchaUsed.current = false; captchaRef.current?.reset(); }
+          const captchaToken = await captchaRef.current?.getToken();
+          if (!alive || ctl.signal.aborted) return;
+          captchaUsed.current = !!captchaToken;
+          pendingMethod.current = 'passkey';
+          await signInWithPasskey({ captchaToken, conditional: true, signal: ctl.signal });
+          return; // signed in: the effect above takes it from here
+        } catch (err) {
+          // Aborted means another sign-in took over and owns pendingMethod.
+          if (!ctl.signal.aborted) pendingMethod.current = null;
+          if (!alive || ctl.signal.aborted || isPasskeyCancel(err)) return;
+          const code = err?.code || '';
+          if (code === 'webauthn_challenge_expired' || code === 'webauthn_challenge_not_found') continue;
+          const msg = passkeyErrorMessage(err);
+          // Autofill was never asked for, so only show errors about a passkey
+          // the person actually picked.
+          if (msg && code && code !== 'passkey_disabled') setError(msg);
+          return;
+        }
+      }
+    })();
+    return () => { alive = false; conditionalAbort.current?.abort(); conditionalAbort.current = null; };
+  }, [passkeysOn, mfaResolver]);
+
+  // "Sign in with Face ID / a passkey" button.
+  const handlePasskey = async () => {
+    setError('');
+    stopConditional();
+    setLoading(true);
+    setPasskeyBusy(true);
+    try {
+      const captchaToken = await captchaRef.current?.getToken();
+      pendingMethod.current = 'passkey';
+      await signInWithPasskey({ captchaToken });
+      // Signed in: the effect above shows the 2FA step or opens the portal.
+    } catch (err) {
+      pendingMethod.current = null;
+      const msg = passkeyErrorMessage(err);
+      if (msg) setError(msg);
+      setLoading(false);
+      setPasskeyBusy(false);
+    } finally {
+      captchaRef.current?.reset();
+    }
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     passwordBusy.current = true;
+    stopConditional();
+    pendingMethod.current = null;
     const cleanEmail = email.trim();
 
     try {
@@ -232,13 +316,25 @@ const AdminLogin = () => {
           {/* ── STEP 1: Email + password ─────────────────────────── */}
           {!mfaResolver && (
             <>
-              <OAuthButtons returnPath="/admin" onError={setError} />
+              {passkeysOn && (
+                <div className="cc-oauth">
+                  <button type="button" className="cc-btn cc-btn--ghost cc-btn--block cc-oauth__btn"
+                    disabled={loading} onClick={handlePasskey}>
+                    {passkeyBusy
+                      ? <Loader2 className="animate-spin" size={18} />
+                      : <Fingerprint size={18} aria-hidden />}
+                    <span>{passkeyButtonLabel()}</span>
+                  </button>
+                  {enabledProviders.length === 0 && <p className="cc-oauth__or"><span>or use your email</span></p>}
+                </div>
+              )}
+              <OAuthButtons returnPath="/admin" onError={setError} beforeLeave={stopConditional} />
               <form onSubmit={handleLogin} className="cc-form">
                 <label className="cc-field">
                   <span>Email</span>
                   <span className="cc-input">
                     <Mail size={17} aria-hidden />
-                    <input type="email" autoComplete="email" value={email}
+                    <input type="email" autoComplete={passkeysOn ? 'username webauthn' : 'email'} value={email}
                       onChange={(e) => setEmail(e.target.value)} required />
                   </span>
                 </label>
@@ -289,6 +385,7 @@ const AdminLogin = () => {
                   // The first step already signed in (aal1); undo it so "Back"
                   // really starts over instead of skipping the code.
                   sessionStorage.removeItem(OAUTH_PENDING_KEY);
+                  pendingMethod.current = null;
                   await supabase.auth.signOut();
                   setMfaResolver(null); setMfaCode(''); setError('');
                 }}>

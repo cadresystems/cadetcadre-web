@@ -25,6 +25,18 @@ enable_signup = true
 minimum_password_length = 12
 password_requirements = "letters_digits"
 
+# Passkeys (Face ID / Touch ID / Windows Hello / security keys). Beta in
+# Supabase. Passkeys are bound to rp_id: changing it later makes every saved
+# passkey stop working. Keep in step with Dashboard -> Authentication ->
+# Passkeys and VITE_PASSKEY_RP_ID (src/lib/passkeys.js). See docs/PASSKEYS.md.
+[auth.passkey]
+enabled = true
+
+[auth.webauthn]
+rp_display_name = "CadetCadre"
+rp_id = "cadetcadre.com"
+rp_origins = ["https://cadetcadre.com", "https://www.cadetcadre.com", "https://app.cadetcadre.com"]
+
 [auth.email]
 enable_signup = true
 enable_confirmations = true
