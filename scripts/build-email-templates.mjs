@@ -119,6 +119,9 @@ ${body}
 // Supabase gives the provider id (google, azure); show the name people know.
 const PROVIDER = '{{ if eq .Provider "google" }}Google{{ else if eq .Provider "azure" }}Microsoft{{ else }}{{ .Provider }}{{ end }}';
 
+// FactorType is totp / webauthn / phone; show what people call it.
+const FACTOR = '{{ if eq .FactorType "totp" }}An authenticator app{{ else if eq .FactorType "webauthn" }}A passkey (Face ID, Touch ID or security key){{ else if eq .FactorType "phone" }}Text-message verification{{ else }}A new method{{ end }}';
+
 const NOT_YOU = "Didn't ask for this? You can ignore this email. Nothing changes on your account until the link is used.";
 const SECURITY = 'If this wasn\'t you, reset your password right away and tell your instructor, adviser or CadetCadre admin.';
 
@@ -209,6 +212,22 @@ const EMAILS = {
     preheader: 'A sign-in method was removed from your CadetCadre account.',
     kicker: 'Security notice', heading: 'Sign-in method removed',
     body: p('<strong style="color:#0D1B2A;">' + PROVIDER + '</strong> sign-in was just disconnected from the CadetCadre account for <strong style="color:#0D1B2A;">{{ .Email }}</strong>.'),
+    footnote: SECURITY,
+  },
+  mfa_factor_enrolled: {
+    kind: 'notification', dashboard: 'MFA method added',
+    subject: 'Two-step verification was added to your CadetCadre account',
+    preheader: 'A two-step verification method was added to your CadetCadre account.',
+    kicker: 'Security notice', heading: 'Two-step verification added',
+    body: p(FACTOR + ' was just set up for two-step verification on the CadetCadre account for <strong style="color:#0D1B2A;">{{ .Email }}</strong>. You\'ll use it when you sign in.'),
+    footnote: SECURITY,
+  },
+  mfa_factor_unenrolled: {
+    kind: 'notification', dashboard: 'MFA method removed',
+    subject: 'Two-step verification was removed from your CadetCadre account',
+    preheader: 'A two-step verification method was removed from your CadetCadre account.',
+    kicker: 'Security notice', heading: 'Two-step verification removed',
+    body: p(FACTOR + ' was just removed from two-step verification on the CadetCadre account for <strong style="color:#0D1B2A;">{{ .Email }}</strong>.'),
     footnote: SECURITY,
   },
 };

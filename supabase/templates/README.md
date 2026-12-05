@@ -1,6 +1,6 @@
 # Account emails
 
-Branded HTML for every email Supabase Auth sends: six action emails and four
+Branded HTML for every email Supabase Auth sends: six action emails and six
 security notices. Don't edit these files by hand: change
 `scripts/build-email-templates.mjs` and run
 
@@ -20,6 +20,8 @@ node scripts/build-email-templates.mjs
 | `email_changed.html` | Email address changed (security) | After an email change |
 | `identity_linked.html` | Identity linked (security) | Google/Microsoft sign-in added |
 | `identity_unlinked.html` | Identity unlinked (security) | Google/Microsoft sign-in removed |
+| `mfa_factor_enrolled.html` | MFA method added (security) | Authenticator app (or passkey) set up |
+| `mfa_factor_unenrolled.html` | MFA method removed (security) | Two-step verification removed |
 
 Subjects are in `supabase/config.toml` under `[auth.email.template.*]` and
 `[auth.email.notification.*]`.
