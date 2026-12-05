@@ -1,0 +1,76 @@
+# Networks: brigades, national organizations and districts
+
+A **network** is a group above the school that sees across schools:
+
+| Kind | Example | Links to | Never sees |
+|---|---|---|---|
+| `jrotc_command` | Army JROTC brigade, AFJROTC region, NJROTC area, MCJROTC region | JROTC organizations of its branch | Clubs, school admin pages |
+| `national_org` | An honor society's national or state office | Club organizations (chapters) | JROTC |
+| district (own tables) | A school district | All its schools: clubs for `district_admin` / `district_viewer`, JROTC for `jrotc_district` | The other lane |
+
+```
+Cadre Systems (platform admins: support, logged)
+ ├─ JROTC brigade / region ──links──▶ JROTC unit at a school
+ ├─ District ─────────────────────▶ clubs (or JROTC for jrotc_district)
+ └─ National organization ─links──▶ club chapter at a school
+       └─ State office (parent_id) reaches the links of networks under it
+```
+
+## Rules
+
+1. **The school opts in.** The network admin sets a join code. The unit's SAI/AI
+   (JROTC 95+) or a club's leaders (80+) / school admins enter it on the Clubs
+   page (`check_network_code`, `request_network_link`), and network admins or
+   staff approve it on `/admin/network` (`decide_network_link`).
+2. **Links are to organizations**, never to a whole school, and lanes are enforced
+   in `app.match_network_code` (JROTC command = JROTC of the same branch; national
+   = clubs only).
+3. **Totals by default.** Network users have no read on student tables.
+   `network_rollup()` returns per-organization counts and rates from
+   `app.org_stats()`; rates are withheld when an organization has fewer than 10
+   active members. `network_roster()` returns names, roles and hours only when the
+   school set the link to `roster` (`set_network_share_level`, school side only).
+4. **Everything is logged** in `network_audit` (one row per organization per
+   totals view, one per roster view, plus link changes). The school sees it with
+   `org_networks()` / `org_network_audit()`.
+5. **Either side can end a link** (`end_network_link`). Access stops at once and
+   sharing resets to totals; re-joining needs approval again.
+
+## Tables
+
+| Table | Holds |
+|---|---|
+| `networks` | kind, name, branch (JROTC only), `parent_id`, status |
+| `network_members` | user, network, role `network_admin` / `network_staff` / `network_viewer` |
+| `network_join_codes` | hashed code per network (functions only) |
+| `network_links` | network, organization, status `requested` / `active` / `declined` / `ended`, `share_level` `rollup` / `roster`, who did what when |
+| `network_audit` | who looked at or changed what (functions only) |
+
+Roles: admins manage people and the join code, staff approve requests, viewers
+look. A role on a parent network carries to the networks under it.
+
+## Pages
+
+- `/admin/network`: the dashboard (totals cards, linked units/chapters, CSV
+  export, requests, names where shared, join code, people). Works for accounts
+  with no school profile; the portal sends such accounts here.
+- Clubs page (`/admin/organizations`) > Manage > an organization: link to a
+  network, choose totals or totals and names, unlink, see network activity.
+- Platform console (`/admin/platform`) > Networks: create a network and add its
+  first admin.
+
+## Setting one up
+
+1. Network staff need a Cadet Cadre account. Someone with a school account can
+   use it; anyone else is invited by a platform admin in Supabase Auth (Invite
+   user), then sets a password at `/admin/set-password`.
+2. Platform console > Networks > New network, with the first admin's email.
+3. The admin opens `/admin/network`, sets a join code and adds staff.
+4. Units or chapters enter the code on their Clubs page; the network approves.
+
+## Later
+
+- Network posts (events, competitions, deadlines, report requests) sent down to
+  linked organizations.
+- Chartering and yearly renewal for national organizations.
+- Moving districts onto `networks` if they need join codes or parents.
