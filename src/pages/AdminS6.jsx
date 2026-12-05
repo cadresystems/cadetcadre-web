@@ -149,7 +149,7 @@ const AdminS6 = ({ hideHeader = false }) => {
 
 // ── CartsTab ──────────────────────────────────────────────────────────────────
 
-const CartsTab = ({ user, showToast }) => {
+const CartsTab = ({ user, userData, showToast }) => {
   const [carts,      setCarts]      = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [showForm,   setShowForm]   = useState(false);
@@ -203,7 +203,7 @@ const CartsTab = ({ user, showToast }) => {
         type: 's6', action: editing ? 'update' : 'create',
         description: `${editing ? 'Updated' : 'Added'} S6 cart: "${form.name}"`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetName: form.name,
+        userRole: userData?.role || '', targetName: form.name,
       });
     } catch { showToast('Save failed'); }
     finally { setSaving(false); }
@@ -218,7 +218,7 @@ const CartsTab = ({ user, showToast }) => {
         type: 's6', action: 'delete',
         description: `Removed S6 cart: "${deleteConf.name}"`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: deleteConf.id, targetName: deleteConf.name,
+        userRole: userData?.role || '', targetId: deleteConf.id, targetName: deleteConf.name,
       });
     } catch { showToast('Failed'); }
   };
@@ -319,7 +319,7 @@ const CartsTab = ({ user, showToast }) => {
 
 // ── TasksTab ──────────────────────────────────────────────────────────────────
 
-const TasksTab = ({ user, showToast }) => {
+const TasksTab = ({ user, userData, showToast }) => {
   const [carts,   setCarts]   = useState([]);
   const [tasks,   setTasks]   = useState([]);
   const [loading, setLoading] = useState(true);
@@ -369,7 +369,7 @@ const TasksTab = ({ user, showToast }) => {
         type: 's6', action: 'create',
         description: `Added S6 task: "${form.name}" for cart "${cart?.name}"`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetName: form.name,
+        userRole: userData?.role || '', targetName: form.name,
       });
     } catch { showToast('Save failed'); }
     finally { setSaving(false); }
@@ -384,7 +384,7 @@ const TasksTab = ({ user, showToast }) => {
         type: 's6', action: 'delete',
         description: `Removed S6 task: "${deleteConf.name}"`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: deleteConf.id, targetName: deleteConf.name,
+        userRole: userData?.role || '', targetId: deleteConf.id, targetName: deleteConf.name,
       });
     } catch { showToast('Failed'); }
   };
@@ -492,7 +492,7 @@ const TasksTab = ({ user, showToast }) => {
 
 // ── TodayTab (S6 management view) ─────────────────────────────────────────────
 
-const TodayTab = ({ user, userData, showToast }) => {
+const TodayTab = ({ showToast }) => {
   const [carts,        setCarts]        = useState([]);
   const [checklists,   setChecklists]   = useState([]);
   const [assistants,   setAssistants]   = useState([]);
@@ -596,7 +596,7 @@ const TodayTab = ({ user, userData, showToast }) => {
 
 // ── HistoryTab ────────────────────────────────────────────────────────────────
 
-const HistoryTab = ({ user, userData, showToast, canReview }) => {
+const HistoryTab = ({ userData, showToast, canReview }) => {
   const [checklists, setChecklists] = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [viewing,    setViewing]    = useState(null);

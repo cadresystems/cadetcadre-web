@@ -266,7 +266,7 @@ const ExportModal = ({ events, onClose }) => {
           )}
 
           {/* Fallback download always available */}
-          {token && (
+          {icsUrl && (
             <div className="border-t border-slate-100 dark:border-white/5 pt-4">
               <button
                 onClick={download}

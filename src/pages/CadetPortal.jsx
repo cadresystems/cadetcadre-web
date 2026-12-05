@@ -247,7 +247,7 @@ const CadetPortal = () => {
   });
   const dismissBanner = () => {
     setBannerDismissed(true);
-    try { localStorage.setItem(`whatsNewSeen_${PORTAL_VERSION}`, '1'); } catch {}
+    try { localStorage.setItem(`whatsNewSeen_${PORTAL_VERSION}`, '1'); } catch { /* ignore */ }
   };
 
   if (loading || !rosterLoaded) {
@@ -265,7 +265,6 @@ const CadetPortal = () => {
   const position    = rosterDoc?.position || userData?.position || '';
   const letLevel    = rosterDoc?.letLevel || '';
   const platoon     = rosterDoc?.platoon  || '';
-  const squad       = rosterDoc?.squad    || '';
   const portrait    = userData?.portrait  || null;
   const latestPt    = ptRecords[0] || null;
 

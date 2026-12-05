@@ -205,7 +205,7 @@ const AdminChangelog = () => {
           <C type="perm">Teams (Internal): company_xo and company_commander added to excludedRoles in App.jsx route and sidebar link gate</C>
         </>} />
         <Release versions="v1.8.245" date="Nov 27" title="Fix: chunk-reload handler now recovers per-chunk after new deploy" isCurrent={false} changes={<>
-          <C type="fix">main.jsx vite:preloadError handler: event.payload is an Error object (not {{id}}), so the previous key-derivation used payload?.id which was always undefined — all chunk failures shared the same sessionStorage key &apos;vpr_&apos;, and after any 2 failures across the whole app the auto-reload silently stopped; fix extracts the chunk URL from the error message and keys per-chunk hash so each lazy-loaded route gets its own 2-attempt counter; Personnel Hub was the most visible casualty (reported as Master Sergeant access lost)</C>
+          <C type="fix">main.jsx vite:preloadError handler: event.payload is an Error object (not {'{id}'}), so the previous key-derivation used payload?.id which was always undefined — all chunk failures shared the same sessionStorage key &apos;vpr_&apos;, and after any 2 failures across the whole app the auto-reload silently stopped; fix extracts the chunk URL from the error message and keys per-chunk hash so each lazy-loaded route gets its own 2-attempt counter; Personnel Hub was the most visible casualty (reported as Master Sergeant access lost)</C>
         </>} />
         <Release versions="v1.8.244" date="Nov 27" title="Permissions: First Sergeant access adjustments" isCurrent={false} changes={<>
           <C type="perm">S1 Forms: company_1sg added to CAN_MARK_ROLES — First Sergeants can now toggle/edit S1 form submission status</C>

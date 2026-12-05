@@ -57,12 +57,6 @@ function countSchoolDays(anchorStr, targetStr, noSchoolSet) {
 const DAYS   = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-const fmtDate = (str) => {
-  if (!str) return '';
-  const [y, m, d] = str.split('-');
-  return `${MONTHS[parseInt(m,10)-1]} ${parseInt(d,10)}, ${y}`;
-};
-
 // ── Subscribe modal ───────────────────────────────────────────────────────────
 const SubscribeModal = ({ onClose }) => {
   // Feed for the school being viewed, served by the API Worker.

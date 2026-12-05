@@ -22,7 +22,7 @@ import PatchNotesModal from '../components/PatchNotesModal';
 import { ROLE_HIERARCHY, ROLE_LABELS, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 
 const AdminDashboard = () => {
-  const { user, userData, role, loading } = useAuth();
+  const { userData, role, loading } = useAuth();
   const [events,       setEvents]       = useState([]);
   const [requestCount, setRequestCount] = useState(0);
   const [s1PendingCount, setS1PendingCount] = useState(0);

@@ -39,12 +39,6 @@ const TYPE_COLORS = {
   'Other':         'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300',
 };
 
-const fmtDate = (ts) => {
-  if (!ts) return '';
-  const d = ts.toDate ? ts.toDate() : new Date(ts);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-};
-
 // ── Post form ──────────────────────────────────────────────────────────────────
 const PostForm = ({ user, onDone }) => {
   const [form, setForm] = useState({

@@ -1854,7 +1854,6 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
     const rec          = recordMap[cadet.uid];
     const isFullExempt = rec?.medicalExempt || false;
     const exemptEvents = rec?.exemptEvents  || [];
-    const isEventExempt = (key) => isFullExempt || exemptEvents.includes(key);
     const ribbon       = rec && !isFullExempt ? evalRibbon(rec, cadet) : null;
     return (
       <tr
@@ -1892,7 +1891,6 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
         {EVENTS.map(ev => {
           const val        = rec?.[ev.key];
           const isActive   = editingCell?.uid === cadet.uid && editingCell?.key === ev.key;
-          const evExempt   = isEventExempt(ev.key);
           const perEvExempt = !isFullExempt && exemptEvents.includes(ev.key);
           return (
             <td key={ev.key} className="p-2 text-center">

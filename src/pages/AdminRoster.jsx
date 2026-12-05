@@ -187,7 +187,7 @@ const AdminRoster = ({ hideHeader = false }) => {
 
   const changeCompany = (co) => {
     setActiveCompany(co);
-    if (canManageAll) try { sessionStorage.setItem('rosterCompany', co); } catch (_) {}
+    if (canManageAll) try { sessionStorage.setItem('rosterCompany', co); } catch { /* ignore */ }
   };
 
   // set the tab once auth is ready, restoring last-used company for staff
@@ -195,7 +195,7 @@ const AdminRoster = ({ hideHeader = false }) => {
     if (!authLoading && !activeCompany) {
       let initial;
       if (canManageAll) {
-        try { initial = sessionStorage.getItem('rosterCompany'); } catch (_) {}
+        try { initial = sessionStorage.getItem('rosterCompany'); } catch { /* ignore */ }
         if (!initial) initial = 'Battalion';
       } else {
         initial = myCompany;
@@ -222,7 +222,7 @@ const AdminRoster = ({ hideHeader = false }) => {
   const [boardModal,   setBoardModal]   = useState(false);
   const [boardNum,     setBoardNum]     = useState(1);
   const [boardRunning, setBoardRunning] = useState(false);
-  const [boardEntries, setBoardEntries] = useState([]); // full roster snapshot for preview
+  const [boardEntries] = useState([]); // full roster snapshot for preview
   // Must come AFTER editingId and form useState declarations — const is not
   // hoisted, so placing these before their dependencies causes a TDZ crash
   // in the production bundle where esbuild preserves the declaration order.
@@ -239,7 +239,6 @@ const AdminRoster = ({ hideHeader = false }) => {
   const [pendingLoading,    setPendingLoading]    = useState(false);
   const [approvingAction,   setApprovingAction]   = useState(null);
   const [rejectingAction,   setRejectingAction]   = useState(null);
-  const [deleteRequestConf, setDeleteRequestConf] = useState(null); // entry asking for deletion
 
   // ── Cadet History (view archived years) ────────────────────────────────────
   const [historyEntry,   setHistoryEntry]   = useState(null); // entry being viewed

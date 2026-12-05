@@ -38,9 +38,9 @@ const AdminSidebar = ({
 }) => {
   const { userData, role, loading } = useAuth();
   const location = useLocation();
-  const [requestCount, setRequestCount] = useState(0);
-  const [supplyCount,  setSupplyCount]  = useState(0);
-  const [isOnTeam, setIsOnTeam] = useState(false);
+  const [, setRequestCount] = useState(0);
+  const [, setSupplyCount]  = useState(0);
+  const [, setIsOnTeam] = useState(false);
 
   useEffect(() => {
     const currentLevel = ROLE_HIERARCHY[role] || 0;
@@ -84,7 +84,7 @@ const AdminSidebar = ({
     if (deviceTrusted) {
       sessionStorage.setItem('sessionLocked', '1');
       window.dispatchEvent(new CustomEvent('idle-session-lock'));
-      try { const bc = new BroadcastChannel('jrotc-session-lock'); bc.postMessage({ type: 'idle-session-lock' }); bc.close(); } catch {}
+      try { const bc = new BroadcastChannel('jrotc-session-lock'); bc.postMessage({ type: 'idle-session-lock' }); bc.close(); } catch { /* ignore */ }
     } else {
       clearDeviceTrust();
       supabase.auth.signOut();
@@ -155,10 +155,6 @@ const AdminSidebar = ({
       )}
     </Link>
   );
-
-  const pendingBadge = (count) => count > 0 ? (
-    <span className="bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-black shrink-0">{count}</span>
-  ) : null;
 
   // ── Collapsed action button (logout etc.) ─────────────────────────────────────
   const actionBtn = (onClick, Icon, label, colorClass) => (

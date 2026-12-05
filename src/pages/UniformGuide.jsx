@@ -324,6 +324,45 @@ function ConfigStep({ uniformType, setUniformType, gender, setGender, onNext }) 
 }
 
 // ── STEP 2: ITEMS ─────────────────────────────────────────────────────────────
+const SectionHeader = ({ icon: Icon, label, count, color }) => (
+  <div className="flex items-center gap-2 mb-3">
+    <Icon size={14} className={color} />
+    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">{label}</span>
+    {count > 0 && (
+      <span className="ml-auto text-[10px] font-black px-2 py-0.5 bg-yellow-500 text-slate-950 rounded-full">
+        {count} selected
+      </span>
+    )}
+  </div>
+);
+
+const ItemRow = ({ item, checked, onToggle, swatch }) => (
+  <button
+    onClick={onToggle}
+    className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all text-left ${
+      checked
+        ? 'border-yellow-400 bg-yellow-50 dark:bg-yellow-500/10'
+        : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
+    }`}
+  >
+    {/* Checkbox */}
+    <div className={`w-5 h-5 rounded-md flex-shrink-0 border-2 flex items-center justify-center transition-all ${
+      checked ? 'border-yellow-500 bg-yellow-500' : 'border-slate-300 dark:border-slate-600'
+    }`}>
+      {checked && <Check size={11} className="text-slate-950" strokeWidth={3} />}
+    </div>
+    {/* Item visual */}
+    {swatch && <div className="flex-shrink-0">{swatch}</div>}
+    {/* Label */}
+    <div className="flex-1 min-w-0">
+      <div className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">{item.name}</div>
+      {item.precedence && (
+        <div className="text-[10px] text-slate-400 mt-0.5">Precedence #{item.precedence}</div>
+      )}
+    </div>
+  </button>
+);
+
 function ItemsStep({
   uniformType,
   selectedRibbons, setSelectedRibbons,
@@ -336,45 +375,6 @@ function ItemsStep({
     next.has(id) ? next.delete(id) : next.add(id);
     return next;
   });
-
-  const SectionHeader = ({ icon: Icon, label, count, color }) => (
-    <div className="flex items-center gap-2 mb-3">
-      <Icon size={14} className={color} />
-      <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">{label}</span>
-      {count > 0 && (
-        <span className="ml-auto text-[10px] font-black px-2 py-0.5 bg-yellow-500 text-slate-950 rounded-full">
-          {count} selected
-        </span>
-      )}
-    </div>
-  );
-
-  const ItemRow = ({ item, checked, onToggle, swatch }) => (
-    <button
-      onClick={onToggle}
-      className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all text-left ${
-        checked
-          ? 'border-yellow-400 bg-yellow-50 dark:bg-yellow-500/10'
-          : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
-      }`}
-    >
-      {/* Checkbox */}
-      <div className={`w-5 h-5 rounded-md flex-shrink-0 border-2 flex items-center justify-center transition-all ${
-        checked ? 'border-yellow-500 bg-yellow-500' : 'border-slate-300 dark:border-slate-600'
-      }`}>
-        {checked && <Check size={11} className="text-slate-950" strokeWidth={3} />}
-      </div>
-      {/* Item visual */}
-      {swatch && <div className="flex-shrink-0">{swatch}</div>}
-      {/* Label */}
-      <div className="flex-1 min-w-0">
-        <div className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">{item.name}</div>
-        {item.precedence && (
-          <div className="text-[10px] text-slate-400 mt-0.5">Precedence #{item.precedence}</div>
-        )}
-      </div>
-    </button>
-  );
 
   return (
     <div className="space-y-7 max-w-2xl">

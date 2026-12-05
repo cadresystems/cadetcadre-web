@@ -205,7 +205,7 @@ const FormDisplay = ({ form, announcementId, collectionName = 'announcements' })
                   />
                 )}
 
-                {q.type === 'radio' && (q.options || []).map((opt, oi) => (
+                {q.type === 'radio' && (q.options || []).map((opt) => (
                   <label key={opt.id} className="flex items-center gap-2.5 cursor-pointer py-0.5">
                     <span
                       className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center transition-all ${answers[q.id] === opt.id ? 'border-yellow-500' : 'border-slate-300 dark:border-white/20'}`}

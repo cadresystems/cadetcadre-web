@@ -14,7 +14,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
-import { useConfirm } from '../contexts/ConfirmContext';
 
 const TABS = [
   { id: 'home',           label: 'Home' },
@@ -45,7 +44,6 @@ const labelClass = "text-[10px] font-black uppercase text-slate-400 dark:text-sl
 
 const AdminContent = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
-  const confirm = useConfirm();
   const isAuthorized = role === 's5_public_affairs' || role === 's6_technology' || (ROLE_HIERARCHY[role] || 0) >= ADMIN_LEVEL;
 
   const [activeTab, setActiveTab] = useState('about');

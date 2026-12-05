@@ -35,6 +35,17 @@ export default defineConfig([
       // from working pages before this got caught. This rule teaches
       // no-unused-vars to recognize JSX element/member-expression usage.
       'react/jsx-uses-vars': 'error',
+      // React Compiler advisory rules (eslint-plugin-react-hooks v6+). They
+      // flag patterns that work today (syncing state from props/location in
+      // an effect, reading refs during render). Rewriting them all at once
+      // risks behavior changes, so they stay visible as warnings and get
+      // fixed as each file is touched.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/refs': 'warn',
+      // Only affects hot reload in `vite dev` (files that export a hook or
+      // constant next to a component do a full reload instead). No effect on
+      // the production build.
+      'react-refresh/only-export-components': 'warn',
     },
   },
   // worker/ runs on Cloudflare Workers (web-standard globals); its tests run

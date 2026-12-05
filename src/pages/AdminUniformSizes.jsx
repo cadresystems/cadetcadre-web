@@ -1129,7 +1129,6 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
                 {(() => {
                   const renderRow = (cadet, idx) => {
                   const rec = sizeMap[cadet.uid];
-                  const hasData = !!rec;
                   return (
                     <tr
                       key={cadet.uid}

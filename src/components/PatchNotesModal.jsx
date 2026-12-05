@@ -32,7 +32,7 @@ const PatchNotesModal = () => {
         try {
           const key = `loginNotifSeen_${data.notificationId || data.version || 'default'}`;
           if (!localStorage.getItem(key)) setVisible(true);
-        } catch {}
+        } catch { /* ignore */ }
       },
       () => {}
     );
@@ -45,7 +45,7 @@ const PatchNotesModal = () => {
         const key = `loginNotifSeen_${notification.notificationId || notification.version || 'default'}`;
         localStorage.setItem(key, '1');
       }
-    } catch {}
+    } catch { /* ignore */ }
     setVisible(false);
   };
 

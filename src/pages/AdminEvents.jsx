@@ -359,7 +359,6 @@ const AdminEvents = ({ hideHeader = false }) => {
   const [tasks,         setTasks]        = useState([]);
   const [editingTask,   setEditingTask]  = useState(null);
   const [taskSaving,    setTaskSaving]   = useState(false);
-  const [showDoneTasks, setShowDoneTasks] = useState(false);
 
   // ── Blue/Gold anchor date ─────────────────────────────────────────────────
   const DEFAULT_ANCHOR = '2026-08-03';
@@ -468,7 +467,7 @@ const AdminEvents = ({ hideHeader = false }) => {
         createdByUid:    user?.uid,
       };
       if (editingTask.id) {
-        const { createdByUid, createdBy, ...updates } = payload;
+        const { createdByUid: _createdByUid, createdBy: _createdBy, ...updates } = payload;
         must(await supabase.from('leadership_tasks').update(toRow(updates)).eq('id', editingTask.id));
       } else {
         must(await supabase.from('leadership_tasks').insert(toRow(payload)));
@@ -477,13 +476,6 @@ const AdminEvents = ({ hideHeader = false }) => {
     } finally {
       setTaskSaving(false);
     }
-  };
-
-  const toggleTask = async (task) => {
-    must(await supabase.from('leadership_tasks').update({
-      completed:    !task.completed,
-      completed_at: !task.completed ? new Date().toISOString() : null,
-    }).eq('id', task.id));
   };
 
   const deleteTask = async (id) => {
@@ -882,7 +874,7 @@ const AdminEvents = ({ hideHeader = false }) => {
               <div className="px-5">
                 {(() => {
                   const today = new Date().toISOString().slice(0, 10);
-                  const fmtDate = str => { if (!str) return ''; const [y,m,d] = str.split('-'); return `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m,10)-1]} ${parseInt(d,10)}`; };
+                  const fmtDate = str => { if (!str) return ''; const [,m,d] = str.split('-'); return `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m,10)-1]} ${parseInt(d,10)}`; };
                   const PSTYLE = { high:'bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-400 border-red-200 dark:border-red-500/20', medium:'bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20', low:'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-white/10' };
                   const scopeLabel = t => {
                     if (t.assignedCompanies !== undefined) {

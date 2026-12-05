@@ -151,7 +151,7 @@ const AdminCadetProfile = () => {
             setPortrait(uData.portrait || null);
             setLinkedUserData(uData);
           }
-        } catch (_) {}
+        } catch { /* ignore */ }
       }
       setLoadingBase(false);
     }).catch(() => { setRosterDoc(null); setLoadingBase(false); });
@@ -185,7 +185,7 @@ const AdminCadetProfile = () => {
         const fetched = rowsWith(must(await supabase.from('promotion_boards').select('*').in('id', missing)),
           ['boardDate', 'createdAt']);
         setBoards(prev => [...prev, ...fetched]);
-      } catch (_) {}
+      } catch { /* ignore */ }
     }, () => {});
   }, [rosterDocId, canView]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -300,7 +300,7 @@ const AdminCadetProfile = () => {
             reviewed_by_name:       userData?.fullName || '',
             reviewed_at:            new Date().toISOString(),
           }).eq('id', fromRecommendationId));
-        } catch (_) {}
+        } catch { /* ignore */ }
       }
       showToast('Ribbon awarded');
       setAwardForm({ ribbonTypeId: '', awardedDate: '', cycleNumber: '', citation: '', recommendedBy: '', status: 'pending' });
