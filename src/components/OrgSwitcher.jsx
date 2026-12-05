@@ -8,16 +8,21 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronsUpDown, Plus, Shield, Users2 } from 'lucide-react';
 import { useActiveOrg } from '../contexts/OrgContext';
+import { useAuth } from '../contexts/AuthContext';
+import { Wordmark } from '../platform/Brand';
 import { canPick, isJrotc, pathAfterSwitch } from '../lib/orgSwitch';
 
 const orgLabel = (o) => o?.shortName || o?.name || '';
 
+// JROTC units get a brass badge, clubs a command-blue one, and "no
+// organization yet" an outlined one.
 const OrgBadge = ({ org, size = 'sm' }) => {
   const Icon = isJrotc(org) ? Shield : Users2;
   const box = size === 'lg' ? 'w-9 h-9' : 'w-7 h-7';
   return (
     <span className={`${box} rounded-lg flex items-center justify-center shrink-0 ${
-      isJrotc(org) ? 'bg-yellow-500 text-slate-950' : 'bg-slate-900 text-yellow-400 dark:bg-white/10'
+      !org ? 'border border-dashed border-[#36506B] text-[#8296AD]'
+        : isJrotc(org) ? 'bg-[#C9A84C] text-[#0D1B2A]' : 'bg-[#1B6CA8] text-white'
     }`}>
       <Icon size={size === 'lg' ? 18 : 14} />
     </span>
@@ -26,6 +31,8 @@ const OrgBadge = ({ org, size = 'sm' }) => {
 
 export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }) {
   const { switchable, activeOrg, setActiveOrg, loading } = useActiveOrg();
+  const { userData } = useAuth();
+  const pendingApproval = userData?.approved === false && userData?.jrotc !== false;
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const navigate = useNavigate();
@@ -52,7 +59,7 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
   };
 
   if (loading && !activeOrg) {
-    return <div className={`${collapsed ? 'lg:w-9' : ''} h-11 mb-3 rounded-xl bg-slate-100 dark:bg-white/5 animate-pulse`} />;
+    return <div className={`${collapsed ? 'lg:w-9' : ''} h-11 mb-3 rounded-xl bg-white/5 animate-pulse`} />;
   }
 
   return (
@@ -62,21 +69,27 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
         onClick={() => setOpen(o => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        title={collapsed ? `Organization: ${activeOrg?.name || 'none'}` : undefined}
-        className={`w-full flex items-center gap-2.5 rounded-xl border border-slate-100 dark:border-white/5 hover:border-slate-200 dark:hover:border-white/10 transition-colors text-left ${
+        title={collapsed ? `Organization: ${activeOrg?.name || (pendingApproval ? 'waiting for approval' : 'none yet')}` : undefined}
+        className={`w-full flex items-center gap-2.5 rounded-xl border border-[#1F3247] hover:border-[#36506B] hover:bg-white/[0.03] transition-colors text-left ${
           collapsed ? 'p-2 lg:p-1 lg:justify-center lg:border-transparent' : 'p-2'
         }`}
       >
-        {activeOrg ? <OrgBadge org={activeOrg} size={collapsed ? 'lg' : 'sm'} /> : <OrgBadge org={null} />}
+        <OrgBadge org={activeOrg} size={collapsed && activeOrg ? 'lg' : 'sm'} />
         <span className={`min-w-0 flex-1 ${collapsed ? 'lg:hidden' : ''}`}>
-          <span className="block text-[9px] font-bold uppercase text-slate-400 dark:text-slate-500 leading-none mb-0.5">
+          <span className="block text-[9px] font-bold uppercase tracking-wider text-[#8296AD] leading-none mb-1">
             {activeOrg?.roleLabel || 'Organization'}
           </span>
-          <span className="block text-xs font-black text-slate-900 dark:text-white truncate uppercase tracking-tight">
-            {activeOrg ? orgLabel(activeOrg) : 'No organization yet'}
-          </span>
+          {activeOrg ? (
+            <span className="block text-xs font-bold text-white truncate uppercase tracking-tight">
+              {orgLabel(activeOrg)}
+            </span>
+          ) : (
+            <span className={`block text-xs font-semibold leading-tight ${pendingApproval ? 'text-[#C9A84C]' : 'text-[#B4C0CF]'}`}>
+              {pendingApproval ? 'Waiting for approval' : 'None yet'}
+            </span>
+          )}
         </span>
-        <ChevronsUpDown size={14} className={`text-slate-400 shrink-0 ${collapsed ? 'lg:hidden' : ''}`} />
+        <ChevronsUpDown size={14} className={`text-[#8296AD] shrink-0 ${collapsed ? 'lg:hidden' : ''}`} />
       </button>
 
       {open && (
@@ -89,7 +102,11 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
         >
           <p className="px-2 pt-1 pb-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400">Switch organization</p>
           {switchable.length === 0 && (
-            <p className="px-2 py-2 text-xs text-slate-400">You're not in any organization yet.</p>
+            <p className="px-2 py-2 text-xs text-slate-500 dark:text-slate-400">
+              {pendingApproval
+                ? "Your unit appears here once its staff approves your account. You can join clubs now."
+                : "You're not in any organization yet."}
+            </p>
           )}
           {switchable.map(o => {
             const selected = o.id === activeOrg?.id;
@@ -103,7 +120,7 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
                 disabled={!usable}
                 onClick={() => pick(o)}
                 className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left transition-colors ${
-                  selected ? 'bg-yellow-500/10' : usable ? 'hover:bg-slate-100 dark:hover:bg-white/5' : 'opacity-50 cursor-not-allowed'
+                  selected ? 'bg-[#1B6CA8]/10' : usable ? 'hover:bg-slate-100 dark:hover:bg-white/5' : 'opacity-50 cursor-not-allowed'
                 }`}
               >
                 <OrgBadge org={o} />
@@ -113,7 +130,7 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
                     {usable ? [o.roleLabel, o.title].filter(Boolean).join(' · ') : 'Request pending'}
                   </span>
                 </span>
-                {selected && <Check size={14} className="text-yellow-600 dark:text-yellow-400 shrink-0" />}
+                {selected && <Check size={14} className="text-[#1B6CA8] dark:text-[#4A90D9] shrink-0" />}
               </button>
             );
           })}
@@ -136,7 +153,8 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
 }
 
 // Name of the organization in view, for the mobile top bar.
-export function ActiveOrgName({ fallback = 'CadetCadre' }) {
+// Falls back to the CadetCadre wordmark when no organization is picked.
+export function ActiveOrgName({ fallback = <Wordmark style={{ fontSize: 17, lineHeight: '17px' }} /> }) {
   const { activeOrg } = useActiveOrg();
   return <>{activeOrg ? orgLabel(activeOrg) : fallback}</>;
 }

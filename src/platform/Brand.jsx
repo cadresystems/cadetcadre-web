@@ -15,12 +15,19 @@ export function Mark({ size = 32, reversed = false, title }) {
   );
 }
 
-// Horizontal lockup for navy grounds: mark + live wordmark (from brand.js).
-export function Lockup({ size = 30 }) {
+// The logo wordmark, one word: CADETCADRE with CADRE in brass (from brand.js).
+export function Wordmark({ className = '', style }) {
   return (
-    <span className="cc-lockup">
+    <span className={`cc-wordmark ${className}`} style={style}>{BRAND.wordmark[0]}<span>{BRAND.wordmark[1]}</span></span>
+  );
+}
+
+// Horizontal lockup for navy grounds: mark + live wordmark.
+export function Lockup({ size = 30, wordSize }) {
+  return (
+    <span className="cc-lockup" style={wordSize ? { gap: Math.round(wordSize / 2) } : undefined}>
       <Mark size={size} />
-      <span className="cc-wordmark">{BRAND.wordmark[0]} <span>{BRAND.wordmark[1]}</span></span>
+      <Wordmark style={wordSize ? { fontSize: wordSize, lineHeight: `${wordSize}px` } : undefined} />
     </span>
   );
 }

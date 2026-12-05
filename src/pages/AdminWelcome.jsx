@@ -100,7 +100,7 @@ const AdminWelcome = () => {
     <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
       {/* Wordmark */}
       <div className="mb-8 text-center">
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mb-1">{BRAND.wordmark[0]} <span className="text-yellow-500">{BRAND.wordmark[1]}</span></p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mb-1">{BRAND.wordmark[0]}<span className="text-[#C9A84C]">{BRAND.wordmark[1]}</span></p>
         <h1 className="text-2xl font-black uppercase italic tracking-tighter text-white">
           Welcome to the <span className="text-yellow-500">Portal</span>
         </h1>

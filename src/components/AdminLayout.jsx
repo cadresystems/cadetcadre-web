@@ -14,6 +14,7 @@ import { Outlet } from 'react-router-dom';
 import { Menu, MessageSquare, Bug, Lightbulb, MessageCircle, X, Send, Loader2, ShieldAlert } from 'lucide-react';
 import AdminSidebar from './AdminSidebar';
 import { ActiveOrgName } from './OrgSwitcher';
+import { Mark } from '../platform/Brand';
 import { OrgProvider } from '../contexts/OrgContext';
 import SessionLockScreen from './SessionLockScreen';
 import Footer from './Footer';
@@ -66,7 +67,7 @@ const FeedbackWidget = () => {
       <button
         onClick={() => setOpen(true)}
         title="Submit feedback or report a bug"
-        className="fixed bottom-6 right-6 z-40 w-12 h-12 bg-yellow-500 hover:bg-yellow-400 text-slate-950 rounded-full shadow-xl shadow-yellow-500/30 flex items-center justify-center transition-all hover:scale-110 active:scale-95"
+        className="fixed bottom-6 right-6 z-40 w-12 h-12 bg-[#1B6CA8] hover:bg-[#165A8D] text-white rounded-full shadow-xl shadow-[#1B6CA8]/30 flex items-center justify-center transition-all hover:scale-110 active:scale-95"
       >
         <MessageSquare size={20} />
       </button>
@@ -277,16 +278,17 @@ const AdminLayout = () => {
       {/* Main content — offset by sidebar width on lg+; width adjusts when sidebar collapses */}
       <div className={`flex-1 ${sidebarCollapsed ? 'lg:ml-[60px] lg:pl-6' : 'lg:ml-60'} flex flex-col min-w-0 transition-all duration-300`}>
         {/* Mobile top bar with hamburger — hidden on desktop */}
-        <div className="lg:hidden flex items-center gap-3 px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-white/5 sticky top-0 z-10 shadow-sm">
+        <div className="lg:hidden flex items-center gap-2.5 px-3 py-2.5 bg-[#0D1B2A] border-b border-[#1F3247] sticky top-0 z-10 shadow-sm">
           <button
             onClick={() => setSidebarOpen(true)}
             aria-label="Open navigation menu"
-            className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+            className="p-2 rounded-xl text-[#B4C0CF] hover:bg-white/5 hover:text-white transition-colors"
           >
             <Menu size={20} />
           </button>
-          <span className="text-yellow-500 font-black text-sm uppercase italic tracking-tight select-none truncate">
-            <ActiveOrgName fallback="Battalion HQ" />
+          <Mark size={22} />
+          <span className="text-white font-bold text-sm uppercase tracking-wide select-none truncate">
+            <ActiveOrgName />
           </span>
         </div>
 

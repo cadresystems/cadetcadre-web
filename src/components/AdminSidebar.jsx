@@ -30,7 +30,8 @@ import {
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import { clearDeviceTrust, isDeviceTrusted } from '../hooks/useIdleLogout';
 import { getInitials } from '../utils/getInitials';
-import ScrambleText from './ScrambleText';
+import { Lockup, Mark } from '../platform/Brand';
+import '../platform/platform.css';
 import OrgSwitcher from './OrgSwitcher';
 import { useActiveOrg } from '../contexts/OrgContext';
 import { isJrotc } from '../lib/orgSwitch';
@@ -136,7 +137,16 @@ const AdminSidebar = ({
   const canSeeS5 = role === 's5_public_affairs' || role === 'company_s5_assistant' || (isTopFour && !isRestrictedCmd);
   const canSeeS6 = role === 's6_technology' || role === 'company_s6_assistant' || role === 's5_public_affairs' || userLevel >= ADMIN_LEVEL;
 
+  // A JROTC account still waiting for staff approval can only use the club
+  // pages (see clubRoute in App.jsx), so its nav shows just those.
+  const pendingApproval = userData?.approved === false && userData?.jrotc !== false;
+
   const isActive = (path) => location.pathname === path;
+
+  // Sidebar palette (CadetCadre brand kit): command-navy rail in both themes,
+  // command-blue active item, brass accents.
+  const LINE = 'border-[#1F3247]';
+  const tooltip = 'pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-[#0D1B2A] border border-[#1F3247] text-white text-xs font-bold rounded-lg whitespace-nowrap z-[200] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shadow-lg';
 
   // ── Nav item helper ───────────────────────────────────────────────────────────
   // Accepts an Icon component (not element) so size can be conditional.
@@ -148,16 +158,17 @@ const AdminSidebar = ({
         collapsed ? 'justify-center p-2.5' : 'gap-2.5 px-3 py-2'
       } rounded-lg font-semibold text-sm transition-colors ${
         isActive(to)
-          ? 'bg-yellow-500 text-slate-950'
-          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white'
+          ? 'bg-[#1B6CA8] text-white shadow-[inset_3px_0_0_#C9A84C]'
+          : 'text-[#B4C0CF] hover:bg-white/5 hover:text-white'
       }`}
+      aria-current={isActive(to) ? 'page' : undefined}
     >
-      <Icon size={collapsed ? 20 : 16} className="shrink-0 opacity-70" />
+      <Icon size={collapsed ? 20 : 16} className={`shrink-0 ${isActive(to) ? '' : 'opacity-70'}`} />
       {!collapsed && <span className="flex-1 truncate">{label}</span>}
       {!collapsed && badge}
       {/* Hover tooltip — only in collapsed (icon-only) mode */}
       {collapsed && (
-        <span className="pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-slate-900 dark:bg-slate-800 text-white text-xs font-bold rounded-lg whitespace-nowrap z-[200] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shadow-lg">
+        <span className={tooltip}>
           {label}
           {badge && <span className="ml-1.5">{badge}</span>}
         </span>
@@ -174,7 +185,7 @@ const AdminSidebar = ({
       >
         <Icon size={20} />
       </button>
-      <span className="pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-slate-900 dark:bg-slate-800 text-white text-xs font-bold rounded-lg whitespace-nowrap z-[200] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shadow-lg">
+      <span className={tooltip}>
         {label}
       </span>
     </div>
@@ -184,26 +195,28 @@ const AdminSidebar = ({
     <aside
       className={`
         ${collapsed ? 'w-60 lg:w-[60px]' : 'w-60'}
-        bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-white/5
+        bg-[#0D1B2A] text-white border-r ${LINE}
         ${collapsed ? 'lg:px-2' : 'px-3'} py-5 flex flex-col fixed h-full z-30
         transition-all duration-300 ease-in-out
         ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}
     >
       {/* ── Header: branding + close/collapse toggle ─────────────────────────── */}
-      <div className={`mb-4 px-1 flex items-start ${collapsed ? 'lg:justify-center' : 'justify-between'}`}>
-        {/* Branding — hidden in collapsed desktop mode */}
-        <div className={collapsed ? 'lg:hidden' : ''}>
-          <h2 className="text-base font-black uppercase italic tracking-tighter text-yellow-500 leading-tight">
-            <ScrambleText text={clubOrg ? 'Club' : 'Battalion'} trigger="hover" speed={25} />
-          </h2>
-          <p className="text-[9px] text-slate-400 dark:text-slate-600 uppercase font-bold tracking-[0.2em] mt-0.5">Admin Portal</p>
-        </div>
+      <div className={`mb-4 px-1 flex items-center ${collapsed ? 'justify-between lg:flex-col lg:gap-3 lg:justify-center' : 'justify-between'}`}>
+        {/* Branding: CadetCadre lockup; the mark alone in collapsed desktop mode */}
+        <Link to="/admin/dashboard" onClick={onClose} aria-label="CadetCadre portal home" className={`py-1 ${collapsed ? 'lg:hidden' : ''}`}>
+          <Lockup size={24} wordSize={19} />
+        </Link>
+        {collapsed && (
+          <Link to="/admin/dashboard" aria-label="CadetCadre portal home" className="hidden lg:block pt-1">
+            <Mark size={28} />
+          </Link>
+        )}
         {/* Mobile: X close button */}
         <button
           onClick={onClose}
           aria-label="Close navigation menu"
-          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+          className="lg:hidden p-1.5 rounded-lg text-[#8296AD] hover:bg-white/5 hover:text-white transition-colors"
         >
           <X size={16} />
         </button>
@@ -211,7 +224,7 @@ const AdminSidebar = ({
         <button
           onClick={onToggleCollapse}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+          className="hidden lg:flex p-1.5 rounded-lg text-[#8296AD] hover:bg-white/5 hover:text-white transition-colors"
         >
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
@@ -228,7 +241,7 @@ const AdminSidebar = ({
             to="/admin/profile"
             onClick={onClose}
             title="My Profile"
-            className="w-9 h-9 rounded-full bg-yellow-500 text-slate-950 flex items-center justify-center text-xs font-black uppercase shrink-0 overflow-hidden hover:ring-2 hover:ring-yellow-400 transition-all"
+            className="w-9 h-9 rounded-full bg-[#C9A84C] text-[#0D1B2A] flex items-center justify-center text-xs font-black uppercase shrink-0 overflow-hidden hover:ring-2 hover:ring-[#C9A84C]/60 transition-all"
           >
             {userData?.portrait ? (
               <img src={userData.portrait} alt="" className="w-full h-full object-cover" />
@@ -242,9 +255,9 @@ const AdminSidebar = ({
       <Link
         to="/admin/profile"
         onClick={onClose}
-        className={`${collapsed ? 'lg:hidden' : ''} flex items-center gap-2.5 mb-4 px-1 py-2 rounded-xl border border-slate-100 dark:border-white/5 hover:border-slate-200 dark:hover:border-white/10 transition-colors group`}
+        className={`${collapsed ? 'lg:hidden' : ''} flex items-center gap-2.5 mb-4 px-2 py-2 rounded-xl border ${LINE} hover:border-[#36506B] hover:bg-white/[0.03] transition-colors group`}
       >
-        <div className="w-8 h-8 rounded-full bg-yellow-500 text-slate-950 flex items-center justify-center text-xs font-black uppercase shrink-0 overflow-hidden">
+        <div className="w-8 h-8 rounded-full bg-[#C9A84C] text-[#0D1B2A] flex items-center justify-center text-xs font-black uppercase shrink-0 overflow-hidden">
           {userData?.portrait ? (
             <img src={userData.portrait} alt="" className="w-full h-full object-cover" />
           ) : (
@@ -252,8 +265,8 @@ const AdminSidebar = ({
           )}
         </div>
         <div className="min-w-0">
-          <p className="text-[9px] font-bold uppercase text-slate-400 dark:text-slate-500 leading-none mb-0.5">My Profile</p>
-          <p className="text-xs font-bold text-slate-900 dark:text-white truncate uppercase tracking-tight">
+          <p className="text-[9px] font-bold uppercase tracking-wider text-[#8296AD] leading-none mb-1">My Profile</p>
+          <p className="text-xs font-bold text-white truncate uppercase tracking-tight">
             {userData?.fullName || 'Cadet'}
           </p>
         </div>
@@ -267,18 +280,30 @@ const AdminSidebar = ({
           onClick={onClose}
           className={`relative group flex items-center ${
             collapsed ? 'lg:justify-center lg:p-2.5' : 'gap-2.5 px-3 py-2'
-          } rounded-lg font-semibold text-sm text-slate-500 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-300 transition-colors mb-1`}
+          } rounded-lg font-semibold text-sm text-[#8296AD] hover:bg-white/5 hover:text-white transition-colors mb-1`}
         >
           <Home size={collapsed ? 20 : 16} className="opacity-60 shrink-0" />
           <span className={collapsed ? 'lg:hidden' : ''}>Back to Home</span>
           {collapsed && (
-            <span className="hidden lg:block pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-slate-900 dark:bg-slate-800 text-white text-xs font-bold rounded-lg whitespace-nowrap z-[200] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shadow-lg">
+            <span className={`hidden lg:block ${tooltip}`}>
               Back to Home
             </span>
           )}
         </Link>
 
-        {clubOrg || userData?.jrotc === false ? (
+        {pendingApproval && !clubOrg ? (
+          /* ── WAITING FOR APPROVAL: only the pages this account can open ── */
+          <div className={`${collapsed ? '' : 'space-y-0.5'}`}>
+            {navLink('/admin/my', Clock, 'Approval Status')}
+            {navLink('/admin/organizations', Users2, 'Clubs')}
+            {!collapsed && (
+              <p className="mx-1 mt-3 px-3 py-2.5 rounded-lg border border-[#C9A84C]/25 bg-[#C9A84C]/[0.07] text-[11px] leading-snug text-[#B4C0CF]">
+                <span className="block mb-0.5 font-bold uppercase tracking-wider text-[10px] text-[#C9A84C]">Pending approval</span>
+                The rest of the portal opens once your unit's staff approves your account.
+              </p>
+            )}
+          </div>
+        ) : clubOrg || userData?.jrotc === false ? (
           /* ── CLUB (picked in the switcher; club-only accounts always) ── */
           <div className={`${collapsed ? '' : 'space-y-0.5'}`}>
             {clubOrg && navLink('/admin/club', LayoutDashboard, 'Club Home')}
@@ -293,8 +318,8 @@ const AdminSidebar = ({
 
         {loading ? (
           <div className="space-y-1.5 mt-3 px-1">
-            <div className="h-8 bg-slate-100 dark:bg-white/5 animate-pulse rounded-lg" />
-            <div className="h-8 bg-slate-100 dark:bg-white/5 animate-pulse rounded-lg" />
+            <div className="h-8 bg-white/5 animate-pulse rounded-lg" />
+            <div className="h-8 bg-white/5 animate-pulse rounded-lg" />
           </div>
         ) : isCommander && (
           <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>
@@ -316,13 +341,13 @@ const AdminSidebar = ({
           </div>
         )}
         {(canSeeS1 || canSeeS2 || canSeeS3 || canSeeS4 || canSeeS5 || canSeeS6) && !isCommander && !isS1S3Assistant && (
-          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-white/5 space-y-0.5">
+          <div className={`mt-3 pt-3 border-t ${LINE} space-y-0.5`}>
             {navLink('/admin/staff', Briefcase, 'Staff Shops')}
           </div>
         )}
 
         {/* ── MY TOOLS ───────────────────────────────────────── */}
-        <div className={`mt-3 pt-3 border-t border-slate-100 dark:border-white/5 ${collapsed ? '' : 'space-y-0.5'}`}>
+        <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? '' : 'space-y-0.5'}`}>
           {navLink('/admin/scholarships', GraduationCap, 'Scholarships')}
           {isCommander && !['company_master_sergeant', 'company_1sg', 'company_xo', 'company_commander'].includes(role) && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
         </div>
@@ -331,13 +356,15 @@ const AdminSidebar = ({
         )}
 
         {/* ── PORTAL ─────────────────────────────────────────── */}
-        <div className={`mt-3 pt-3 border-t border-slate-100 dark:border-white/5 ${collapsed ? '' : 'space-y-0.5'}`}>
-          {navLink('/admin/changelog', Tag, 'Version History')}
-        </div>
+        {!pendingApproval && (
+          <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? '' : 'space-y-0.5'}`}>
+            {navLink('/admin/changelog', Tag, 'Version History')}
+          </div>
+        )}
       </nav>
 
       {/* ── Logout area ──────────────────────────────────────────────────────── */}
-      <div className={`mt-3 pt-3 border-t border-slate-100 dark:border-white/5 ${collapsed ? 'lg:space-y-1' : 'space-y-1'}`}>
+      <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? 'lg:space-y-1' : 'space-y-1'}`}>
         {deviceTrusted ? (
           <>
             {collapsed ? (
@@ -347,13 +374,13 @@ const AdminSidebar = ({
                   handleLogout,
                   Lock,
                   'Lock Session',
-                  'text-yellow-600 dark:text-yellow-500 hover:bg-yellow-500/10'
+                  'text-[#C9A84C] hover:bg-[#C9A84C]/10'
                 )}
                 {actionBtn(
                   handleFullLogout,
                   Power,
                   'Sign Out Completely',
-                  'text-red-500 dark:text-red-400 hover:bg-red-500/10'
+                  'text-red-400 hover:bg-red-500/10'
                 )}
               </div>
             ) : null}
@@ -362,24 +389,24 @@ const AdminSidebar = ({
               <div className="group">
                 <button
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-yellow-600 dark:text-yellow-500 hover:bg-yellow-500/10 rounded-lg font-semibold text-sm transition-colors"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[#C9A84C] hover:bg-[#C9A84C]/10 rounded-lg font-semibold text-sm transition-colors"
                 >
                   <Lock size={16} className="shrink-0" />
                   Lock Session
                 </button>
-                <p className="max-h-0 overflow-hidden group-hover:max-h-8 transition-all duration-200 text-[9px] font-bold text-yellow-600/60 dark:text-yellow-500/50 px-4 uppercase tracking-widest leading-tight">
+                <p className="max-h-0 overflow-hidden group-hover:max-h-8 transition-all duration-200 text-[9px] font-bold text-[#C9A84C]/60 px-4 uppercase tracking-widest leading-tight">
                   Pauses — password to resume
                 </p>
               </div>
               <div className="group">
                 <button
                   onClick={handleFullLogout}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-red-500 dark:text-red-400 hover:bg-red-500/10 rounded-lg font-semibold text-sm transition-colors"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-red-400 hover:bg-red-500/10 rounded-lg font-semibold text-sm transition-colors"
                 >
                   <Power size={16} className="shrink-0" />
                   Sign Out Completely
                 </button>
-                <p className="max-h-0 overflow-hidden group-hover:max-h-8 transition-all duration-200 text-[9px] font-bold text-red-500/60 dark:text-red-400/50 px-4 uppercase tracking-widest leading-tight">
+                <p className="max-h-0 overflow-hidden group-hover:max-h-8 transition-all duration-200 text-[9px] font-bold text-red-400/60 px-4 uppercase tracking-widest leading-tight">
                   Ends session on this device
                 </p>
               </div>
@@ -393,13 +420,13 @@ const AdminSidebar = ({
                   handleLogout,
                   LogOut,
                   'Log Out',
-                  'text-red-500 hover:bg-red-500/10'
+                  'text-red-400 hover:bg-red-500/10'
                 )}
               </div>
             ) : null}
             <button
               onClick={handleLogout}
-              className={`${collapsed ? 'lg:hidden' : ''} w-full flex items-center gap-2.5 px-3 py-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg font-semibold text-sm transition-colors`}
+              className={`${collapsed ? 'lg:hidden' : ''} w-full flex items-center gap-2.5 px-3 py-2 text-red-400 hover:bg-red-500/10 rounded-lg font-semibold text-sm transition-colors`}
             >
               <LogOut size={16} className="shrink-0" />
               Log Out
