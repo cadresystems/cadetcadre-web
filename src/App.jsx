@@ -17,7 +17,6 @@ import { getSite, platformUrl } from './lib/site';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CookieConsent from './components/CookieConsent';
-import { Analytics } from '@vercel/analytics/react';
 import AdminLayout from './components/AdminLayout';
 import TosGate from './components/TosGate';
 import { needsTermsAcceptance } from './lib/terms';
@@ -593,7 +592,6 @@ const AppContent = () => {
       {!isAdminPage && <Footer />}
 
       <CookieConsent />
-      <Analytics />
     </div>
   );
 };
