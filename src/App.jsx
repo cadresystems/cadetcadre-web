@@ -95,6 +95,7 @@ const KnowledgeQuiz       = lazy(() => import('./pages/KnowledgeQuiz'));
 const CadetPortal         = lazy(() => import('./pages/CadetPortal'));
 const AdminServiceHours   = lazy(() => import('./pages/AdminServiceHours'));
 const Organizations       = lazy(() => import('./pages/Organizations'));
+const ClubEvents          = lazy(() => import('./pages/ClubEvents'));
 const AdminAttendance     = lazy(() => import('./pages/AdminAttendance'));
 const AdminScholarshipBoard = lazy(() => import('./pages/AdminScholarshipBoard'));
 const AdminAFIPrep          = lazy(() => import('./pages/AdminAFIPrep'));
@@ -505,6 +506,9 @@ const AppContent = () => {
 
             {/* Clubs: join, manage and create organizations at your school */}
             <Route path="/admin/organizations" element={<ProtectedRoute clubRoute><Organizations /></ProtectedRoute>} />
+
+            {/* Club calendar and attendance (one club at a time; ?org=<id>) */}
+            <Route path="/admin/club/events" element={<ProtectedRoute clubRoute><ClubEvents /></ProtectedRoute>} />
 
             {/* Service Hours — for every organization the user belongs to; rules per organization */}
             <Route

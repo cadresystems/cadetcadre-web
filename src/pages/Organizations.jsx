@@ -15,7 +15,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import { useMyOrganizations, useIsSchoolAdmin, LEADER_LEVEL, ORG_ADMIN_LEVEL, hoursRules } from '../lib/orgs';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { platformUrl } from '../lib/site';
-import { Users2, Plus, Loader2, Check, X, LogOut, Settings, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import { Users2, Plus, Loader2, Check, X, LogOut, Settings, Clock, ChevronDown, ChevronUp, CalendarDays } from 'lucide-react';
 
 const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl';
 const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-yellow-500 outline-none';
@@ -106,8 +106,13 @@ export default function Organizations() {
                           : [o.roleLabel, o.title].filter(Boolean).join(' · ')}
                       </p>
                       {o.membershipStatus === 'active' && o.modules.includes('service_hours') && (
-                        <Link to="/admin/service-hours" className="text-xs font-bold text-yellow-600 dark:text-yellow-400 inline-flex items-center gap-1 mt-2">
+                        <Link to="/admin/service-hours" className="text-xs font-bold text-yellow-600 dark:text-yellow-400 inline-flex items-center gap-1 mt-2 mr-3">
                           <Clock size={11} /> Service hours
+                        </Link>
+                      )}
+                      {o.membershipStatus === 'active' && o.template !== 'jrotc' && o.modules.includes('events') && (
+                        <Link to={`/admin/club/events?org=${o.id}`} className="text-xs font-bold text-yellow-600 dark:text-yellow-400 inline-flex items-center gap-1 mt-2">
+                          <CalendarDays size={11} /> Calendar
                         </Link>
                       )}
                     </div>
