@@ -20,3 +20,54 @@ password_requirements = "letters_digits"
 [auth.email]
 enable_signup = true
 enable_confirmations = true
+
+# Branded account emails. Built from scripts/build-email-templates.mjs (edit
+# that, then run `node scripts/build-email-templates.mjs`). The hosted project
+# does not read these paths by itself: paste the HTML into Dashboard ->
+# Authentication -> Emails, or run `supabase config push`. See
+# supabase/templates/README.md. The logo loads from {{ .SiteURL }}/email/, so
+# the project's Site URL must be the live site.
+
+[auth.email.template.confirmation]
+subject = "Confirm your CadetCadre account"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.invite]
+subject = "You're invited to CadetCadre"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.magic_link]
+subject = "Your CadetCadre sign-in link"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new CadetCadre email"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.recovery]
+subject = "Reset your CadetCadre password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.reauthentication]
+subject = "Your CadetCadre verification code"
+content_path = "./supabase/templates/reauthentication.html"
+
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Your CadetCadre password was changed"
+content_path = "./supabase/templates/password_changed.html"
+
+[auth.email.notification.email_changed]
+enabled = true
+subject = "Your CadetCadre email was changed"
+content_path = "./supabase/templates/email_changed.html"
+
+[auth.email.notification.identity_linked]
+enabled = true
+subject = "A sign-in method was added to your CadetCadre account"
+content_path = "./supabase/templates/identity_linked.html"
+
+[auth.email.notification.identity_unlinked]
+enabled = true
+subject = "A sign-in method was removed from your CadetCadre account"
+content_path = "./supabase/templates/identity_unlinked.html"
