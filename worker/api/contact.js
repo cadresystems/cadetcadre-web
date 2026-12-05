@@ -2,7 +2,7 @@
 //
 // The public Contact page. Rate-limited per IP, checks Turnstile (skipped when
 // TURNSTILE_SECRET_KEY is not set, like /api/verify-captcha), then stores the
-// message in public.contact_messages for Cadet Cadre platform admins, who read
+// message in public.contact_messages for CadetCadre platform admins, who read
 // it at /admin/platform. `website` is a hidden honeypot field: bots fill it.
 
 import { clientIp, fail, json, methodNotAllowed, readJson } from '../lib/http.js';

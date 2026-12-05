@@ -34,7 +34,7 @@ export default function FindSchool() {
   return (
     <>
       <PageHero eyebrow="Find a school" title="Find your unit">
-        Look up a school on Cadet Cadre to visit its public site.
+        Look up a school on CadetCadre to visit its public site.
       </PageHero>
       <section className="cc-band">
         <div className="cc-wrap cc-narrow">

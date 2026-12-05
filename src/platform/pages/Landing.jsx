@@ -227,14 +227,14 @@ export default function Landing() {
               <p className="cc-eyebrow">The command portal for JROTC programs</p>
               <h1 className="cc-h1"><span className="cc-brass">Command</span> your program.</h1>
               <p className="cc-lead">
-                Cadet Cadre gives your unit one place to run the roster, boards, calendar, logistics and teams.
+                CadetCadre gives your unit one place to run the roster, boards, calendar, logistics and teams.
                 Built by cadets, for every program from platoon to brigade.
               </p>
               <div className="cc-hero__ctas">
                 <Link to="/request" className="cc-btn cc-btn--primary">Request your school <ArrowRight size={18} /></Link>
                 <Link to="/features" className="cc-btn cc-btn--ghost">See features</Link>
               </div>
-              <p className="cc-hero__note">Already on Cadet Cadre? <Link to="/login" className="cc-link">Log in</Link></p>
+              <p className="cc-hero__note">Already on CadetCadre? <Link to="/login" className="cc-link">Log in</Link></p>
             </div>
             <PortalPreview />
           </div>
@@ -332,7 +332,7 @@ export default function Landing() {
             <div className="cc-step">
               <div className="cc-step__n">Step 02</div>
               <h3 className="cc-h3">We verify and approve</h3>
-              <p className="cc-body">Cadet Cadre confirms the request comes from your program, then opens your unit.</p>
+              <p className="cc-body">CadetCadre confirms the request comes from your program, then opens your unit.</p>
             </div>
             <div className="cc-step">
               <div className="cc-step__n">Step 03</div>

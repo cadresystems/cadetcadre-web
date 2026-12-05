@@ -1,7 +1,7 @@
 import React from 'react';
 import { BRAND } from './brand';
 
-// The Cadet Cadre mark: two stacked chevrons, command-blue over brass.
+// The CadetCadre mark: two stacked chevrons, command-blue over brass.
 // From the brand kit (cadet-cadre-mark.svg); never redraw or recolor it.
 export function Mark({ size = 32, reversed = false, title }) {
   const top = reversed ? '#FFFFFF' : '#1B6CA8';
@@ -20,7 +20,7 @@ export function Lockup({ size = 30 }) {
   return (
     <span className="cc-lockup">
       <Mark size={size} />
-      <span className="cc-wordmark">{BRAND.wordmark[0]} <span>{BRAND.wordmark[1]}</span></span>
+      <span className="cc-wordmark">{BRAND.wordmark[0]}<span>{BRAND.wordmark[1]}</span></span>
     </span>
   );
 }

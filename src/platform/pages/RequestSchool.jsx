@@ -13,7 +13,7 @@ import { useTouched, useLeakCheck, focusFirstInvalid } from '../useTouched';
 
 // Any school can ask to join. The instructor creates their account here; the
 // sign-up trigger (supabase/migrations/*_school_requests.sql) creates the
-// school as pending, and a Cadet Cadre admin approves it from /admin/platform.
+// school as pending, and a CadetCadre admin approves it from /admin/platform.
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
@@ -133,7 +133,7 @@ export default function RequestSchool() {
     } catch (err) {
       const msg = err?.message || '';
       if (/address is not available/i.test(msg)) setError('That address was just taken. Pick another one.');
-      else if (/already registered/i.test(msg)) setError('That email already has a Cadet Cadre account. Log in instead, or use another email.');
+      else if (/already registered/i.test(msg)) setError('That email already has a CadetCadre account. Log in instead, or use another email.');
       else setError(msg ? `Your request couldn't be sent: ${msg}` : 'Your request couldn\'t be sent. Try again.');
       captchaRef.current?.reset();
     } finally {
@@ -165,7 +165,7 @@ export default function RequestSchool() {
 
   return (
     <>
-      <PageHero eyebrow="Request your school" title="Bring your unit to Cadet Cadre">
+      <PageHero eyebrow="Request your school" title="Bring your unit to CadetCadre">
         Instructors and program administrators can request a unit. We review each request before the unit goes live.
       </PageHero>
       <section className="cc-band">

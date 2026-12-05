@@ -26,8 +26,8 @@ Values used below:
 
 ## 1. Google (Google Cloud console)
 
-1. Go to https://console.cloud.google.com, create a project named **Cadet Cadre**.
-2. Open **Google Auth Platform** and press **Get started**. App name *Cadet Cadre*,
+1. Go to https://console.cloud.google.com, create a project named **CadetCadre**.
+2. Open **Google Auth Platform** and press **Get started**. App name *CadetCadre*,
    your support email, Audience **External**, your contact email. Create.
 3. **Branding**: home page, privacy policy and terms links (the workers.dev
    address for now). Under **Authorized domains** add `supabase.co`
@@ -35,7 +35,7 @@ Values used below:
    makes Google review the app first.
 4. **Data Access** > Add or remove scopes: tick `openid`, `.../auth/userinfo.email`
    and `.../auth/userinfo.profile`. Save. (These basic scopes need no Google review.)
-5. **Clients** > Create client > **Web application**, name *Cadet Cadre web*.
+5. **Clients** > Create client > **Web application**, name *CadetCadre web*.
    - Authorized JavaScript origins: the test site (later also the real site).
    - Authorized redirect URIs: the Supabase callback.
    - Create, then copy the **Client ID** and **Client secret**.
@@ -44,7 +44,7 @@ Values used below:
 ## 2. Microsoft (Microsoft Entra admin center)
 
 1. Go to https://entra.microsoft.com > **App registrations** > **New registration**.
-   - Name *Cadet Cadre*.
+   - Name *CadetCadre*.
    - Supported account types: **Accounts in any organizational directory and personal Microsoft accounts**.
    - Redirect URI: platform **Web**, the Supabase callback. Register.
 2. Copy the **Application (client) ID** from the Overview page.
@@ -96,10 +96,10 @@ it unset.
 - **Google Workspace for Education**: Google blocks apps it has not been told
   about for students under 18. The school's admin opens the Admin console >
   Security > Access and data control > API controls > **Manage Third-Party App
-  Access** > Configure new app, searches for the Cadet Cadre **Client ID**, and
+  Access** > Configure new app, searches for the CadetCadre **Client ID**, and
   sets it to **Trusted** (or at least Limited) for students and staff.
 - **Microsoft 365**: many school tenants stop users from approving apps
-  themselves. A global admin of the school approves Cadet Cadre once by opening
+  themselves. A global admin of the school approves CadetCadre once by opening
   `https://login.microsoftonline.com/organizations/adminconsent?client_id=<Application (client) ID>`
   and pressing Accept.
 

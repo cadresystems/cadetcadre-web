@@ -61,7 +61,7 @@ look. A role on a parent network carries to the networks under it.
 
 ## Setting one up
 
-1. Network staff need a Cadet Cadre account. Someone with a school account can
+1. Network staff need a CadetCadre account. Someone with a school account can
    use it; anyone else is invited by a platform admin in Supabase Auth (Invite
    user), then sets a password at `/admin/set-password`.
 2. Platform console > Networks > New network, with the first admin's email.

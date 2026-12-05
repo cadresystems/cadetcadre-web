@@ -1,6 +1,6 @@
 // Which site is this page showing?
 //
-//   cadetcadre.com, www., app.      -> the Cadet Cadre platform site (marketing,
+//   cadetcadre.com, www., app.      -> the CadetCadre platform site (marketing,
 //                                      central login, portal)
 //   <slug>.cadetcadre.com           -> that school's public site
 //

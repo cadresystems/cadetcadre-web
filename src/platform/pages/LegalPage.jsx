@@ -84,7 +84,7 @@ export default function LegalPage({ doc }) {
           <article className="cc-legal">
             {SHOW_DRAFT_NOTICE && (
               <p className="cc-legal__notice">
-                Draft: this text is still being reviewed and may change before Cadet Cadre launches.
+                Draft: this text is still being reviewed and may change before CadetCadre launches.
               </p>
             )}
             {parse(doc.body)}

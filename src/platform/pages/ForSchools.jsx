@@ -14,7 +14,7 @@ export default function ForSchools() {
   return (
     <>
       <PageHero eyebrow="For schools" title="Run your unit from one portal">
-        Cadet Cadre replaces the shared drives, group chats and spreadsheets your staff juggles today.
+        CadetCadre replaces the shared drives, group chats and spreadsheets your staff juggles today.
       </PageHero>
 
       <section className="cc-band">

@@ -7,8 +7,8 @@
 
 export const BRAND = {
   // Shown in page titles and running copy.
-  name: 'Cadet Cadre',
-  // The logo wordmark: [first word, second word (brass)].
+  name: 'CadetCadre',
+  // The logo wordmark, written as one word: [first half, second half (brass)].
   wordmark: ['Cadet', 'Cadre'],
   company: 'Cadre Systems',
   domain: 'cadetcadre.com',

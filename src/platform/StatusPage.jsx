@@ -4,7 +4,7 @@ import { BRAND } from './brand';
 import AuthFooter from './AuthFooter';
 import './platform.css';
 
-// Full-page message in the Cadet Cadre style (404, crash screen).
+// Full-page message in the CadetCadre style (404, crash screen).
 export default function StatusPage({ code, title, children, actions }) {
   return (
     <div className="cc cc-auth cc-status">
