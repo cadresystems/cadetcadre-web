@@ -10,6 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Turnstile from '../components/Turnstile';
+import ResendConfirmation from '../platform/ResendConfirmation';
 import OAuthButtons from '../platform/OAuthButtons';
 import { takeOAuthError, destinationAfterSignIn, OAUTH_PENDING_KEY, enabledProviders } from '../lib/oauth';
 import {
@@ -170,6 +171,7 @@ const AdminLogin = () => {
   };
 
   const captchaRef = useRef(null);
+  const [unconfirmed, setUnconfirmed] = useState('');
 
   // Stops the waiting autofill passkey request, and gets a fresh bot-check
   // token if that request used the current one.
@@ -240,6 +242,7 @@ const AdminLogin = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
+    setUnconfirmed('');
     setLoading(true);
     passwordBusy.current = true;
     stopConditional();
@@ -271,6 +274,7 @@ const AdminLogin = () => {
         setError("Invalid email or password.");
       } else if (code === 'email_not_confirmed') {
         setError("Confirm your email first: check your inbox for the link we sent.");
+        setUnconfirmed(cleanEmail);
       } else if (code === 'over_request_rate_limit' || err?.status === 429) {
         setError("Too many attempts. Try again in a few minutes.");
       } else if (code === 'user_banned') {
@@ -312,6 +316,7 @@ const AdminLogin = () => {
           <h1 className="cc-h2">Log in</h1>
 
           {error && <div className="cc-alert" role="alert">{error}</div>}
+          {unconfirmed && <ResendConfirmation email={unconfirmed} style={{ marginBottom: 16 }} />}
 
           {/* ── STEP 1: Email + password ─────────────────────────── */}
           {!mfaResolver && (
