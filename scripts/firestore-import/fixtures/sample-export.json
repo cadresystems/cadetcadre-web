@@ -1,0 +1,34 @@
+{
+  "__collections__": {
+    "users": {
+      "UIDCADET00000000000000000001": { "email": "cadet1@example.test", "fullName": "DOE, JOHN", "role": "cadet", "company": "Alpha", "__collections__": {} }
+    },
+    "roster": {
+      "RosterDoe00000000001": {
+        "fullName": "DOE, JOHN", "company": "Alpha", "rank": "CDT", "linkedUid": "UIDCADET00000000000000000001",
+        "createdAt": { "__datatype__": "timestamp", "value": { "_seconds": 1722513600, "_nanoseconds": 0 } },
+        "__collections__": {}
+      }
+    },
+    "attendance": {
+      "Attendance0000000001": {
+        "title": "Drill", "date": { "_seconds": 1738558800, "_nanoseconds": 0 },
+        "records": { "RosterDoe00000000001": "present" }, "__collections__": {}
+      }
+    },
+    "specialTeams": {
+      "drill": {
+        "name": "Drill Team", "requirements": ["GPA 2.0"],
+        "__collections__": {
+          "results": { "Result00000000000001": { "event": "State", "date": "2025-03-01", "placement": "1st", "__collections__": {} } }
+        }
+      }
+    },
+    "documents": {
+      "Doc00000000000000001": {
+        "title": "Handbook", "owner": { "__datatype__": "documentReference", "value": "users/UIDCADET00000000000000000001" },
+        "__collections__": {}
+      }
+    }
+  }
+}
