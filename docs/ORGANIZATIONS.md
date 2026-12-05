@@ -44,7 +44,13 @@ its own roles:
 | Cadet Cadre platform admins | Read (support) | Read (support) |
 
 A JROTC SAI is not a school admin because of their rank. School admins are
-appointed by platform admins or by existing school admins.
+appointed by platform admins (console > School admins, which also shows schools
+with no admin) or by existing school admins (Clubs page > School admins), with
+`add_school_admin(school, email, title)` / `remove_school_admin(school, user)`;
+`school_admin_list(school)` lists them. The person needs an account: one with
+no profile yet gets a club-only staff profile at the school
+(`extra.accountType = 'school_admin'`); one at another school is refused. A
+school keeps at least one admin unless a platform admin removes the last.
 `supabase/tests/chain_of_command_test.sql` checks this table.
 
 An organization can override words (`terminology`), switch features
