@@ -10,6 +10,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Turnstile from '../components/Turnstile';
+import OAuthButtons from '../platform/OAuthButtons';
+import { takeOAuthError, destinationAfterSignIn, OAUTH_PENDING_KEY } from '../lib/oauth';
 
 const OtpBoxes = ({ value, onChange }) => {
   const refs = useRef(Array.from({ length: 6 }, () => ({ current: null })));
@@ -82,22 +84,38 @@ const AdminLogin = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // If the user is already authenticated, send them straight to the dashboard.
-  // This breaks any redirect loop: if something sends an authenticated user back
-  // to /admin (e.g. a momentary auth-state glitch), they bounce right back out.
-  const { user: currentUser, loading: authLoading } = useAuth();
-  useEffect(() => {
-    if (!authLoading && currentUser) {
-      // Clear any stale soft-lock so the dashboard doesn't immediately show
-      // the lock screen after a fresh sign-in.
-      sessionStorage.removeItem('sessionLocked');
-      navigate('/admin/dashboard', { replace: true });
-    }
-  }, [currentUser, authLoading, navigate]);
-
   // Second-factor state: set to the account's TOTP factor id when the
   // account has an authenticator app enrolled (Supabase MFA, aal2).
   const [mfaResolver, setMfaResolver] = useState(null);
+  // True while the password form is working, so the effect below leaves the
+  // sign-in (and its 2FA step) to handleLogin.
+  const passwordBusy = useRef(false);
+
+  // A signed-in visitor (already signed in, or back from Google/Microsoft)
+  // goes straight on: to the 2FA step if their account has an authenticator
+  // app, else to their portal, network dashboard or the finish-sign-up page.
+  const { user: currentUser, loading: authLoading } = useAuth();
+  useEffect(() => {
+    if (authLoading || !currentUser || passwordBusy.current || mfaResolver) return undefined;
+    let alive = true;
+    (async () => {
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (!alive) return;
+      if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+        const { data: factors } = await supabase.auth.mfa.listFactors();
+        const totp = factors?.totp?.find(f => f.status === 'verified');
+        if (alive && totp) { setMfaResolver(totp.id); return; }
+      }
+      if (!alive) return;
+      if (sessionStorage.getItem(OAUTH_PENDING_KEY)) { finishSignIn(currentUser, { replace: true }); return; }
+      // Clear any stale soft-lock so the dashboard doesn't immediately show
+      // the lock screen after a fresh sign-in.
+      sessionStorage.removeItem('sessionLocked');
+      navigate(await destinationAfterSignIn(currentUser.id), { replace: true });
+    })();
+    return () => { alive = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, authLoading, mfaResolver, navigate]);
   const [mfaCode, setMfaCode] = useState('');
   // "Remember this device" — if checked after successful MFA, saves a 30-day
   // trust token in localStorage so idle soft-locks skip the full signout.
@@ -106,24 +124,33 @@ const AdminLogin = () => {
   // useAuth force-signs-out a suspended account and leaves this flag behind
   // so the login page can explain why, instead of silently landing here.
   useEffect(() => {
+    const oauthError = takeOAuthError();
+    if (oauthError) setError(oauthError);
     if (sessionStorage.getItem('accountSuspended')) {
       sessionStorage.removeItem('accountSuspended');
       setError("This account has been suspended. Contact your unit's instructors for details.");
     }
   }, []);
 
-  const finishSignIn = (authUser) => {
+  const finishSignIn = async (authUser, opts) => {
     // Clear any stale soft-lock before entering the admin area so the lock
     // screen never appears right after a fresh sign-in.
     sessionStorage.removeItem('sessionLocked');
-    writeLog({
-      type: 'auth', action: 'login',
-      description: `Signed in to the admin portal`,
-      userId: authUser.id,
-      userFullName: authUser.email,
-      userRole: '',
-    });
-    navigate('/admin/dashboard');
+    const provider = sessionStorage.getItem(OAUTH_PENDING_KEY);
+    sessionStorage.removeItem(OAUTH_PENDING_KEY);
+    const dest = await destinationAfterSignIn(authUser.id);
+    if (dest !== '/admin/signup') {
+      writeLog({
+        type: 'auth', action: 'login',
+        description: provider === 'google' ? 'Signed in to the admin portal with Google'
+          : provider === 'azure' ? 'Signed in to the admin portal with Microsoft'
+          : 'Signed in to the admin portal',
+        userId: authUser.id,
+        userFullName: authUser.email,
+        userRole: '',
+      });
+    }
+    navigate(dest, opts);
   };
 
   const captchaRef = useRef(null);
@@ -132,6 +159,7 @@ const AdminLogin = () => {
     e.preventDefault();
     setError("");
     setLoading(true);
+    passwordBusy.current = true;
     const cleanEmail = email.trim();
 
     try {
@@ -152,7 +180,7 @@ const AdminLogin = () => {
           return;
         }
       }
-      finishSignIn(data.user);
+      await finishSignIn(data.user);
     } catch (err) {
       const code = err?.code || '';
       if (code === 'invalid_credentials') {
@@ -168,6 +196,7 @@ const AdminLogin = () => {
       }
     } finally {
       captchaRef.current?.reset();
+      passwordBusy.current = false;
       setLoading(false);
     }
   };
@@ -182,7 +211,7 @@ const AdminLogin = () => {
       if (mfaError) throw mfaError;
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (rememberDevice && authUser?.id) trustDevice(authUser.id);
-      finishSignIn(authUser);
+      await finishSignIn(authUser);
     } catch {
       setError('Incorrect code. Check your authenticator app and try again.');
       setLoading(false);
@@ -203,6 +232,7 @@ const AdminLogin = () => {
           {/* ── STEP 1: Email + password ─────────────────────────── */}
           {!mfaResolver && (
             <>
+              <OAuthButtons returnPath="/admin" onError={setError} />
               <form onSubmit={handleLogin} className="cc-form">
                 <label className="cc-field">
                   <span>Email</span>
@@ -255,7 +285,13 @@ const AdminLogin = () => {
                 {loading ? <Loader2 className="animate-spin" size={18} /> : 'Verify'}
               </button>
               <button type="button" className="cc-btn cc-btn--ghost cc-btn--block"
-                onClick={() => { setMfaResolver(null); setMfaCode(''); setError(''); }}>
+                onClick={async () => {
+                  // The first step already signed in (aal1); undo it so "Back"
+                  // really starts over instead of skipping the code.
+                  sessionStorage.removeItem(OAUTH_PENDING_KEY);
+                  await supabase.auth.signOut();
+                  setMfaResolver(null); setMfaCode(''); setError('');
+                }}>
                 Back
               </button>
             </form>
