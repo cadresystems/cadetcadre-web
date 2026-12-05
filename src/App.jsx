@@ -18,6 +18,7 @@ import CookieConsent from './components/CookieConsent';
 import { Analytics } from '@vercel/analytics/react';
 import AdminLayout from './components/AdminLayout';
 import TosGate from './components/TosGate';
+import { needsTermsAcceptance } from './lib/terms';
 import SchoolStatusGate, { PortalNotice } from './platform/PortalGate';
 import PageLoader from './platform/Loading';
 
@@ -175,7 +176,8 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, clubR
   // wizard (where finishOnboarding also writes tosAccepted:true), so the gate
   // only triggers once onboarding is complete (onboardingComplete !== false).
   // We also skip it on /admin/welcome itself to avoid a double-block.
-  if (userData?.tosAccepted !== true && location.pathname !== '/admin/welcome') {
+  // A new terms version (CURRENT_TOS_VERSION) asks everyone to agree again.
+  if (needsTermsAcceptance(userData) && location.pathname !== '/admin/welcome') {
     return <TosGate userData={userData} />;
   }
 

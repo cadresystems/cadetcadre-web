@@ -8,6 +8,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { live, must, toRow, fromRows, liveSetting } from '../lib/db';
 import { schoolQuery } from '../lib/comms';
+import { BRAND } from '../platform/brand';
 import { useAuth } from '../contexts/AuthContext';
 import { useCompanies } from '../hooks/useCompanies';
 import {
@@ -57,11 +58,11 @@ function generateICS(events) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//PBHS JROTC//Leadership Calendar//EN',
-    'X-WR-CALNAME:PBHS JROTC \u2014 Leadership Calendar',
+    `PRODID:-//${BRAND.company}//${BRAND.name} Leadership Calendar//EN`,
+    'X-WR-CALNAME:Leadership Calendar',
     'X-WR-CALDESC:Private leadership calendar — includes public and command-level events',
     'X-WR-TIMEZONE:America/New_York',
-    'X-WR-RELCALID:pbhsjrotc-leadership-calendar',
+    'X-WR-RELCALID:cadetcadre-leadership-calendar',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
   ];
@@ -81,7 +82,7 @@ function generateICS(events) {
     if (ev.description) descParts.push(ev.description);
 
     lines.push('BEGIN:VEVENT');
-    lines.push(icsFold(`UID:ldr-${ev.id}@pbhsjrotc.com`));
+    lines.push(icsFold(`UID:ldr-${ev.id}@${BRAND.domain}`));
     lines.push(icsFold(`DTSTART;VALUE=DATE:${dtstart}`));
     lines.push(icsFold(`DTEND;VALUE=DATE:${dtend}`));
     lines.push(icsFold(`SUMMARY:${ev._isPrivate ? '\uD83D\uDD12 ' : ''}${icsEsc(ev.title)}`));
@@ -154,7 +155,7 @@ const ExportModal = ({ events, onClose }) => {
     const blob    = new Blob([content], { type: 'text/calendar;charset=utf-8' });
     const url     = URL.createObjectURL(blob);
     const a       = document.createElement('a');
-    a.href = url; a.download = 'pbhs-jrotc-leadership.ics';
+    a.href = url; a.download = 'leadership-calendar.ics';
     document.body.appendChild(a); a.click();
     document.body.removeChild(a); URL.revokeObjectURL(url);
     setDlDone(true);
