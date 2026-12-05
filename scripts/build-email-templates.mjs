@@ -116,6 +116,9 @@ ${body}
 `;
 }
 
+// Supabase gives the provider id (google, azure); show the name people know.
+const PROVIDER = '{{ if eq .Provider "google" }}Google{{ else if eq .Provider "azure" }}Microsoft{{ else }}{{ .Provider }}{{ end }}';
+
 const NOT_YOU = "Didn't ask for this? You can ignore this email. Nothing changes on your account until the link is used.";
 const SECURITY = 'If this wasn\'t you, reset your password right away and tell your instructor, adviser or CadetCadre admin.';
 
@@ -197,7 +200,7 @@ const EMAILS = {
     subject: 'A sign-in method was added to your CadetCadre account',
     preheader: 'A new way to sign in was added to your CadetCadre account.',
     kicker: 'Security notice', heading: 'New sign-in method added',
-    body: p('<strong style="color:#0D1B2A;">{{ .Provider }}</strong> sign-in was just connected to the CadetCadre account for <strong style="color:#0D1B2A;">{{ .Email }}</strong>. You can now use it to sign in.'),
+    body: p('<strong style="color:#0D1B2A;">' + PROVIDER + '</strong> sign-in was just connected to the CadetCadre account for <strong style="color:#0D1B2A;">{{ .Email }}</strong>. You can now use it to sign in.'),
     footnote: SECURITY,
   },
   identity_unlinked: {
@@ -205,7 +208,7 @@ const EMAILS = {
     subject: 'A sign-in method was removed from your CadetCadre account',
     preheader: 'A sign-in method was removed from your CadetCadre account.',
     kicker: 'Security notice', heading: 'Sign-in method removed',
-    body: p('<strong style="color:#0D1B2A;">{{ .Provider }}</strong> sign-in was just disconnected from the CadetCadre account for <strong style="color:#0D1B2A;">{{ .Email }}</strong>.'),
+    body: p('<strong style="color:#0D1B2A;">' + PROVIDER + '</strong> sign-in was just disconnected from the CadetCadre account for <strong style="color:#0D1B2A;">{{ .Email }}</strong>.'),
     footnote: SECURITY,
   },
 };
