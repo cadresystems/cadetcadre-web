@@ -184,7 +184,7 @@ const SecurityAdvisoryBanner = () => {
   if (level < 70 || dismissed) return null;
 
   const handleDismiss = () => {
-    try { sessionStorage.setItem(ADVISORY_KEY, '1'); } catch {}
+    try { sessionStorage.setItem(ADVISORY_KEY, '1'); } catch { /* ignore */ }
     setDismissed(true);
   };
 
@@ -225,7 +225,7 @@ const AdminLayout = () => {
   const handleToggleCollapse = () => {
     setSidebarCollapsed(c => {
       const next = !c;
-      try { localStorage.setItem('adminSidebarCollapsed', String(next)); } catch {}
+      try { localStorage.setItem('adminSidebarCollapsed', String(next)); } catch { /* ignore */ }
       return next;
     });
   };
@@ -243,10 +243,10 @@ const AdminLayout = () => {
           setLocked(true);
         }
       };
-    } catch {}
+    } catch { /* ignore */ }
     return () => {
       window.removeEventListener('idle-session-lock', handleLock);
-      try { bc?.close(); } catch {}
+      try { bc?.close(); } catch { /* ignore */ }
     };
   }, []);
 

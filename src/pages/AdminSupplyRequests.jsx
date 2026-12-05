@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { live, must } from '../lib/db';
 import { rowsToDocs, nowIso } from '../lib/rows';
@@ -199,7 +199,7 @@ function SubmitForm({ userProfile }) {
         type: 'supply', action: 'create',
         description: `Supply request submitted: ${form.category} — ${resolvedItem} (qty ${form.quantity})`,
         userId: userProfile.uid || '', userFullName: userProfile.fullName || '',
-        userRole: userData?.role || '', targetName: resolvedItem,
+        userRole: userProfile.role || '', targetName: resolvedItem,
         notes: `priority:${form.priority}`,
       });
     } catch (err) {
@@ -550,8 +550,7 @@ function ActionModal({ request, onClose, adminName }) {
 
 // ── Request Row ───────────────────────────────────────────────────────────────
 
-function RequestRow({ req, isAdmin, onAction, currentUid }) {
-  const isOwn = req.requestedByUid === currentUid;
+function RequestRow({ req, isAdmin, onAction }) {
   return (
     <tr className="border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
       <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">

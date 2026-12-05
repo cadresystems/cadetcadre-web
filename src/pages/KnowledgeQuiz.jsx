@@ -566,16 +566,6 @@ function QuizMode({ items, onFinish, onQuit }) {
     setAnswers(prev => [...prev, { correct: idx === quiz.answer }]);
   };
 
-  const handleNext = () => {
-    if (current + 1 >= items.length) {
-      onFinish(answers.concat(/* already added above */ []));
-    } else {
-      setCurrent(c => c + 1);
-      setSelected(null);
-      setRevealed(false);
-    }
-  };
-
   // onFinish called when we click next on last question — answers already has all
   const handleNextFinal = () => {
     if (current + 1 >= items.length) {

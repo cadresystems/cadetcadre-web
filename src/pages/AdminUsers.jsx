@@ -100,7 +100,7 @@ function BcRoleOverridePanel() {
     }
   };
 
-  const OverrideRow = ({ roleKey, label, settingKey }) => {
+  const OverrideRow = ({ label, settingKey }) => {
     const active  = overrides[settingKey];
     const loading = saving === settingKey;
     return (

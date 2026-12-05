@@ -14,14 +14,14 @@
 // Items are pre-loaded and S2 can add/edit/delete as rifles come and go.
 // Photos are stored in Firebase Storage and auto-deleted after 90 days.
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { supabase, profileToUserData } from '../lib/supabase';
 import { live, must } from '../lib/db';
 import { rowsToDocs, nowIso } from '../lib/rows';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY, ROLE_LABELS } from '../constants';
-import { uploadPhotoToStorage, deletePhotoFromStorage } from '../utils/storageUploadPhoto';
+import { uploadPhotoToStorage } from '../utils/storageUploadPhoto';
 import {
   Search, Plus, Trash2, Edit3, X, Loader2, CheckCircle2, XCircle,
   Shield, Eye, Camera, Package, ClipboardList, Users, ChevronDown,
@@ -185,7 +185,7 @@ const ItemsTab = ({ user, userData, showToast }) => {
         type: 's2', action: editing ? 'update' : 'create',
         description: `${editing ? 'Updated' : 'Added'} S2 item: "${form.name}" (${form.area})`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetName: form.name,
+        userRole: userData?.role || '', targetName: form.name,
       });
     } catch (err) { console.error(err); showToast('Save failed'); }
     finally { setSaving(false); }
@@ -200,7 +200,7 @@ const ItemsTab = ({ user, userData, showToast }) => {
         type: 's2', action: 'delete',
         description: `Removed S2 item: "${deleteConf.name}"`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: deleteConf.id, targetName: deleteConf.name,
+        userRole: userData?.role || '', targetId: deleteConf.id, targetName: deleteConf.name,
       });
     } catch { showToast('Delete failed'); }
   };
@@ -363,7 +363,7 @@ const AssignTab = ({ user, userData, showToast }) => {
         type: 's2', action: 'assign',
         description: `Assigned S2 inspection to ${assistant?.fullName || assignTo} (${selectedItems.length} items)`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetName: assistant?.fullName,
+        userRole: userData?.role || '', targetName: assistant?.fullName,
       });
     } catch (err) { console.error(err); showToast('Assignment failed'); }
     finally { setSaving(false); }
@@ -454,7 +454,7 @@ const ReviewTab = ({ user, userData, showToast, canManage }) => {
         type: 's2', action: 'approve',
         description: `Approved S2 inspection for ${ins?.assignedToName || id}`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: id, targetName: ins?.assignedToName,
+        userRole: userData?.role || '', targetId: id, targetName: ins?.assignedToName,
       });
     } catch { showToast('Failed'); }
   };
@@ -470,7 +470,7 @@ const ReviewTab = ({ user, userData, showToast, canManage }) => {
         type: 's2', action: 'reject',
         description: `Returned S2 inspection to ${ins?.assignedToName || id} for corrections`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: id, targetName: ins?.assignedToName,
+        userRole: userData?.role || '', targetId: id, targetName: ins?.assignedToName,
       });
     } catch { showToast('Failed'); }
   };
@@ -581,10 +581,9 @@ const ReviewTab = ({ user, userData, showToast, canManage }) => {
 
 // ── My Inspections Tab (S2 Assistant) ────────────────────────────────────────
 
-const MyInspectionsTab = ({ user, userData, showToast }) => {
+const MyInspectionsTab = ({ user, showToast }) => {
   const [inspections, setInspections] = useState([]);
   const [loading,     setLoading]     = useState(true);
-  const [submitting,  setSubmitting]  = useState(null); // inspection id
   const [submitForm,  setSubmitForm]  = useState(null); // { inspection, items, notes, photo, uploading, progress }
 
   useEffect(() => {

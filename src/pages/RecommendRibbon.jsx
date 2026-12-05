@@ -71,8 +71,6 @@ const RecommendRibbon = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitted,  setSubmitted]  = useState(false);
   const [error,      setError]      = useState(null);
-  const [cadetOpen,  setCadetOpen]  = useState(false);
-  const [ribbonOpen, setRibbonOpen] = useState(false);
 
   // ── Filtered cadet list ───────────────────────────────────────────────────────
   const filteredCadets = useMemo(() => {
@@ -159,9 +157,6 @@ const RecommendRibbon = () => {
     setSubmitted(false);
     setError(null);
   };
-
-  // ── Input class ───────────────────────────────────────────────────────────────
-  const inputCls = 'w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-4 py-3 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40';
 
   return (
     <div className="min-h-screen bg-[#0a0c12] text-white">

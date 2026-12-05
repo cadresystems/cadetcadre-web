@@ -79,7 +79,7 @@ export const useIdleLogout = (isLoggedIn, uid) => {
         const bc = new BroadcastChannel('jrotc-session-lock');
         bc.postMessage({ type: 'idle-session-lock' });
         bc.close();
-      } catch {}
+      } catch { /* ignore */ }
     };
 
     const resetTimer = () => {

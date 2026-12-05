@@ -44,8 +44,7 @@ const AnnouncementCard = ({ ann, companyBadge }) => {
 };
 
 export default function MyAnnouncements() {
-  const { user, userData, role, loading: authLoading } = useAuth();
-  const userLevel = ROLE_HIERARCHY[role] || 0;
+  const { user, userData, loading: authLoading } = useAuth();
 
   const [globalAnns, setGlobalAnns] = useState([]);
   const [companyAnns, setCompanyAnns] = useState([]);

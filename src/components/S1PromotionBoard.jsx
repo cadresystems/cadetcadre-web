@@ -1536,7 +1536,6 @@ ${nomHtml}
   // DRAFT DETAIL VIEW  (battalion only — company users never see draft boards)
   // ════════════════════════════════════════════════════════════════════════════════
   if (view === 'detail' && selectedBoard?.status === 'draft') {
-    const totalMax = draftCats.length * 100 + MAX_EC;
 
     // Auto-save helpers called on explicit user actions (blur / add / remove)
     const saveDraft = (catOverride) => handleSaveDraft(catOverride);

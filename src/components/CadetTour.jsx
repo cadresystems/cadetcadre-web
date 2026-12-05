@@ -51,7 +51,7 @@ const CadetTour = () => {
   useEffect(() => {
     try {
       if (!localStorage.getItem(CADET_TOUR_KEY)) setVisible(true);
-    } catch {}
+    } catch { /* ignore */ }
 
     const handler = () => { setStep(0); setVisible(true); };
     window.addEventListener('replay-cadet-tour', handler);
@@ -59,7 +59,7 @@ const CadetTour = () => {
   }, []);
 
   const dismiss = () => {
-    try { localStorage.setItem(CADET_TOUR_KEY, '1'); } catch {}
+    try { localStorage.setItem(CADET_TOUR_KEY, '1'); } catch { /* ignore */ }
     setVisible(false);
   };
 

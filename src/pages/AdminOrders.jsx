@@ -28,11 +28,9 @@ const AdminOrders = () => {
   const { user, userData, role } = useAuth();
   const userLevel    = ROLE_HIERARCHY[role] || 0;
   const isInstructor = userLevel >= 95;
-  const isS7         = role === 's7_special_projects'; // kept for any other uses below
   // Top four (SGM/XO/CSM/BC = level 80+) can delete anyone's orders/tasks.
   const canDeleteAny = userLevel >= ADMIN_LEVEL;
   // Legacy alias — keep for existing order-delete flow
-  const canDelete    = canDeleteAny;
 
   // ── Order state ──────────────────────────────────────────────────────────────
   const [orderText,        setOrderText]        = useState('');

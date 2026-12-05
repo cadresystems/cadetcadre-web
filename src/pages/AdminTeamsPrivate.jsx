@@ -1,7 +1,7 @@
 // src/pages/AdminTeamsPrivate.jsx
 // Teams private side — roster management, competition results, internal notes per team.
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase, profileToUserData } from '../lib/supabase';
 import { live, fromRows, must } from '../lib/db';
 import { teamFromRow } from '../lib/teams';

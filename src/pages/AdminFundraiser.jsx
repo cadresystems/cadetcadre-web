@@ -508,25 +508,6 @@ const AdminFundraiser = () => {
     return result.sort((a, b) => b.total - a.total || (a.fullName || '').localeCompare(b.fullName || ''));
   }, [activeEntries, cadets, allRoster, canViewAll, filterCompany]);
 
-  // ── Top-3 donors per company + overall (uses allEntries so it works for canViewAll) ──
-  const topDonors = useMemo(() => {
-    if (!canViewAll) return null;
-    const src = allEntries.filter(e => !e.voided);
-    const byIdAll = {};
-    src.forEach(e => {
-      const key = e.cadetId && e.cadetId !== 'manual' ? e.cadetId : `manual_${e.cadetName}`;
-      if (!byIdAll[key]) byIdAll[key] = { name: e.cadetName, company: e.company, total: 0 };
-      byIdAll[key].total += e.amount || 0;
-    });
-    const all = Object.values(byIdAll).filter(d => d.total > 0).sort((a, b) => b.total - a.total);
-    const byCompany = {};
-    all.forEach(d => {
-      if (!byCompany[d.company]) byCompany[d.company] = [];
-      if (byCompany[d.company].length < 3) byCompany[d.company].push(d);
-    });
-    return { byCompany, top3Overall: all.slice(0, 3), totalRaised: all.reduce((s, d) => s + d.total, 0) };
-  }, [allEntries, canViewAll]);
-
   // ── Personal-view computed ────────────────────────────────────────────────────
   const myTotal = useMemo(() => myEntries.reduce((s, e) => s + (e.amount || 0), 0), [myEntries]);
   const myFlags = useMemo(() => Math.floor(myTotal / 2), [myTotal]);
@@ -830,7 +811,6 @@ const AdminFundraiser = () => {
 
   // ── PERSONAL VIEW ─────────────────────────────────────────────────────────────
   if (!canViewFull) {
-    const displayName = userData?.fullName || userData?.name || 'Cadet';
 
     return (
       <div className="flex-1 p-6 md:p-10 w-full">

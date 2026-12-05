@@ -82,7 +82,7 @@ function buildTree(entries) {
         a === 'Unassigned'  ?  1 : b === 'Unassigned'  ? -1 :
         a.localeCompare(b, undefined, { numeric: true })
       )
-      .map(([pl, plEs]) => {
+      .map(([, plEs]) => {
         const plLeader = plEs.find(e => e.position === 'Platoon Leader');
         const plSgt    = plEs.find(e => e.position === 'Platoon Sergeant');
         const rest     = plEs.filter(e => !['Platoon Leader','Platoon Sergeant'].includes(e.position));

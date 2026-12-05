@@ -55,12 +55,6 @@ function fmtScore(val, decimals = 0) {
   return Number(val).toFixed(decimals);
 }
 
-function fmtDate(ts) {
-  if (!ts) return '—';
-  const d = ts?.toDate ? ts.toDate() : new Date(ts);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
 // ── Archive Modal ─────────────────────────────────────────────────────────────
 
 function ArchiveModal({ onClose, adminUser }) {

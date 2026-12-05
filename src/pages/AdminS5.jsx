@@ -78,9 +78,7 @@ const AdminS5 = ({ hideHeader = false }) => {
 
   const isS5      = role === S5_ROLE;
   const isAsst    = role === ASST_ROLE;
-  const isStaff   = userLevel >= STAFF_LEVEL;
   const canManage = isS5 || userLevel >= ADMIN_LEVEL;
-  const canView   = canManage || isStaff || isAsst;
 
   // ── Tabs ──────────────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState('assignment');

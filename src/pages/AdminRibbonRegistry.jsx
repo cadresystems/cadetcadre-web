@@ -673,7 +673,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden max-h-[480px] overflow-y-auto">
                   {filteredRoster
                     .sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''))
-                    .map((cadet, i) => {
+                    .map((cadet) => {
                       const checked = selectedCadets.has(cadet.id);
                       return (
                         <button
