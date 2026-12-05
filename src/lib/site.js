@@ -76,3 +76,32 @@ export const RESERVED_SLUGS = [
   'district', 'districts', 'school', 'schools', 'demo', 'test', 'dev', 'staging',
   'cdn', 'static', 'assets', 'files', 'portal', 'dashboard', 'cadetcadre', 'cadre',
 ];
+
+// The live platform site. Links in account emails (confirm, reset, invite) and
+// Google/Microsoft sign-in always come back here, even when the request was
+// made on workers.dev, so nobody lands on the test address. Local dev keeps its
+// own origin so sign-in still works there. VITE_AUTH_REDIRECT_ORIGIN overrides
+// both. Every origin used must be in Supabase's Redirect URLs.
+export const LIVE_ORIGIN = `https://${ROOT_DOMAINS[0]}`;
+
+export function authRedirectUrl(path = '/admin') {
+  const override = (import.meta.env.VITE_AUTH_REDIRECT_ORIGIN || '').trim().replace(/\/+$/, '');
+  if (override) return `${override}${path}`;
+  if (typeof window === 'undefined') return `${LIVE_ORIGIN}${path}`;
+  const { realDomain } = getSite();
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
+  return realDomain || local ? platformUrl(path) : `${LIVE_ORIGIN}${path}`;
+}
+
+// On the workers.dev test address, the same page on the live site (or null).
+// ?school=<slug>, the test-host school preview, becomes that school's own
+// subdomain. Called once at startup (src/main.jsx), so old links and bookmarks
+// land on cadetcadre.com. Set VITE_KEEP_TEST_HOST=1 at build time to stay.
+export function liveSiteRedirectUrl(loc = typeof window === 'undefined' ? null : window.location) {
+  if (!loc || !loc.hostname.endsWith('.workers.dev') || import.meta.env.VITE_KEEP_TEST_HOST) return null;
+  const target = new URL(loc.pathname + loc.search + loc.hash, LIVE_ORIGIN);
+  const slug = (target.searchParams.get('school') || '').trim().toLowerCase();
+  target.searchParams.delete('school');
+  if (/^[a-z0-9-]+$/.test(slug)) target.hostname = `${slug}.${target.hostname}`;
+  return target.toString();
+}

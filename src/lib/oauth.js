@@ -9,13 +9,12 @@
 //                              unset shows none, so the buttons only appear once
 //                              the providers are switched on in Supabase.
 //   VITE_AUTH_REDIRECT_ORIGIN  Optional. Where Google/Microsoft send people back
-//                              to (e.g. https://cadetcadre.com). Defaults to the
-//                              platform site the page is on (workers.dev while
-//                              testing, cadetcadre.com once connected). Every
-//                              origin used must be in Supabase's Redirect URLs.
+//                              to. Defaults to https://cadetcadre.com (the
+//                              page's own origin on localhost). See
+//                              authRedirectUrl in src/lib/site.js.
 
 import { supabase } from './supabase';
-import { platformUrl } from './site';
+import { authRedirectUrl } from './site';
 
 export const PROVIDERS = {
   google: { label: 'Google' },
@@ -24,11 +23,6 @@ export const PROVIDERS = {
 
 export const enabledProviders = (import.meta.env.VITE_AUTH_PROVIDERS || '')
   .split(',').map(s => s.trim().toLowerCase()).filter(p => p in PROVIDERS);
-
-export function authRedirectUrl(path) {
-  const origin = (import.meta.env.VITE_AUTH_REDIRECT_ORIGIN || '').trim().replace(/\/+$/, '');
-  return origin ? `${origin}${path}` : platformUrl(path);
-}
 
 // Set before leaving for Google/Microsoft, so the page we come back to knows
 // the session is a fresh sign-in (for the login log).

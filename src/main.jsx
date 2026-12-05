@@ -4,6 +4,11 @@ import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { AuthProvider } from './contexts/AuthContext.jsx'
 import './index.css'
+import { liveSiteRedirectUrl } from './lib/site'
+
+// The workers.dev test address forwards to cadetcadre.com.
+const liveUrl = liveSiteRedirectUrl()
+if (liveUrl) window.location.replace(liveUrl)
 
 // After a new Vercel deploy, lazy-loaded chunk hashes change. If a visitor has
 // the old SPA in their browser tab and clicks a link, React tries to import a
@@ -32,7 +37,7 @@ window.addEventListener('vite:preloadError', (event) => {
   }
 });
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+if (!liveUrl) ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
       <AuthProvider>
