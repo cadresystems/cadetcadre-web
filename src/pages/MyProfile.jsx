@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { must, fromRows, withTimestamps } from '../lib/db';
 import { updateProfile, DELETE } from '../lib/profiles';
 import TotpEnroll from '../components/TotpEnroll';
+import PasskeyManager from '../components/PasskeyManager';
 import { ROLE_LABELS, ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import Footer from '../components/Footer';
 import { ArrowLeft, Mail, Phone, Save, KeyRound, CheckCircle, Trash2, Camera, Loader2, Sun, Moon, Monitor, Smartphone, ShieldCheck, ShieldOff, BookOpen, Calendar, FileText, Activity, DollarSign, Shirt, Bell, BellOff, MailCheck, MailX, UploadCloud, X, Award, ClipboardList } from 'lucide-react';
@@ -1044,6 +1045,9 @@ const MyProfile = () => {
             </p>
           )}
         </div>
+
+        {/* PASSKEYS (Face ID / Touch ID sign-in; hidden until switched on) */}
+        <PasskeyManager staffNote={mfaMandatory || mfaEnrolled} />
 
         {/* APPEARANCE */}
         <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl p-8 shadow-sm dark:shadow-none mt-6">

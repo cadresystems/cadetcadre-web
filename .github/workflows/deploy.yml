@@ -8,7 +8,8 @@ name: Deploy
 # VITE_SUPABASE_PUBLISHABLE_KEY (public values; repository variables or secrets both work).
 # Optional public variables: VAPID_PUBLIC_KEY (Web Push), VITE_TURNSTILE_SITE_KEY,
 # VITE_CF_ANALYTICS_TOKEN, VITE_AUTH_PROVIDERS ("google,azure": which sign-in
-# buttons to show, see docs/OAUTH.md), VITE_AUTH_REDIRECT_ORIGIN. Worker secrets are set in Cloudflare (see wrangler.jsonc).
+# buttons to show, see docs/OAUTH.md), VITE_AUTH_REDIRECT_ORIGIN, VITE_PASSKEYS
+# ("on": Face ID / passkey sign-in, see docs/PASSKEYS.md), VITE_PASSKEY_RP_ID. Worker secrets are set in Cloudflare (see wrangler.jsonc).
 on:
   push:
     branches: [main]
@@ -30,6 +31,8 @@ jobs:
       VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
       VITE_AUTH_PROVIDERS: ${{ vars.VITE_AUTH_PROVIDERS }}
       VITE_AUTH_REDIRECT_ORIGIN: ${{ vars.VITE_AUTH_REDIRECT_ORIGIN }}
+      VITE_PASSKEYS: ${{ vars.VITE_PASSKEYS }}
+      VITE_PASSKEY_RP_ID: ${{ vars.VITE_PASSKEY_RP_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
