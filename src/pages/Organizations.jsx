@@ -42,7 +42,7 @@ function useOrgRoles() {
 }
 
 export default function Organizations() {
-  const { user } = useAuth();
+  const { user, userData } = useAuth();
   const confirm = useConfirm();
   const { orgs: mine, loading } = useMyOrganizations();
   const all = useSchoolOrganizations();
@@ -158,6 +158,7 @@ export default function Organizations() {
       )}
 
       {isSchoolAdmin && <CreateClub />}
+      {isSchoolAdmin && userData?.schoolId && <SchoolAdmins schoolId={userData.schoolId} />}
       <MyNetworksLink />
     </div>
   );
@@ -355,6 +356,74 @@ function CreateClub() {
           {busy ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />} Create
         </button>
       </div>
+      {msg && <p className="text-xs text-slate-500">{msg}</p>}
+    </section>
+  );
+}
+
+// School admins name and remove the school's other admins (people who run
+// clubs without a JROTC role). A school always keeps at least one.
+function SchoolAdmins({ schoolId }) {
+  const confirm = useConfirm();
+  const [rows, setRows] = useState(null);
+  const [tick, setTick] = useState(0);
+  const [email, setEmail] = useState('');
+  const [title, setTitle] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('school_admin_list', { p_school: schoolId }).then(({ data, error }) => {
+      if (!alive) return;
+      if (error) setMsg(error.message);
+      setRows(data || []);
+    });
+    return () => { alive = false; };
+  }, [schoolId, tick]);
+  const add = async () => {
+    setBusy(true); setMsg('');
+    try {
+      must(await supabase.rpc('add_school_admin', { p_school: schoolId, p_email: email.trim(), p_title: title.trim() || null }));
+      setMsg(`${email.trim()} is now a school admin.`);
+      setEmail(''); setTitle('');
+      setTick(t => t + 1);
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+  const remove = async (a) => {
+    if (!(await confirm(`${a.full_name || a.email} will no longer manage the school's clubs. Their account and club memberships stay.`, { title: 'Remove school admin?', destructive: true }))) return;
+    setMsg('');
+    try { must(await supabase.rpc('remove_school_admin', { p_school: schoolId, p_user: a.user_id })); setTick(t => t + 1); }
+    catch (e) { setMsg(e.message); }
+  };
+  return (
+    <section className={`${card} p-4 space-y-2`}>
+      <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">School admins</h2>
+      <p className="text-xs text-slate-500">School admins create and run clubs. They never see JROTC records.</p>
+      {rows === null ? <p className="text-xs text-slate-400">Loading…</p> : (
+        <div className="divide-y divide-slate-100 dark:divide-white/5">
+          {rows.map(a => (
+            <div key={a.user_id} className="flex items-center gap-2 py-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold truncate">{a.full_name || a.email}{a.is_me && <span className="text-slate-400 font-normal"> (you)</span>}</p>
+                <p className="text-xs text-slate-500 truncate">{[a.title, a.email].filter(Boolean).join(' · ')}</p>
+              </div>
+              {rows.length > 1 && (
+                <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => remove(a)}><X size={12} /> Remove</button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2 pt-1">
+        <input className={`${input} w-auto flex-1 min-w-[12rem]`} type="email" placeholder="Their Cadet Cadre account email"
+               value={email} onChange={e => setEmail(e.target.value)} autoComplete="off" />
+        <input className={`${input} w-auto flex-1 min-w-[10rem]`} placeholder="Title (optional), e.g. Activities Director"
+               value={title} onChange={e => setTitle(e.target.value)} />
+        <button className={`${btn} bg-yellow-500 hover:bg-yellow-400 text-slate-950`} disabled={busy || !email.includes('@')} onClick={add}>
+          {busy ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />} Add
+        </button>
+      </div>
+      <p className="text-[11px] text-slate-400">They need a Cadet Cadre account first. Someone with no account at this school yet gets a clubs-only one.</p>
       {msg && <p className="text-xs text-slate-500">{msg}</p>}
     </section>
   );

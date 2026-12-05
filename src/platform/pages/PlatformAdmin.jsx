@@ -6,6 +6,7 @@ import { schoolSiteUrl } from '../../lib/site';
 import { useAuth } from '../../contexts/AuthContext';
 import { Lockup } from '../Brand';
 import NetworksPanel from './NetworksPanel';
+import SchoolAdminsPanel from './SchoolAdminsPanel';
 import '../platform.css';
 
 // Cadet Cadre owner console: review school requests. Only platform admins
@@ -132,7 +133,7 @@ export default function PlatformAdmin() {
       <main className="cc-band">
         <div className="cc-wrap cc-narrow" style={{ maxWidth: 880 }}>
           <p className="cc-eyebrow">Cadet Cadre admin</p>
-          <h1 className="cc-h2">School requests, messages and networks</h1>
+          <h1 className="cc-h2">School requests, messages, networks and admins</h1>
 
           {isAdmin === null && <p className="cc-body">Checking access…</p>}
           {isAdmin === false && <p className="cc-body">This page is only for Cadet Cadre admins.</p>}
@@ -151,6 +152,9 @@ export default function PlatformAdmin() {
                 </button>
                 <button role="tab" aria-selected={tab === 'networks'} className={tab === 'networks' ? 'on' : ''} onClick={() => setTab('networks')}>
                   Networks
+                </button>
+                <button role="tab" aria-selected={tab === 'admins'} className={tab === 'admins' ? 'on' : ''} onClick={() => setTab('admins')}>
+                  School admins
                 </button>
               </div>
               {error && <div className="cc-alert" role="alert">{error}</div>}
@@ -181,11 +185,12 @@ export default function PlatformAdmin() {
                 </div>
               )}
               {tab === 'networks' && <NetworksPanel />}
-              {tab !== 'messages' && tab !== 'networks' && rows === null && <p className="cc-body">Loading…</p>}
-              {tab !== 'messages' && tab !== 'networks' && rows && shown.length === 0 && (
+              {tab === 'admins' && <SchoolAdminsPanel />}
+              {!['messages', 'networks', 'admins'].includes(tab) && rows === null && <p className="cc-body">Loading…</p>}
+              {!['messages', 'networks', 'admins'].includes(tab) && rows && shown.length === 0 && (
                 <p className="cc-body">{tab === 'pending' ? 'No requests are waiting.' : 'Nothing reviewed yet.'}</p>
               )}
-              <div className="cc-list" hidden={tab === 'messages' || tab === 'networks'}>
+              <div className="cc-list" hidden={['messages', 'networks', 'admins'].includes(tab)}>
                 {shown.map(r => <RequestCard key={r.school_id} r={r} busy={busyId === r.school_id} onReview={review} />)}
               </div>
             </>

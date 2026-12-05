@@ -9,6 +9,7 @@ import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY, COMMAND_LEVEL, STAFF_LEVEL } from '../constants';
 import { useCompanies } from '../hooks/useCompanies';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { BRAND } from '../platform/brand';
 import { uploadAnnouncementAttachment } from '../utils/storageUpload';
 import DatePicker from '../components/DatePicker';
 import PollCompose from '../components/PollCompose';
@@ -288,7 +289,7 @@ const AdminAnnouncements = () => {
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
             body:    JSON.stringify({
               idToken,
-              title: 'Broadcast — PBHS JROTC',
+              title: `Broadcast — ${BRAND.name}`,
               body:  `${notifIssuer}: ${text.substring(0, 160)}`,
               announcementType: 'global',
               content: text, issuer: notifIssuer,

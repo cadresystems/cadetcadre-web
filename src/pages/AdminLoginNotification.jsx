@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { liveSetting, setSetting } from '../lib/db';
+import { BRAND } from '../platform/brand';
 import { Bell, Plus, Trash2, Eye, EyeOff, Send, CheckCircle2, Zap, Wrench, Shield, Info, ChevronUp, ChevronDown, X, PenLine, History } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
 
@@ -32,7 +33,7 @@ const VERSION_PRESETS = [
     date: 'Oct 11',
     releaseTitle: 'Battalion Leaderboard Public Access Fix',
     title: "What's New in v1.8.8",
-    subtitle: 'PBHS Battalion Command Portal',
+    subtitle: `${BRAND.name} Portal`,
     buttonLabel: 'Got It — Continue to Dashboard',
     sections: [
       {
@@ -49,7 +50,7 @@ const VERSION_PRESETS = [
     date: 'Oct 8',
     releaseTitle: 'Fix Infinite Page Reload on Login',
     title: "What's New in v1.8.7",
-    subtitle: 'PBHS Battalion Command Portal',
+    subtitle: `${BRAND.name} Portal`,
     buttonLabel: 'Got It — Continue to Dashboard',
     sections: [
       {
@@ -66,7 +67,7 @@ const VERSION_PRESETS = [
     date: 'Oct 8',
     releaseTitle: 'Leadership Calendar Live Subscription',
     title: "What's New in v1.8.6",
-    subtitle: 'PBHS Battalion Command Portal',
+    subtitle: `${BRAND.name} Portal`,
     buttonLabel: 'Got It — Continue to Dashboard',
     sections: [
       {
@@ -91,7 +92,7 @@ const VERSION_PRESETS = [
     date: 'Oct 8',
     releaseTitle: 'Leadership Calendar Export & Blue/Gold Days',
     title: "What's New in v1.8.5",
-    subtitle: 'PBHS Battalion Command Portal',
+    subtitle: `${BRAND.name} Portal`,
     buttonLabel: 'Got It — Continue to Dashboard',
     sections: [
       {
@@ -110,7 +111,7 @@ const VERSION_PRESETS = [
     date: 'Oct 8',
     releaseTitle: 'Public Calendar Redesign & iCal Subscription',
     title: "What's New in v1.8.4",
-    subtitle: 'PBHS Battalion Command Portal',
+    subtitle: `${BRAND.name} Portal`,
     buttonLabel: 'Got It — Continue to Dashboard',
     sections: [
       {
@@ -129,7 +130,7 @@ const VERSION_PRESETS = [
     date: 'Oct 8',
     releaseTitle: 'Footer on All Pages, Calendar View & Merged Event Creation',
     title: "What's New in v1.8.3",
-    subtitle: 'PBHS Battalion Command Portal',
+    subtitle: `${BRAND.name} Portal`,
     buttonLabel: 'Got It — Continue to Dashboard',
     sections: [
       {
@@ -157,7 +158,7 @@ const VERSION_PRESETS = [
     date: 'Oct 8',
     releaseTitle: 'Collapsible Sidebar, Fundraiser Permissions & Staff Tab Labels',
     title: "What's New in v1.8.2",
-    subtitle: 'PBHS Battalion Command Portal',
+    subtitle: `${BRAND.name} Portal`,
     buttonLabel: 'Got It — Continue to Dashboard',
     sections: [
       {
@@ -187,7 +188,7 @@ const VERSION_PRESETS = [
     date: 'Oct 6',
     releaseTitle: 'Navigation Overhaul, Permissions, Leadership Calendar & Fundraiser',
     title: "What's New in v1.8",
-    subtitle: 'PBHS Battalion Command Portal',
+    subtitle: `${BRAND.name} Portal`,
     buttonLabel: 'Got It — Continue to Dashboard',
     sections: [
       {
@@ -220,7 +221,7 @@ const emptyForm = () => ({
   version: '',
   date: '',
   title: "What's New",
-  subtitle: 'PBHS Battalion Command Portal',
+  subtitle: `${BRAND.name} Portal`,
   buttonLabel: 'Got It — Continue to Dashboard',
   sections: [{ type: 'feat', label: 'New', items: [''] }],
 });
@@ -306,7 +307,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
             version:     data.version     || '',
             date:        data.date        || '',
             title:       data.title       || "What's New",
-            subtitle:    data.subtitle    || 'PBHS Battalion Command Portal',
+            subtitle:    data.subtitle    || `${BRAND.name} Portal`,
             buttonLabel: data.buttonLabel || 'Got It — Continue to Dashboard',
             sections:    data.sections    ? JSON.parse(JSON.stringify(data.sections)) : [],
           });
@@ -329,7 +330,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
       version:     live.version     || '',
       date:        live.date        || '',
       title:       live.title       || "What's New",
-      subtitle:    live.subtitle    || 'PBHS Battalion Command Portal',
+      subtitle:    live.subtitle    || `${BRAND.name} Portal`,
       buttonLabel: live.buttonLabel || 'Got It — Continue to Dashboard',
       sections:    live.sections    ? JSON.parse(JSON.stringify(live.sections)) : [],
     });
@@ -532,7 +533,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
               <input
                 value={form.subtitle}
                 onChange={e => setField('subtitle', e.target.value)}
-                placeholder="PBHS Battalion Command Portal"
+                placeholder={`${BRAND.name} Portal`}
                 className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
               />
             </div>
@@ -657,7 +658,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
                   {form.title || "What's New"}
                 </h2>
                 <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500 mt-1">
-                  {form.subtitle || 'PBHS Battalion Command Portal'}
+                  {form.subtitle || `${BRAND.name} Portal`}
                 </p>
               </div>
               <div className="p-2 rounded-xl text-slate-700">

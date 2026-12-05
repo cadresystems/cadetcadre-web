@@ -171,7 +171,7 @@ const RecommendRibbon = () => {
           Recognize a <span className="text-yellow-500">Cadet</span>
         </h1>
         <p className="text-slate-400 text-base leading-relaxed max-w-xl mx-auto">
-          Submit a recommendation for a PBHS JROTC cadet to receive a ribbon award.
+          Submit a recommendation for a cadet to receive a ribbon award.
           Battalion staff will review all submissions.
         </p>
       </section>
@@ -188,7 +188,7 @@ const RecommendRibbon = () => {
               Sign in to Submit
             </h2>
             <p className="text-slate-400 text-sm leading-relaxed mb-8 max-w-sm mx-auto">
-              Portal members can search the cadet roster and submit ribbon recommendations. Sign in with your PBHS JROTC account.
+              Portal members can search the cadet roster and submit ribbon recommendations. Sign in with your portal account.
             </p>
             <Link
               to="/login"

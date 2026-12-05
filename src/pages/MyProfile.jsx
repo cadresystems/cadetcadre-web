@@ -837,7 +837,7 @@ const MyProfile = () => {
               </div>
 
               <p className="text-[10px] text-slate-400 dark:text-slate-600 font-bold uppercase tracking-widest pt-4 border-t border-slate-100 dark:border-white/5">
-                To request a correction or deletion of any record above, contact <a href="mailto:info@pbhsjrotc.com" className="text-yellow-500 hover:underline">info@pbhsjrotc.com</a>.
+                To request a correction or deletion of any record above, ask your instructors. Your school controls these records.
               </p>
             </div>
           )}
@@ -1103,7 +1103,7 @@ const MyProfile = () => {
                       <BellOff size={15} className="text-red-500 shrink-0" /> Notifications blocked
                     </p>
                     <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-1">
-                      Your browser is blocking notifications. Go to your browser settings → Site permissions → Notifications → allow pbhsjrotc.com.
+                      Your browser is blocking notifications. Go to your browser settings → Site permissions → Notifications → allow this site.
                     </p>
                   </>
                 )}
