@@ -10,6 +10,7 @@ import { rowsToDocs } from '../lib/rows';
 import { useAuth } from '../contexts/AuthContext';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { writeLog } from '../lib/writeLog';
+import { useActiveOrg } from '../contexts/OrgContext';
 import { useMyOrganizations, hoursRules, hoursYearStart, downloadCsv } from '../lib/orgs';
 import {
   Clock, CheckCircle, XCircle, Plus, User, Calendar,
@@ -235,7 +236,13 @@ export default function AdminServiceHours({ hideHeader = false }) {
     () => orgs.filter(o => o.membershipStatus === 'active' && o.level > 0 && o.modules.includes('service_hours')),
     [orgs],
   );
-  const [orgId, setOrgId] = useState(null);
+  // On its own page the organization follows the portal's switcher; inside
+  // the JROTC staff hub (hideHeader) it starts on JROTC and switches locally,
+  // so the hub's nav stays on JROTC.
+  const { activeOrg, setActiveOrg } = useActiveOrg();
+  const [localOrgId, setLocalOrgId] = useState(null);
+  const orgId = hideHeader ? localOrgId : activeOrg?.id;
+  const setOrgId = hideHeader ? setLocalOrgId : setActiveOrg;
   const org = hoursOrgs.find(o => o.id === orgId) || hoursOrgs.find(o => o.template === 'jrotc') || hoursOrgs[0] || null;
   const rules = hoursRules(org);
   const canReview = !!org && org.level >= rules.approveLevel;

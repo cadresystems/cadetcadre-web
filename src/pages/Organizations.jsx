@@ -7,15 +7,16 @@
 // See docs/ORGANIZATIONS.md.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useActiveOrg } from '../contexts/OrgContext';
 import { supabase } from '../lib/supabase';
 import { live, must } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { useConfirm } from '../contexts/ConfirmContext';
-import { useMyOrganizations, useIsSchoolAdmin, LEADER_LEVEL, ORG_ADMIN_LEVEL, hoursRules } from '../lib/orgs';
+import { useMyOrganizations, useIsSchoolAdmin, useOrgRoles, LEADER_LEVEL, ORG_ADMIN_LEVEL, hoursRules } from '../lib/orgs';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { platformUrl } from '../lib/site';
-import { Users2, Plus, Loader2, Check, X, LogOut, Settings, Clock, ChevronDown, ChevronUp, CalendarDays } from 'lucide-react';
+import { Users2, Plus, Loader2, Check, X, LogOut, Settings, Clock, ChevronDown, ChevronUp, ArrowRight, CalendarDays } from 'lucide-react';
 
 const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl';
 const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-yellow-500 outline-none';
@@ -33,18 +34,14 @@ function useSchoolOrganizations() {
   return rows;
 }
 
-function useOrgRoles() {
-  const [roles, setRoles] = useState([]);
-  useEffect(() => {
-    supabase.from('org_roles').select('*').order('sort').then(({ data }) => setRoles(data || []));
-  }, []);
-  return roles;
-}
-
 export default function Organizations() {
   const { user, userData } = useAuth();
   const confirm = useConfirm();
   const { orgs: mine, loading } = useMyOrganizations();
+  const { setActiveOrg } = useActiveOrg();
+  const navigate = useNavigate();
+  // Opens an organization: picks it in the switcher and goes to its pages.
+  const openOrg = (org, path) => { setActiveOrg(org.id); navigate(path); };
   const all = useSchoolOrganizations();
   const roles = useOrgRoles();
   const isSchoolAdmin = useIsSchoolAdmin();
@@ -105,15 +102,25 @@ export default function Organizations() {
                           : o.membershipStatus === 'suspended' ? 'Suspended'
                           : [o.roleLabel, o.title].filter(Boolean).join(' · ')}
                       </p>
-                      {o.membershipStatus === 'active' && o.modules.includes('service_hours') && (
-                        <Link to="/admin/service-hours" className="text-xs font-bold text-yellow-600 dark:text-yellow-400 inline-flex items-center gap-1 mt-2 mr-3">
-                          <Clock size={11} /> Service hours
-                        </Link>
-                      )}
-                      {o.membershipStatus === 'active' && o.template !== 'jrotc' && o.modules.includes('events') && (
-                        <Link to={`/admin/club/events?org=${o.id}`} className="text-xs font-bold text-yellow-600 dark:text-yellow-400 inline-flex items-center gap-1 mt-2">
-                          <CalendarDays size={11} /> Calendar
-                        </Link>
+                      {o.membershipStatus === 'active' && (
+                        <div className="flex flex-wrap gap-3 mt-2">
+                          <button type="button" onClick={() => openOrg(o, o.template === 'jrotc' ? '/admin/my' : '/admin/club')}
+                            className="text-xs font-bold text-yellow-600 dark:text-yellow-400 inline-flex items-center gap-1">
+                            <ArrowRight size={11} /> Open
+                          </button>
+                          {o.modules.includes('service_hours') && (
+                            <button type="button" onClick={() => openOrg(o, '/admin/service-hours')}
+                              className="text-xs font-bold text-yellow-600 dark:text-yellow-400 inline-flex items-center gap-1">
+                              <Clock size={11} /> Service hours
+                            </button>
+                          )}
+                          {o.template !== 'jrotc' && o.modules.includes('events') && (
+                            <button type="button" onClick={() => openOrg(o, '/admin/club/events')}
+                              className="text-xs font-bold text-yellow-600 dark:text-yellow-400 inline-flex items-center gap-1">
+                              <CalendarDays size={11} /> Calendar
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                     {o.template !== 'jrotc' && (
@@ -169,9 +176,9 @@ export default function Organizations() {
   );
 }
 
-function ManageOrg({ org, me, roles, isSchoolAdmin }) {
+export function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }) {
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [members, setMembers] = useState([]);
   const [err, setErr] = useState('');
   const myLevel = me?.level || 0;

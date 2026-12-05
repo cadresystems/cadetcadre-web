@@ -12,12 +12,13 @@
 // club from ?org=<id>, else the user's first club.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import { useActiveOrg } from '../contexts/OrgContext';
 import { supabase } from '../lib/supabase';
 import { live, must } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import AdminPageHeader from '../components/AdminPageHeader';
-import { useMyOrganizations, eventsRules, downloadCsv } from '../lib/orgs';
+import { eventsRules, downloadCsv } from '../lib/orgs';
 import {
   CalendarDays, Plus, MapPin, Clock, Loader2, Pencil, Trash2, Ban, RotateCcw,
   ClipboardCheck, KeyRound, X, Download, CheckCircle,
@@ -502,15 +503,11 @@ export function ClubEventsPanel({ org }) {
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
+// The calendar of the club picked in the sidebar's organization switcher.
 export default function ClubEvents() {
-  const { orgs, loading } = useMyOrganizations();
-  const [params, setParams] = useSearchParams();
-  const clubs = useMemo(
-    () => orgs.filter(o => o.template !== 'jrotc' && o.membershipStatus === 'active' && o.level > 0
-      && (o.modules || []).includes('events')),
-    [orgs],
-  );
-  const org = clubs.find(o => o.id === params.get('org')) || clubs[0] || null;
+  const { activeOrg, loading } = useActiveOrg();
+  if (activeOrg && activeOrg.template === 'jrotc') return <Navigate to="/admin/my" replace />;
+  const org = activeOrg && activeOrg.level > 0 && (activeOrg.modules || []).includes('events') ? activeOrg : null;
 
   return (
     <div className="p-4 md:p-6 space-y-6">
@@ -519,16 +516,6 @@ export default function ClubEvents() {
         meta={org ? 'Meetings, events and attendance' : null}
         icon={CalendarDays}
       />
-      {clubs.length > 1 && (
-        <div className="flex flex-wrap gap-1 bg-slate-100 dark:bg-white/5 rounded-lg p-1 w-fit">
-          {clubs.map(o => (
-            <button key={o.id} onClick={() => setParams({ org: o.id })}
-              className={`text-xs font-bold px-3 py-1 rounded-md transition-colors ${org?.id === o.id ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
-              {o.shortName || o.name}
-            </button>
-          ))}
-        </div>
-      )}
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div>
       ) : org ? (
@@ -536,8 +523,8 @@ export default function ClubEvents() {
       ) : (
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <CalendarDays size={32} className="mx-auto mb-3 opacity-40" />
-          <p className="text-sm font-bold">You're not an active member of a club yet</p>
-          <Link to="/admin/organizations" className="text-xs underline mt-1 inline-block">Find a club to join</Link>
+          <p className="text-sm font-bold">{activeOrg ? `${activeOrg.name} doesn't use the calendar` : "You're not an active member of a club yet"}</p>
+          <Link to="/admin/organizations" className="text-xs underline mt-1 inline-block">{activeOrg ? 'See all clubs' : 'Find a club to join'}</Link>
         </div>
       )}
     </div>
