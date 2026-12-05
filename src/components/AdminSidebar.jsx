@@ -22,6 +22,8 @@ import {
   ChevronRight,
   CalendarDays,
   Award,
+  LayoutDashboard,
+  Clock,
   GraduationCap,
   Shield,
 } from 'lucide-react';
@@ -29,6 +31,9 @@ import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../cons
 import { clearDeviceTrust, isDeviceTrusted } from '../hooks/useIdleLogout';
 import { getInitials } from '../utils/getInitials';
 import ScrambleText from './ScrambleText';
+import OrgSwitcher from './OrgSwitcher';
+import { useActiveOrg } from '../contexts/OrgContext';
+import { isJrotc } from '../lib/orgSwitch';
 
 const AdminSidebar = ({
   open = false,
@@ -38,6 +43,10 @@ const AdminSidebar = ({
 }) => {
   const { userData, role, loading } = useAuth();
   const location = useLocation();
+  const { activeOrg } = useActiveOrg();
+  // A club picked in the switcher shows the club's nav; JROTC (or no pick
+  // yet, for a JROTC account) keeps the battalion nav below.
+  const clubOrg = activeOrg && !isJrotc(activeOrg) ? activeOrg : null;
   const [, setRequestCount] = useState(0);
   const [, setSupplyCount]  = useState(0);
   const [, setIsOnTeam] = useState(false);
@@ -186,7 +195,7 @@ const AdminSidebar = ({
         {/* Branding — hidden in collapsed desktop mode */}
         <div className={collapsed ? 'lg:hidden' : ''}>
           <h2 className="text-base font-black uppercase italic tracking-tighter text-yellow-500 leading-tight">
-            <ScrambleText text="Battalion" trigger="hover" speed={25} />
+            <ScrambleText text={clubOrg ? 'Club' : 'Battalion'} trigger="hover" speed={25} />
           </h2>
           <p className="text-[9px] text-slate-400 dark:text-slate-600 uppercase font-bold tracking-[0.2em] mt-0.5">Admin Portal</p>
         </div>
@@ -207,6 +216,9 @@ const AdminSidebar = ({
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
       </div>
+
+      {/* ── Organization switcher (JROTC / clubs) ─────────────────────────────── */}
+      <OrgSwitcher collapsed={collapsed} onNavigate={onClose} />
 
       {/* ── Profile quick link ────────────────────────────────────────────────── */}
       {collapsed ? (
@@ -266,9 +278,18 @@ const AdminSidebar = ({
           )}
         </Link>
 
+        {clubOrg || userData?.jrotc === false ? (
+          /* ── CLUB (picked in the switcher; club-only accounts always) ── */
+          <div className={`${collapsed ? '' : 'space-y-0.5'}`}>
+            {clubOrg && navLink('/admin/club', LayoutDashboard, 'Club Home')}
+            {clubOrg?.modules.includes('events') && navLink('/admin/club/events', CalendarDays, 'Calendar')}
+            {clubOrg?.modules.includes('service_hours') && navLink('/admin/service-hours', Clock, 'Service Hours')}
+            {navLink('/admin/organizations', Users2, 'All Clubs')}
+          </div>
+        ) : (
+        <>
         {userData?.jrotc !== false && navLink('/admin/my', Award, 'My Record')}
         {navLink('/admin/organizations', Users2, 'Clubs')}
-        {userData?.jrotc === false && navLink('/admin/service-hours', Award, 'Service Hours')}
 
         {loading ? (
           <div className="space-y-1.5 mt-3 px-1">
@@ -305,6 +326,9 @@ const AdminSidebar = ({
           {navLink('/admin/scholarships', GraduationCap, 'Scholarships')}
           {isCommander && !['company_master_sergeant', 'company_1sg', 'company_xo', 'company_commander'].includes(role) && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
         </div>
+
+        </>
+        )}
 
         {/* ── PORTAL ─────────────────────────────────────────── */}
         <div className={`mt-3 pt-3 border-t border-slate-100 dark:border-white/5 ${collapsed ? '' : 'space-y-0.5'}`}>

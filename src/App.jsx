@@ -1,9 +1,11 @@
-import React, { useEffect, Suspense, lazy } from 'react';
+import React, { useEffect, useEffectEvent, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { useIdleLogout } from './hooks/useIdleLogout';
 import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL, ADMIN_LEVEL } from './constants';
 import { canAccessRoute } from './lib/authz';
+import { useActiveOrg } from './contexts/OrgContext';
+import { isJrotc, isSharedPath, orgHome } from './lib/orgSwitch';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ConfirmProvider } from './contexts/ConfirmContext';
 import { setAnalyticsAdminMode } from './lib/analytics';
@@ -95,6 +97,7 @@ const KnowledgeQuiz       = lazy(() => import('./pages/KnowledgeQuiz'));
 const CadetPortal         = lazy(() => import('./pages/CadetPortal'));
 const AdminServiceHours   = lazy(() => import('./pages/AdminServiceHours'));
 const Organizations       = lazy(() => import('./pages/Organizations'));
+const ClubHome            = lazy(() => import('./pages/ClubHome'));
 const AdminAttendance     = lazy(() => import('./pages/AdminAttendance'));
 const AdminScholarshipBoard = lazy(() => import('./pages/AdminScholarshipBoard'));
 const AdminAFIPrep          = lazy(() => import('./pages/AdminAFIPrep'));
@@ -130,6 +133,19 @@ const RESTRICTED_CMD = ['sergeant_major', 'battalion_commander', 'battalion_csm'
 const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, clubRoute = false }) => {
   const { user, role, userData, loading } = useAuth();
   const location = useLocation();
+  const { orgs, activeOrg, setActiveOrg } = useActiveOrg();
+
+  // Opening a JROTC page (a link, bookmark or the back button) while a club
+  // is picked in the switcher moves the portal back to JROTC, so the nav
+  // matches the page. Pages for any organization keep the current pick.
+  // Runs when the page changes, not when the pick changes, so picking a club
+  // from a JROTC page isn't undone before the switcher navigates away.
+  const jrotcId = orgs.find(o => isJrotc(o) && o.membershipStatus === 'active')?.id;
+  const onClub = !!activeOrg && !isJrotc(activeOrg);
+  const backToJrotc = useEffectEvent(() => { if (onClub) setActiveOrg(jrotcId); });
+  useEffect(() => {
+    if (!clubRoute && jrotcId && !isSharedPath(location.pathname)) backToJrotc();
+  }, [location.pathname, jrotcId, clubRoute]);
 
   if (loading) return (
     <PageLoader />
@@ -150,7 +166,7 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, clubR
   // Absent field (undefined) = existing account = treated as approved.
   // Club-only accounts (NHS, Key Club… but not JROTC) use the club pages only.
   if (userData?.jrotc === false && !clubRoute) {
-    return <Navigate to="/admin/organizations" replace />;
+    return <Navigate to="/admin/club" replace />;
   }
 
   if (userData && userData.approved === false && !clubRoute) {
@@ -205,6 +221,14 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, clubR
   })();
 
   return <SchoolStatusGate>{gated}</SchoolStatusGate>;
+};
+
+// Where sign-in lands: the home page of the organization picked last
+// (My Record for JROTC, Club home for a club).
+const PortalHome = () => {
+  const { activeOrg, loading } = useActiveOrg();
+  if (loading) return <PageLoader />;
+  return <Navigate to={activeOrg ? orgHome(activeOrg) : '/admin/my'} replace />;
 };
 
 // Sends a school site's /privacy and /terms to the platform's single copy.
@@ -327,7 +351,7 @@ const AppContent = () => {
               /admin (login) and /admin/signup are outside this wrapper on purpose —
               those pages don't need the authenticated sidebar. */}
           <Route element={<AdminLayout />}>
-            <Route path="/admin/dashboard" element={<Navigate to="/admin/my" replace />} />
+            <Route path="/admin/dashboard" element={<PortalHome />} />
             {/* Gated: S4 assistants, company command (CC/XO/1SG), S4 logistics,
                 and battalion command (adminLevel override). All lower tiers are
                 redirected — cadets, squad/platoon leadership don't have access. */}
@@ -505,6 +529,9 @@ const AppContent = () => {
 
             {/* Clubs: join, manage and create organizations at your school */}
             <Route path="/admin/organizations" element={<ProtectedRoute clubRoute><Organizations /></ProtectedRoute>} />
+
+            {/* Club home — the club picked in the sidebar's organization switcher */}
+            <Route path="/admin/club" element={<ProtectedRoute clubRoute><ClubHome /></ProtectedRoute>} />
 
             {/* Service Hours — for every organization the user belongs to; rules per organization */}
             <Route

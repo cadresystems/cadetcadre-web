@@ -13,6 +13,8 @@ import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Menu, MessageSquare, Bug, Lightbulb, MessageCircle, X, Send, Loader2, ShieldAlert } from 'lucide-react';
 import AdminSidebar from './AdminSidebar';
+import { ActiveOrgName } from './OrgSwitcher';
+import { OrgProvider } from '../contexts/OrgContext';
 import SessionLockScreen from './SessionLockScreen';
 import Footer from './Footer';
 import { supabase } from '../lib/supabase';
@@ -254,6 +256,7 @@ const AdminLayout = () => {
   const handleSidebarClose = () => setSidebarOpen(false);
 
   return (
+    <OrgProvider>
     <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
       <AdminSidebar
         open={sidebarOpen}
@@ -282,8 +285,8 @@ const AdminLayout = () => {
           >
             <Menu size={20} />
           </button>
-          <span className="text-yellow-500 font-black text-sm uppercase italic tracking-tight select-none">
-            Battalion HQ
+          <span className="text-yellow-500 font-black text-sm uppercase italic tracking-tight select-none truncate">
+            <ActiveOrgName fallback="Battalion HQ" />
           </span>
         </div>
 
@@ -298,6 +301,7 @@ const AdminLayout = () => {
       {/* Session soft-lock overlay — shown on idle, cleared by password re-entry */}
       {locked && <SessionLockScreen onUnlock={() => setLocked(false)} />}
     </div>
+    </OrgProvider>
   );
 };
 

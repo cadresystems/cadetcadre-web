@@ -72,6 +72,15 @@ export function useIsSchoolAdmin() {
   return !!uid && state.uid === uid && state.value;
 }
 
+// Every template's roles (org_roles), for role pickers.
+export function useOrgRoles() {
+  const [roles, setRoles] = useState([]);
+  useEffect(() => {
+    supabase.from('org_roles').select('*').order('sort').then(({ data }) => setRoles(data || []));
+  }, []);
+  return roles;
+}
+
 // Turns rows into a CSV file download.
 export function downloadCsv(filename, header, rows) {
   const esc = (v) => {
