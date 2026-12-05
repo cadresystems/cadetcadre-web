@@ -157,4 +157,4 @@ Pages call the upload helpers in `src/utils/` and the `/api/...` endpoints.
 The Files & server group keeps those function signatures and URLs, so other
 groups don't need to change upload or API calls.
 
-For now PBHS data is not imported, so each school starts empty. An import tool can come later.
+Schools start empty. To bring in a school's Firestore data (PBHS first), see [PBHS_IMPORT.md](PBHS_IMPORT.md).

@@ -31,3 +31,10 @@ yarn-error.log*
 
 # Vercel
 .vercel
+
+# Firestore import (cadet data and keys; see docs/PBHS_IMPORT.md)
+pbhs-export*.json
+*-export.json
+import-sql/
+*service-account*.json
+!scripts/firestore-import/fixtures/*.json
