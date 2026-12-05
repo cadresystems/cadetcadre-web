@@ -3,7 +3,8 @@ name: Deploy
 # Builds the site and deploys it to Cloudflare Workers (static assets).
 # Pull requests: build + dry-run only. Push to main: real deploy.
 # Needs repository secret CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers"
-# template) and VITE_SUPABASE_URL and
+# template, plus Zone > DNS > Edit, with cadetcadre.com among its zones, for the
+# domain routes in wrangler.jsonc) and VITE_SUPABASE_URL and
 # VITE_SUPABASE_PUBLISHABLE_KEY (public values; repository variables or secrets both work).
 # Optional public variables: VAPID_PUBLIC_KEY (Web Push), VITE_TURNSTILE_SITE_KEY,
 # VITE_CF_ANALYTICS_TOKEN, VITE_AUTH_PROVIDERS ("google,azure": which sign-in
@@ -41,6 +42,31 @@ jobs:
       - name: Check deploy bundle
         if: github.event_name == 'pull_request'
         run: npx --yes wrangler@4 deploy --dry-run --var "SUPABASE_URL:${VITE_SUPABASE_URL:-https://example.supabase.co}"
+      # School sites (pbhs.cadetcadre.com) reach the Worker through the
+      # *.cadetcadre.com route in wrangler.jsonc, which only works when a
+      # proxied "*" DNS record exists. Create it once; never fail the deploy.
+      - name: Make sure school subdomains resolve
+        if: github.event_name == 'push'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          api=https://api.cloudflare.com/client/v4
+          auth=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}")
+          zone=$(curl -sS "${auth[@]}" "$api/zones?name=cadetcadre.com" | jq -r '.result[0].id // empty' || true)
+          if [ -z "$zone" ]; then
+            echo "::warning::Can't see the cadetcadre.com zone. Give CLOUDFLARE_API_TOKEN Zone > Zone > Read and Zone > DNS > Edit on cadetcadre.com."
+            exit 0
+          fi
+          found=$(curl -sS -G "${auth[@]}" "$api/zones/$zone/dns_records" --data-urlencode 'name=*.cadetcadre.com' | jq -r 'if .success then (.result | length) else "error" end' || echo error)
+          if [ "$found" = "0" ]; then
+            out=$(curl -sS -X POST "${auth[@]}" -H 'Content-Type: application/json' "$api/zones/$zone/dns_records" \
+              -d '{"type":"AAAA","name":"*","content":"100::","proxied":true,"comment":"School subdomains, served by the cadetcadre-web Worker route"}')
+            if [ "$(echo "$out" | jq -r .success)" = "true" ]; then echo "Created the * record."; else echo "::warning::Couldn't create the * DNS record: $(echo "$out" | jq -c .errors). Add Zone > DNS > Edit to CLOUDFLARE_API_TOKEN."; fi
+          elif [ "$found" = "error" ]; then
+            echo "::warning::Couldn't read DNS records. Add Zone > DNS > Edit to CLOUDFLARE_API_TOKEN."
+          else
+            echo "The * record is already there."
+          fi
       - name: Deploy to Cloudflare
         if: github.event_name == 'push'
         run: |
