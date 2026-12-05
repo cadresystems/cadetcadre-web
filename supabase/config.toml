@@ -80,3 +80,13 @@ content_path = "./supabase/templates/identity_linked.html"
 enabled = true
 subject = "A sign-in method was removed from your CadetCadre account"
 content_path = "./supabase/templates/identity_unlinked.html"
+
+[auth.email.notification.mfa_factor_enrolled]
+enabled = true
+subject = "Two-step verification was added to your CadetCadre account"
+content_path = "./supabase/templates/mfa_factor_enrolled.html"
+
+[auth.email.notification.mfa_factor_unenrolled]
+enabled = true
+subject = "Two-step verification was removed from your CadetCadre account"
+content_path = "./supabase/templates/mfa_factor_unenrolled.html"
