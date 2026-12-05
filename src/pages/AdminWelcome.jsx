@@ -8,6 +8,9 @@ import { CheckCircle } from 'lucide-react';
 import TermsAcceptance from '../components/TermsAcceptance';
 import { needsTermsAcceptance, termsAcceptedFields } from '../lib/terms';
 import { BRAND } from '../platform/brand';
+import { Lockup } from '../platform/Brand';
+
+const DISPLAY_FONT = { fontFamily: "'Rajdhani', 'Barlow Semi Condensed', system-ui, sans-serif" };
 
 // ─────────────────────────────────────────────
 // Step indicator pip
@@ -15,11 +18,11 @@ import { BRAND } from '../platform/brand';
 const StepPip = ({ number, active, done, label }) => (
   <div className="flex flex-col items-center gap-1.5">
     <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition-all
-      ${done ? 'bg-green-500 text-white' : active ? 'bg-yellow-500 text-slate-950' : 'bg-white/10 text-slate-500'}`}>
+      ${done ? 'bg-green-500 text-white' : active ? 'bg-[#1B6CA8] text-white' : 'bg-white/10 text-slate-500'}`}>
       {done ? <CheckCircle size={14} /> : number}
     </div>
     <span className={`text-[9px] font-black uppercase tracking-widest transition-colors
-      ${active ? 'text-yellow-500' : done ? 'text-green-500' : 'text-slate-600'}`}>
+      ${active ? 'text-[#C9A84C]' : done ? 'text-green-500' : 'text-slate-600'}`}>
       {label}
     </span>
   </div>
@@ -90,24 +93,24 @@ const AdminWelcome = () => {
   // ─────────────────────────────────────────────
   if (step === 'loading' || step === 'completing') {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-yellow-500" />
+      <div className="min-h-screen bg-[#080F18] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-[#C9A84C]" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-[#080F18] flex flex-col items-center justify-center p-4">
       {/* Wordmark */}
       <div className="mb-8 text-center">
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mb-1">{BRAND.wordmark[0]}<span className="text-[#C9A84C]">{BRAND.wordmark[1]}</span></p>
-        <h1 className="text-2xl font-black uppercase italic tracking-tighter text-white">
-          Welcome to the <span className="text-yellow-500">Portal</span>
+        <Lockup size={30} wordSize={22} />
+        <h1 className="mt-4 text-[26px] leading-8 font-bold tracking-[0.02em] text-white" style={DISPLAY_FONT}>
+          Welcome to the portal
         </h1>
       </div>
 
       {/* Card */}
-      <div className="w-full max-w-sm bg-slate-900 border border-white/5 rounded-3xl p-6 shadow-2xl">
+      <div className="w-full max-w-md bg-[#0D1B2A] border border-[#1F3247] rounded-2xl p-6 shadow-2xl">
 
         {/* Step indicators */}
         <div className="flex items-center gap-2 mb-8">
@@ -120,8 +123,8 @@ const AdminWelcome = () => {
         {step === 'mfa' && (
           <div className="space-y-5">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-yellow-500 mb-1">Step 2 of 2</p>
-              <h2 className="text-xl font-black uppercase italic tracking-tight text-white">Secure Your Account</h2>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#C9A84C] mb-1" style={DISPLAY_FONT}>Step 2 of 2</p>
+              <h2 className="text-[24px] leading-7 font-bold tracking-[0.02em] text-white" style={DISPLAY_FONT}>Secure your account</h2>
               <p className="text-xs text-slate-400 font-medium mt-1">
                 {mfaMandatory
                   ? 'Two-step verification is required for your role. Link an authenticator app to continue.'
@@ -130,8 +133,8 @@ const AdminWelcome = () => {
             </div>
 
             {mfaMandatory && (
-              <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-xl px-3 py-2">
-                <p className="text-[10px] font-black uppercase tracking-widest text-yellow-500">Required for your role</p>
+              <div className="bg-[#C9A84C]/10 border border-[#C9A84C]/25 rounded-xl px-3 py-2">
+                <p className="text-[10px] font-black uppercase tracking-widest text-[#C9A84C]">Required for your role</p>
               </div>
             )}
 
@@ -143,14 +146,11 @@ const AdminWelcome = () => {
         {step === 'tos' && (
           <div className="space-y-4">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-yellow-500 mb-1">Step 1 of 2</p>
-              <h2 className="text-xl font-black uppercase italic tracking-tight text-white">Terms & Privacy</h2>
-              <p className="text-xs text-slate-400 font-medium mt-1">
-                Review and agree before entering the portal.
-              </p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#C9A84C] mb-1" style={DISPLAY_FONT}>Step 1 of 2</p>
+              <h2 className="text-[24px] leading-7 font-bold tracking-[0.02em] text-white" style={DISPLAY_FONT}>Terms of Service &amp; Privacy</h2>
             </div>
 
-            <TermsAcceptance onAgree={acceptTos} saving={tosSaving} error={tosError} buttonLabel="Agree & Continue" />
+            <TermsAcceptance onAgree={acceptTos} saving={tosSaving} error={tosError} buttonLabel="Agree and continue" />
           </div>
         )}
       </div>

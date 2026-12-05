@@ -9,7 +9,6 @@ import { updateProfile, DELETE } from '../lib/profiles';
 import TotpEnroll from '../components/TotpEnroll';
 import PasskeyManager from '../components/PasskeyManager';
 import { ROLE_LABELS, ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
-import Footer from '../components/Footer';
 import { ArrowLeft, Mail, Phone, Save, KeyRound, CheckCircle, Trash2, Camera, Loader2, Sun, Moon, Monitor, Smartphone, ShieldCheck, ShieldOff, BookOpen, Calendar, FileText, Activity, DollarSign, Shirt, Bell, BellOff, MailCheck, MailX, UploadCloud, X, Award, ClipboardList } from 'lucide-react';
 import { requestAndStoreToken, removeAndClearToken, getCurrentToken } from '../lib/fcm';
 import { uploadToCloudinary } from '../utils/cloudinaryUpload';
@@ -1210,7 +1209,6 @@ const MyProfile = () => {
           )}
         </div>
       </div>
-      <Footer />
     </div>
   );
 };
