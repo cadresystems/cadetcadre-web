@@ -9,7 +9,7 @@ export const PRIVACY = {
   effective: '[EFFECTIVE DATE]',
   updated: '[LAST UPDATED DATE]',
   body: `
-This Privacy Policy explains how Cadre Systems ("we," "us") handles personal information in CadetCadre (cadetcadre.com) and ClubCadre ([CLUBCADRE DOMAIN]), their school subdomains, and related apps (together, the "Service"). CadetCadre helps high schools run JROTC units; ClubCadre helps them run clubs, honor societies, teams, student government, and service groups. Both are independent and are not affiliated with any government agency or national organization, including the U.S. Army, U.S. Army Cadet Command, or the Department of Defense.
+This Privacy Policy explains how Cadre Systems ("we," "us") handles personal information in CadetCadre (cadetcadre.com) and ClubCadre (clubcadre.com), their school subdomains, and related apps (together, the "Service"). CadetCadre helps high schools run JROTC units; ClubCadre helps them run clubs, honor societies, teams, student government, and service groups. Both are independent and are not affiliated with any government agency or national organization, including the U.S. Army, U.S. Army Cadet Command, or the Department of Defense.
 
 ## Our student privacy promises
 

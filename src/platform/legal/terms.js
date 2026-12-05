@@ -11,7 +11,7 @@ export const TERMS = {
   body: `
 ## 1. About these Terms
 
-These Terms of Service ("Terms") are an agreement between you and Cadre Systems ("we," "us"), which runs CadetCadre (for JROTC units, at cadetcadre.com) and ClubCadre (for clubs and other student organizations, at [CLUBCADRE DOMAIN]), their school subdomains, and any related apps (together, the "Service"). By creating an account or using the Service, you agree to these Terms and to our [Privacy Policy](/privacy). If you do not agree, do not use the Service.
+These Terms of Service ("Terms") are an agreement between you and Cadre Systems ("we," "us"), which runs CadetCadre (for JROTC units, at cadetcadre.com) and ClubCadre (for clubs and other student organizations, at clubcadre.com), their school subdomains, and any related apps (together, the "Service"). By creating an account or using the Service, you agree to these Terms and to our [Privacy Policy](/privacy). If you do not agree, do not use the Service.
 
 **Independent service.** CadetCadre and ClubCadre are independent software. They are not affiliated with, endorsed by, or sponsored by any government agency or any national organization whose programs schools run, including the U.S. Army, U.S. Army Cadet Command, any other branch of the U.S. Armed Forces, the Department of Defense, or national honor societies and student associations. Program names (such as JROTC or National Honor Society) are used only to describe how a school uses the Service for its own organization.
 

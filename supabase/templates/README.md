@@ -35,15 +35,15 @@ file, and Save. Security notices also need their toggle turned on.
 
 The logo is `public/email/cadetcadre-mark.png`, loaded from
 `{{ .SiteURL }}/email/cadetcadre-mark.png`. Set Authentication → URL
-Configuration → Site URL to the live site (today the workers.dev address,
-later the real domain) or the logo shows as a blank square. Nothing in the
+Configuration → Site URL to the live site (`https://cadetcadre.com`) or the
+logo shows as a blank square. Nothing in the
 templates names a domain, so buying one needs no template change.
 
 ## Sender address
 
 Supabase's built-in mailer sends from its own address, is rate-limited to a
 couple of emails an hour, and is meant for testing. To send from
-`no-reply@<our domain>`, once the domain is bought: verify it in Resend (the
+`no-reply@cadetcadre.com`: verify cadetcadre.com in Resend (the
 same account the Worker uses), then in Supabase → Authentication → Emails →
 SMTP Settings turn on custom SMTP with host `smtp.resend.com`, port 465,
 user `resend`, password = a Resend API key, sender name `CadetCadre`.

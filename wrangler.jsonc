@@ -27,10 +27,27 @@
   ],
   // Daily at 10:00 UTC (6 AM Eastern); Mondays send the weekly digest.
   "triggers": { "crons": ["0 10 * * *"] },
-  // Keep plain variables set in the dashboard (APP_URL, DEFAULT_SCHOOL_SLUG...)
+  // Keep plain variables set in the dashboard (DEFAULT_SCHOOL_SLUG...)
   // when deploying.
   "keep_vars": true,
+  // The live domain (bought 2026-12, on this Cloudflare account).
+  //   cadetcadre.com      Custom Domain: Cloudflare creates its DNS record and
+  //                        certificate on deploy.
+  //   *.cadetcadre.com    Route for every school site (pbhs.cadetcadre.com),
+  //                        plus www. and app. Wildcards can't be Custom
+  //                        Domains, so this needs a proxied "*" DNS record,
+  //                        which the deploy workflow creates if it's missing.
+  // The deploy token needs Zone > Workers Routes > Edit and Zone > DNS > Edit
+  // on cadetcadre.com.
+  // Keep the workers.dev address up for testing.
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "cadetcadre.com", "custom_domain": true },
+    { "pattern": "*.cadetcadre.com/*", "zone_name": "cadetcadre.com" }
+  ],
   "vars": {
+    // Links in emails and file URLs (worker/lib/http.js appUrl).
+    "APP_URL": "https://cadetcadre.com",
     "EMAIL_FROM": "CadetCadre <noreply@cadetcadre.com>",
     "VAPID_SUBJECT": "mailto:support@cadetcadre.com"
   },

@@ -19,6 +19,7 @@ export const SISTER = {
   name: 'ClubCadre',
   pitch: 'for every club and honor society at your school',
   when: '2027',
+  domain: 'clubcadre.com',
 };
 
 export const siteAddress = (slug = 'yourschool') => `${slug}.${BRAND.domain}`;

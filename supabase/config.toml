@@ -10,8 +10,16 @@ extra_search_path = ["public", "extensions"]
 major_version = 17
 
 [auth]
-site_url = "https://cadetcadre-web.pages.dev"
-additional_redirect_urls = ["https://app.cadetcadre.com"]
+site_url = "https://cadetcadre.com"
+# Sign-in only happens on the platform site; the workers.dev address stays
+# for testing. Keep in step with Dashboard -> Authentication -> URL Configuration.
+additional_redirect_urls = [
+  "https://cadetcadre.com/**",
+  "https://www.cadetcadre.com/**",
+  "https://app.cadetcadre.com/**",
+  "https://cadetcadre-web.arthuro-cadresystems.workers.dev/**",
+  "http://localhost:5173/**",
+]
 enable_signup = true
 # Keep in step with src/platform/validate.js (PASSWORD_MIN, letter + number).
 minimum_password_length = 12

@@ -4,14 +4,13 @@
 //                                      central login, portal)
 //   <slug>.cadetcadre.com           -> that school's public site
 //
-// Until cadetcadre.com is connected, the test hosts (workers.dev, localhost)
-// show the platform site, and ?school=<slug> switches the tab to a school's
+// The test hosts (workers.dev, localhost) show the platform site, and ?school=<slug> switches the tab to a school's
 // public site (remembered for the tab; ?school= with no value switches back).
 //
 // Sign-in lives only on the platform site. A school subdomain sends /admin/*
 // to the platform origin, because a Supabase session is stored per origin.
 
-const ROOT_DOMAINS = ['cadetcadre.com', 'cadetcadre.org'];
+const ROOT_DOMAINS = ['cadetcadre.com'];
 const PLATFORM_SUBDOMAINS = new Set(['www', 'app']);
 const STORAGE_KEY = 'siteSchool';
 
