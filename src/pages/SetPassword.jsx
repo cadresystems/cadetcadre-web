@@ -8,6 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { KeyRound, Loader2, Mail, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { authRedirectUrl } from '../lib/site';
 import SmoothInput from '../components/SmoothInput';
 import { isStrongPassword, isLeakedPassword, LEAKED_MSG } from '../platform/validate';
 import { PasswordChecklist } from '../platform/FormBits';
@@ -52,7 +53,7 @@ const SetPassword = () => {
     e.preventDefault();
     setStatus('saving');
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/admin/set-password`,
+      redirectTo: authRedirectUrl('/admin/set-password'),
     });
     // Same message whether or not the address has an account.
     setStatus(error && !/not found/i.test(error.message) ? error.message : 'sent');

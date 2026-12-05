@@ -10,7 +10,7 @@ import {
 } from '../constants';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Turnstile from '../components/Turnstile';
-import { getSite, platformUrl } from '../lib/site';
+import { authRedirectUrl, getSite } from '../lib/site';
 import { Lockup } from '../platform/Brand';
 import AuthFooter from '../platform/AuthFooter';
 import ResendConfirmation from '../platform/ResendConfirmation';
@@ -254,7 +254,7 @@ const SignUp = () => {
           data: isClub
             ? { club_signup: { school_slug: schoolSlug, code: formData.secretCode.trim() }, profile }
             : { school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile },
-          emailRedirectTo: platformUrl('/admin'),
+          emailRedirectTo: authRedirectUrl('/admin'),
         },
       });
       if (signUpError) throw signUpError;

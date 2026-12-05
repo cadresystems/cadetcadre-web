@@ -7,7 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Turnstile from '../components/Turnstile';
-import { platformUrl } from '../lib/site';
+import { authRedirectUrl } from '../lib/site';
 
 const COOLDOWN_SECONDS = 60;
 
@@ -31,7 +31,7 @@ export default function ResendConfirmation({ email, style }) {
       const { error } = await supabase.auth.resend({
         type: 'signup',
         email: address,
-        options: { emailRedirectTo: platformUrl('/admin'), captchaToken },
+        options: { emailRedirectTo: authRedirectUrl('/admin'), captchaToken },
       });
       if (error && (error.code === 'over_email_send_rate_limit' || error.status === 429)) {
         setState('Too many emails were sent. Wait a few minutes and try again.');

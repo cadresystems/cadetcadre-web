@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { platformUrl, RESERVED_SLUGS } from '../../lib/site';
+import { authRedirectUrl, RESERVED_SLUGS } from '../../lib/site';
 import Turnstile from '../../components/Turnstile';
 import PageHero from './PageHero';
 import {
@@ -118,7 +118,7 @@ export default function RequestSchool() {
         password: f.password,
         options: {
           captchaToken,
-          emailRedirectTo: platformUrl('/admin'),
+          emailRedirectTo: authRedirectUrl('/admin'),
           data: {
             school_request: {
               name: f.name.trim(), slug, branch: f.branch, city: f.city.trim(), state: f.state.trim(),

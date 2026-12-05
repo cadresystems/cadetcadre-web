@@ -13,7 +13,7 @@
 
 import { requireUser } from '../lib/auth.js';
 import { adminClient } from '../lib/supabase.js';
-import { json, readJson } from '../lib/http.js';
+import { appUrl, json, readJson } from '../lib/http.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { sendEmail } from '../lib/email.js';
 
@@ -104,7 +104,7 @@ export default async function adminUpdateAccount(request, env) {
     }
     const schoolId = target?.school_id || caller?.school_id || null;
     const mail = (to, subject, html) => sendEmail(env, { to, subject, html, schoolId });
-    const portalUrl = new URL('/admin', request.url).toString();
+    const portalUrl = `${appUrl(env, request)}/admin`;
 
     // ── Flows that no longer need the server ─────────────────────────────────
     // Supabase confirms the email before the first sign-in, and the sign-up
@@ -149,7 +149,7 @@ export default async function adminUpdateAccount(request, env) {
     if (type === 'reset-password') {
       const targetEmail = isSelf ? user.email : target.email;
       if (!targetEmail) throw new Error('Could not resolve that account\'s email address');
-      const redirectTo = new URL('/admin/set-password', request.url).toString();
+      const redirectTo = `${appUrl(env, request)}/admin/set-password`;
       const { data, error } = await admin.auth.admin.generateLink({
         type: 'recovery', email: targetEmail, options: { redirectTo },
       });
@@ -220,7 +220,7 @@ export default async function adminUpdateAccount(request, env) {
       if (!isPlatformAdmin && ROLE_HIERARCHY[role] >= (ROLE_HIERARCHY[caller.role] || 0)) {
         return json({ error: 'Cannot assign a role at or above your own permission level.' }, 403);
       }
-      const redirectTo = new URL('/admin/set-password', request.url).toString();
+      const redirectTo = `${appUrl(env, request)}/admin/set-password`;
       const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo });
       if (error) throw error;
       const newId = invited.user.id;
