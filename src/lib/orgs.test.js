@@ -4,7 +4,7 @@ vi.mock('./supabase', () => ({ supabase: {} }));
 vi.mock('./db', () => ({ live: () => () => {} }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({}) }));
 
-const { hoursRules, hoursYearStart } = await import('./orgs');
+const { hoursRules, hoursYearStart, eventsRules } = await import('./orgs');
 
 describe('hoursRules', () => {
   it('keeps the JROTC defaults (command 45+ log, staff 70+ review)', () => {
@@ -26,5 +26,14 @@ describe('hoursYearStart', () => {
     const today = new Date().toISOString().slice(0, 10);
     expect(hoursYearStart('08-01') <= today).toBe(true);
     expect(hoursYearStart('12-31') <= today).toBe(true);
+  });
+});
+
+describe('eventsRules', () => {
+  it('lets officers (70+) manage the calendar by default', () => {
+    expect(eventsRules({ template: 'club', settings: {} })).toEqual({ manageLevel: 70 });
+  });
+  it('reads a club\'s own manage level', () => {
+    expect(eventsRules({ settings: { events: { manage_level: 80 } } }).manageLevel).toBe(80);
   });
 });
