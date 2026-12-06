@@ -131,7 +131,7 @@ const CommanderInfo = () => {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}
-                  className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 rounded-[2rem] p-6 shadow-xl shadow-slate-200/50 dark:shadow-none relative overflow-hidden group hover:border-yellow-500/30 transition-all"
+                  className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 rounded-3xl p-6 shadow-xl shadow-slate-200/50 dark:shadow-none relative overflow-hidden group hover:border-yellow-500/30 transition-all"
                 >
                   {/* Background Decoration */}
                   <div className="absolute top-0 right-0 p-3 opacity-5 group-hover:opacity-10 transition-all duration-500 pointer-events-none">
@@ -156,7 +156,7 @@ const CommanderInfo = () => {
                       )}
                     </div>
                     <div>
-                      <h4 className="text-md font-black uppercase italic tracking-tight leading-none text-slate-900 dark:text-white">{officer.displayName}</h4>
+                      <h4 className="text-md font-display font-bold uppercase tracking-wide leading-none text-slate-900 dark:text-white">{officer.displayName}</h4>
                       <p className="text-[10px] font-bold text-yellow-600 dark:text-yellow-500 uppercase tracking-widest mt-1">
                         {officer.displayRank} • {officer.displayRole}
                       </p>
@@ -205,12 +205,12 @@ const CommanderInfo = () => {
              <motion.div 
                initial={{ opacity: 0, x: 20 }}
                animate={{ opacity: 1, x: 0 }}
-               className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 rounded-[2.5rem] p-8 md:p-12 shadow-xl shadow-slate-200/50 dark:shadow-none relative overflow-hidden"
+               className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 rounded-3xl p-8 md:p-12 shadow-xl shadow-slate-200/50 dark:shadow-none relative overflow-hidden"
              >
                 <header className="mb-10 flex flex-col md:flex-row justify-between items-start border-b border-slate-100 dark:border-white/5 pb-8 relative z-10 gap-4">
                   <div>
                     <h3 className="text-[10px] font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-[0.4em] mb-2">Team Operational File</h3>
-                    <h1 className="text-4xl md:text-5xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">{team?.name}</h1>
+                    <h1 className="text-4xl md:text-5xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">{team?.name}</h1>
                     <p className="text-sm text-slate-500 dark:text-slate-400 mt-4 font-medium max-w-xl leading-relaxed">{team?.description}</p>
                   </div>
                   <Award className="text-slate-200 dark:text-slate-800 shrink-0" size={64} />
@@ -237,8 +237,8 @@ const CommanderInfo = () => {
                       <Shield size={18} className="text-yellow-600 dark:text-yellow-500" />
                       <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-900 dark:text-slate-200">Team Status</h5>
                     </div>
-                    <div className="bg-yellow-500/5 dark:bg-yellow-500/5 border border-yellow-500/20 p-8 rounded-[2rem] border-l-4 border-l-yellow-600 dark:border-l-yellow-500 shadow-inner">
-                      <p className="text-2xl font-black text-yellow-700 dark:text-white uppercase italic tracking-tighter leading-none">
+                    <div className="bg-yellow-500/5 dark:bg-yellow-500/5 border border-yellow-500/20 p-8 rounded-3xl border-l-4 border-l-yellow-600 dark:border-l-yellow-500 shadow-inner">
+                      <p className="text-2xl font-display font-bold text-yellow-700 dark:text-white uppercase tracking-wide leading-none">
                         {team?.status}
                       </p>
                       <p className="text-[10px] font-black text-yellow-600 dark:text-yellow-500/60 uppercase mt-2 tracking-widest">

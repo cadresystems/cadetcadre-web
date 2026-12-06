@@ -896,7 +896,7 @@ export default function UniformGuide() {
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-yellow-500 mb-4">
             Battalion Resources
           </p>
-          <h1 className="text-4xl md:text-6xl font-black uppercase italic text-white leading-none mb-4">
+          <h1 className="text-4xl md:text-6xl font-display font-bold uppercase text-white leading-none mb-4">
             Uniform<br /><span className="text-yellow-500">Placement Guide</span>
           </h1>
           <p className="text-slate-400 text-sm max-w-xl leading-relaxed">

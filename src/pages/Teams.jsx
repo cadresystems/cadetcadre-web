@@ -75,7 +75,7 @@ const Teams = () => {
         <Reveal>
         <header className="mb-12">
           <h2 className="text-xs font-black text-yellow-500 tracking-[0.4em] uppercase mb-4"><ScrambleText text="Extracurricular Activites" trigger="mount" speed={20} /></h2>
-          <h1 className="text-5xl md:text-7xl font-black text-slate-900 dark:text-white uppercase italic tracking-tighter font-military">
+          <h1 className="text-5xl md:text-7xl font-display font-bold text-slate-900 dark:text-white uppercase tracking-wide font-military">
             <ScrambleText text="Teams" trigger="mount" />
           </h1>
         </header>
@@ -98,7 +98,7 @@ const Teams = () => {
                   : 'bg-white dark:bg-slate-900/50 border-slate-200 dark:border-white/5 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
-                <span className="font-black uppercase italic tracking-wider text-sm">{team}</span>
+                <span className="font-display font-bold uppercase tracking-wider text-sm">{team}</span>
                 <ChevronRight size={16} className={activeTeam === team ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 transition-opacity'} />
               </button>
             ))}
@@ -133,7 +133,7 @@ const Teams = () => {
                       </div>
                     )}
                     <div>
-                      <h3 className="text-3xl font-black text-slate-900 dark:text-white uppercase italic tracking-tight">{activeTeam}</h3>
+                      <h3 className="text-3xl font-display font-bold text-slate-900 dark:text-white uppercase tracking-wide">{activeTeam}</h3>
                       <p className="text-yellow-500/80 text-[10px] font-bold uppercase tracking-widest mb-1">{currentTeam.seasonText}</p>
                       <p className="text-slate-500 dark:text-slate-400 text-sm max-w-xl leading-relaxed">{currentTeam.description}</p>
                     </div>

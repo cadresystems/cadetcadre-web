@@ -75,7 +75,7 @@ const Section = ({ title, icon: Icon, children, color = "yellow" }) => (
       <div className={`p-3 bg-${color}-500/10 rounded-2xl text-${color}-500`}>
         <Icon size={28} />
       </div>
-      <h2 className="text-2xl font-black uppercase italic tracking-tighter">{title}</h2>
+      <h2 className="text-2xl font-display font-bold uppercase tracking-wide">{title}</h2>
     </div>
     <div className="space-y-4">{children}</div>
   </div>
@@ -172,7 +172,7 @@ const CadetInfo = () => {
 
         {/* HERO HEADER */}
         <Reveal className="text-center mb-16">
-          <h1 className="text-6xl md:text-8xl font-black uppercase italic tracking-tighter mb-4">
+          <h1 className="text-6xl md:text-8xl font-display font-bold uppercase tracking-wide mb-4">
             Cadet <span className="text-yellow-500">Info</span>
           </h1>
           <div className="flex items-center justify-center gap-4 text-slate-500 font-bold uppercase tracking-[0.4em] text-xs">
@@ -186,7 +186,7 @@ const CadetInfo = () => {
         <Reveal delay={0.1} className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div className="bg-yellow-500 p-6 rounded-3xl text-slate-950 shadow-lg shadow-yellow-500/10">
             <h3 className="text-xs font-black uppercase mb-1 opacity-70 tracking-widest">The Mission</h3>
-            <p className="text-xl font-black uppercase italic leading-tight">{content.missionText}</p>
+            <p className="text-xl font-display font-bold uppercase leading-tight">{content.missionText}</p>
           </div>
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-6 rounded-3xl">
             <h3 className="text-xs font-black uppercase mb-2 text-yellow-500 tracking-widest">Definitions</h3>
@@ -270,9 +270,9 @@ const CadetInfo = () => {
               <div className="space-y-4">
                 <div className="bg-yellow-500 p-4 rounded-2xl text-slate-950 shadow-lg">
                   <p className="text-[10px] font-black uppercase opacity-60">Battalion Commander</p>
-                  <p className="text-lg font-black uppercase italic tracking-tighter">{commandStaff.bc}</p>
+                  <p className="text-lg font-display font-bold uppercase tracking-wide">{commandStaff.bc}</p>
                 </div>
-                <div className="grid grid-cols-1 gap-2 text-[13px] font-black uppercase italic">
+                <div className="grid grid-cols-1 gap-2 text-[13px] font-display font-bold uppercase ">
                   {[
                     { role: "XO", name: commandStaff.xo },
                     { role: "CSM", name: commandStaff.csm }
@@ -310,11 +310,11 @@ const CadetInfo = () => {
               <div className="space-y-2">
                 <div className="p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-black/20 flex items-center justify-between group hover:bg-slate-200 dark:hover:bg-black/40 transition-all">
                   <span className="text-[10px] text-yellow-500 font-black">SAI</span>
-                  <p className="font-black uppercase italic text-sm">{instructors.sai}</p>
+                  <p className="font-display font-bold uppercase text-sm">{instructors.sai}</p>
                 </div>
                 <div className="p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-black/20 flex items-center justify-between group hover:bg-slate-200 dark:hover:bg-black/40 transition-all">
                   <span className="text-[10px] text-yellow-500 font-black">AI</span>
-                  <p className="font-black uppercase italic text-sm">{instructors.ai}</p>
+                  <p className="font-display font-bold uppercase text-sm">{instructors.ai}</p>
                 </div>
               </div>
             </Section>
@@ -334,7 +334,7 @@ const CadetInfo = () => {
               <p className="text-[0.65rem] font-black tracking-[0.25em] uppercase text-yellow-500 mb-3">
                 Promotion Board Prep · Knowledge Quiz
               </p>
-              <h2 className="text-3xl md:text-4xl font-black uppercase italic tracking-tighter text-white leading-none mb-4">
+              <h2 className="text-3xl md:text-4xl font-display font-bold uppercase tracking-wide text-white leading-none mb-4">
                 Board<br />
                 <span className="text-yellow-500">Knowledge</span>
               </h2>
@@ -377,7 +377,7 @@ const CadetInfo = () => {
               <p className="text-[0.65rem] font-black tracking-[0.25em] uppercase text-yellow-500 mb-3">
                 Leadership Development · Cadet Self-Assessment
               </p>
-              <h2 className="text-3xl md:text-4xl font-black uppercase italic tracking-tighter text-white leading-none mb-4">
+              <h2 className="text-3xl md:text-4xl font-display font-bold uppercase tracking-wide text-white leading-none mb-4">
                 Mindset<br />
                 <span className="text-yellow-500">Readiness</span>
               </h2>

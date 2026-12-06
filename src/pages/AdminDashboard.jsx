@@ -141,7 +141,7 @@ const AdminDashboard = () => {
           <div className="w-16 h-16 rounded-full bg-yellow-500/10 flex items-center justify-center mx-auto mb-6 text-yellow-500">
             <Clock size={32} />
           </div>
-          <h1 className="text-2xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white mb-3">Pending Approval</h1>
+          <h1 className="text-2xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white mb-3">Pending Approval</h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm font-medium mb-8">
             Your Command Portal account request has been submitted. Battalion staff needs to review it and assign your rank and position before you can access the dashboard.
           </p>
@@ -163,7 +163,7 @@ const AdminDashboard = () => {
       <main className="p-10">
         <header className="flex justify-between items-start mb-12">
           <div>
-            <h1 className="text-4xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+            <h1 className="text-4xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
               Welcome, <span className="text-yellow-500">{userData?.fullName || userData?.name || 'Cadet'}</span>
             </h1>
             <div className="flex items-center gap-3 mt-2">
@@ -217,7 +217,7 @@ const AdminDashboard = () => {
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm relative overflow-hidden transition-colors">
               
               <div className="flex items-center justify-between mb-8">
-                <h2 className="text-xl font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                <h2 className="text-xl font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                   <ClipboardCheck className="text-yellow-500" /> Command Feed
                 </h2>
                 <span className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
@@ -231,7 +231,7 @@ const AdminDashboard = () => {
             {/* ── Company Announcements (read-only feed) ── */}
             {companyPosts.length > 0 && (
               <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm transition-colors">
-                <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white mb-5">
+                <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white mb-5">
                   <Building2 className="text-yellow-500 shrink-0" size={18} />
                   {isStaffOrS4 ? 'Company Announcements' : `${userData?.company} Company`}
                 </h2>
@@ -266,7 +266,7 @@ const AdminDashboard = () => {
 
           <div className="space-y-8">
             <div className="bg-gradient-to-br from-yellow-500 to-yellow-400 rounded-3xl p-8 text-slate-950 shadow-lg shadow-yellow-500/20">
-              <h3 className="font-black uppercase italic text-xl mb-1 tracking-tighter">
+              <h3 className="font-display font-bold uppercase text-xl mb-1 tracking-wide">
                 Quick Glance
               </h3>
               <p className="text-[10px] font-black opacity-70 mb-6 uppercase tracking-[0.2em]">

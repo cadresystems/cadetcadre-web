@@ -45,13 +45,13 @@ const StatTile = ({ icon: Icon, label, value, sub }) => (
       <Icon size={16} />
       <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">{label}</span>
     </div>
-    <p className="text-3xl font-black italic text-slate-900 dark:text-white leading-none">{value}</p>
+    <p className="text-3xl font-display font-bold text-slate-900 dark:text-white leading-none">{value}</p>
     {sub && <p className="text-[10px] text-slate-400 dark:text-slate-600 font-bold uppercase mt-1">{sub}</p>}
   </div>
 );
 
 const SectionCard = ({ icon: Icon, title, children, action }) => (
-  <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 rounded-[2rem] p-6 md:p-8">
+  <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 rounded-3xl p-6 md:p-8">
     <div className="flex items-center gap-2 mb-6">
       <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest flex items-center gap-2 flex-1">
         <Icon size={16} /> {title}
@@ -259,8 +259,8 @@ const AdminStats = ({ hideHeader = false }) => {
                 <svg viewBox="0 0 300 100" className="w-full h-32" preserveAspectRatio="none">
                   <defs>
                     <linearGradient id="growthFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#eab308" stopOpacity="0.3" />
-                      <stop offset="100%" stopColor="#eab308" stopOpacity="0" />
+                      <stop offset="0%" stopColor="#C9A84C" stopOpacity="0.3" />
+                      <stop offset="100%" stopColor="#C9A84C" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   {(() => {
@@ -272,7 +272,7 @@ const AdminStats = ({ hideHeader = false }) => {
                     return (
                       <>
                         <path d={areaPath} fill="url(#growthFill)" />
-                        <path d={linePath} fill="none" stroke="#eab308" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d={linePath} fill="none" stroke="#C9A84C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                       </>
                     );
                   })()}

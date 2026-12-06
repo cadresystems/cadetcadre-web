@@ -735,14 +735,14 @@ const AdminUsers = ({ hideHeader = false }) => {
               <RosterRowSkeleton />
             </>
           ) : personnel.filter(p => (p.fullName || '').toLowerCase().includes(searchTerm.toLowerCase())).map(p => (
-             <div key={p.id} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-6 rounded-[2rem] flex flex-wrap items-center justify-between gap-6 hover:shadow-md transition-all">
+             <div key={p.id} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-6 rounded-3xl flex flex-wrap items-center justify-between gap-6 hover:shadow-md transition-all">
                 <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-white/5 text-slate-400 dark:text-slate-500">
                         <User size={20}/>
                     </div>
                     <div>
                         <div className="flex items-center gap-2">
-                            <h3 className="font-black uppercase italic text-lg">{p.fullName || "Unnamed Account"}</h3>
+                            <h3 className="font-display font-bold uppercase text-lg">{p.fullName || "Unnamed Account"}</h3>
                             {!p.isManual && (
                                 <div className="flex items-center gap-1 text-green-600 dark:text-green-500 text-[9px] font-black uppercase">
                                   <CheckCircle2 size={14} /> Verified
@@ -782,7 +782,7 @@ const AdminUsers = ({ hideHeader = false }) => {
 
       {/* ─── Access Code Management (Admin-level only) ─── */}
       {userLevel >= ADMIN_LEVEL && (
-        <div className="mt-12 bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-[2rem] space-y-5">
+        <div className="mt-12 bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
           <div className="flex items-center gap-3 mb-1">
             <ShieldAlert size={18} className="text-yellow-600 dark:text-yellow-500 shrink-0" />
             <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Battalion Access Code</h3>
@@ -877,8 +877,8 @@ const AdminUsers = ({ hideHeader = false }) => {
         {(showAddModal || editingRecord) && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => { setShowAddModal(false); setEditingRecord(null); }} />
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-[3rem] max-w-2xl w-full shadow-2xl overflow-y-auto max-h-[90vh]">
-              <h2 className="text-3xl font-black uppercase italic mb-8 tracking-tighter text-slate-900 dark:text-white">
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-3xl max-w-2xl w-full shadow-2xl overflow-y-auto max-h-[90vh]">
+              <h2 className="text-3xl font-display font-bold uppercase mb-8 tracking-wide text-slate-900 dark:text-white">
                 {editingRecord ? 'Edit Personnel' : 'New Personnel Record'}
               </h2>
               

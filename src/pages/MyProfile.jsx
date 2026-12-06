@@ -484,7 +484,7 @@ const MyProfile = () => {
             )}
           </label>
           <div>
-            <h1 className="text-3xl font-black uppercase italic tracking-tighter"><ScrambleText text="My Profile" trigger="mount" /></h1>
+            <h1 className="text-3xl font-display font-bold uppercase tracking-wide"><ScrambleText text="My Profile" trigger="mount" /></h1>
             {portraitError && (
               <p className="text-red-500 text-[10px] font-bold mt-1 max-w-xs">{portraitError}</p>
             )}

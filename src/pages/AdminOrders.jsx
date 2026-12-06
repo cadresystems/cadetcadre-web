@@ -257,7 +257,7 @@ const AdminOrders = () => {
         <section>
           <header className="mb-8 flex flex-col md:flex-row justify-between items-center gap-6">
             <div className="w-full md:w-auto text-center md:text-left">
-              <h1 className="text-4xl font-black text-slate-900 dark:text-white uppercase italic tracking-tighter leading-none">
+              <h1 className="text-4xl font-display font-bold text-slate-900 dark:text-white uppercase tracking-wide leading-none">
                 <ScrambleText text="Issue " trigger="mount" /><span className="text-yellow-500"><ScrambleText text="Orders" trigger="mount" /></span>
               </h1>
               <p className="text-blue-600 dark:text-slate-500 text-[10px] font-bold uppercase tracking-[0.3em] mt-3">
@@ -270,7 +270,7 @@ const AdminOrders = () => {
             </div>
           </header>
 
-          <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-[2.5rem] p-8 md:p-10 shadow-xl">
+          <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl p-8 md:p-10 shadow-xl">
             <form onSubmit={handleSubmitOrder} className="space-y-8">
               <div>
                 <label className="flex items-center gap-2 text-[10px] font-black text-blue-400 dark:text-slate-500 uppercase tracking-widest mb-4">
@@ -323,7 +323,7 @@ const AdminOrders = () => {
               {recentOrders.length === 0 ? (
                 <p className="text-slate-500 dark:text-slate-600 text-xs italic py-4 text-center">No orders issued yet.</p>
               ) : recentOrders.map(item => (
-                <div key={item.id} className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 p-6 rounded-[2rem] flex justify-between items-center group hover:border-yellow-500/30 shadow-sm transition-all">
+                <div key={item.id} className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 p-6 rounded-3xl flex justify-between items-center group hover:border-yellow-500/30 shadow-sm transition-all">
                   <div className="max-w-[80%] pl-4 border-l-[3px] border-yellow-500 rounded-sm">
                     <p className="text-sm text-slate-800 dark:text-slate-200 font-bold mb-1.5 leading-tight">{item.content}</p>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 items-center">
@@ -347,7 +347,7 @@ const AdminOrders = () => {
         <section>
           <header className="mb-8 flex flex-col md:flex-row justify-between items-center gap-6">
             <div className="w-full md:w-auto text-center md:text-left">
-              <h2 className="text-4xl font-black text-slate-900 dark:text-white uppercase italic tracking-tighter leading-none">
+              <h2 className="text-4xl font-display font-bold text-slate-900 dark:text-white uppercase tracking-wide leading-none">
                 <ScrambleText text="Assign " trigger="mount" /><span className="text-yellow-500"><ScrambleText text="Tasks" trigger="mount" /></span>
               </h2>
               <p className="text-blue-600 dark:text-slate-500 text-[10px] font-bold uppercase tracking-[0.3em] mt-3">
@@ -360,7 +360,7 @@ const AdminOrders = () => {
             </div>
           </header>
 
-          <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-[2.5rem] p-8 md:p-10 shadow-xl">
+          <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl p-8 md:p-10 shadow-xl">
             <form onSubmit={handleAssignTask} className="space-y-6">
               <div>
                 <label className="text-[10px] font-black text-blue-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-2 block">Target Position</label>
@@ -441,12 +441,12 @@ const AdminOrders = () => {
       {/* ── Order delete confirmation ── */}
       {deleteConfirm.show && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-blue-100/20 dark:bg-slate-950/80 animate-in fade-in duration-300">
-          <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 p-8 rounded-[2rem] max-w-sm w-full shadow-2xl relative overflow-hidden text-center">
+          <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 p-8 rounded-3xl max-w-sm w-full shadow-2xl relative overflow-hidden text-center">
             <div className="absolute top-0 left-0 w-full h-1 bg-red-500" />
             <div className="w-16 h-16 bg-red-50 dark:bg-red-500/10 rounded-2xl flex items-center justify-center text-red-500 mb-6 mx-auto">
               <AlertTriangle size={32} />
             </div>
-            <h3 className="text-xl font-black text-slate-900 dark:text-white uppercase italic tracking-tighter mb-2">Confirm <span className="text-red-500">Destruction</span></h3>
+            <h3 className="text-xl font-display font-bold text-slate-900 dark:text-white uppercase tracking-wide mb-2">Confirm <span className="text-red-500">Destruction</span></h3>
             <p className="text-blue-600 dark:text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] mb-8 leading-relaxed px-4">This transmission will be permanently scrubbed.</p>
             <div className="flex flex-col gap-3">
               <button onClick={confirmOrderDelete} className="w-full py-4 bg-red-600 hover:bg-red-500 text-white font-black uppercase text-[10px] tracking-[0.2em] rounded-xl transition-all shadow-xl shadow-red-600/20">Confirm Destruction</button>
@@ -459,9 +459,9 @@ const AdminOrders = () => {
       {/* ── Task delete confirmation ── */}
       {taskDeleteConf && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/90">
-          <div className="bg-white dark:bg-slate-900 border border-white/10 p-10 rounded-[2.5rem] max-w-sm w-full text-center shadow-2xl">
+          <div className="bg-white dark:bg-slate-900 border border-white/10 p-10 rounded-3xl max-w-sm w-full text-center shadow-2xl">
             <Trash2 size={40} className="text-red-500 mx-auto mb-6" />
-            <h3 className="text-xl font-black uppercase italic mb-3 text-slate-900 dark:text-white">Delete Task?</h3>
+            <h3 className="text-xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Delete Task?</h3>
             <p className="text-slate-400 text-xs mb-8 leading-relaxed">This task assignment will be permanently removed.</p>
             <div className="flex flex-col gap-3">
               <button onClick={handleDeleteTask} className="w-full bg-red-600 py-4 rounded-xl font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>

@@ -19,7 +19,7 @@ const Events = () => {
   return (
     <div className="min-h-screen bg-slate-950 p-10 ml-64 text-white">
       <header className="mb-10">
-        <h1 className="text-3xl font-black uppercase italic tracking-tighter flex items-center gap-3">
+        <h1 className="text-3xl font-display font-bold uppercase tracking-wide flex items-center gap-3">
           <Calendar className="text-yellow-500" /> Battalion Operations
         </h1>
         <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest mt-1">S-3 Training & Events</p>
@@ -35,7 +35,7 @@ const Events = () => {
               <p className="text-slate-500 text-xs font-bold">{event.date}</p>
             </div>
             
-            <h3 className="text-xl font-black uppercase italic mb-4 group-hover:text-yellow-500 transition-colors">
+            <h3 className="text-xl font-display font-bold uppercase mb-4 group-hover:text-yellow-500 transition-colors">
               {event.title}
             </h3>
 

@@ -233,7 +233,7 @@ const AdminTeams = ({ hideHeader = false }) => {
 
         <div className="grid lg:grid-cols-3 gap-12 animate-in fade-in slide-in-from-bottom-2">
             <div className="lg:col-span-2 space-y-8">
-              <form onSubmit={handleSaveTeam} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 md:p-10 rounded-[2.5rem] shadow-xl dark:shadow-none space-y-8">
+              <form onSubmit={handleSaveTeam} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 md:p-10 rounded-3xl shadow-xl dark:shadow-none space-y-8">
                 <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/5 pb-6">
                   <h2 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">
                     {editingId ? `Modifying: ${formData.name}` : "Add New Team"}
@@ -333,14 +333,14 @@ const AdminTeams = ({ hideHeader = false }) => {
             </div>
 
             <div className="space-y-6">
-              <h3 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest italic flex items-center gap-4">
+              <h3 className="text-[10px] font-display font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-4">
                 <div className="h-px flex-1 bg-slate-200 dark:bg-white/5" /> Catalog
               </h3>
               <div className="grid gap-4">
                 {accessibleTeams.map(team => (
                   <div key={team.id} onClick={() => handleEdit(team)} title="Click to edit this team" className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 p-6 rounded-3xl flex justify-between items-center group hover:border-yellow-500 transition-all cursor-pointer shadow-sm dark:shadow-none">
                     <div>
-                      <h4 className="font-black uppercase italic text-xl group-hover:text-yellow-600 dark:group-hover:text-yellow-500 transition-colors leading-none mb-2">{team.name}</h4>
+                      <h4 className="font-display font-bold uppercase text-xl group-hover:text-yellow-600 dark:group-hover:text-yellow-500 transition-colors leading-none mb-2">{team.name}</h4>
                       <span className="text-[9px] font-black px-2 py-1 rounded-md uppercase bg-slate-100 dark:bg-white/5 text-slate-400">{team.status}</span>
                     </div>
                     <div className="flex gap-2">
@@ -359,10 +359,10 @@ const AdminTeams = ({ hideHeader = false }) => {
       {/* CONFIRMATION MODAL */}
       {deleteConfirm.open && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/90">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-10 rounded-[2.5rem] max-w-sm w-full text-center shadow-2xl relative overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-10 rounded-3xl max-w-sm w-full text-center shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-1 bg-red-600" />
             <ShieldAlert size={48} className="text-red-500 mx-auto mb-6" />
-            <h3 className="text-2xl font-black uppercase italic mb-3 text-slate-900 dark:text-white">Decommission Unit?</h3>
+            <h3 className="text-2xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Decommission Unit?</h3>
             <p className="text-slate-500 text-xs mb-10 leading-relaxed">Permanent erasure of the <span className="text-red-600 font-bold">{deleteConfirm.name}</span> dossier. This action is irreversible.</p>
             <div className="flex flex-col gap-3">
               <button onClick={async () => {

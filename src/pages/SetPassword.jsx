@@ -64,7 +64,7 @@ const SetPassword = () => {
       <div className="w-full max-w-sm bg-slate-900 border border-white/5 rounded-3xl p-6 shadow-2xl space-y-5">
         <div>
           <p className="text-[10px] font-black uppercase tracking-widest text-yellow-500 mb-1">Command Portal</p>
-          <h1 className="text-xl font-black uppercase italic tracking-tight text-white">
+          <h1 className="text-xl font-display font-bold uppercase tracking-wide text-white">
             {session ? 'Choose a Password' : 'Reset Your Password'}
           </h1>
         </div>

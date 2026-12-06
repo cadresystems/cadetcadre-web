@@ -340,7 +340,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
           <div className="flex items-center gap-2 mb-6">
             <FolderOpen size={18} className="text-yellow-500" />
             <div>
-              <h2 className="text-sm font-black uppercase italic tracking-tight text-slate-900 dark:text-white">Document Categories</h2>
+              <h2 className="text-sm font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">Document Categories</h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-bold tracking-widest">Used in Documents admin + public /documents page</p>
             </div>
           </div>
@@ -438,7 +438,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
           <div className="flex items-center gap-2 mb-6">
             <Eye size={18} className="text-yellow-500" />
             <div>
-              <h2 className="text-sm font-black uppercase italic tracking-tight text-slate-900 dark:text-white">Page Visibility</h2>
+              <h2 className="text-sm font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">Page Visibility</h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-bold tracking-widest">Controls which links appear in the public navigation</p>
             </div>
           </div>

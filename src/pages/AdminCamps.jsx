@@ -127,9 +127,9 @@ const AdminCamps = ({ hideHeader = false }) => {
 
         <div className="grid gap-4">
           {camps.map(camp => (
-            <div key={camp.id} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-6 rounded-[2rem] flex flex-wrap items-center justify-between gap-6 hover:shadow-md transition-all">
+            <div key={camp.id} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-6 rounded-3xl flex flex-wrap items-center justify-between gap-6 hover:shadow-md transition-all">
               <div>
-                <h3 className="font-black uppercase italic text-lg">{camp.name || "Unnamed Camp"}</h3>
+                <h3 className="font-display font-bold uppercase text-lg">{camp.name || "Unnamed Camp"}</h3>
                 <div className="flex flex-wrap gap-2 mt-1">
                   {camp.date && <span className="text-[9px] font-black text-yellow-600 dark:text-yellow-500 bg-yellow-500/10 px-2 py-0.5 rounded uppercase">{camp.date}</span>}
                   {camp.location && <span className="text-[9px] font-black text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-white/5 px-2 py-0.5 rounded uppercase">{camp.location}</span>}
@@ -159,9 +159,9 @@ const AdminCamps = ({ hideHeader = false }) => {
         {showModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => setShowModal(false)} />
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-[3rem] max-w-2xl w-full shadow-2xl overflow-y-auto max-h-[90vh]">
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-3xl max-w-2xl w-full shadow-2xl overflow-y-auto max-h-[90vh]">
               <div className="flex justify-between items-center mb-8">
-                <h2 className="text-3xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+                <h2 className="text-3xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                   {editingCamp ? 'Edit Camp' : 'Log New Camp'}
                 </h2>
                 <button title="Close" onClick={() => setShowModal(false)} className="text-slate-500 hover:text-slate-900 dark:hover:text-white"><X /></button>
@@ -226,9 +226,9 @@ const AdminCamps = ({ hideHeader = false }) => {
       {/* DELETE CONFIRM */}
       {deleteConfirm.open && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/90">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-10 rounded-[2.5rem] max-w-sm w-full text-center shadow-2xl">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-10 rounded-3xl max-w-sm w-full text-center shadow-2xl">
             <Trash2 size={40} className="text-red-500 mx-auto mb-6" />
-            <h3 className="text-xl font-black uppercase italic mb-3 text-slate-900 dark:text-white">Delete Camp Record?</h3>
+            <h3 className="text-xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Delete Camp Record?</h3>
             <p className="text-slate-500 text-xs mb-8 leading-relaxed">Permanently remove <span className="text-red-600 font-bold">{deleteConfirm.name}</span> and its attendance record.</p>
             <div className="flex flex-col gap-3">
               <button onClick={handleDelete} className="w-full bg-red-600 py-4 rounded-xl font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>

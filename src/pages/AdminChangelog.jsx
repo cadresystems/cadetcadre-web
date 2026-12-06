@@ -93,7 +93,7 @@ const Minor = ({ version, title, date, isMajor, defaultOpen = false, children })
         <span className={`text-[11px] font-black px-2 py-0.5 rounded shrink-0 ${isMajor ? 'bg-yellow-500 text-slate-950' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300'}`}>
           {version}
         </span>
-        <span className={`font-black uppercase italic tracking-tight text-sm ${isMajor ? 'text-yellow-700 dark:text-yellow-400' : 'text-slate-700 dark:text-slate-300'}`}>
+        <span className={`font-display font-bold uppercase tracking-wide text-sm ${isMajor ? 'text-yellow-700 dark:text-yellow-400' : 'text-slate-700 dark:text-slate-300'}`}>
           {title}
         </span>
         <span className="ml-auto text-[10px] font-bold text-slate-400 dark:text-slate-500 whitespace-nowrap mr-2">{date}</span>
@@ -114,7 +114,7 @@ const Minor = ({ version, title, date, isMajor, defaultOpen = false, children })
 // ── Stat tile ──────────────────────────────────────────────────────────────────
 const Stat = ({ value, label }) => (
   <div className="flex-1 min-w-[80px] text-center px-3 py-3 border-r border-slate-200 dark:border-white/5 last:border-r-0">
-    <p className="text-xl font-black italic text-yellow-500 leading-none">{value}</p>
+    <p className="text-xl font-display font-bold text-yellow-500 leading-none">{value}</p>
     <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mt-1">{label}</p>
   </div>
 );

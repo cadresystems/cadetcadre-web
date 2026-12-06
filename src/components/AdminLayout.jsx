@@ -76,7 +76,7 @@ const FeedbackWidget = () => {
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 sm:p-6 bg-black/50">
           <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 dark:border-white/5">
             <div className="flex items-center justify-between px-6 pt-6 pb-0 mb-4">
-              <h2 className="text-base font-black uppercase italic tracking-tighter text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-base font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white flex items-center gap-2">
                 <MessageSquare size={18} className="text-yellow-500" /> Submit Feedback
               </h2>
               <button onClick={() => setOpen(false)} aria-label="Close feedback panel" className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
@@ -237,7 +237,7 @@ const AdminLayout = () => {
       )}
 
       {/* Main content — offset by sidebar width on lg+; width adjusts when sidebar collapses */}
-      <div className={`flex-1 ${sidebarCollapsed ? 'lg:ml-[60px] lg:pl-6' : 'lg:ml-60'} flex flex-col min-w-0 transition-all duration-300`}>
+      <div className={`portal-main flex-1 ${sidebarCollapsed ? 'lg:ml-[60px] lg:pl-6' : 'lg:ml-60'} flex flex-col min-w-0 transition-all duration-300`}>
         {/* Mobile top bar with hamburger — hidden on desktop */}
         <div className="lg:hidden flex items-center gap-2.5 px-3 py-2.5 bg-[#0D1B2A] border-b border-[#1F3247] sticky top-0 z-10 shadow-sm">
           <button

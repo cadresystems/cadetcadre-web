@@ -941,7 +941,7 @@ const KnowledgeQuiz = () => {
 
         <div className="mb-10">
           <p className="text-[0.6rem] font-black tracking-[0.3em] uppercase text-yellow-500 mb-3">PBHS Tornado Battalion · Promotion Board</p>
-          <h1 className="text-5xl md:text-6xl font-black uppercase italic tracking-tighter leading-none mb-4">
+          <h1 className="text-5xl md:text-6xl font-display font-bold uppercase tracking-wide leading-none mb-4">
             Board<br /><span className="text-yellow-500">Study</span>
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed max-w-md">

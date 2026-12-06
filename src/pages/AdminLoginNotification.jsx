@@ -240,7 +240,7 @@ const VersionPickerModal = ({ onSelect, onClose }) => (
     <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 dark:border-white/10 overflow-hidden">
       <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-100 dark:border-white/5">
         <div>
-          <h2 className="text-sm font-black uppercase italic tracking-tighter text-slate-900 dark:text-white flex items-center gap-2">
+          <h2 className="text-sm font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white flex items-center gap-2">
             <History size={16} className="text-yellow-500" /> Select Version to Announce
           </h2>
           <p className="text-[10px] text-slate-400 mt-0.5">Pick a release from version history — the form will be pre-filled</p>
@@ -654,7 +654,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
                     <span className="text-[9px] font-black uppercase tracking-widest text-slate-600">{form.date}</span>
                   )}
                 </div>
-                <h2 className="text-[1.4rem] font-black uppercase italic tracking-tighter text-white leading-none">
+                <h2 className="text-[1.4rem] font-display font-bold uppercase tracking-wide text-white leading-none">
                   {form.title || "What's New"}
                 </h2>
                 <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500 mt-1">

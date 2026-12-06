@@ -175,9 +175,9 @@ const AdminPhotos = ({ hideHeader = false }) => {
         {/* Album list */}
         <div className="space-y-3 mb-8">
           {dataLoading ? (
-            [1,2,3].map(i => <div key={i} className="h-24 bg-white dark:bg-slate-900/40 rounded-[2rem] animate-pulse" />)
+            [1,2,3].map(i => <div key={i} className="h-24 bg-white dark:bg-slate-900/40 rounded-3xl animate-pulse" />)
           ) : albums.length === 0 ? (
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-10 rounded-[2rem] text-center text-slate-400 dark:text-slate-500 text-sm font-bold uppercase tracking-widest">
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-10 rounded-3xl text-center text-slate-400 dark:text-slate-500 text-sm font-bold uppercase tracking-widest">
               No albums yet — click Add Album to get started
             </div>
           ) : (
@@ -188,7 +188,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
                 onDragStart={() => handleDragStart(idx)}
                 onDragOver={e => handleDragOver(e, idx)}
                 onDragEnd={handleDragEnd}
-                className={`bg-white dark:bg-slate-900/40 border rounded-[2rem] p-5 flex items-center gap-5 cursor-grab active:cursor-grabbing transition-all ${
+                className={`bg-white dark:bg-slate-900/40 border rounded-3xl p-5 flex items-center gap-5 cursor-grab active:cursor-grabbing transition-all ${
                   dragIdx === idx
                     ? 'border-yellow-500/40 shadow-lg shadow-yellow-500/10'
                     : 'border-slate-200 dark:border-white/5 hover:shadow-md'
@@ -208,7 +208,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <p className="font-black uppercase italic truncate text-slate-900 dark:text-white">{album.title}</p>
+                  <p className="font-display font-bold uppercase truncate text-slate-900 dark:text-white">{album.title}</p>
                   <div className="flex flex-wrap gap-2 mt-1 items-center">
                     {album.count && (
                       <span className="text-[9px] font-black text-yellow-600 dark:text-yellow-500 bg-yellow-500/10 px-2 py-0.5 rounded uppercase">{album.count}</span>
@@ -253,9 +253,9 @@ const AdminPhotos = ({ hideHeader = false }) => {
         {showModal && editAlbum && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => setShowModal(false)} />
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-[3rem] max-w-lg w-full shadow-2xl overflow-y-auto max-h-[90vh]">
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-3xl max-w-lg w-full shadow-2xl overflow-y-auto max-h-[90vh]">
               <div className="flex justify-between items-center mb-8">
-                <h2 className="text-2xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+                <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                   {albums.find(a => a.id === editAlbum.id) ? 'Edit Album' : 'Add Album'}
                 </h2>
                 <button title="Close" onClick={() => setShowModal(false)} className="text-slate-500 hover:text-slate-900 dark:hover:text-white"><X size={20} /></button>
@@ -309,9 +309,9 @@ const AdminPhotos = ({ hideHeader = false }) => {
       {/* ── DELETE CONFIRM ────────────────────────────────────────────── */}
       {deleteConfirm !== null && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/90">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-10 rounded-[2.5rem] max-w-sm w-full text-center shadow-2xl">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-10 rounded-3xl max-w-sm w-full text-center shadow-2xl">
             <Trash2 size={40} className="text-red-500 mx-auto mb-6" />
-            <h3 className="text-xl font-black uppercase italic mb-3 text-slate-900 dark:text-white">Remove Album?</h3>
+            <h3 className="text-xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Remove Album?</h3>
             <p className="text-slate-500 text-xs mb-8 leading-relaxed">
               Removes <span className="text-red-600 font-bold">{albums.find(a => a.id === deleteConfirm)?.title}</span> from the gallery. You'll need to click Save Gallery to commit.
             </p>

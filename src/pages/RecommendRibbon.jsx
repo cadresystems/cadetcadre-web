@@ -167,7 +167,7 @@ const RecommendRibbon = () => {
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-[10px] font-black uppercase tracking-widest mb-6">
           <Award size={12} /> Ribbon Recommendation Portal
         </div>
-        <h1 className="text-4xl md:text-5xl font-black uppercase italic tracking-tighter leading-none mb-4">
+        <h1 className="text-4xl md:text-5xl font-display font-bold uppercase tracking-wide leading-none mb-4">
           Recognize a <span className="text-yellow-500">Cadet</span>
         </h1>
         <p className="text-slate-400 text-base leading-relaxed max-w-xl mx-auto">
@@ -184,7 +184,7 @@ const RecommendRibbon = () => {
             <div className="w-16 h-16 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center mx-auto mb-6">
               <LogIn className="text-yellow-400" size={28} />
             </div>
-            <h2 className="text-xl font-black uppercase italic tracking-tighter text-white mb-3">
+            <h2 className="text-xl font-display font-bold uppercase tracking-wide text-white mb-3">
               Sign in to Submit
             </h2>
             <p className="text-slate-400 text-sm leading-relaxed mb-8 max-w-sm mx-auto">
@@ -203,7 +203,7 @@ const RecommendRibbon = () => {
             <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-6">
               <CheckCircle className="text-emerald-400" size={32} />
             </div>
-            <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white mb-3">
+            <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-white mb-3">
               Recommendation Submitted
             </h2>
             <p className="text-slate-400 text-sm leading-relaxed mb-2">

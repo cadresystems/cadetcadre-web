@@ -310,7 +310,7 @@ const CadetPortal = () => {
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-sm font-black uppercase italic tracking-tight text-slate-900 dark:text-white">What's New</h2>
+                    <h2 className="text-sm font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">What's New</h2>
                     <span className="text-[9px] font-black uppercase tracking-wider bg-yellow-500 text-slate-950 px-1.5 py-0.5 rounded">{PORTAL_VERSION}</span>
                   </div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Recent additions to your portal</p>
@@ -379,7 +379,7 @@ const CadetPortal = () => {
                       </span>
                     </div>
                   )}
-                  <h1 className="text-3xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white leading-none">
+                  <h1 className="text-3xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white leading-none">
                     {rank && <span className="text-yellow-500">{rank} </span>}{displayName}
                   </h1>
                   <p className="text-sm text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1.5">
@@ -421,7 +421,7 @@ const CadetPortal = () => {
             {/* Ribbon Rack */}
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                   <Award className="text-yellow-500" size={18} />
                   Ribbon Rack
                 </h2>
@@ -464,7 +464,7 @@ const CadetPortal = () => {
             {/* Fallen Heroes Fundraiser */}
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                   <Flag className="text-yellow-500" size={18} />
                   Fallen Heroes Fundraiser
                 </h2>
@@ -544,7 +544,7 @@ const CadetPortal = () => {
               return (
                 <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                    <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                       <Award className="text-yellow-500" size={18} />
                       Service Hours
                     </h2>
@@ -591,7 +591,7 @@ const CadetPortal = () => {
             {boardScores.length > 0 && (
               <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                  <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                     <Star className="text-yellow-500" size={18} />
                     Promotion Board Scores
                   </h2>
@@ -672,7 +672,7 @@ const CadetPortal = () => {
             {/* Physical Training */}
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                   <Dumbbell className="text-yellow-500" size={18} />
                   Cadet Challenge Scores
                 </h2>
@@ -729,12 +729,12 @@ const CadetPortal = () => {
           <div className="space-y-6">
 
             {/* Chain of Command */}
-            <div className="bg-gradient-to-br from-yellow-500 to-yellow-400 rounded-3xl p-6 text-slate-950 shadow-lg shadow-yellow-500/20">
-              <h3 className="font-black uppercase italic text-base mb-1 tracking-tighter flex items-center gap-2">
-                <Shield size={16} className="shrink-0" />
+            <div className="on-navy bg-[#0D1B2A] border border-[#1F3247] border-t-[3px] border-t-yellow-500 rounded-3xl p-6 text-white shadow-lg">
+              <h3 className="font-display font-bold uppercase text-base mb-1 tracking-wide flex items-center gap-2">
+                <Shield size={16} className="shrink-0 text-yellow-500" />
                 Chain of Command
               </h3>
-              <p className="text-[10px] font-black opacity-70 mb-5 uppercase tracking-[0.2em]">Battalion → Company Chain</p>
+              <p className="text-[10px] font-black text-yellow-500 mb-5 uppercase tracking-[0.2em]">Battalion → Company Chain</p>
               <div className="space-y-2.5">
                 {/* Battalion level */}
                 {[
@@ -742,7 +742,7 @@ const CadetPortal = () => {
                   { label: 'XO',  value: leadership.xo  },
                   { label: 'CSM', value: leadership.csm },
                 ].filter(r => showChainSlot(r.label)).map(({ label, value }) => value ? (
-                  <div key={label} className="bg-white/20 backdrop-blur-md p-3 rounded-xl border border-white/20 flex items-center gap-3">
+                  <div key={label} className="bg-white/[0.06] p-3 rounded-xl border border-white/10 flex items-center gap-3">
                     <span className="text-[10px] font-black uppercase tracking-wider w-8 shrink-0 opacity-70">{label}</span>
                     <span className="text-xs font-black truncate">{value}</span>
                   </div>
@@ -751,13 +751,13 @@ const CadetPortal = () => {
                 {/* Company chain — always shown when cadet has a company */}
                 {showCompanyChain && (
                   <>
-                    <div className="border-t border-white/20 my-1" />
+                    <div className="border-t border-white/10 my-1" />
                     {[
                       { label: 'CC', data: chainCC },
                       { label: 'PL', data: chainPL },
                       { label: 'SL', data: chainSL },
                     ].filter(r => showChainSlot(r.label)).map(({ label, data }) => (
-                      <div key={label} className={`p-3 rounded-xl border flex items-center gap-3 ${data ? 'bg-white/20 backdrop-blur-md border-white/20' : 'bg-white/5 border-white/10'}`}>
+                      <div key={label} className={`p-3 rounded-xl border flex items-center gap-3 ${data ? 'bg-white/[0.06] border-white/10' : 'bg-white/[0.03] border-white/5'}`}>
                         <span className="text-[10px] font-black uppercase tracking-wider w-8 shrink-0 opacity-70">{label}</span>
                         <span className={`text-xs font-black truncate ${data ? '' : 'opacity-40 italic'}`}>
                           {data ? data.name : 'Not assigned'}
@@ -773,7 +773,7 @@ const CadetPortal = () => {
               </div>
               <Link
                 to="/admin/my/leadership"
-                className="mt-4 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest bg-slate-950/10 hover:bg-slate-950/20 rounded-xl py-2.5 transition-all"
+                className="mt-4 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest bg-[#1B6CA8] hover:bg-[#4A90D9] text-white rounded-xl py-2.5 transition-all"
               >
                 View Full Chain of Command <ChevronRight size={12} />
               </Link>
