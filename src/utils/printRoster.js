@@ -1,5 +1,5 @@
 // src/utils/printRoster.js
-// Generates and auto-downloads a PDF roster formatted to the standard PBHS
+// Generates and auto-downloads a PDF roster formatted to the standard JROTC
 // JROTC format: cadets grouped by LET level, LET number marker on the first
 // cadet of each group, and a LET breakdown + total at the bottom.
 //

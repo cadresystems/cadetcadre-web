@@ -31,7 +31,7 @@ const STEPS = [
     color: 'text-emerald-400',
     bgColor: 'bg-emerald-500/10',
     title: 'More in the Sidebar',
-    body: 'There\'s more than this page. Use the sidebar to reach Scholarships & Opportunities, the Achievement Wall, and your Fallen Heroes Fundraiser tracker.',
+    body: 'There\'s more than this page. Use the sidebar to reach Scholarships & Opportunities, the Achievement Wall, and your Unit Fundraiser tracker.',
     hint: 'On mobile, tap the menu button (top-left) to open the sidebar.',
   },
   {

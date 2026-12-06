@@ -2,6 +2,7 @@
 // Interactive zoomable/pannable battalion org chart.
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { Mark } from '../platform/Brand';
 import { supabase } from '../lib/supabase';
 import { live } from '../lib/db';
 import { rosterFromRows } from '../lib/roster';
@@ -429,7 +430,7 @@ export default function MyLeadership() {
 
       {/* ── Toolbar ── */}
       <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/5 bg-slate-950 shrink-0 flex-wrap">
-        <img src="/battalion-logo.png" alt="PBHS JROTC" className="w-5 h-5 object-contain shrink-0" />
+        <Mark size={20} />
         <span className="text-[11px] font-black uppercase tracking-widest text-slate-200">Chain of Command</span>
         <span className="text-[10px] text-slate-500 font-bold">{entries.length} personnel</span>
 
