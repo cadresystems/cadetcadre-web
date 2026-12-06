@@ -7,7 +7,6 @@ import { schoolQuery, rowsWithTimestamps } from '../lib/comms';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
 import ScrambleText from '../components/ScrambleText';
-import Footer from '../components/Footer';
 
 const formatDate = (val) => {
   if (!val) return '';
@@ -169,7 +168,6 @@ const Newsletters = () => {
         )}
       </div>
 
-      <Footer />
     </div>
   );
 };

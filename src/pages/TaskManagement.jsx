@@ -6,7 +6,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { Send, ClipboardList, ArrowLeft, Clock, Trash2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL } from '../constants';
-import Footer from '../components/Footer';
 import { motion, AnimatePresence } from 'framer-motion';
 import ScrambleText from '../components/ScrambleText';
 import Typewriter from '../components/Typewriter';
@@ -198,7 +197,6 @@ const TaskManagement = () => {
           </div>
         </div>
       </div>
-      <Footer />
 
       {/* DELETE CONFIRM */}
       {deleteConfirm && (
