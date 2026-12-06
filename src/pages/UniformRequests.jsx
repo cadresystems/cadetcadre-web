@@ -18,7 +18,6 @@ import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL } from '../constants';
 import { writeLog } from '../lib/writeLog';
 import { useCompanies } from '../hooks/useCompanies';
 import { normalizeCompany } from '../utils/normalizeCompany';
-import Footer from '../components/Footer';
 import ScrambleText from '../components/ScrambleText';
 
 const UniformRequests = () => {
@@ -420,7 +419,6 @@ const UniformRequests = () => {
                 ))}
             </div>
           )}
-          <Footer />
         </main>
       </div>
     );
@@ -888,7 +886,6 @@ const UniformRequests = () => {
           </div>
         )}
       </AnimatePresence>
-      <Footer />
     </div>
   );
 };
