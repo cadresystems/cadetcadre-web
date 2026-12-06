@@ -8,6 +8,7 @@ import { must, fromRows, withTimestamps } from '../lib/db';
 import { updateProfile, DELETE } from '../lib/profiles';
 import TotpEnroll from '../components/TotpEnroll';
 import PasskeyManager from '../components/PasskeyManager';
+import { passkeysAvailable } from '../lib/passkeys';
 import { ROLE_LABELS, ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { ArrowLeft, Mail, Phone, Save, KeyRound, CheckCircle, Trash2, Camera, Loader2, Sun, Moon, Monitor, Smartphone, ShieldCheck, ShieldOff, BookOpen, Calendar, FileText, Activity, DollarSign, Shirt, Bell, BellOff, MailCheck, MailX, UploadCloud, X, Award, ClipboardList } from 'lucide-react';
 import { requestAndStoreToken, removeAndClearToken, getCurrentToken } from '../lib/fcm';
@@ -133,6 +134,10 @@ const MyProfile = () => {
   // MFA / 2FA enrollment state
   const [mfaEnrolled, setMfaEnrolled] = useState(false);
   const [mfaFactor, setMfaFactor] = useState(null);
+  // Face ID two-step keys (WebAuthn factors), counted by PasskeyManager.
+  const [faceIdCount, setFaceIdCount] = useState(0);
+  const hasTwoStep = mfaEnrolled || faceIdCount > 0;
+  const [faceIdAvailable] = useState(() => passkeysAvailable());
   // 'idle' | 'entering-phone' | 'entering-code'
   const [mfaStep, setMfaStep] = useState('idle'); // 'idle' | 'enrolling'
   const [mfaStatus, setMfaStatus] = useState(null); // null | 'working' | 'success' | error string
@@ -202,10 +207,19 @@ const MyProfile = () => {
     }
   }, [user?.uid]);
 
+  // Sent here because two-step is required: Face ID counts too, so go back to
+  // the dashboard once it's set up (same as after an authenticator app).
+  useEffect(() => {
+    if (!mfaRequired || faceIdCount === 0) return undefined;
+    const t = setTimeout(() => navigate('/admin/dashboard'), 1500);
+    return () => clearTimeout(t);
+  }, [mfaRequired, faceIdCount, navigate]);
+
   // Reflect current MFA enrollment whenever the auth user object updates.
   useEffect(() => {
     if (!user) return;
-    const factors = (user.factors || []).filter(f => f.status === 'verified');
+    // The authenticator-app card shows TOTP only; Face ID has its own card.
+    const factors = (user.factors || []).filter(f => f.status === 'verified' && f.factor_type === 'totp');
     if (factors.length > 0) {
       setMfaEnrolled(true);
       setMfaFactor(factors[0]);
@@ -944,16 +958,16 @@ const MyProfile = () => {
         </div>
 
         {/* TWO-FACTOR AUTHENTICATION */}
-        <div className={`bg-white dark:bg-slate-900 rounded-3xl p-8 shadow-sm dark:shadow-none mt-6 border ${mfaRequired && !mfaEnrolled ? 'border-red-400 dark:border-red-500/40' : 'border-blue-100 dark:border-white/10'}`}>
+        <div className={`bg-white dark:bg-slate-900 rounded-3xl p-8 shadow-sm dark:shadow-none mt-6 border ${mfaRequired && !hasTwoStep ? 'border-red-400 dark:border-red-500/40' : 'border-blue-100 dark:border-white/10'}`}>
 
           {/* Required banner — shown when redirected here by the MFA gate */}
-          {mfaRequired && !mfaEnrolled && (
+          {mfaRequired && !hasTwoStep && (
             <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/20 rounded-2xl p-4 mb-6">
               <ShieldOff size={16} className="text-red-500 shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-red-500">Action Required</p>
                 <p className="text-[10px] text-red-400 font-bold mt-0.5">
-                  Two-factor authentication is required for your role. Enroll below to access the command dashboard.
+                  Two-factor authentication is required for your role. Set up an authenticator app{faceIdAvailable ? ' or Face ID' : ''} below to access the command dashboard.
                 </p>
               </div>
             </div>
@@ -984,8 +998,8 @@ const MyProfile = () => {
                   {mfaFactor?.friendly_name || 'Authenticator app linked'}
                 </p>
               </div>
-              {/* Mandatory-role accounts can't unenroll themselves */}
-              {mfaMandatory ? (
+              {/* Mandatory-role accounts can't remove their only two-step method */}
+              {mfaMandatory && faceIdCount === 0 ? (
                 <span className="text-[10px] text-slate-400 dark:text-slate-600 font-bold uppercase tracking-widest">
                   Contact SAI to remove
                 </span>
@@ -1008,7 +1022,8 @@ const MyProfile = () => {
               <div>
                 <p className="text-sm font-bold">Authenticator App</p>
                 <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-0.5">
-                  {mfaMandatory ? 'Required — link an authenticator app below' : 'Require a one-time code at login'}
+                  {faceIdCount > 0 ? 'Recommended backup in case you lose your Face ID device'
+                    : mfaMandatory ? 'Required — link an authenticator app below' : 'Require a one-time code at login'}
                 </p>
               </div>
               <button
@@ -1039,14 +1054,18 @@ const MyProfile = () => {
           {mfaStep === 'idle' && (
             <p className="text-[10px] text-slate-400 dark:text-slate-600 font-bold uppercase tracking-widest mt-5 pt-5 border-t border-slate-100 dark:border-white/5">
               {mfaMandatory
-                ? 'Required for battalion staff (S1–S7) and all command ranks. Contact SAI to remove an enrolled factor.'
+                ? 'Required for battalion staff (S1–S7) and all command ranks: an authenticator app or Face ID. Contact SAI to remove your last method.'
                 : "When enabled, you'll be asked for a code from your authenticator app each time you log in."}
             </p>
           )}
         </div>
 
-        {/* PASSKEYS (Face ID / Touch ID sign-in; hidden until switched on) */}
-        <PasskeyManager staffNote={mfaMandatory || mfaEnrolled} />
+        {/* FACE ID TWO-STEP (WebAuthn factor; hidden until switched on) */}
+        <PasskeyManager
+          mandatory={mfaMandatory}
+          otherMethods={mfaEnrolled ? 1 : 0}
+          onCount={setFaceIdCount}
+        />
 
         {/* APPEARANCE */}
         <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl p-8 shadow-sm dark:shadow-none mt-6">

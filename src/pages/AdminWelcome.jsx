@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { updateProfile } from '../lib/profiles';
 import TotpEnroll from '../components/TotpEnroll';
+import { FaceIdSetupButton } from '../components/PasskeyManager';
+import { passkeysAvailable } from '../lib/passkeys';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { CheckCircle } from 'lucide-react';
 import TermsAcceptance from '../components/TermsAcceptance';
@@ -127,7 +129,7 @@ const AdminWelcome = () => {
               <h2 className="text-[24px] leading-7 font-bold tracking-[0.02em] text-white" style={DISPLAY_FONT}>Secure your account</h2>
               <p className="text-xs text-slate-400 font-medium mt-1">
                 {mfaMandatory
-                  ? 'Two-step verification is required for your role. Link an authenticator app to continue.'
+                  ? `Two-step verification is required for your role. ${passkeysAvailable() ? 'Use Face ID or link an authenticator app' : 'Link an authenticator app'} to continue.`
                   : 'Link an authenticator app to enter a code every time you sign in.'}
               </p>
             </div>
@@ -136,6 +138,17 @@ const AdminWelcome = () => {
               <div className="bg-[#C9A84C]/10 border border-[#C9A84C]/25 rounded-xl px-3 py-2">
                 <p className="text-[10px] font-black uppercase tracking-widest text-[#C9A84C]">Required for your role</p>
               </div>
+            )}
+
+            {/* Face ID first where it works (cadetcadre.com, Face ID switched on);
+                the authenticator app stays available below. */}
+            {passkeysAvailable() && (
+              <>
+                <FaceIdSetupButton onDone={finishOnboarding} />
+                <p className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-slate-500 before:flex-1 before:h-px before:bg-white/10 after:flex-1 after:h-px after:bg-white/10">
+                  or use an authenticator app
+                </p>
+              </>
             )}
 
             <TotpEnroll onDone={finishOnboarding} onSkip={mfaMandatory ? undefined : finishOnboarding} />

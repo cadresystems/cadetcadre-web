@@ -1,7 +1,7 @@
 // src/components/SessionLockScreen.jsx
 //
 // Shown when the idle timer fires instead of signing the user out.
-// Re-checks the password (or a passkey); no authenticator code is needed
+// Re-checks the password; no authenticator code or Face ID is needed
 // because the session itself was never ended. Styled like the CadetCadre
 // login page so pausing and signing in look like the same place.
 //
@@ -12,12 +12,11 @@ import React, { useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { clearDeviceTrust } from '../hooks/useIdleLogout';
-import { Lock, LogOut, Loader2, Eye, EyeOff, Fingerprint } from 'lucide-react';
+import { Lock, LogOut, Loader2, Eye, EyeOff } from 'lucide-react';
 import { getInitials } from '../utils/getInitials';
 import Turnstile from './Turnstile';
 import { Lockup } from '../platform/Brand';
 import '../platform/platform.css';
-import { passkeysAvailable, passkeyButtonLabel, signInWithPasskey, passkeyErrorMessage } from '../lib/passkeys';
 
 const SessionLockScreen = ({ onUnlock }) => {
   const { user, userData } = useAuth();
@@ -27,36 +26,6 @@ const SessionLockScreen = ({ onUnlock }) => {
   const [loading,   setLoading]   = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const captchaRef = useRef(null);
-  const [passkeysOn] = useState(() => passkeysAvailable());
-  const [passkeyBusy, setPasskeyBusy] = useState(false);
-
-  // Unlock with Face ID / Touch ID / a passkey instead of the password. Like
-  // the password unlock, it needs no authenticator code: the session was
-  // never ended. A passkey for a different account signs that account out.
-  const handlePasskeyUnlock = async () => {
-    setError('');
-    setPasskeyBusy(true);
-    try {
-      const captchaToken = await captchaRef.current?.getToken();
-      const { user: signedIn } = await signInWithPasskey({ captchaToken });
-      if (signedIn?.id !== user.id) {
-        sessionStorage.removeItem('sessionLocked');
-        clearDeviceTrust();
-        await supabase.auth.signOut();
-        return;
-      }
-      sessionStorage.removeItem('sessionLocked');
-      setPassword('');
-      onUnlock();
-    } catch (err) {
-      const msg = passkeyErrorMessage(err);
-      if (msg) setError(msg);
-    } finally {
-      captchaRef.current?.reset();
-      setPasskeyBusy(false);
-    }
-  };
-
   const handleUnlock = async (e) => {
     e.preventDefault();
     if (!password) return;
@@ -117,25 +86,12 @@ const SessionLockScreen = ({ onUnlock }) => {
           <h1 id="lock-title" className="cc-h2" style={{ marginTop: 20 }}>Welcome back</h1>
           <p className="cc-body">
             You were away for a while, so we paused your session.{' '}
-            {passkeysOn
-              ? 'Use your passkey or password to pick up where you left off. No code needed.'
-              : 'Enter your password to pick up where you left off. No code needed.'}
+            Enter your password to pick up where you left off. No code needed.
           </p>
 
           {error && <div className="cc-alert" role="alert">{error}</div>}
 
-          {passkeysOn && (
-            <>
-              <button type="button" onClick={handlePasskeyUnlock} disabled={passkeyBusy || loading}
-                className="cc-btn cc-btn--ghost cc-btn--block" style={{ marginTop: 24 }}>
-                {passkeyBusy ? <Loader2 size={16} className="animate-spin" /> : <Fingerprint size={16} />}
-                {passkeyButtonLabel('Continue')}
-              </button>
-              <p className="cc-oauth__or" style={{ marginTop: 16 }}><span>or use your password</span></p>
-            </>
-          )}
-
-          <form onSubmit={handleUnlock} className="cc-form" style={{ marginTop: passkeysOn ? 8 : 24 }}>
+          <form onSubmit={handleUnlock} className="cc-form" style={{ marginTop: 24 }}>
             <label className="cc-field">
               <span>Password</span>
               <span className="cc-input">
