@@ -498,7 +498,7 @@ const MyProfile = () => {
             )}
           </label>
           <div>
-            <h1 className="text-3xl font-black uppercase italic tracking-tighter"><ScrambleText text="My Profile" trigger="mount" /></h1>
+            <h1 className="text-3xl font-display font-bold uppercase tracking-wide"><ScrambleText text="My Profile" trigger="mount" /></h1>
             {portraitError && (
               <p className="text-red-500 text-[10px] font-bold mt-1 max-w-xs">{portraitError}</p>
             )}
@@ -674,7 +674,7 @@ const MyProfile = () => {
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <DollarSign size={13} className="text-slate-400 dark:text-slate-500" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Fallen Heroes Fundraiser</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Unit Fundraiser</span>
                 </div>
                 {myRecords.fundraiserCount > 0 ? (
                   <div className="flex gap-6">

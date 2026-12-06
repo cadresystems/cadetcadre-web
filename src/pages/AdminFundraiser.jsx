@@ -1,6 +1,6 @@
 // src/pages/AdminFundraiser.jsx
 //
-// Fallen Heroes Fundraiser Tracking
+// Unit Fundraiser Tracking (flag-sale style: $2 = 1 flag)
 //
 // ── Access model ──────────────────────────────────────────────────────────────
 // Any signed-in portal user can reach this page.

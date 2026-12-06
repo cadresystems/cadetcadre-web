@@ -128,14 +128,14 @@ const WinningColors = () => {
       <div className="max-w-6xl mx-auto">
         
         {/* HEADER SECTION */}
-        <div className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 rounded-[2.5rem] p-8 md:p-10 shadow-xl shadow-slate-200/50 dark:shadow-none mb-10 relative overflow-hidden">
+        <div className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 rounded-3xl p-8 md:p-10 shadow-xl shadow-slate-200/50 dark:shadow-none mb-10 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
             <Award size={120} className="text-slate-900 dark:text-white" />
           </div>
           <h2 className="text-[10px] font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-[0.4em] mb-2 flex items-center gap-2">
             <Shield size={14} /> Personal Growth & Behaviors
           </h2>
-          <h1 className="text-3xl md:text-5xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+          <h1 className="text-3xl md:text-5xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
             Winning Colors® Assessment
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-4 font-medium max-w-2xl leading-relaxed">
@@ -151,7 +151,7 @@ const WinningColors = () => {
         )}
 
         {/* QUIZ MATRIX */}
-        <div className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 rounded-[2.5rem] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden mb-8">
+        <div className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden mb-8">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
@@ -193,7 +193,7 @@ const WinningColors = () => {
                   {['A', 'B', 'C', 'D'].map((colKey) => (
                     <td key={colKey} className="p-6 text-sm">
                       <span className="text-[10px] uppercase text-slate-400 dark:text-slate-500 tracking-wider block mb-1">Column {colKey} Total</span>
-                      <span className="text-xl italic font-black text-yellow-600 dark:text-yellow-500">{totals[colKey]}</span>
+                      <span className="text-xl font-display font-bold text-yellow-600 dark:text-yellow-500">{totals[colKey]}</span>
                     </td>
                   ))}
                 </tr>
@@ -228,7 +228,7 @@ const WinningColors = () => {
               exit={{ opacity: 0, y: 40 }}
               className="space-y-6 pt-4 border-t border-slate-200 dark:border-white/5"
             >
-              <h4 className="text-xl font-black uppercase italic tracking-tight text-slate-900 dark:text-white mb-6">
+              <h4 className="text-xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white mb-6">
                 Your Behavior Power Debrief
               </h4>
 
@@ -240,7 +240,7 @@ const WinningColors = () => {
                   return (
                     <div 
                       key={card.id}
-                      className={`relative rounded-[2rem] p-6 border transition-all duration-300 ${card.hex} text-white shadow-xl flex flex-col justify-between min-h-[260px] ${
+                      className={`relative rounded-3xl p-6 border transition-all duration-300 ${card.hex} text-white shadow-xl flex flex-col justify-between min-h-[260px] ${
                         isPrimary ? 'ring-4 ring-yellow-500 ring-offset-4 dark:ring-offset-slate-950 scale-[1.03] z-10' : 'opacity-80 dark:opacity-60'
                       }`}
                     >
@@ -250,10 +250,10 @@ const WinningColors = () => {
                             <span className="text-[10px] font-black uppercase tracking-widest bg-black/20 px-2.5 py-1 rounded-md">
                               Element: {card.element}
                             </span>
-                            <h5 className="text-2xl font-black uppercase italic tracking-tight mt-2">{card.title}</h5>
+                            <h5 className="text-2xl font-display font-bold uppercase tracking-wide mt-2">{card.title}</h5>
                             <p className="text-xs font-bold text-white/80 mt-0.5">Color Base: {card.color}</p>
                           </div>
-                          <span className="text-3xl font-black italic bg-white/20 px-3 py-1 rounded-2xl">
+                          <span className="text-3xl font-display font-bold bg-white/20 px-3 py-1 rounded-2xl">
                             {card.score}
                           </span>
                         </div>

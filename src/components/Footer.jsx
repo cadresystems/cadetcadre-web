@@ -19,7 +19,7 @@ const Footer = () => {
             <div className="flex items-center gap-3">
               <Shield className="text-yellow-500 shrink-0" size={28} />
               <div>
-                <h2 className="text-xl font-black uppercase italic tracking-tighter text-white leading-none">
+                <h2 className="text-xl font-display font-bold uppercase tracking-wide text-white leading-none">
                   PBHS <span className="text-yellow-500">JROTC</span>
                 </h2>
                 <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.3em] mt-0.5">

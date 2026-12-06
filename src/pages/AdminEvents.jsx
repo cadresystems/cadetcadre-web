@@ -144,7 +144,7 @@ const EventForm = ({ editingEvent, setField, saving, handleSave, setEditingEvent
           className={inputClass}
           value={editingEvent.location}
           onChange={e => setField('location', e.target.value)}
-          placeholder="e.g. PBHS Gymnasium"
+          placeholder="e.g. School gymnasium"
           onKeyDown={e => e.stopPropagation()}
         />
       </div>
@@ -271,7 +271,7 @@ const EventRow = ({ ev, editingEvent, formProps, onEdit, onDelete, archived = fa
         {/* Details */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <p className={`font-black uppercase italic text-sm truncate ${
+            <p className={`font-display font-bold uppercase text-sm truncate ${
               archived ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'
             }`}>
               {ev.title}
@@ -738,7 +738,7 @@ const AdminEvents = ({ hideHeader = false }) => {
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={() => setEditingTask(null)}>
               <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-md p-6 space-y-4" onClick={e => e.stopPropagation()}>
                 <div className="flex items-center justify-between">
-                  <h3 className="font-black uppercase italic text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <h3 className="font-display font-bold uppercase text-sm text-slate-900 dark:text-white flex items-center gap-2">
                     <CheckSquare size={15} className="text-violet-500" />
                     {editingTask.id ? 'Edit Task' : 'New Battalion Task'}
                   </h3>

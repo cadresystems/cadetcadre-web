@@ -112,7 +112,7 @@ const PromotionBoard = () => {
 
         <Reveal>
           <header className="mb-12">
-            <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white uppercase italic font-military tracking-tighter">
+            <h1 className="text-4xl md:text-6xl font-display font-bold text-slate-900 dark:text-white uppercase font-military tracking-wide">
               Promotion <span className="text-yellow-500">Board</span>
             </h1>
           </header>

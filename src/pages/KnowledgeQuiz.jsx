@@ -105,11 +105,6 @@ const ITEMS = [
     back:'"To motivate young people to be better citizens."',
     quiz:{ q:'What is the JROTC mission statement?', choices:['"To motivate young people to be better citizens."','"To train the next generation of Army officers."','"To develop leadership in all cadets."','"To build discipline and character in youth."'], answer:0, explain:'The official mission statement is: "To motivate young people to be better citizens."' },
     fill:{ sentence:'The JROTC mission is to motivate young people to be better _____.', answer:'citizens' } },
-  { id:'b4', cat:CAT.BASICS,
-    front:'What is the PBHS Tornado Battalion motto?',
-    back:'"Above and Beyond"',
-    quiz:{ q:'What is the PBHS Tornado Battalion motto?', choices:['Above and Beyond','Always Forward','Mission First','Honor Before Self'], answer:0, explain:'The PBHS Tornado Battalion motto is "Above and Beyond."' },
-    fill:{ sentence:'The PBHS battalion motto is "_____ and Beyond."', answer:'Above' } },
   { id:'b5', cat:CAT.BASICS,
     front:'What acronym represents the 7 Army Values?',
     back:'LDRSHIP — Loyalty, Duty, Respect, Selfless Service, Honor, Integrity, Personal Courage',
@@ -854,7 +849,7 @@ function FillMode({ items, onFinish, onQuit }) {
 const KnowledgeQuiz = () => {
   usePageMeta({
     title: 'Promotion Board Study',
-    description: 'Study for the PBHS JROTC Promotion Board with quizzes, flashcards, and fill-in-the-blank exercises.',
+    description: 'Study for the JROTC Promotion Board with quizzes, flashcards, and fill-in-the-blank exercises.',
     path: '/knowledge-quiz',
   });
 
@@ -940,8 +935,8 @@ const KnowledgeQuiz = () => {
         </Link>
 
         <div className="mb-10">
-          <p className="text-[0.6rem] font-black tracking-[0.3em] uppercase text-yellow-500 mb-3">PBHS Tornado Battalion · Promotion Board</p>
-          <h1 className="text-5xl md:text-6xl font-black uppercase italic tracking-tighter leading-none mb-4">
+          <p className="text-[0.6rem] font-black tracking-[0.3em] uppercase text-yellow-500 mb-3">JROTC · Promotion Board</p>
+          <h1 className="text-5xl md:text-6xl font-display font-bold uppercase tracking-wide leading-none mb-4">
             Board<br /><span className="text-yellow-500">Study</span>
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed max-w-md">

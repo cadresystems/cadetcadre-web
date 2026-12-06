@@ -13,7 +13,7 @@ const link = 'hover:text-white transition-colors';
 
 const PortalFooter = () => (
   <footer className="mt-auto border-t border-slate-200 dark:border-[#1F3247] bg-[#0D1B2A] text-[#8296AD] text-[12px] leading-5">
-    <div className="px-6 py-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="px-6 pr-20 py-4 flex flex-wrap items-center gap-x-5 gap-y-2">
       <span className="inline-flex items-center gap-2 text-[#B4C0CF]">
         <Mark size={16} />
         A {BRAND.company} product · © {new Date().getFullYear()}

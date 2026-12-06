@@ -1055,7 +1055,7 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
       sections.push({ heading: null, rows });
     }
 
-    const pctColor = pct => pct >= 90 ? '#16a34a' : pct >= 80 ? '#ca8a04' : pct > 0 ? '#ea580c' : '#94a3b8';
+    const pctColor = pct => pct >= 90 ? '#16a34a' : pct >= 80 ? '#A88A35' : pct > 0 ? '#ea580c' : '#94a3b8';
 
     const colHeaders = [
       ...(opts.showElig ? ['<th>Forms</th><th>CC</th>'] : []),
@@ -1142,7 +1142,7 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
   td { padding: 3px 6px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
   tr:nth-child(even) { background: #f8fafc; }
   tr.let-header td { background: #1e293b; color: #f1f5f9; font-weight: 900; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.1em; padding: 5px 6px; }
-  .nominations { margin-top: 20px; border-top: 2px solid #eab308; padding-top: 12px; }
+  .nominations { margin-top: 20px; border-top: 2px solid #C9A84C; padding-top: 12px; }
   .nominations h3 { font-size: 11pt; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; color: #92400e; margin-bottom: 8px; }
   .nom-company { margin-bottom: 12px; }
   .nom-company-name { font-weight: 900; font-size: 9pt; text-transform: uppercase; margin-bottom: 4px; color: #334155; }
@@ -1632,7 +1632,7 @@ ${nomHtml}
               onChange={e => setDraftTitle(e.target.value)}
               onBlur={() => saveDraft()}
               placeholder="Board title…"
-              className="text-2xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white bg-transparent border-b-2 border-dashed border-slate-200 dark:border-white/10 focus:border-yellow-500 dark:focus:border-yellow-500 outline-none w-full max-w-lg pb-1 transition-colors"
+              className="text-2xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white bg-transparent border-b-2 border-dashed border-slate-200 dark:border-white/10 focus:border-yellow-500 dark:focus:border-yellow-500 outline-none w-full max-w-lg pb-1 transition-colors"
             />
           </div>
 
@@ -2019,7 +2019,7 @@ ${nomHtml}
               </div>
             ) : (
               <>
-                <h2 className="text-2xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+                <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                   {selectedBoard.title}
                 </h2>
                 <div className="flex items-center gap-2 mt-1.5 flex-wrap">
@@ -2233,7 +2233,7 @@ ${nomHtml}
                 <div className="flex items-center justify-between mb-8">
                   <div>
                     <p className="text-[9px] font-black uppercase tracking-[0.3em] text-blue-400 mb-1">Testing Mode</p>
-                    <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Select Cadet</h2>
+                    <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-white">Select Cadet</h2>
                   </div>
                   <button onClick={exitTesting} className="text-slate-500 hover:text-white transition-colors p-2 rounded-xl hover:bg-white/5">
                     <X size={20} />
@@ -2392,7 +2392,7 @@ ${nomHtml}
                   {/* Category prompt */}
                   <div className="bg-slate-900 border border-white/10 rounded-2xl p-8 mb-6 text-center">
                     <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500 mb-3">Ask the cadet</p>
-                    <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white leading-tight">
+                    <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-white leading-tight">
                       {cat?.label}
                     </h2>
                     {catCount && (
@@ -2534,7 +2534,7 @@ ${nomHtml}
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-blue-400 mb-0.5">Testing Mode · {testMode.cadetName}</p>
-                      <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Extra Credit</h2>
+                      <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-white">Extra Credit</h2>
                     </div>
                     <button onClick={exitTesting} className="text-slate-500 hover:text-white transition-colors p-2 rounded-xl hover:bg-white/5">
                       <X size={18} />
@@ -2670,7 +2670,7 @@ ${nomHtml}
                   <div className="flex items-center justify-between mb-6 shrink-0">
                     <div>
                       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-blue-400 mb-0.5">Testing Mode · {testMode.cadetName}</p>
-                      <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Board Results</h2>
+                      <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-white">Board Results</h2>
                     </div>
                     <button onClick={exitTesting} className="text-slate-500 hover:text-white transition-colors p-2 rounded-xl hover:bg-white/5">
                       <X size={18} />
@@ -3199,7 +3199,7 @@ ${nomHtml}
       {/* Header row */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white flex items-center gap-2">
+          <h2 className="text-xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white flex items-center gap-2">
             <Trophy className="text-yellow-500" size={20} /> Promotion Board
           </h2>
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500 mt-0.5">
@@ -3657,7 +3657,7 @@ ${nomHtml}
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 w-full max-w-md shadow-2xl border border-blue-100 dark:border-white/5">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+              <h3 className="text-lg font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                 New Promotion Board <span className="text-amber-500 text-sm normal-case font-bold italic not-italic ml-1">— Draft</span>
               </h3>
               <button onClick={() => setShowCreate(false)} aria-label="Cancel new board" className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">

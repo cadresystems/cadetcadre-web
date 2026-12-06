@@ -316,7 +316,7 @@ const Home = () => {
                   </div>
                   <div className="min-w-0">
                     <p className="text-[9px] font-black uppercase tracking-widest text-slate-500 mb-0.5">Army Value</p>
-                    <h3 className="text-lg font-black uppercase italic tracking-tight text-white mb-1">
+                    <h3 className="text-lg font-display font-bold uppercase tracking-wide text-white mb-1">
                       {ARMY_VALUES[openValueIdx].full}
                     </h3>
                     <p className="text-slate-300 text-sm leading-relaxed">{ARMY_VALUES[openValueIdx].desc}</p>
@@ -338,7 +338,7 @@ const Home = () => {
             <h2 className="text-[10px] font-black tracking-[0.5em] text-yellow-500 uppercase mb-4">
               <ScrambleText text="Battalion Command" trigger="inView" />
             </h2>
-            <h3 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white uppercase italic tracking-tighter">Meet the Top 3</h3>
+            <h3 className="text-4xl md:text-5xl font-display font-bold text-slate-900 dark:text-white uppercase tracking-wide">Meet the Top 3</h3>
           </div>
           {/* Same reasoning as Battalion Bulletins above: skeleton cards
               while topThree is still loading reserve this grid's real
@@ -368,7 +368,7 @@ const Home = () => {
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-60" />
                 </div>
                 <div className="space-y-1 mb-4 text-center sm:text-left">
-                  <h4 className="text-slate-900 dark:text-white font-black uppercase text-lg italic leading-tight tracking-tight">
+                  <h4 className="text-slate-900 dark:text-white font-display font-bold uppercase text-lg leading-tight tracking-wide">
                     {leader.name}
                   </h4>
                   <p className="text-yellow-500 font-bold uppercase text-[10px] tracking-widest">
@@ -411,7 +411,7 @@ const InfoCard = ({ icon, title, desc, link }) => (
     <div className="mb-6 p-4 bg-yellow-500/5 text-yellow-500 rounded-xl w-fit group-hover:bg-yellow-500 group-hover:text-slate-950 transition-colors">
       {icon}
     </div>
-    <h3 className="text-2xl font-black uppercase italic mb-4 text-slate-900 dark:text-white">{title}</h3>
+    <h3 className="text-2xl font-display font-bold uppercase mb-4 text-slate-900 dark:text-white">{title}</h3>
     <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">{desc}</p>
   </Link>
 );

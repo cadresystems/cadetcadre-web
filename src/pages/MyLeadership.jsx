@@ -2,6 +2,7 @@
 // Interactive zoomable/pannable battalion org chart.
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { Mark } from '../platform/Brand';
 import { supabase } from '../lib/supabase';
 import { live } from '../lib/db';
 import { rosterFromRows } from '../lib/roster';
@@ -215,11 +216,11 @@ function nodeStyle(entry) {
   const pos = entry?.position || '';
   if (['Battalion Commander','Battalion XO','Battalion Deputy Commander',
        'Battalion CSM','Sergeant Major'].includes(pos))
-    return { bg: '#1c1500', border: '#f59e0b', label: '#fbbf24', sub: '#d97706' };
+    return { bg: '#1c1500', border: '#C9A84C', label: '#D4B562', sub: '#A88A35' };
   if (pos.startsWith('Battalion Staff'))
-    return { bg: '#121a10', border: '#f59e0b60', label: '#86efac', sub: '#4ade80' };
+    return { bg: '#121a10', border: '#C9A84C60', label: '#86efac', sub: '#4ade80' };
   if (['Company Commander','Company XO','First Sergeant','Master Sergeant'].includes(pos))
-    return { bg: '#0f1726', border: '#3b82f6', label: '#93c5fd', sub: '#60a5fa' };
+    return { bg: '#0f1726', border: '#4A90D9', label: '#93c5fd', sub: '#60a5fa' };
   if (pos.includes('Assistant'))
     return { bg: '#13162a', border: '#6366f160', label: '#a5b4fc', sub: '#818cf8' };
   if (['Platoon Leader','Platoon Sergeant'].includes(pos))
@@ -429,7 +430,7 @@ export default function MyLeadership() {
 
       {/* ── Toolbar ── */}
       <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/5 bg-slate-950 shrink-0 flex-wrap">
-        <img src="/battalion-logo.png" alt="PBHS JROTC" className="w-5 h-5 object-contain shrink-0" />
+        <Mark size={20} />
         <span className="text-[11px] font-black uppercase tracking-widest text-slate-200">Chain of Command</span>
         <span className="text-[10px] text-slate-500 font-bold">{entries.length} personnel</span>
 
@@ -543,18 +544,18 @@ export default function MyLeadership() {
                   <rect
                     width={NW} height={NH} rx={7} ry={7}
                     fill={c.bg}
-                    stroke={isSelected ? '#38bdf8' : hit ? '#fbbf24' : c.border}
+                    stroke={isSelected ? '#38bdf8' : hit ? '#D4B562' : c.border}
                     strokeWidth={isSelected || hit ? 2 : 1}
                   />
                   {/* Highlight overlays */}
-                  {hit        && <rect width={NW} height={NH} rx={7} ry={7} fill="#fbbf2422" />}
+                  {hit        && <rect width={NW} height={NH} rx={7} ry={7} fill="#D4B56222" />}
                   {isSelected && <rect width={NW} height={NH} rx={7} ry={7} fill="#38bdf822" />}
 
                   {/* Name */}
                   <text
                     x={NW / 2} y={19}
                     textAnchor="middle"
-                    fill={hit ? '#fbbf24' : c.label}
+                    fill={hit ? '#D4B562' : c.label}
                     fontSize={9.5}
                     fontWeight="800"
                     fontFamily="-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif"
@@ -661,7 +662,7 @@ export default function MyLeadership() {
       {/* Legend */}
       <div className="flex items-center gap-4 px-4 py-1.5 border-t border-white/5 bg-slate-950 shrink-0 overflow-x-auto">
         {[
-          { color: '#f59e0b', label: 'Battalion Cmd' },
+          { color: '#C9A84C', label: 'Battalion Cmd' },
           { color: '#86efac', label: 'Battalion Staff' },
           { color: '#93c5fd', label: 'Company Cmd' },
           { color: '#a5b4fc', label: 'Company Staff' },

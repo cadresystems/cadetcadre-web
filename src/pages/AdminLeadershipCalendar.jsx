@@ -165,7 +165,7 @@ const ExportModal = ({ events, onClose }) => {
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60" onClick={onClose}>
       <div
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] shadow-2xl w-full max-w-md overflow-hidden"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
@@ -173,7 +173,7 @@ const ExportModal = ({ events, onClose }) => {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Calendar size={18} className="text-yellow-500" />
-              <h3 className="text-lg font-black uppercase italic tracking-tight text-slate-900 dark:text-white">
+              <h3 className="text-lg font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                 Leadership Calendar
               </h3>
             </div>
@@ -315,7 +315,7 @@ const TaskForm = ({ onSave, onClose }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-sm p-5 space-y-4" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h3 className="font-black uppercase italic text-sm text-slate-900 dark:text-white flex items-center gap-2">
+          <h3 className="font-display font-bold uppercase text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <CheckSquare size={15} className="text-violet-500" /> New Task
           </h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
@@ -404,7 +404,7 @@ const TaskDetail = ({ task, isCompleted, onClose, onToggle, onDelete, canDelete,
             <button onClick={() => onToggle(task)} className="mt-0.5 flex-shrink-0 text-violet-500 hover:text-violet-400 transition-colors">
               {isCompleted ? <CheckSquare size={16} /> : <Square size={16} />}
             </button>
-            <p className={`font-black uppercase italic text-base text-slate-900 dark:text-white leading-tight ${isCompleted ? 'line-through opacity-50' : ''}`}>
+            <p className={`font-display font-bold uppercase text-base text-slate-900 dark:text-white leading-tight ${isCompleted ? 'line-through opacity-50' : ''}`}>
               {task.title}
             </p>
           </div>
@@ -522,7 +522,7 @@ const EventDetail = ({ ev, onClose }) => (
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="font-black uppercase italic text-base text-slate-900 dark:text-white leading-tight">
+          <p className="font-display font-bold uppercase text-base text-slate-900 dark:text-white leading-tight">
             {ev.title}
           </p>
           {ev._isPrivate && (
@@ -961,7 +961,7 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
           >
             <ChevronLeft size={16} />
           </button>
-          <h2 className="text-lg font-black uppercase italic tracking-tighter text-slate-900 dark:text-white min-w-[160px] text-center">
+          <h2 className="text-lg font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white min-w-[160px] text-center">
             {MONTHS[month]} {year}
           </h2>
           <button

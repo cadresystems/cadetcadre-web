@@ -52,7 +52,7 @@ const AboutPage = () => {
           <Link to="/" className="inline-flex items-center gap-2 text-slate-500 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white mb-6 text-xs font-black uppercase tracking-widest transition-all">
             <ArrowLeft size={14} /> Back to Command
           </Link>
-          <h1 className="text-5xl md:text-7xl font-black uppercase italic tracking-tighter">
+          <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-wide">
             About <span className="text-yellow-500">JROTC</span>
           </h1>
           <p className="text-slate-500 font-bold uppercase tracking-[0.4em] mt-4 text-xs md:text-sm">
@@ -69,7 +69,7 @@ const AboutPage = () => {
         {/* Mission Statement */}
         <section className="grid md:grid-cols-2 gap-12 items-center">
           <Reveal className="space-y-6">
-            <h2 className="text-3xl font-black uppercase italic border-l-4 border-yellow-500 pl-6 flex items-center gap-3">
+            <h2 className="text-3xl font-display font-bold uppercase border-l-4 border-yellow-500 pl-6 flex items-center gap-3">
               <Target className="text-yellow-500" /> The Mission
             </h2>
             <p className="text-xl text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
@@ -88,7 +88,7 @@ const AboutPage = () => {
         {/* Triple History Section */}
         <section className="space-y-16">
           <Reveal className="text-center">
-            <h2 className="text-3xl font-black uppercase italic"><ScrambleText text="Historical Context" trigger="inView" /></h2>
+            <h2 className="text-3xl font-display font-bold uppercase "><ScrambleText text="Historical Context" trigger="inView" /></h2>
             <div className="w-24 h-1 bg-yellow-500 mx-auto mt-4"></div>
           </Reveal>
 
@@ -98,7 +98,7 @@ const AboutPage = () => {
               return (
                 <Reveal key={i} delay={i * 0.1} className="bg-white dark:bg-slate-900/40 p-8 rounded-3xl border border-slate-200 dark:border-white/5 hover:border-yellow-500/50 transition-all shadow-sm dark:shadow-none">
                   <Icon className="text-yellow-500 mb-6" size={32} />
-                  <h3 className="font-black uppercase italic mb-4">{card.title}</h3>
+                  <h3 className="font-display font-bold uppercase mb-4">{card.title}</h3>
                   <p className="text-slate-500 text-sm leading-relaxed">{card.text}</p>
                 </Reveal>
               );
@@ -109,7 +109,7 @@ const AboutPage = () => {
         {/* Core Pillars */}
         <section className="space-y-12">
           <Reveal className="text-center">
-            <h2 className="text-3xl font-black uppercase italic"><ScrambleText text="Program Pillars" trigger="inView" /></h2>
+            <h2 className="text-3xl font-display font-bold uppercase "><ScrambleText text="Program Pillars" trigger="inView" /></h2>
             <p className="text-slate-400 dark:text-slate-500 text-xs font-bold uppercase tracking-widest mt-2">Skills for life beyond high school</p>
           </Reveal>
           <div className="grid md:grid-cols-4 gap-6">
@@ -118,7 +118,7 @@ const AboutPage = () => {
                 <div className="mb-6 bg-slate-100 dark:bg-black/40 w-fit p-4 rounded-2xl group-hover:scale-110 transition-transform">
                   {v.icon}
                 </div>
-                <h4 className="font-black uppercase italic mb-2">{v.title}</h4>
+                <h4 className="font-display font-bold uppercase mb-2">{v.title}</h4>
                 <p className="text-slate-500 text-sm font-medium leading-relaxed">{v.desc}</p>
               </Reveal>
             ))}
@@ -126,9 +126,9 @@ const AboutPage = () => {
         </section>
 
         {/* Updated Call to Action */}
-        <section className="bg-yellow-500 rounded-[3rem] p-12 text-slate-950 flex flex-col md:flex-row items-center justify-between gap-8 shadow-2xl shadow-yellow-500/10 transition-transform hover:scale-[1.01]">
+        <section className="bg-yellow-500 rounded-3xl p-12 text-slate-950 flex flex-col md:flex-row items-center justify-between gap-8 shadow-2xl shadow-yellow-500/10 transition-transform hover:scale-[1.01]">
           <Reveal>
-            <h2 className="text-4xl font-black uppercase italic tracking-tighter leading-none">{content.ctaTitle}</h2>
+            <h2 className="text-4xl font-display font-bold uppercase tracking-wide leading-none">{content.ctaTitle}</h2>
             <p className="font-bold uppercase tracking-widest text-sm opacity-80 mt-4">
               {content.ctaText}
             </p>

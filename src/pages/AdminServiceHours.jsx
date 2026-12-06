@@ -302,9 +302,10 @@ export default function AdminServiceHours({ hideHeader = false }) {
   const myApprovedYear = mine.filter(e => e.status === 'approved' && (e.date || '') >= yearStart)
     .reduce((s, e) => s + Number(e.totalHours || 0), 0);
   const totalPending = entries.filter(e => e.status === 'pending').length;
-  // JROTC keeps the Florida graduation goal it always showed; clubs use their own requirement.
-  const goal = rules.required ?? (org?.template === 'jrotc' ? 40 : null);
-  const goalLabel = rules.required != null ? `Goal (${rules.required}h)` : 'FL Grad (40h)';
+  // The organization's own yearly requirement (Clubs page / unit settings).
+  // No built-in state goal: requirements differ by state and district.
+  const goal = rules.required;
+  const goalLabel = `Goal (${rules.required}h)`;
 
   const exportEntries = () => downloadCsv(
     `${org.slug}-service-hours.csv`,
@@ -367,7 +368,7 @@ export default function AdminServiceHours({ hideHeader = false }) {
             <Stat label="Pending Review" value={totalPending} accent />
             <Stat label="Approved" value={entries.filter(e=>e.status==='approved').length} />
             <Stat label={goal != null ? 'Members at goal' : 'Rejected'}
-                  value={goal != null && rules.required != null
+                  value={goal != null
                     ? `${summary.filter(r => Number(r.approved_year) >= Number(r.required)).length}/${summary.length}`
                     : entries.filter(e=>e.status==='rejected').length} />
           </>
@@ -377,7 +378,7 @@ export default function AdminServiceHours({ hideHeader = false }) {
             <Stat label="Approved" value={myApproved.toFixed(1) + 'h'} accent />
             <Stat label="Pending" value={mine.filter(e=>e.status==='pending').length} />
             {goal != null
-              ? <Stat label={goalLabel} value={`${Math.min(100, Math.round((rules.required != null ? myApprovedYear : myApproved) / goal * 100))}%`} />
+              ? <Stat label={goalLabel} value={`${Math.min(100, Math.round(myApprovedYear / goal * 100))}%`} />
               : <Stat label="This year" value={myApprovedYear.toFixed(1) + 'h'} />}
           </>
         )}

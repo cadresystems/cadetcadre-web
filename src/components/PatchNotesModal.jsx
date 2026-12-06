@@ -86,7 +86,7 @@ const PatchNotesModal = () => {
                     </span>
                   )}
                 </div>
-                <h2 className="text-[1.6rem] font-black uppercase italic tracking-tighter text-white leading-none">
+                <h2 className="text-[1.6rem] font-display font-bold uppercase tracking-wide text-white leading-none">
                   {notification.title || "What's New"}
                 </h2>
                 <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500 mt-1">

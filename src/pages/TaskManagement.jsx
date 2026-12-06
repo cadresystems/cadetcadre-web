@@ -130,7 +130,7 @@ const TaskManagement = () => {
           <header className="mb-8">
             <div className="flex items-center gap-3 mb-2">
               <ClipboardList className="text-yellow-500" size={24} />
-              <h2 className="text-2xl font-black uppercase italic tracking-tighter"><ScrambleText text="Task Management" trigger="mount" /></h2>
+              <h2 className="text-2xl font-display font-bold uppercase tracking-wide"><ScrambleText text="Task Management" trigger="mount" /></h2>
             </div>
             <p className="text-slate-500 text-xs font-bold uppercase tracking-widest"><Typewriter text="Battalion Command Channel" speed={45} /></p>
           </header>
@@ -203,9 +203,9 @@ const TaskManagement = () => {
       {/* DELETE CONFIRM */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/90">
-          <div className="bg-slate-900 border border-white/10 p-10 rounded-[2.5rem] max-w-sm w-full text-center shadow-2xl">
+          <div className="bg-slate-900 border border-white/10 p-10 rounded-3xl max-w-sm w-full text-center shadow-2xl">
             <Trash2 size={40} className="text-red-500 mx-auto mb-6" />
-            <h3 className="text-xl font-black uppercase italic mb-3 text-white">Delete Task?</h3>
+            <h3 className="text-xl font-display font-bold uppercase mb-3 text-white">Delete Task?</h3>
             <p className="text-slate-400 text-xs mb-8 leading-relaxed">This task will be permanently removed.</p>
             <div className="flex flex-col gap-3">
               <button onClick={handleDeleteTask} className="w-full bg-red-600 py-4 rounded-xl font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>

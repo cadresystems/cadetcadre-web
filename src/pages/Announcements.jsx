@@ -70,7 +70,7 @@ const Announcements = () => {
           <div className="inline-flex p-3 bg-yellow-500/10 rounded-full text-yellow-500 mb-4 animate-pulse">
             <Megaphone size={32} />
           </div>
-          <h1 className="text-5xl md:text-7xl font-black uppercase italic tracking-tighter mb-4">
+          <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-wide mb-4">
             <ScrambleText text="Battalion " trigger="mount" /><span className="text-yellow-500"><ScrambleText text="Announcements" trigger="mount" /></span>
           </h1>
           <p className="text-slate-500 dark:text-slate-400 max-w-xl mx-auto text-xs uppercase tracking-[0.2em] font-bold">

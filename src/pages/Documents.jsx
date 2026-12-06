@@ -75,7 +75,7 @@ const Documents = () => {
       <div className="relative h-[40vh] flex items-center justify-center overflow-hidden border-b border-slate-200 dark:border-white/5">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-yellow-500/10 via-transparent to-transparent opacity-50" />
         <div className="z-10 text-center px-6">
-          <h1 className="text-5xl md:text-7xl font-black uppercase italic tracking-tighter">
+          <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-wide">
             <span className="text-yellow-500">Documents</span> & Regs
           </h1>
           <p className="text-slate-500 font-bold uppercase tracking-[0.4em] mt-4 text-xs md:text-sm">
@@ -106,7 +106,7 @@ const Documents = () => {
           {Object.entries(grouped).map(([category, docs], i) => (
             <Reveal key={category} delay={i * 0.08}>
             <section>
-              <h2 className="text-2xl font-black uppercase italic border-l-4 border-yellow-500 pl-6 mb-6">
+              <h2 className="text-2xl font-display font-bold uppercase border-l-4 border-yellow-500 pl-6 mb-6">
                 {category}
               </h2>
               <div className="grid gap-4">
@@ -132,7 +132,7 @@ const Documents = () => {
                     </button>
                     <div className="p-5 flex items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <p className="font-black uppercase italic truncate">{d.title}</p>
+                        <p className="font-display font-bold uppercase truncate">{d.title}</p>
                         {d.description && (
                           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 line-clamp-2">{d.description}</p>
                         )}
@@ -166,7 +166,7 @@ const Documents = () => {
                         <File size={22} />
                       </div>
                       <div className="min-w-0">
-                        <p className="font-black uppercase italic truncate">{d.title}</p>
+                        <p className="font-display font-bold uppercase truncate">{d.title}</p>
                         {d.description && (
                           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 line-clamp-2">{d.description}</p>
                         )}
@@ -205,7 +205,7 @@ const Documents = () => {
             onClick={e => e.stopPropagation()}
           />
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/60 backdrop-blur-sm px-5 py-3 rounded-2xl">
-            <p className="text-white font-black uppercase italic text-sm">{lightbox.title}</p>
+            <p className="text-white font-display font-bold uppercase text-sm">{lightbox.title}</p>
             <a
               href={toDownloadUrl(lightbox.fileUrl)}
               target="_blank"

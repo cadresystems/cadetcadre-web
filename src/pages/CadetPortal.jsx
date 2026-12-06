@@ -16,6 +16,8 @@ import { ROLE_LABELS, ROLE_HIERARCHY, STAFF_LEVEL, PORTAL_VERSION } from '../con
 import { getInitials } from '../utils/getInitials';
 import { usePageMeta } from '../hooks/usePageMeta';
 import CadetTour from '../components/CadetTour';
+import { useMyOrganizations, hoursRules, hoursYearStart } from '../lib/orgs';
+import { isJrotc } from '../lib/orgSwitch';
 
 const _slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
 
@@ -37,6 +39,9 @@ const rowsWith = (rows, tsFields = []) => fromRows(rows).map(r => withTimestamps
 const msOf = v => (v == null || v === '' ? null : new Date(v).getTime());
 
 const CadetPortal = () => {
+  // The JROTC unit's service-hour rules (yearly goal, school-year start).
+  const { orgs: myOrgs } = useMyOrganizations();
+  const hours = hoursRules(myOrgs.find(isJrotc));
   const { user, userData, role, loading } = useAuth();
 
   const [rosterDoc,     setRosterDoc]     = useState(null);
@@ -310,7 +315,7 @@ const CadetPortal = () => {
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-sm font-black uppercase italic tracking-tight text-slate-900 dark:text-white">What's New</h2>
+                    <h2 className="text-sm font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">What's New</h2>
                     <span className="text-[9px] font-black uppercase tracking-wider bg-yellow-500 text-slate-950 px-1.5 py-0.5 rounded">{PORTAL_VERSION}</span>
                   </div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Recent additions to your portal</p>
@@ -327,19 +332,19 @@ const CadetPortal = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
                 {
-                  title: 'Service Hours',
-                  desc: 'Log community service directly from this page — your progress toward FL Graduation (40h) and Bright Futures (100h) is tracked automatically.',
-                  link: '/admin/service-hours',
+                  title: 'Welcome to CadetCadre',
+                  desc: 'Your portal has a new name and a new look. Everything you had is still here, in the same place.',
+                  link: '/admin/changelog',
                 },
                 {
-                  title: 'Scholarship Board',
-                  desc: 'Instructors post scholarships, internships, and programs here. Browse and bookmark the ones that interest you.',
-                  link: '/admin/scholarships',
+                  title: 'Clubs',
+                  desc: 'Join your school\u2019s other clubs from the Clubs page and switch between them from the sidebar.',
+                  link: '/admin/organizations',
                 },
                 {
-                  title: 'Ribbon Rack',
-                  desc: 'Your awarded ribbons from staff are displayed here — scroll down to see your full ribbon rack and decoration history.',
-                  link: '/admin/my',
+                  title: 'Face ID sign-in',
+                  desc: 'Add a passkey in My Profile to sign in with Face ID, Touch ID or Windows Hello instead of a code.',
+                  link: '/admin/profile',
                 },
               ].map(item => (
                 <Link
@@ -379,7 +384,7 @@ const CadetPortal = () => {
                       </span>
                     </div>
                   )}
-                  <h1 className="text-3xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white leading-none">
+                  <h1 className="text-3xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white leading-none">
                     {rank && <span className="text-yellow-500">{rank} </span>}{displayName}
                   </h1>
                   <p className="text-sm text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1.5">
@@ -421,7 +426,7 @@ const CadetPortal = () => {
             {/* Ribbon Rack */}
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                   <Award className="text-yellow-500" size={18} />
                   Ribbon Rack
                 </h2>
@@ -461,12 +466,12 @@ const CadetPortal = () => {
               )}
             </section>
 
-            {/* Fallen Heroes Fundraiser */}
+            {/* Unit Fundraiser */}
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                   <Flag className="text-yellow-500" size={18} />
-                  Fallen Heroes Fundraiser
+                  Unit Fundraiser
                 </h2>
                 <Link to="/admin/fundraiser" className="text-[10px] font-black uppercase tracking-widest text-yellow-500 hover:text-yellow-400 border border-yellow-500/30 hover:border-yellow-500/60 px-3 py-1.5 rounded-xl transition-all">
                   Details
@@ -538,13 +543,17 @@ const CadetPortal = () => {
             {/* Service Hours */}
             {(() => {
               const approved = serviceHours.filter(h => h.status === 'approved').reduce((s,h) => s + (h.totalHours||0), 0);
-              const flGradPct = Math.min(100, Math.round(approved/40*100));
-              const bfPct = Math.min(100, Math.round(approved/100*100));
+              const approvedYear = serviceHours.filter(h => h.status === 'approved' && (h.date || '') >= hoursYearStart(hours.yearStart))
+                .reduce((s,h) => s + (h.totalHours||0), 0);
+              // The unit's own yearly goal, if it set one (no built-in state goal).
+              const goals = hours.required != null
+                ? [{ label: `This year's goal (${hours.required}h)`, value: approvedYear, pct: Math.min(100, Math.round(approvedYear / hours.required * 100)) }]
+                : [];
               const statusColors = { approved: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300', rejected: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300', pending: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300' };
               return (
                 <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                    <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                       <Award className="text-yellow-500" size={18} />
                       Service Hours
                     </h2>
@@ -552,11 +561,16 @@ const CadetPortal = () => {
                       Details
                     </Link>
                   </div>
-                  <div className="grid grid-cols-2 gap-4 mb-6">
-                    {[{ label: 'FL Graduation (40h)', pct: flGradPct }, { label: 'Bright Futures (100h)', pct: bfPct }].map(g => (
+                  <div className="grid sm:grid-cols-2 gap-4 mb-6">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Approved hours</p>
+                      <p className="text-3xl font-display font-bold text-slate-900 dark:text-white leading-none">{approved.toFixed(1)}<span className="text-base text-slate-400">h</span></p>
+                      <p className="text-[10px] text-slate-400 mt-1">{approvedYear.toFixed(1)}h this school year</p>
+                    </div>
+                    {goals.map(g => (
                       <div key={g.label}>
                         <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
-                          <span>{g.label}</span><span>{approved.toFixed(1)}h</span>
+                          <span>{g.label}</span><span>{g.value.toFixed(1)}h</span>
                         </div>
                         <div className="h-2 bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden">
                           <div className={`h-full rounded-full transition-all ${g.pct>=100?'bg-emerald-500':'bg-yellow-500'}`} style={{width:`${g.pct}%`}} />
@@ -591,7 +605,7 @@ const CadetPortal = () => {
             {boardScores.length > 0 && (
               <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                  <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                     <Star className="text-yellow-500" size={18} />
                     Promotion Board Scores
                   </h2>
@@ -672,7 +686,7 @@ const CadetPortal = () => {
             {/* Physical Training */}
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-base font-black uppercase italic flex items-center gap-3 text-slate-900 dark:text-white">
+                <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
                   <Dumbbell className="text-yellow-500" size={18} />
                   Cadet Challenge Scores
                 </h2>
@@ -729,12 +743,12 @@ const CadetPortal = () => {
           <div className="space-y-6">
 
             {/* Chain of Command */}
-            <div className="bg-gradient-to-br from-yellow-500 to-yellow-400 rounded-3xl p-6 text-slate-950 shadow-lg shadow-yellow-500/20">
-              <h3 className="font-black uppercase italic text-base mb-1 tracking-tighter flex items-center gap-2">
-                <Shield size={16} className="shrink-0" />
+            <div className="on-navy bg-[#0D1B2A] border border-[#1F3247] border-t-[3px] border-t-yellow-500 rounded-3xl p-6 text-white shadow-lg">
+              <h3 className="font-display font-bold uppercase text-base mb-1 tracking-wide flex items-center gap-2">
+                <Shield size={16} className="shrink-0 text-yellow-500" />
                 Chain of Command
               </h3>
-              <p className="text-[10px] font-black opacity-70 mb-5 uppercase tracking-[0.2em]">Battalion → Company Chain</p>
+              <p className="text-[10px] font-black text-yellow-500 mb-5 uppercase tracking-[0.2em]">Battalion → Company Chain</p>
               <div className="space-y-2.5">
                 {/* Battalion level */}
                 {[
@@ -742,7 +756,7 @@ const CadetPortal = () => {
                   { label: 'XO',  value: leadership.xo  },
                   { label: 'CSM', value: leadership.csm },
                 ].filter(r => showChainSlot(r.label)).map(({ label, value }) => value ? (
-                  <div key={label} className="bg-white/20 backdrop-blur-md p-3 rounded-xl border border-white/20 flex items-center gap-3">
+                  <div key={label} className="bg-white/[0.06] p-3 rounded-xl border border-white/10 flex items-center gap-3">
                     <span className="text-[10px] font-black uppercase tracking-wider w-8 shrink-0 opacity-70">{label}</span>
                     <span className="text-xs font-black truncate">{value}</span>
                   </div>
@@ -751,13 +765,13 @@ const CadetPortal = () => {
                 {/* Company chain — always shown when cadet has a company */}
                 {showCompanyChain && (
                   <>
-                    <div className="border-t border-white/20 my-1" />
+                    <div className="border-t border-white/10 my-1" />
                     {[
                       { label: 'CC', data: chainCC },
                       { label: 'PL', data: chainPL },
                       { label: 'SL', data: chainSL },
                     ].filter(r => showChainSlot(r.label)).map(({ label, data }) => (
-                      <div key={label} className={`p-3 rounded-xl border flex items-center gap-3 ${data ? 'bg-white/20 backdrop-blur-md border-white/20' : 'bg-white/5 border-white/10'}`}>
+                      <div key={label} className={`p-3 rounded-xl border flex items-center gap-3 ${data ? 'bg-white/[0.06] border-white/10' : 'bg-white/[0.03] border-white/5'}`}>
                         <span className="text-[10px] font-black uppercase tracking-wider w-8 shrink-0 opacity-70">{label}</span>
                         <span className={`text-xs font-black truncate ${data ? '' : 'opacity-40 italic'}`}>
                           {data ? data.name : 'Not assigned'}
@@ -773,7 +787,7 @@ const CadetPortal = () => {
               </div>
               <Link
                 to="/admin/my/leadership"
-                className="mt-4 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest bg-slate-950/10 hover:bg-slate-950/20 rounded-xl py-2.5 transition-all"
+                className="mt-4 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest bg-[#1B6CA8] hover:bg-[#4A90D9] text-white rounded-xl py-2.5 transition-all"
               >
                 View Full Chain of Command <ChevronRight size={12} />
               </Link>

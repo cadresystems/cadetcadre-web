@@ -31,7 +31,7 @@ const STEPS = [
     color: 'text-emerald-400',
     bgColor: 'bg-emerald-500/10',
     title: 'More in the Sidebar',
-    body: 'There\'s more than this page. Use the sidebar to reach Scholarships & Opportunities, the Achievement Wall, and your Fallen Heroes Fundraiser tracker.',
+    body: 'There\'s more than this page. Use the sidebar to reach Scholarships & Opportunities, the Achievement Wall, and your Unit Fundraiser tracker.',
     hint: 'On mobile, tap the menu button (top-left) to open the sidebar.',
   },
   {
@@ -113,7 +113,7 @@ const CadetTour = () => {
 
             {/* Content */}
             <div className="px-6 pt-5 pb-4">
-              <h2 className="text-xl font-black uppercase italic tracking-tighter text-white leading-tight mb-3">
+              <h2 className="text-xl font-display font-bold uppercase tracking-wide text-white leading-tight mb-3">
                 {title}
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed mb-3">

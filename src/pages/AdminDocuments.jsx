@@ -20,7 +20,7 @@ import { uploadPdfSigned } from '../utils/cloudinarySignedUpload';
 // uploadToCloudinary validates the real file bytes are a PDF (not just the
 // extension) before it ever reaches Cloudinary.
 
-const DEFAULT_CATEGORIES = ["Cadet Command", "6th Brigade", "Broward County Regiment", "Tornado Battalion", "Other"];
+const DEFAULT_CATEGORIES = ["Cadet Command", "Brigade", "District", "Battalion", "Other"];
 
 const initialForm = { title: '', description: '', category: '', fileUrl: '', fileName: '' };
 
@@ -282,7 +282,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
         {/* List */}
         <div className="space-y-3">
           {localDocs.length === 0 && (
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-10 rounded-[2rem] text-center text-slate-400 dark:text-slate-500 text-sm font-bold uppercase tracking-widest">
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-10 rounded-3xl text-center text-slate-400 dark:text-slate-500 text-sm font-bold uppercase tracking-widest">
               No documents published yet
             </div>
           )}
@@ -298,7 +298,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
               onDragOver={e => handleDragOver(e, idx)}
               onDrop={e => handleDrop(e, idx)}
               onDragEnd={handleDragEnd}
-              className={`bg-white dark:bg-slate-900/40 border p-6 rounded-[2rem] flex items-center justify-between gap-4 transition-all cursor-grab active:cursor-grabbing select-none ${
+              className={`bg-white dark:bg-slate-900/40 border p-6 rounded-3xl flex items-center justify-between gap-4 transition-all cursor-grab active:cursor-grabbing select-none ${
                 isDragging ? 'opacity-40 scale-[0.98]' : ''
               } ${
                 isDragOver
@@ -316,7 +316,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
                 </div>
                 )}
                 <div className="min-w-0">
-                  <p className="font-black uppercase italic truncate">{d.title}</p>
+                  <p className="font-display font-bold uppercase truncate">{d.title}</p>
                   <div className="flex flex-wrap gap-2 items-center mt-1">
                     <span className="text-yellow-600 dark:text-yellow-500 font-black text-[10px] uppercase">{d.category}</span>
                     {d.fileSize && <span className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase">{formatBytes(d.fileSize)}</span>}
@@ -349,10 +349,10 @@ const AdminDocuments = ({ hideHeader = false }) => {
             <motion.form
               onSubmit={handleSave}
               initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] p-8 max-w-lg w-full shadow-2xl space-y-5"
+              className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-8 max-w-lg w-full shadow-2xl space-y-5"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-2xl font-black uppercase italic">Upload Document</h3>
+                <h3 className="text-2xl font-display font-bold uppercase ">Upload Document</h3>
                 <button type="button" title="Close" onClick={() => setShowModal(false)} className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white"><X size={20} /></button>
               </div>
 
@@ -395,8 +395,8 @@ const AdminDocuments = ({ hideHeader = false }) => {
         {deleteConfirm && (
           <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => setDeleteConfirm(null)} />
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] p-8 max-w-sm w-full shadow-2xl text-center space-y-6">
-              <p className="font-black uppercase italic text-lg">Remove "{deleteConfirm.title}"?</p>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center space-y-6">
+              <p className="font-display font-bold uppercase text-lg">Remove "{deleteConfirm.title}"?</p>
               <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">This takes it off the public page immediately</p>
               <div className="flex gap-3">
                 <button onClick={() => setDeleteConfirm(null)} className="flex-1 bg-slate-100 dark:bg-white/5 py-3 rounded-xl font-black uppercase text-xs">Cancel</button>
@@ -415,10 +415,10 @@ const AdminDocuments = ({ hideHeader = false }) => {
             <motion.form
               onSubmit={handleUpdate}
               initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] p-8 max-w-lg w-full shadow-2xl space-y-5"
+              className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-8 max-w-lg w-full shadow-2xl space-y-5"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-xl font-black uppercase italic flex items-center gap-2"><Pencil size={18} className="text-yellow-500" /> Edit Document</h3>
+                <h3 className="text-xl font-display font-bold uppercase flex items-center gap-2"><Pencil size={18} className="text-yellow-500" /> Edit Document</h3>
                 <button type="button" onClick={() => setEditDoc(null)} className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white"><X size={20} /></button>
               </div>
 

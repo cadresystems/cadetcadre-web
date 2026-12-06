@@ -700,7 +700,7 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
 
             {/* Modal header */}
             <div className="flex items-center justify-between px-8 pt-8 pb-0 mb-6">
-              <h2 className="text-lg font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+              <h2 className="text-lg font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                 {modalMode === 'create' ? 'New Meeting Log'
                  : modalMode === 'edit' ? `Edit Meeting #${activeLog?.meetingNumber}`
                  : `Meeting #${activeLog?.meetingNumber} — ${activeLog?.meetingName}`}

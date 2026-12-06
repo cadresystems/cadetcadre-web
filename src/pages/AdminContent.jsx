@@ -200,7 +200,7 @@ const AdminContent = ({ hideHeader = false }) => {
         {activeTab === 'home' && (
           <div className="space-y-6">
             {/* Slideshow */}
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-[2rem] space-y-5">
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Hero Slideshow ({homeForm.slides.length} slides)</h3>
                 <button onClick={addSlide} className="flex items-center gap-1.5 text-[10px] font-black uppercase text-yellow-600 dark:text-yellow-500 hover:opacity-70 transition-opacity">
@@ -265,7 +265,7 @@ const AdminContent = ({ hideHeader = false }) => {
             </div>
 
             {/* Quick Access Cards */}
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-[2rem] space-y-5">
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
               <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Quick Access Cards</h3>
               <p className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-widest -mt-2">
                 The three cards at the bottom of the homepage. Icons are fixed (Cadet Info → Shield, Leadership → Users, Teams → Award).
@@ -288,7 +288,7 @@ const AdminContent = ({ hideHeader = false }) => {
         {/* --- ABOUT TAB --- */}
         {activeTab === 'about' && (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-[2rem] space-y-5">
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
               <div>
                 <label className={labelClass}>Mission Statement</label>
                 <textarea className={`${inputClass} h-24 resize-none`} value={aboutForm.missionText} onChange={e => setAboutForm({ ...aboutForm, missionText: e.target.value })} />
@@ -307,7 +307,7 @@ const AdminContent = ({ hideHeader = false }) => {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-[2rem] space-y-5">
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
               <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Historical Context Cards</h3>
               {aboutForm.history.map((card, i) => (
                 <div key={i} className="grid md:grid-cols-2 gap-3 pb-4 border-b border-slate-100 dark:border-white/5 last:border-0 last:pb-0">
@@ -317,7 +317,7 @@ const AdminContent = ({ hideHeader = false }) => {
               ))}
             </div>
 
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-[2rem] space-y-5">
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
               <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Program Pillar Cards</h3>
               {aboutForm.pillars.map((card, i) => (
                 <div key={i} className="grid md:grid-cols-2 gap-3 pb-4 border-b border-slate-100 dark:border-white/5 last:border-0 last:pb-0">
@@ -336,7 +336,7 @@ const AdminContent = ({ hideHeader = false }) => {
         {/* --- GENERAL INFO (CADET INFO) TAB --- */}
         {activeTab === 'cadet-info' && (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-[2rem] space-y-5">
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
               <div>
                 <label className={labelClass}>Mission Statement</label>
                 <input className={inputClass} value={cadetInfoForm.missionText} onChange={e => setCadetInfoForm({ ...cadetInfoForm, missionText: e.target.value })} />
@@ -365,7 +365,7 @@ const AdminContent = ({ hideHeader = false }) => {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-[2rem] space-y-4">
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-4">
               <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Army Values</h3>
               {cadetInfoForm.armyValues.map((item, i) => (
                 <div key={i} className="grid grid-cols-[50px_1fr_2fr] gap-3 items-center">
@@ -446,7 +446,7 @@ const AdminContent = ({ hideHeader = false }) => {
               Hiding a page removes it from the navigation bar on the public site. The page URL still works — this is a nav-level control, not a security gate.
             </div>
 
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-[2rem] space-y-3">
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-3">
               <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest mb-5">Public Navigation Links</h3>
               {Object.entries(PAGE_VISIBILITY_LABELS).map(([key, label]) => {
                 const visible = visibilityForm[key] !== false;

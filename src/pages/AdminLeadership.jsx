@@ -323,7 +323,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
                     </label>
 
                     <div>
-                      <h3 className="font-black uppercase italic text-base leading-tight">{item.name || 'Unnamed'}</h3>
+                      <h3 className="font-display font-bold uppercase text-base leading-tight">{item.name || 'Unnamed'}</h3>
                       <div className="flex flex-wrap gap-1.5 mt-1">
                         <span className="text-[9px] font-black text-yellow-600 dark:text-yellow-500 bg-yellow-500/10 px-2 py-0.5 rounded uppercase">{item.role}</span>
                         {item.rank && item.rank !== 'N/A' && (
@@ -375,7 +375,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
                       <GraduationCap size={20} />
                     </div>
                     <div>
-                      <h3 className="font-black uppercase italic text-lg">{item.name || 'Unnamed'}</h3>
+                      <h3 className="font-display font-bold uppercase text-lg">{item.name || 'Unnamed'}</h3>
                       <span className="text-[9px] font-black text-yellow-600 dark:text-yellow-500 bg-yellow-500/10 px-2 py-0.5 rounded uppercase">{item.type}</span>
                     </div>
                   </div>
@@ -402,9 +402,9 @@ const AdminLeadership = ({ hideHeader = false }) => {
         {showInstructorModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => setShowInstructorModal(false)} />
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-[3rem] max-w-md w-full shadow-2xl">
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-3xl max-w-md w-full shadow-2xl">
               <div className="flex justify-between items-center mb-8">
-                <h2 className="text-2xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+                <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                   {editingInstructor ? 'Edit Instructor' : 'New Instructor'}
                 </h2>
                 <button title="Close" onClick={() => setShowInstructorModal(false)} className="text-slate-500 hover:text-slate-900 dark:hover:text-white"><X /></button>

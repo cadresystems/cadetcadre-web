@@ -691,9 +691,9 @@ const AdminAnnouncements = () => {
       {/* DELETE CONFIRM */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/90">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-10 rounded-[2.5rem] max-w-sm w-full text-center shadow-2xl">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-10 rounded-3xl max-w-sm w-full text-center shadow-2xl">
             <Trash2 size={40} className="text-red-500 mx-auto mb-6" />
-            <h3 className="text-xl font-black uppercase italic mb-3 text-slate-900 dark:text-white">Delete Broadcast?</h3>
+            <h3 className="text-xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Delete Broadcast?</h3>
             <p className="text-slate-500 text-xs mb-8 leading-relaxed">This announcement will be permanently removed.</p>
             <div className="flex flex-col gap-3">
               <button onClick={handleDelete} className="w-full bg-red-600 py-4 rounded-xl font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
