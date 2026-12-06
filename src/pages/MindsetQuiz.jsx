@@ -423,7 +423,7 @@ const ResultsScreen = ({ scores, onRetake }) => {
 const MindsetQuiz = () => {
   usePageMeta({
     title: 'Mindset Assessment',
-    description: 'Take the PBHS JROTC Mindset Readiness Self-Assessment and discover whether your thinking patterns support growth, resilience, and mission success.',
+    description: 'Take the JROTC Mindset Readiness Self-Assessment and discover whether your thinking patterns support growth, resilience, and mission success.',
     path: '/mindset-quiz',
   });
 

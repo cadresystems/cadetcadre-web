@@ -20,7 +20,7 @@ import { uploadPdfSigned } from '../utils/cloudinarySignedUpload';
 // uploadToCloudinary validates the real file bytes are a PDF (not just the
 // extension) before it ever reaches Cloudinary.
 
-const DEFAULT_CATEGORIES = ["Cadet Command", "6th Brigade", "Broward County Regiment", "Tornado Battalion", "Other"];
+const DEFAULT_CATEGORIES = ["Cadet Command", "Brigade", "District", "Battalion", "Other"];
 
 const initialForm = { title: '', description: '', category: '', fileUrl: '', fileName: '' };
 

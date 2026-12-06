@@ -367,7 +367,7 @@ const AdminStats = ({ hideHeader = false }) => {
           {/* FUNDRAISER PERFORMANCE */}
           <SectionCard
             icon={DollarSign}
-            title="Fallen Heroes Fundraiser"
+            title="Unit Fundraiser"
             action={
               <button
                 onClick={() => navigate('/admin/fundraiser')}

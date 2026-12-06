@@ -144,7 +144,7 @@ const EventForm = ({ editingEvent, setField, saving, handleSave, setEditingEvent
           className={inputClass}
           value={editingEvent.location}
           onChange={e => setField('location', e.target.value)}
-          placeholder="e.g. PBHS Gymnasium"
+          placeholder="e.g. School gymnasium"
           onKeyDown={e => e.stopPropagation()}
         />
       </div>

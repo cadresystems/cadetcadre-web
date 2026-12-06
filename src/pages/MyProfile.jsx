@@ -660,7 +660,7 @@ const MyProfile = () => {
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <DollarSign size={13} className="text-slate-400 dark:text-slate-500" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Fallen Heroes Fundraiser</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Unit Fundraiser</span>
                 </div>
                 {myRecords.fundraiserCount > 0 ? (
                   <div className="flex gap-6">
