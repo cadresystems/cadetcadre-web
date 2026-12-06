@@ -7,8 +7,6 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { must, fromRows, getCurrentSchoolId } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
-import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
 import { Shield, Award, CheckCircle, Search, User, ChevronDown, Loader2, X, LogIn } from 'lucide-react';
 
 const RELATIONS = [
@@ -160,7 +158,6 @@ const RecommendRibbon = () => {
 
   return (
     <div className="min-h-screen bg-[#0a0c12] text-white">
-      <Navbar />
 
       {/* ── Hero ── */}
       <section className="pt-32 pb-16 px-6 md:px-14 text-center max-w-3xl mx-auto">
@@ -444,7 +441,6 @@ const RecommendRibbon = () => {
         )}
       </section>
 
-      <Footer />
     </div>
   );
 };

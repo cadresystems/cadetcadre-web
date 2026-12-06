@@ -1,0 +1,391 @@
+// School public site: the data model for the site builder.
+//
+// A site (school_sites.draft / .published) is:
+//   {
+//     version: 1,
+//     info:  { unitName, schoolName, branch, motto, logo, address, city, email, phone,
+//              socials: { instagram, facebook, youtube, x, tiktok } },
+//     theme: { accent },                  // site accent color (default brass)
+//     pages: [ { id, template, slug, title, nav, sections: [section...] } ],
+//     setup: { done: [stepId...] },       // setup-guide progress
+//   }
+// A section is { id, type, hidden, style: { tone, bg, accent }, props: {...} }.
+//
+// Text may use {unit}, {school} and {branch}; they are filled from `info`
+// when the site renders, so the ready-made pages read right for any school.
+
+export const SITE_VERSION = 1;
+
+export const BRANCHES = {
+  army: 'Army JROTC',
+  air_force: 'Air Force JROTC',
+  navy: 'Navy JROTC',
+  marine_corps: 'Marine Corps JROTC',
+};
+
+// Section backgrounds. "custom" uses style.bg.
+export const TONES = [
+  { id: 'light', label: 'Light' },
+  { id: 'white', label: 'White' },
+  { id: 'navy', label: 'Navy' },
+  { id: 'accent', label: 'Accent color' },
+  { id: 'custom', label: 'Custom color' },
+];
+
+export const DEFAULT_ACCENT = '#C9A84C';
+
+// Live blocks: content that fills itself from the portal.
+export const LIVE_SOURCES = {
+  calendar:          { label: 'Full calendar' },
+  announcements:     { label: 'All announcements' },
+  leadership:        { label: 'Leadership and staff' },
+  photos:            { label: 'Photo albums' },
+  documents:         { label: 'Documents and regulations' },
+  newsletters:       { label: 'Newsletters' },
+  teams:             { label: 'Teams' },
+  'cadet-info':      { label: 'Cadet information (creed, ranks)' },
+  'promotion-board': { label: 'Promotion board study guide' },
+  uniform:           { label: 'Uniform guide' },
+  'upcoming-events': { label: 'Next upcoming events (short list)' },
+  'latest-news':     { label: 'Latest announcements (short list)' },
+};
+
+// ── Section types ────────────────────────────────────────────────────────────
+// fields drive the editor form. Kinds: text, textarea, image, link, select,
+// number, toggle, list (with its own fields).
+export const SECTION_TYPES = {
+  hero: {
+    label: 'Banner',
+    hint: 'Big title at the top of a page, with an optional photo and buttons.',
+    tone: 'navy',
+    fields: [
+      { key: 'eyebrow', label: 'Small line above the title', kind: 'text' },
+      { key: 'title', label: 'Title', kind: 'text' },
+      { key: 'subtitle', label: 'Text under the title', kind: 'textarea' },
+      { key: 'image', label: 'Background photo', kind: 'image' },
+      { key: 'size', label: 'Height', kind: 'select', options: [['large', 'Large'], ['small', 'Small']] },
+      { key: 'buttons', label: 'Buttons', kind: 'list', max: 2, item: [
+        { key: 'label', label: 'Label', kind: 'text' },
+        { key: 'link', label: 'Link', kind: 'link' },
+      ] },
+    ],
+    props: { eyebrow: '', title: 'Page title', subtitle: '', image: '', size: 'small', buttons: [] },
+  },
+  text: {
+    label: 'Text',
+    hint: 'A heading and paragraphs.',
+    tone: 'white',
+    fields: [
+      { key: 'eyebrow', label: 'Small line above the heading', kind: 'text' },
+      { key: 'heading', label: 'Heading', kind: 'text' },
+      { key: 'body', label: 'Text (blank line = new paragraph)', kind: 'textarea' },
+      { key: 'align', label: 'Alignment', kind: 'select', options: [['left', 'Left'], ['center', 'Center']] },
+    ],
+    props: { eyebrow: '', heading: 'Heading', body: 'Write something here.', align: 'left' },
+  },
+  imageText: {
+    label: 'Photo and text',
+    hint: 'A photo beside a heading and text.',
+    tone: 'white',
+    fields: [
+      { key: 'eyebrow', label: 'Small line above the heading', kind: 'text' },
+      { key: 'heading', label: 'Heading', kind: 'text' },
+      { key: 'body', label: 'Text', kind: 'textarea' },
+      { key: 'image', label: 'Photo', kind: 'image' },
+      { key: 'imageSide', label: 'Photo side', kind: 'select', options: [['right', 'Right'], ['left', 'Left']] },
+      { key: 'button', label: 'Button label', kind: 'text' },
+      { key: 'link', label: 'Button link', kind: 'link' },
+    ],
+    props: { eyebrow: '', heading: 'Heading', body: 'Write something here.', image: '', imageSide: 'right', button: '', link: '' },
+  },
+  cards: {
+    label: 'Cards',
+    hint: 'A row of short cards: values, programs, quick links.',
+    tone: 'light',
+    fields: [
+      { key: 'eyebrow', label: 'Small line above the heading', kind: 'text' },
+      { key: 'heading', label: 'Heading', kind: 'text' },
+      { key: 'intro', label: 'Intro', kind: 'textarea' },
+      { key: 'items', label: 'Cards', kind: 'list', max: 8, item: [
+        { key: 'title', label: 'Title', kind: 'text' },
+        { key: 'text', label: 'Text', kind: 'textarea' },
+        { key: 'link', label: 'Link (optional)', kind: 'link' },
+      ] },
+    ],
+    props: { eyebrow: '', heading: 'Heading', intro: '', items: [{ title: 'Card', text: 'Text', link: '' }] },
+  },
+  stats: {
+    label: 'Numbers',
+    hint: 'Big numbers with labels: cadets, years, awards.',
+    tone: 'navy',
+    fields: [
+      { key: 'heading', label: 'Heading (optional)', kind: 'text' },
+      { key: 'items', label: 'Numbers', kind: 'list', max: 4, item: [
+        { key: 'value', label: 'Number', kind: 'text' },
+        { key: 'label', label: 'Label', kind: 'text' },
+      ] },
+    ],
+    props: { heading: '', items: [{ value: '100+', label: 'Cadets' }] },
+  },
+  steps: {
+    label: 'Steps',
+    hint: 'Numbered steps, like how to join.',
+    tone: 'white',
+    fields: [
+      { key: 'eyebrow', label: 'Small line above the heading', kind: 'text' },
+      { key: 'heading', label: 'Heading', kind: 'text' },
+      { key: 'items', label: 'Steps', kind: 'list', max: 6, item: [
+        { key: 'title', label: 'Title', kind: 'text' },
+        { key: 'text', label: 'Text', kind: 'textarea' },
+      ] },
+    ],
+    props: { eyebrow: '', heading: 'How it works', items: [{ title: 'Step', text: 'Text' }] },
+  },
+  faq: {
+    label: 'Questions',
+    hint: 'Common questions with answers that open on click.',
+    tone: 'light',
+    fields: [
+      { key: 'heading', label: 'Heading', kind: 'text' },
+      { key: 'items', label: 'Questions', kind: 'list', max: 12, item: [
+        { key: 'q', label: 'Question', kind: 'text' },
+        { key: 'a', label: 'Answer', kind: 'textarea' },
+      ] },
+    ],
+    props: { heading: 'Questions', items: [{ q: 'Question?', a: 'Answer.' }] },
+  },
+  gallery: {
+    label: 'Photo strip',
+    hint: 'A grid of photos with captions.',
+    tone: 'white',
+    fields: [
+      { key: 'heading', label: 'Heading', kind: 'text' },
+      { key: 'images', label: 'Photos', kind: 'list', max: 12, item: [
+        { key: 'url', label: 'Photo', kind: 'image' },
+        { key: 'caption', label: 'Caption', kind: 'text' },
+      ] },
+    ],
+    props: { heading: 'Photos', images: [] },
+  },
+  cta: {
+    label: 'Call to action',
+    hint: 'A short message with one button.',
+    tone: 'accent',
+    fields: [
+      { key: 'heading', label: 'Heading', kind: 'text' },
+      { key: 'body', label: 'Text', kind: 'textarea' },
+      { key: 'button', label: 'Button label', kind: 'text' },
+      { key: 'link', label: 'Button link', kind: 'link' },
+    ],
+    props: { heading: 'Ready to lead?', body: '', button: 'How to join', link: '/how-to-join' },
+  },
+  contact: {
+    label: 'Contact and location',
+    hint: 'Address, email and phone from School info, with a map.',
+    tone: 'light',
+    fields: [
+      { key: 'heading', label: 'Heading', kind: 'text' },
+      { key: 'body', label: 'Text', kind: 'textarea' },
+      { key: 'map', label: 'Show a map', kind: 'toggle' },
+    ],
+    props: { heading: 'Contact us', body: '', map: true },
+  },
+  live: {
+    label: 'Live block',
+    hint: 'Fills itself from the portal: calendar, announcements, leadership and more.',
+    tone: 'light',
+    fields: [
+      { key: 'source', label: 'Show', kind: 'select', options: Object.entries(LIVE_SOURCES).map(([k, v]) => [k, v.label]) },
+      { key: 'heading', label: 'Heading (short lists only)', kind: 'text' },
+    ],
+    props: { source: 'upcoming-events', heading: '' },
+  },
+};
+
+let idCounter = 0;
+export const newId = (prefix = 's') =>
+  `${prefix}${Date.now().toString(36)}${(idCounter++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+export function makeSection(type, props = {}, style = {}) {
+  const def = SECTION_TYPES[type];
+  return {
+    id: newId('s'),
+    type,
+    hidden: false,
+    style: { tone: def.tone, ...style },
+    props: { ...structuredClone(def.props), ...props },
+  };
+}
+
+const live = (source) => [makeSection('live', { source })];
+
+// ── Page library ─────────────────────────────────────────────────────────────
+// Each template makes a ready-made page. `fixedSlug` pages keep their address
+// (the portal and old links point at them).
+export const PAGE_TEMPLATES = {
+  home: {
+    label: 'Home', slug: '/', fixedSlug: true, hint: 'The front page.',
+    sections: () => [
+      makeSection('hero', {
+        eyebrow: '{school}', title: '{unit}', size: 'large',
+        subtitle: 'Leadership, discipline and service. Building better citizens, one cadet at a time.',
+        buttons: [{ label: 'How to join', link: '/how-to-join' }, { label: 'About us', link: '/about' }],
+      }),
+      makeSection('stats', { heading: '', items: [
+        { value: '1', label: 'Battalion' }, { value: '4', label: 'Years of leadership training' },
+        { value: '0', label: 'Military obligation' },
+      ] }),
+      makeSection('cards', {
+        eyebrow: 'What we build', heading: 'The JROTC mission',
+        intro: 'To motivate young people to be better citizens.',
+        items: [
+          { title: 'Character', text: 'Integrity, ethics and personal responsibility that last a lifetime.', link: '' },
+          { title: 'Leadership', text: 'Cadets lead cadets, learning to set the example and motivate others.', link: '' },
+          { title: 'Citizenship', text: 'Service to the school and the community.', link: '' },
+          { title: 'Academics', text: 'High standards in the classroom, in fitness and toward graduation.', link: '' },
+        ],
+      }),
+      makeSection('live', { source: 'upcoming-events', heading: 'Coming up' }, { tone: 'white' }),
+      makeSection('cta', { heading: 'Ready to lead?', body: 'Sign up for JROTC during course registration. No experience and no military obligation.', button: 'How to join', link: '/how-to-join' }),
+    ],
+  },
+  about: {
+    label: 'About', slug: '/about', hint: 'Who you are and what JROTC is.',
+    sections: () => [
+      makeSection('hero', { eyebrow: 'About', title: '{unit}', subtitle: 'The {branch} program at {school}.' }),
+      makeSection('text', {
+        eyebrow: 'Our mission', heading: 'To motivate young people to be better citizens',
+        body: 'JROTC is a high school elective that teaches leadership, personal responsibility and the value of community service, with no military obligation.\n\nCadets learn by doing: planning events, leading their peers and representing their school.',
+      }),
+      makeSection('imageText', {
+        eyebrow: 'Student-led', heading: 'Cadets run the unit',
+        body: 'Senior cadets hold the leadership positions. They manage daily operations, plan events and mentor younger cadets, under the guidance of the instructors.',
+      }, { tone: 'light' }),
+      makeSection('cards', {
+        eyebrow: 'Our values', heading: 'What we stand for', items: [
+          { title: 'Character', text: 'Lifelong habits of integrity and responsibility.', link: '' },
+          { title: 'Leadership', text: 'Leading by example and motivating others.', link: '' },
+          { title: 'Citizenship', text: 'Active, informed members of the community.', link: '' },
+          { title: 'Excellence', text: 'High standards in academics and fitness.', link: '' },
+        ],
+      }, { tone: 'white' }),
+      makeSection('cta', { heading: 'Ready to lead?', body: 'Join the class next semester.', button: 'How to join', link: '/how-to-join' }),
+    ],
+  },
+  join: {
+    label: 'How to Join', slug: '/how-to-join', hint: 'Steps, questions and who to contact.',
+    sections: () => [
+      makeSection('hero', { eyebrow: 'Join', title: 'How to join', subtitle: 'No prior experience, no cost and no military obligation.' }),
+      makeSection('steps', { eyebrow: 'Getting started', heading: 'Four steps', items: [
+        { title: 'Pick JROTC at registration', text: 'Choose JROTC (LET 1) as an elective with your school counselor.' },
+        { title: 'Meet the instructors', text: 'Stop by the JROTC classroom or come to an open house.' },
+        { title: 'Get your uniform', text: 'Uniforms are issued at no cost once you are enrolled.' },
+        { title: 'Create your cadet account', text: 'Your instructor gives you a unit code to sign up for the cadet portal.' },
+      ] }),
+      makeSection('faq', { heading: 'Questions', items: [
+        { q: 'Do I have to join the military?', a: 'No. JROTC has no military obligation.' },
+        { q: 'Does it cost anything?', a: 'No. Uniforms and materials are provided.' },
+        { q: 'Can I join after freshman year?', a: 'Yes. Students in any grade can enroll.' },
+        { q: 'What do cadets do after school?', a: 'Teams like drill, color guard and raiders, plus service projects and events.' },
+      ] }),
+      makeSection('contact', { heading: 'Questions? Contact us', body: 'Reach out to the JROTC instructors.' }, { tone: 'white' }),
+    ],
+  },
+  calendar:          { label: 'Calendar', slug: '/events', fixedSlug: true, live: true, hint: 'Events from the portal calendar.', sections: () => live('calendar') },
+  announcements:     { label: 'Announcements', slug: '/announcements', fixedSlug: true, live: true, hint: 'Public announcements from the portal.', sections: () => live('announcements') },
+  leadership:        { label: 'Leadership', slug: '/leadership', fixedSlug: true, live: true, hint: 'Command staff and instructors.', sections: () => live('leadership') },
+  photos:            { label: 'Photos', slug: '/photos', fixedSlug: true, live: true, hint: 'Photo albums.', sections: () => live('photos') },
+  documents:         { label: 'Documents', slug: '/documents', fixedSlug: true, live: true, hint: 'Regulations and forms.', sections: () => live('documents') },
+  newsletters:       { label: 'Newsletters', slug: '/newsletter', fixedSlug: true, live: true, hint: 'Published newsletters.', sections: () => live('newsletters') },
+  teams:             { label: 'Teams', slug: '/teams', fixedSlug: true, live: true, hint: 'Drill, color guard, raiders and more.', sections: () => live('teams') },
+  'cadet-info':      { label: 'Cadet Info', slug: '/cadet-info', fixedSlug: true, live: true, hint: 'Creed, ranks and general information.', sections: () => live('cadet-info') },
+  'promotion-board': { label: 'Promotion Board', slug: '/promotion-board', fixedSlug: true, live: true, hint: 'Study guide by rank.', sections: () => live('promotion-board') },
+  uniform:           { label: 'Uniform Guide', slug: '/cadet-info/uniform', fixedSlug: true, live: true, hint: 'How to wear the uniform.', sections: () => live('uniform') },
+  quizzes: {
+    label: 'Quizzes', slug: '/quizzes', hint: 'Study quizzes and self-assessments.',
+    sections: () => [
+      makeSection('hero', { eyebrow: 'Study', title: 'Quizzes', subtitle: 'Practice for boards and learn more about yourself.' }),
+      makeSection('cards', { heading: 'Pick a quiz', items: [
+        { title: 'Promotion board study', text: 'Flashcards, quizzes and fill-in-the-blank.', link: '/knowledge-quiz' },
+        { title: 'Mindset self-assessment', text: 'How your thinking supports growth and resilience.', link: '/mindset-quiz' },
+        { title: 'Winning Colors', text: 'A personal behavior assessment.', link: '/cadet-info/winning-colors' },
+      ] }, { tone: 'white' }),
+    ],
+  },
+  custom: {
+    label: 'Blank page', slug: '/page', hint: 'Start from a banner and one text section.',
+    sections: () => [
+      makeSection('hero', { title: 'New page' }),
+      makeSection('text', { heading: 'Heading', body: 'Write something here.' }),
+    ],
+  },
+};
+
+export const DEFAULT_PAGES = ['home', 'about', 'join', 'calendar', 'announcements', 'leadership', 'photos'];
+
+export function makePage(template, overrides = {}) {
+  const t = PAGE_TEMPLATES[template] || PAGE_TEMPLATES.custom;
+  return {
+    id: newId('p'),
+    template,
+    slug: t.slug,
+    title: t.label,
+    nav: template !== 'home',
+    sections: t.sections(),
+    ...overrides,
+  };
+}
+
+// The ready-made site a school starts with.
+export function defaultSite(school = {}) {
+  const branch = school.branch || 'army';
+  return {
+    version: SITE_VERSION,
+    info: {
+      unitName: school.short_name ? `${school.short_name} JROTC` : `${school.name || 'Our'} JROTC`,
+      schoolName: school.name || '',
+      branch,
+      motto: '',
+      logo: '',
+      address: '', city: '', email: '', phone: '',
+      socials: { instagram: '', facebook: '', youtube: '', x: '', tiktok: '' },
+    },
+    theme: { accent: DEFAULT_ACCENT },
+    pages: DEFAULT_PAGES.map(t => makePage(t)),
+    setup: { done: [] },
+  };
+}
+
+// Fill gaps so older or partial saves still render.
+export function normalizeSite(site, school) {
+  const base = defaultSite(school);
+  if (!site || !Array.isArray(site.pages) || site.pages.length === 0) return base;
+  return {
+    ...base,
+    ...site,
+    info: { ...base.info, ...(site.info || {}), socials: { ...base.info.socials, ...(site.info?.socials || {}) } },
+    theme: { ...base.theme, ...(site.theme || {}) },
+    setup: { ...base.setup, ...(site.setup || {}) },
+  };
+}
+
+// {unit}, {school}, {branch} -> the school's own words.
+export function fillText(text, info) {
+  if (!text) return text;
+  return String(text)
+    .replaceAll('{unit}', info?.unitName || '')
+    .replaceAll('{school}', info?.schoolName || '')
+    .replaceAll('{branch}', BRANCHES[info?.branch] || 'JROTC');
+}
+
+// A page address: lower case, dashes, leading slash.
+export function cleanSlug(s) {
+  const body = String(s || '').toLowerCase().trim()
+    .replace(/[^a-z0-9/-]+/g, '-').replace(/-+/g, '-').replace(/\/+/g, '/')
+    .replace(/^[-/]+|[-/]+$/g, '');
+  return body ? `/${body}` : '/';
+}
+
+// Addresses the site keeps for itself (portal, legal pages, quiz pages).
+export const RESERVED_PATHS = ['/admin', '/privacy', '/terms', '/commander', '/recommend',
+  '/knowledge-quiz', '/mindset-quiz', '/cadet-info/winning-colors', '/uniform-requests'];

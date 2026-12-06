@@ -12,10 +12,6 @@ import { setAnalyticsAdminMode } from './lib/analytics';
 import { getSite, platformUrl } from './lib/site';
 
 // --- COMPONENTS ---
-// Navbar/Footer stay eager: they render on almost every route, so splitting
-// them out would just add a network round-trip with no bundle-size upside.
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
 import CookieConsent from './components/CookieConsent';
 import AdminLayout from './components/AdminLayout';
 import TosGate from './components/TosGate';
@@ -29,40 +25,25 @@ import PageLoader from './platform/Loading';
 // one ~1MB bundle to every visitor regardless of which page they actually
 // open. Home stays eager since it's the page nearly everyone lands on first
 // and there's no benefit to a loading flash on the very first paint.
-import Home from './pages/Home';
 const NotFound = lazy(() => import('./pages/NotFound'));
 const SignUp = lazy(() => import('./pages/SignUp'));
 const SetPassword = lazy(() => import('./pages/SetPassword'));
-const Photos = lazy(() => import('./pages/Photos'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const MyAnnouncements = lazy(() => import('./pages/MyAnnouncements'));
 const MyLeadership = lazy(() => import('./pages/MyLeadership'));
-const CadetInfo = lazy(() => import('./pages/CadetInfo'));
-const Teams = lazy(() => import('./pages/Teams'));
-const Announcements = lazy(() => import('./pages/Announcements'));
-const PromotionBoard = lazy(() => import('./pages/PromotionBoard'));
-const Leadership = lazy(() => import('./pages/Leadership'));
 const AdminAnnouncements = lazy(() => import('./pages/AdminAnnouncements'));
 const UniformRequests = lazy(() => import('./pages/UniformRequests'));
-const CommanderInfo = lazy(() => import('./pages/CommanderInfo'));
 const AdminTeams = lazy(() => import('./pages/AdminTeams'));
 const AdminUsers = lazy(() => import('./pages/AdminUsers'));
 const AdminLeadership = lazy(() => import('./pages/AdminLeadership'));
 const AdminContent = lazy(() => import('./pages/AdminContent'));
-const Documents = lazy(() => import('./pages/Documents'));
 const AdminDocuments = lazy(() => import('./pages/AdminDocuments'));
 const AdminCamps = lazy(() => import('./pages/AdminCamps'));
 const AdminStats = lazy(() => import('./pages/AdminStats'));
 const AdminCompanies = lazy(() => import('./pages/AdminCompanies'));
 const AdminPhotos = lazy(() => import('./pages/AdminPhotos'));
 const MyProfile = lazy(() => import('./pages/MyProfile'));
-const AboutPage = lazy(() => import('./pages/AboutPage'));
-const CalendarPage = lazy(() => import('./pages/CalendarPage'));
-const WinningColors  = lazy(() => import('./pages/WinningColors'));
-const UniformGuide   = lazy(() => import('./pages/UniformGuide'));
-const HowToJoin = lazy(() => import('./pages/HowToJoin'));
 const AdminWelcome = lazy(() => import('./pages/AdminWelcome'));
-const Newsletters = lazy(() => import('./pages/Newsletters'));
 const AdminNewsletters = lazy(() => import('./pages/AdminNewsletters'));
 const AdminCadetChallenge = lazy(() => import('./pages/AdminCadetChallenge'));
 const AdminRoster         = lazy(() => import('./pages/AdminRoster'));
@@ -90,9 +71,6 @@ const AdminPublishingHub  = lazy(() => import('./pages/AdminPublishingHub'));
 const AdminRosterHub      = lazy(() => import('./pages/AdminRosterHub'));
 const AdminPersonnelHub   = lazy(() => import('./pages/AdminPersonnelHub'));
 const AdminCadetProfile   = lazy(() => import('./pages/AdminCadetProfile'));
-const RecommendRibbon     = lazy(() => import('./pages/RecommendRibbon'));
-const MindsetQuiz         = lazy(() => import('./pages/MindsetQuiz'));
-const KnowledgeQuiz       = lazy(() => import('./pages/KnowledgeQuiz'));
 const CadetPortal         = lazy(() => import('./pages/CadetPortal'));
 const AdminServiceHours   = lazy(() => import('./pages/AdminServiceHours'));
 const Organizations       = lazy(() => import('./pages/Organizations'));
@@ -105,6 +83,7 @@ const AdminTeamsPrivate     = lazy(() => import('./pages/AdminTeamsPrivate'));
 
 // --- CADET CADRE PLATFORM SITE (cadetcadre.com) ---
 const PlatformLayout = lazy(() => import('./platform/PlatformLayout'));
+const SchoolSiteRoutes = lazy(() => import('./site/SchoolSite'));
 const Landing        = lazy(() => import('./platform/pages/Landing'));
 const ComingSoon     = lazy(() => import('./platform/pages/ComingSoon'));
 const Features       = lazy(() => import('./platform/pages/Features'));
@@ -259,7 +238,7 @@ const AppContent = () => {
     setAnalyticsAdminMode(location.pathname.startsWith('/admin'));
   }, [location.pathname]);
 
-  // Logic to hide Navbar and Footer on Admin pages
+  // The portal (and its login); everything else is a public site.
   const isAdminPage = location.pathname.startsWith('/admin') || location.pathname === '/uniform-requests';
 
   // cadetcadre.com shows the platform site; <slug>.cadetcadre.com shows that
@@ -296,28 +275,31 @@ const AppContent = () => {
   }
 
 
+  // A school's public site: built by its staff in the site builder
+  // (src/site). /privacy and /terms are the platform's single copy.
+  if (site.mode === 'school' && !isAdminPage) {
+    if (location.pathname === '/privacy' || location.pathname === '/terms') {
+      return <ToPlatformPage path={location.pathname} />;
+    }
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <SchoolSiteRoutes />
+        <CookieConsent />
+      </Suspense>
+    );
+  }
+
   if (loading) return (
     <PageLoader />
   );
 
   return (
     <div className="flex flex-col min-h-screen">
-      {/* SHOW NAVBAR ONLY ON PUBLIC PAGES */}
-      {!isAdminPage && <Navbar />}
       
       {/* MAIN CONTENT AREA - flex-grow ensures footer stays at bottom */}
       <main className="flex-grow">
         <Suspense fallback={<RouteFallback />}>
         <Routes>
-          {/* --- PUBLIC ROUTES --- */}
-          <Route path="/" element={<Home />} />
-          <Route path="/photos" element={<Photos />} />
-          <Route path="/cadet-info" element={<CadetInfo />} />
-          <Route path="/teams" element={<Teams />} />
-          <Route path="/announcements" element={<Announcements />} />
-          <Route path="/promotion-board" element={<PromotionBoard />} />
-          <Route path="/leadership" element={<Leadership />} />
-          <Route path="/commander/:id" element={<CommanderInfo />} />
           <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/signup" element={<SignUp />} />
           {/* CadetCadre owner console (platform admins only; checks inside) */}
@@ -327,23 +309,6 @@ const AppContent = () => {
           <Route path="/admin/set-password" element={<SetPassword />} />
           {/* Welcome/onboarding wizard — no sidebar, accessible to any signed-in user */}
           <Route path="/admin/welcome" element={<ProtectedRoute><AdminWelcome /></ProtectedRoute>} />
-          <Route path="/about" element={<AboutPage />} />
-          {/* Safety-net redirect: Home.jsx hero used "/About" (capital A) which
-              React Router v6 treats as a distinct path — this catches any
-              bookmarks or links still using the old casing. */}
-          <Route path="/About" element={<Navigate to="/about" replace />} />
-          <Route path="/events" element={<CalendarPage />} />
-          <Route path="/documents" element={<Documents />} />
-          <Route path="/newsletter" element={<Newsletters />} />
-          {/* One Terms / Privacy for the whole platform, served on cadetcadre.com */}
-          <Route path="/privacy" element={<ToPlatformPage path="/privacy" />} />
-          <Route path="/terms" element={<ToPlatformPage path="/terms" />} />
-          <Route path="/cadet-info/winning-colors" element={<WinningColors />} />
-          <Route path="/cadet-info/uniform"        element={<UniformGuide />} />
-          <Route path="/how-to-join" element={<HowToJoin />} />
-          <Route path="/recommend" element={<RecommendRibbon />} />
-          <Route path="/mindset-quiz" element={<MindsetQuiz />} />
-          <Route path="/knowledge-quiz" element={<KnowledgeQuiz />} />
 
           {/* --- PROTECTED ADMIN ROUTES (wrapped in AdminLayout for persistent sidebar) --- */}
           {/* AdminLayout is a pathless layout route that renders <AdminSidebar /> +
@@ -589,7 +554,6 @@ const AppContent = () => {
       </main>
 
       {/* SHOW FOOTER ONLY ON PUBLIC PAGES */}
-      {!isAdminPage && <Footer />}
 
       <CookieConsent />
     </div>
