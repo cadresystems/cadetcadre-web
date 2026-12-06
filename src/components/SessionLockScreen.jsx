@@ -1,8 +1,9 @@
 // src/components/SessionLockScreen.jsx
 //
 // Shown when the idle timer fires instead of signing the user out.
-// Re-authenticates with password only — reauthenticateWithCredential does NOT
-// trigger MFA, so no SMS is sent. This is the key to reducing Firebase SMS usage.
+// Re-checks the password (or a passkey); no authenticator code is needed
+// because the session itself was never ended. Styled like the CadetCadre
+// login page so pausing and signing in look like the same place.
 //
 // The overlay sits on top of AdminLayout so the underlying page is preserved;
 // when the user unlocks, they continue exactly where they left off.
@@ -14,6 +15,8 @@ import { clearDeviceTrust } from '../hooks/useIdleLogout';
 import { Lock, LogOut, Loader2, Eye, EyeOff, Fingerprint } from 'lucide-react';
 import { getInitials } from '../utils/getInitials';
 import Turnstile from './Turnstile';
+import { Lockup } from '../platform/Brand';
+import '../platform/platform.css';
 import { passkeysAvailable, passkeyButtonLabel, signInWithPasskey, passkeyErrorMessage } from '../lib/passkeys';
 
 const SessionLockScreen = ({ onUnlock }) => {
@@ -92,96 +95,77 @@ const SessionLockScreen = ({ onUnlock }) => {
     await supabase.auth.signOut();
   };
 
+  const name = userData?.fullName || user?.email;
   return (
-    <div className="fixed inset-0 z-[9999] bg-blue-50/95 dark:bg-slate-950/97 backdrop-blur-sm flex items-center justify-center p-6">
-      {/* Ambient glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-yellow-500/8 rounded-full blur-[100px] pointer-events-none" />
+    <div className="cc cc-auth cc-lock" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+      <div className="cc-auth__inner">
+        <div className="cc-auth__brand"><Lockup size={34} /></div>
 
-      <div className="w-full max-w-sm z-10">
-        <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-[2rem] shadow-2xl p-8 text-center">
-
-          {/* Avatar */}
-          <div className="w-16 h-16 rounded-full bg-yellow-500 text-slate-950 flex items-center justify-center text-lg font-black uppercase mx-auto mb-4 overflow-hidden ring-4 ring-yellow-500/20">
-            {userData?.portrait
-              ? <img src={userData.portrait} alt="" className="w-full h-full object-cover" />
-              : getInitials(userData?.fullName) || <Lock size={24} />
-            }
+        <div className="cc-card cc-auth__card cc-lock__card">
+          <div className="cc-lock__who">
+            <span className="cc-lock__avatar" aria-hidden>
+              {userData?.portrait
+                ? <img src={userData.portrait} alt="" />
+                : getInitials(userData?.fullName) || <Lock size={20} />}
+            </span>
+            <span className="cc-lock__name">
+              <span className="cc-eyebrow" style={{ margin: 0 }}><Lock size={11} aria-hidden /> Session paused</span>
+              <strong title={name}>{name}</strong>
+            </span>
           </div>
 
-          <div className="mb-1">
-            <div className="inline-flex items-center gap-1.5 bg-yellow-500/10 border border-yellow-500/20 px-3 py-1 rounded-full mb-3">
-              <Lock size={10} className="text-yellow-500" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-yellow-600 dark:text-yellow-400">Session Paused</span>
-            </div>
-          </div>
-
-          <h2 className="text-xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white mb-1">
-            Welcome back
-          </h2>
-          <p className="text-sm font-bold text-slate-500 dark:text-slate-400 mb-6 uppercase tracking-wide">
-            {userData?.fullName || user?.email}
-          </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mb-6 leading-relaxed">
-            Your session was paused due to inactivity.<br />
+          <h1 id="lock-title" className="cc-h2" style={{ marginTop: 20 }}>Welcome back</h1>
+          <p className="cc-body">
+            You were away for a while, so we paused your session.{' '}
             {passkeysOn
-              ? 'Use your passkey or password to continue. No code required.'
-              : 'Enter your password to continue — no code required.'}
+              ? 'Use your passkey or password to pick up where you left off. No code needed.'
+              : 'Enter your password to pick up where you left off. No code needed.'}
           </p>
+
+          {error && <div className="cc-alert" role="alert">{error}</div>}
 
           {passkeysOn && (
             <>
               <button type="button" onClick={handlePasskeyUnlock} disabled={passkeyBusy || loading}
-                className="w-full py-3.5 mb-4 bg-slate-900 dark:bg-white/10 hover:bg-slate-800 dark:hover:bg-white/15 disabled:opacity-60 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2">
-                {passkeyBusy ? <Loader2 size={14} className="animate-spin" /> : <Fingerprint size={14} />}
+                className="cc-btn cc-btn--ghost cc-btn--block" style={{ marginTop: 24 }}>
+                {passkeyBusy ? <Loader2 size={16} className="animate-spin" /> : <Fingerprint size={16} />}
                 {passkeyButtonLabel('Continue')}
               </button>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-4">or</p>
+              <p className="cc-oauth__or" style={{ marginTop: 16 }}><span>or use your password</span></p>
             </>
           )}
 
-          <form onSubmit={handleUnlock} className="space-y-4 text-left">
-            <div className="relative">
-              <input
-                type={showPw ? 'text' : 'password'}
-                placeholder="Password"
-                value={password}
-                onChange={e => { setPassword(e.target.value); setError(''); }}
-                autoFocus
-                className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-3.5 pr-10 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white transition-all placeholder:text-slate-400"
-              />
-              <button type="button" onClick={() => setShowPw(v => !v)}
-                aria-label={showPw ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-yellow-500 transition-colors">
-                {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-
-            {error && (
-              <p className="text-xs font-bold text-red-500 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl p-3">
-                {error}
-              </p>
-            )}
+          <form onSubmit={handleUnlock} className="cc-form" style={{ marginTop: passkeysOn ? 8 : 24 }}>
+            <label className="cc-field">
+              <span>Password</span>
+              <span className="cc-input">
+                <Lock size={17} aria-hidden />
+                <input
+                  type={showPw ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={e => { setPassword(e.target.value); setError(''); }}
+                  autoFocus
+                />
+                <button type="button" onClick={() => setShowPw(v => !v)} className="cc-input__btn"
+                  aria-label={showPw ? 'Hide password' : 'Show password'}>
+                  {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </span>
+            </label>
 
             <Turnstile ref={captchaRef} className="flex justify-center" />
-            <button type="submit" disabled={loading || !password}
-              className="w-full py-3.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-black text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-yellow-500/20">
+            <button type="submit" disabled={loading || !password} className="cc-btn cc-btn--primary cc-btn--block">
               {loading
-                ? <><Loader2 size={14} className="animate-spin" /> Unlocking…</>
-                : <><Lock size={14} /> Continue Session</>
-              }
+                ? <><Loader2 size={16} className="animate-spin" /> Unlocking…</>
+                : 'Continue session'}
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-slate-100 dark:border-white/5">
-            <button
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className="flex items-center justify-center gap-2 w-full text-xs font-black uppercase tracking-widest text-slate-400 hover:text-red-500 transition-colors py-2">
-              {signingOut
-                ? <Loader2 size={13} className="animate-spin" />
-                : <LogOut size={13} />
-              }
-              Sign out instead
+          <div className="cc-auth__alt">
+            <button type="button" onClick={handleSignOut} disabled={signingOut} className="cc-link cc-lock__out">
+              {signingOut ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
+              Not you? Sign out instead
             </button>
           </div>
         </div>

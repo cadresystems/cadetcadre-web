@@ -377,7 +377,7 @@ const UniformRequests = () => {
       <div className="flex-1 text-slate-900 dark:text-slate-100">
         <main className="p-6 md:p-10 max-w-7xl">
           <div className="mb-8">
-            <h1 className="text-4xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+            <h1 className="text-4xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
               Uniform <span className="text-yellow-500">Items</span>
             </h1>
             <p className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400 dark:text-slate-500 mt-1">
@@ -441,11 +441,11 @@ const UniformRequests = () => {
       <AnimatePresence>
         {deleteConfirm && (
           <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/80">
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-slate-900 border border-white/10 p-8 rounded-[2rem] max-w-sm w-full text-center">
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-slate-900 border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center">
               <div className="bg-red-500/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-red-500">
                 <Trash2 size={24} />
               </div>
-              <h3 className="text-xl font-black uppercase italic mb-2">Delete Record?</h3>
+              <h3 className="text-xl font-display font-bold uppercase mb-2">Delete Record?</h3>
               <p className="text-slate-400 text-xs font-bold mb-6 uppercase tracking-tight">This action will permanently remove this logistics record.</p>
               <div className="flex gap-3">
                 <button onClick={() => setDeleteConfirm(null)} className="flex-1 py-3 rounded-xl bg-white/5 font-black uppercase text-[10px]">Cancel</button>
@@ -462,7 +462,7 @@ const UniformRequests = () => {
           <Link to="/admin/dashboard" className="text-yellow-500 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest mb-2 hover:opacity-70 transition-all">
             <ArrowLeft size={14} /> Back to Command
           </Link>
-          <h1 className="text-4xl font-black uppercase italic tracking-tighter flex items-center gap-3">
+          <h1 className="text-4xl font-display font-bold uppercase tracking-wide flex items-center gap-3">
             <Package className="text-yellow-500" /> <ScrambleText text="Uniform Items" trigger="mount" />
           </h1>
         </div>
@@ -713,9 +713,9 @@ const UniformRequests = () => {
         {showModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <div onClick={() => setShowModal(false)} className="absolute inset-0 bg-slate-950/80" />
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-slate-900 border border-white/10 w-full max-w-lg rounded-[2.5rem] shadow-2xl p-10 overflow-y-auto max-h-[90vh]">
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-slate-900 border border-white/10 w-full max-w-lg rounded-3xl shadow-2xl p-10 overflow-y-auto max-h-[90vh]">
               <div className="flex justify-between items-center mb-8">
-                <h2 className="text-2xl font-black uppercase italic tracking-tighter">Request for Issuance</h2>
+                <h2 className="text-2xl font-display font-bold uppercase tracking-wide">Request for Issuance</h2>
                 <button title="Close" onClick={() => setShowModal(false)} className="text-slate-500 hover:text-white"><X /></button>
               </div>
 

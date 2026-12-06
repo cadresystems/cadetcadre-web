@@ -878,7 +878,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
               >
                 <ChevronLeft size={13} /> Back to Forms
               </button>
-              <h1 className="text-3xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+              <h1 className="text-3xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                 {selectedEvent.title}
               </h1>
               <div className="flex items-center flex-wrap gap-2 mt-2">
@@ -1034,7 +1034,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
                   className="h-full rounded-full transition-all duration-700"
                   style={{
                     width: `${pct}%`,
-                    background: pct >= 100 ? '#22c55e' : 'linear-gradient(to right, #eab308, #22c55e)',
+                    background: pct >= 100 ? '#22c55e' : 'linear-gradient(to right, #C9A84C, #22c55e)',
                   }}
                 />
               </div>
@@ -1338,7 +1338,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 w-full max-w-md shadow-2xl border border-blue-100 dark:border-white/5">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-black uppercase italic tracking-tighter text-slate-900 dark:text-white">
+              <h2 className="text-lg font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                 New Form Event
               </h2>
               <button

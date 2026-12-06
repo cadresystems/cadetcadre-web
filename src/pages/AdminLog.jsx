@@ -291,7 +291,7 @@ const AdminLog = ({ hideHeader = false }) => {
             <Link to="/admin/dashboard" className="text-yellow-500 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest mb-2 hover:opacity-70 transition-all">
               <span className="text-base leading-none">&#8592;</span> Back to Command
             </Link>
-            <h1 className="text-4xl font-black uppercase italic tracking-tighter flex items-center gap-3">
+            <h1 className="text-4xl font-display font-bold uppercase tracking-wide flex items-center gap-3">
               <ScrollText className="text-yellow-500" />
               <ScrambleText text="Activity Log" trigger="mount" />
             </h1>
@@ -458,10 +458,10 @@ const AdminLog = ({ hideHeader = false }) => {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="relative bg-slate-900 border border-white/10 w-full max-w-md rounded-[2rem] shadow-2xl p-8"
+              className="relative bg-slate-900 border border-white/10 w-full max-w-md rounded-3xl shadow-2xl p-8"
             >
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-black uppercase italic tracking-tighter flex items-center gap-2">
+                <h2 className="text-xl font-display font-bold uppercase tracking-wide flex items-center gap-2">
                   <FileText size={18} className="text-yellow-500" /> Duty Log Entry
                 </h2>
                 <button onClick={resetModal} className="text-slate-500 hover:text-white transition-colors">

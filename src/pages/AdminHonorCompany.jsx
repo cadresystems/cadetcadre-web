@@ -1536,7 +1536,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50">
           <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm shadow-2xl border border-slate-200 dark:border-white/5">
             <div className="flex items-center justify-between px-6 pt-6 pb-0 mb-5">
-              <h2 className="text-sm font-black uppercase italic text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-sm font-display font-bold uppercase text-slate-900 dark:text-white flex items-center gap-2">
                 <Plus size={15} className="text-yellow-500" /> {submitAsPending ? 'Submit Points for Approval' : 'Log Points'}
               </h2>
               <button onClick={() => setLogOpen(false)} aria-label="Close" className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">

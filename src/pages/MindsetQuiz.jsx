@@ -187,7 +187,7 @@ const MilitaryLabel = ({ children, className = '' }) => (
 
 const IntroScreen = ({ onStart }) => (
   <div className="animate-[fadeUp_0.35s_ease_both] text-center">
-    <h1 className="font-black uppercase italic tracking-tighter text-[clamp(3.5rem,11vw,8rem)] leading-none text-slate-900 dark:text-white mb-3">
+    <h1 className="font-display font-bold uppercase tracking-wide text-[clamp(3.5rem,11vw,8rem)] leading-none text-slate-900 dark:text-white mb-3">
       Mindset<br />
       <span className="text-yellow-500">Readiness</span>
     </h1>
@@ -338,7 +338,7 @@ const ResultsScreen = ({ scores, onRetake }) => {
 
   return (
     <div className="animate-[fadeUp_0.35s_ease_both]">
-      <h2 className="font-black uppercase italic tracking-tighter text-4xl md:text-6xl leading-none text-slate-900 dark:text-white mb-4">
+      <h2 className="font-display font-bold uppercase tracking-wide text-4xl md:text-6xl leading-none text-slate-900 dark:text-white mb-4">
         {result.title}
       </h2>
       <p className="text-slate-600 dark:text-slate-300 leading-relaxed max-w-[50ch] mb-10 text-[0.95rem]">
@@ -394,7 +394,7 @@ const ResultsScreen = ({ scores, onRetake }) => {
 
       {/* Share */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-2xl p-6 mb-6">
-        <h3 className="font-black uppercase italic tracking-tight text-base text-slate-900 dark:text-white mb-1">
+        <h3 className="font-display font-bold uppercase tracking-wide text-base text-slate-900 dark:text-white mb-1">
           📡 Share This Assessment
         </h3>
         <p className="text-[0.8rem] text-slate-400 mb-4">

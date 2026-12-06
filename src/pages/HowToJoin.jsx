@@ -91,7 +91,7 @@ const HowToJoin = () => {
             <Sparkles className="text-yellow-500" size={20} />
             <span className="text-xs font-black text-yellow-500 uppercase tracking-[0.4em]">Enlistment Guide</span>
           </div>
-          <h1 className="text-6xl md:text-8xl font-black uppercase italic tracking-tighter mb-6 leading-none">
+          <h1 className="text-6xl md:text-8xl font-display font-bold uppercase tracking-wide mb-6 leading-none">
             How to <span className="text-yellow-500">Join</span>
           </h1>
           <p className="text-xl text-slate-600 dark:text-slate-300 font-medium max-w-2xl leading-relaxed">
@@ -122,7 +122,7 @@ const HowToJoin = () => {
         {/* ENROLLMENT STEPS */}
         <section>
           <Reveal>
-            <h2 className="text-3xl font-black uppercase italic mb-12 border-l-4 border-yellow-500 pl-6">
+            <h2 className="text-3xl font-display font-bold uppercase mb-12 border-l-4 border-yellow-500 pl-6">
               Enrollment Steps
             </h2>
           </Reveal>
@@ -138,7 +138,7 @@ const HowToJoin = () => {
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
                       <Icon className="text-yellow-500" size={18} />
-                      <h3 className="text-lg font-black uppercase italic tracking-tight">{title}</h3>
+                      <h3 className="text-lg font-display font-bold uppercase tracking-wide">{title}</h3>
                     </div>
                     <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">{desc}</p>
                   </div>
@@ -151,7 +151,7 @@ const HowToJoin = () => {
         {/* CONTACT */}
         <Reveal>
           <section className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 rounded-3xl p-10 shadow-sm dark:shadow-none">
-            <h2 className="text-2xl font-black uppercase italic mb-6">Get in Touch</h2>
+            <h2 className="text-2xl font-display font-bold uppercase mb-6">Get in Touch</h2>
             <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-8 max-w-xl">
               Have questions or want to speak with an instructor before enrolling? Contact the battalion directly.
             </p>
@@ -184,7 +184,7 @@ const HowToJoin = () => {
         {/* FAQ */}
         <section>
           <Reveal>
-            <h2 className="text-3xl font-black uppercase italic mb-10 border-l-4 border-yellow-500 pl-6">
+            <h2 className="text-3xl font-display font-bold uppercase mb-10 border-l-4 border-yellow-500 pl-6">
               Frequently Asked Questions
             </h2>
           </Reveal>
@@ -204,7 +204,7 @@ const HowToJoin = () => {
         <Reveal>
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between bg-yellow-500 rounded-3xl p-10 text-slate-950">
             <div>
-              <h2 className="text-3xl font-black uppercase italic tracking-tighter leading-none mb-2">Ready to join?</h2>
+              <h2 className="text-3xl font-display font-bold uppercase tracking-wide leading-none mb-2">Ready to join?</h2>
               <p className="font-bold text-sm opacity-80">Talk to your school counselor to add JROTC to your schedule.</p>
             </div>
             <Link

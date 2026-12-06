@@ -6,7 +6,7 @@ import React from 'react';
 
 const AdminPageHeader = ({ icon: Icon, title, meta }) => (
   <div className="mb-8">
-    <h1 className="text-4xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white flex items-center gap-3">
+    <h1 className="text-4xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white flex items-center gap-3">
       {Icon && <Icon size={32} className="text-yellow-500 flex-shrink-0" />}
       {title}
     </h1>

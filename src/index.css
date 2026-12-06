@@ -1,4 +1,65 @@
 @import "tailwindcss";
+@import '@fontsource/rajdhani/500.css';
+@import '@fontsource/rajdhani/600.css';
+@import '@fontsource/rajdhani/700.css';
+@import '@fontsource-variable/inter/index.css';
+
+/* ── CadetCadre brand theme ──────────────────────────────────────────────────
+   The portal pages were written against Tailwind's stock palette (yellow
+   accent on slate, from the PBHS site). Rather than touch ~10,000 class names,
+   the palette itself is remapped to the CadetCadre brand kit:
+     yellow-*  -> Brass        (#C9A84C at 500, the brand accent)
+     slate-*   -> Command Navy (#0D1B2A family; 900 = dark surface, 950 = dark page)
+     blue-*    -> Command Blue (#1B6CA8 at 600) / Steel (#4A90D9 at 500)
+   so every existing bg-yellow-500 / text-slate-400 / bg-blue-600 picks up the
+   brand colors. New code can use the same names or the cc-* platform classes.
+   font-display is Rajdhani, the brand's display face (headings, big numbers). */
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Rajdhani', 'Barlow Semi Condensed', ui-sans-serif, system-ui, sans-serif;
+  --font-weight-black: 800;
+
+  /* Brand corners are tight (6-8px). Tightens the portal's big pill cards. */
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+
+  --color-yellow-50:  #FBF7EC;
+  --color-yellow-100: #F5ECD2;
+  --color-yellow-200: #EBD9A6;
+  --color-yellow-300: #DFC37A;
+  --color-yellow-400: #D4B562;
+  --color-yellow-500: #C9A84C;
+  --color-yellow-600: #A88A35;
+  --color-yellow-700: #8A6D1F;
+  --color-yellow-800: #6B551C;
+  --color-yellow-900: #54441A;
+  --color-yellow-950: #2F250C;
+
+  --color-slate-50:  #F4F6F9;
+  --color-slate-100: #E9ECF2;
+  --color-slate-200: #CED6E2;
+  --color-slate-300: #B4C0CF;
+  --color-slate-400: #8296AD;
+  --color-slate-500: #5A6B80;
+  --color-slate-600: #46566A;
+  --color-slate-700: #2C3E52;
+  --color-slate-800: #1A2E42;
+  --color-slate-900: #0F1C2B;
+  --color-slate-950: #080F18;
+
+  --color-blue-50:  #EEF5FC;
+  --color-blue-100: #D9E8F7;
+  --color-blue-200: #B5D2EF;
+  --color-blue-300: #8CB8E6;
+  --color-blue-400: #6AA5E3;
+  --color-blue-500: #4A90D9;
+  --color-blue-600: #1B6CA8;
+  --color-blue-700: #165A8D;
+  --color-blue-800: #134A73;
+  --color-blue-900: #103B5C;
+  --color-blue-950: #0A2438;
+}
 
 /* ── Modal animation ─────────────────────────────────────────────────────────
    CSS keyframe-driven entry: runs on the compositor thread with zero JS
@@ -29,11 +90,11 @@
   body {
     /* Changed to transparent so the component controls the background */
     background-color: transparent; 
-    color: #cbd5e1;
+    color: #B4C0CF;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     margin: 0;
-    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    font-family: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
   }
 }
 
@@ -43,9 +104,9 @@
 }
 
 /* Dark background default (html has no class before JS loads = dark flash prevention) */
-html { background-color: #020617; }
+html { background-color: #080F18; }
 /* Light mode override — only when ThemeProvider sets the light preference */
-html:not(.dark) { background-color: #f8fafc; }
+html:not(.dark) { background-color: #F4F6F9; }
 
 /* Site-wide keyboard focus indicator (WCAG 2.4.7). Plenty of interactive
    elements here (nav links especially) had no focus style at all - a mouse
@@ -54,26 +115,26 @@ html:not(.dark) { background-color: #f8fafc; }
    keyboard/programmatic focus, not every mouse click - matches native
    browser behavior and doesn't add a ring to a button someone just clicked. */
 :focus-visible {
-  outline: 2px solid #eab308;
+  outline: 2px solid #4A90D9;
   outline-offset: 2px;
   border-radius: 2px;
 }
 
 .nav-link-glow:hover {
-  text-shadow: 0 0 8px rgba(234, 179, 8, 0.4);
+  text-shadow: 0 0 8px rgba(201, 168, 76, 0.4);
 }
 
-/* Custom scrollbar - brand yellow thumb, theme-aware track. Firefox uses the
+/* Custom scrollbar - brass thumb, theme-aware track. Firefox uses the
    two-value `scrollbar-color` shorthand; everything Chromium/WebKit-based
    needs the ::-webkit-scrollbar-* pseudo-elements instead, so both are
    defined here to cover the same look across browsers. */
 :root {
-  scrollbar-color: #eab308 #e2e8f0; /* thumb track - light mode default */
+  scrollbar-color: #A88A35 #E9ECF2; /* thumb track - light mode default */
   scrollbar-width: thin;
 }
 
 .dark {
-  scrollbar-color: #eab308 #0f172a; /* thumb track - dark mode */
+  scrollbar-color: #8A6D1F #080F18; /* thumb track - dark mode */
 }
 
 ::-webkit-scrollbar {
@@ -82,25 +143,25 @@ html:not(.dark) { background-color: #f8fafc; }
 }
 
 ::-webkit-scrollbar-track {
-  background: #e2e8f0;
+  background: #E9ECF2;
 }
 
 .dark ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #080F18;
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #eab308;
+  background-color: #A88A35;
   border-radius: 999px;
-  border: 3px solid #e2e8f0;
+  border: 3px solid #E9ECF2;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  border-color: #0f172a;
+  border-color: #080F18;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #ca8a04;
+  background-color: #C9A84C;
 }
 
 /* Hide the floating reCAPTCHA badge injected by Firebase MFA enrollment.
@@ -111,3 +172,9 @@ html:not(.dark) { background-color: #f8fafc; }
   opacity: 0 !important;
   pointer-events: none !important;
 }
+/* Brass is a dark-ground color. As text on the portal's light theme it is too
+   pale to read, so light mode uses the deeper brass ink for text only
+   (buttons and fills keep the true brass). Navy panels opt out with
+   .on-navy. */
+html:not(.dark) .portal-main :where(.text-yellow-300, .text-yellow-400, .text-yellow-500):not(.on-navy *, .on-navy) { color: var(--color-yellow-700); }
+html:not(.dark) .portal-main :where(.text-blue-400, .text-blue-500):not(.on-navy *, .on-navy) { color: var(--color-blue-600); }

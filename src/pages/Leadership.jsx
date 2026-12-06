@@ -121,7 +121,7 @@ const Leadership = () => {
       <div className="max-w-7xl mx-auto text-center">
 
         <Reveal className="mb-16 text-center">
-          <h1 className="text-5xl md:text-7xl font-black text-slate-900 dark:text-white mb-4 tracking-tighter uppercase italic">
+          <h1 className="text-5xl md:text-7xl font-display font-bold text-slate-900 dark:text-white mb-4 tracking-wide uppercase ">
             <ScrambleText text="Chain of " trigger="mount" /><span className="text-yellow-500"><ScrambleText text="Command" trigger="mount" /></span>
           </h1>
           <div className="h-1 w-24 bg-yellow-500 mx-auto rounded-full" />
@@ -137,7 +137,7 @@ const Leadership = () => {
                 </div>
                 <div>
                   <p className="text-[9px] font-black tracking-widest text-yellow-500 uppercase">Senior Army Instructor</p>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white uppercase italic leading-tight">{sai.name}</h3>
+                  <h3 className="text-lg font-display font-bold text-slate-900 dark:text-white uppercase leading-tight">{sai.name}</h3>
                 </div>
               </div>
             )}
@@ -148,7 +148,7 @@ const Leadership = () => {
                 </div>
                 <div>
                   <p className="text-[9px] font-black tracking-widest text-yellow-500 uppercase">Army Instructor</p>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white uppercase italic leading-tight">{ai.name}</h3>
+                  <h3 className="text-lg font-display font-bold text-slate-900 dark:text-white uppercase leading-tight">{ai.name}</h3>
                 </div>
               </div>
             )}
@@ -175,7 +175,7 @@ const Leadership = () => {
                    </div>
                    <div>
                      <p className="text-[10px] font-black tracking-widest text-yellow-500 uppercase">{csm.role}</p>
-                     <h3 className="text-xl font-black text-slate-900 dark:text-white uppercase italic leading-none">{csm.name}</h3>
+                     <h3 className="text-xl font-display font-bold text-slate-900 dark:text-white uppercase leading-none">{csm.name}</h3>
                      <p className="text-sm font-bold text-slate-500 mt-1">{csm.rank}</p>
                    </div>
                </div>
@@ -190,7 +190,7 @@ const Leadership = () => {
                          </div>
                          <div>
                            <p className="text-[9px] font-black tracking-widest text-slate-500 uppercase">{sgmItem.role || "Sergeant Major"}</p>
-                           <h3 className="text-md font-black text-slate-700 dark:text-slate-200 uppercase italic leading-none">{sgmItem.name}</h3>
+                           <h3 className="text-md font-display font-bold text-slate-700 dark:text-slate-200 uppercase leading-none">{sgmItem.name}</h3>
                            <p className="text-xs font-bold text-slate-600 mt-0.5">{sgmItem.rank || "N/A"}</p>
                          </div>
                      </div>
@@ -239,7 +239,7 @@ const Leadership = () => {
               <motion.div key="company" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="grid md:grid-cols-2 gap-6">
                 {companies.map((co, i) => (
                   <div key={i} className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-left border-t-2 border-t-yellow-600/50 relative overflow-hidden group">
-                    <h4 className="text-xl font-black text-slate-900 dark:text-white uppercase italic mb-6 flex items-center gap-2">
+                    <h4 className="text-xl font-display font-bold text-slate-900 dark:text-white uppercase mb-6 flex items-center gap-2">
                       <Users size={18} className="text-yellow-500" />
                       {co.name}
                     </h4>
@@ -274,7 +274,7 @@ const CommandBox = ({ data, variant }) => (
     <p className={`text-[10px] font-black tracking-[0.2em] uppercase mb-1 ${variant === 'gold' ? 'text-slate-800' : 'text-yellow-500'}`}>
       {data.role}
     </p>
-    <h3 className="text-2xl font-black uppercase italic leading-none">{data.name}</h3>
+    <h3 className="text-2xl font-display font-bold uppercase leading-none">{data.name}</h3>
     <p className={`text-sm font-bold mt-2 ${variant === 'gold' ? 'text-slate-900' : 'text-slate-500'}`}>
       {data.rank}
     </p>

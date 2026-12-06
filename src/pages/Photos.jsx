@@ -34,7 +34,7 @@ const Photos = () => {
             <FolderOpen className="text-[oklch(79.5%_0.184_86.047)]" size={24} />
             <span className="text-[10px] font-black text-[oklch(79.5%_0.184_86.047)] uppercase tracking-[0.3em]">Official Archives</span>
           </div>
-          <h1 className="text-6xl font-black text-slate-900 dark:text-white uppercase italic tracking-tighter leading-none">
+          <h1 className="text-6xl font-display font-bold text-slate-900 dark:text-white uppercase tracking-wide leading-none">
             Photo <span className="text-slate-400 dark:text-slate-500">Gallery</span>
           </h1>
         </header>
@@ -75,7 +75,7 @@ const Photos = () => {
                    <div className="h-1 w-1 rounded-full bg-[oklch(79.5%_0.184_86.047)] animate-pulse" />
                    <span className="text-[10px] font-black text-[oklch(79.5%_0.184_86.047)] uppercase tracking-widest">{album.count}</span>
                 </div>
-                <h3 className="text-3xl font-black text-white uppercase italic mb-6 tracking-tight">{album.title}</h3>
+                <h3 className="text-3xl font-display font-bold text-white uppercase mb-6 tracking-wide">{album.title}</h3>
 
                 <div className="inline-flex items-center gap-3 text-[10px] font-black text-white uppercase tracking-widest bg-white/5 border border-white/10 px-5 py-3 rounded-xl group-hover:bg-[oklch(79.5%_0.184_86.047)] group-hover:text-slate-950 transition-colors duration-300">
                   View External Album <ExternalLink size={14} />

@@ -276,7 +276,7 @@ const AdminStaff = () => {
               <div className="w-16 h-16 rounded-2xl bg-yellow-500/10 flex items-center justify-center mb-5">
                 <Shirt className="text-yellow-500" size={28} />
               </div>
-              <h3 className="text-lg font-black uppercase italic tracking-tighter text-slate-900 dark:text-white mb-2">
+              <h3 className="text-lg font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white mb-2">
                 Uniform Items
               </h3>
               <p className="text-slate-400 dark:text-slate-500 text-sm font-medium mb-6 max-w-xs">

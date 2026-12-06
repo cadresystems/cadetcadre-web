@@ -215,7 +215,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
                     {item.status === 'published' ? <><Eye size={9} className="inline mr-1" />Published</> : <><EyeOff size={9} className="inline mr-1" />Draft</>}
                   </span>
                 </div>
-                <h3 className="font-black uppercase italic tracking-tighter text-lg text-slate-900 dark:text-white leading-tight truncate">{item.title}</h3>
+                <h3 className="font-display font-bold uppercase tracking-wide text-lg text-slate-900 dark:text-white leading-tight truncate">{item.title}</h3>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 mt-0.5">{formatDate(item.date)}</p>
                 {item.summary && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">{item.summary}</p>}
               </div>
@@ -250,11 +250,11 @@ const AdminNewsletters = ({ hideHeader = false }) => {
           >
             <motion.div
               initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-[2rem] w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl"
             >
               <div className="p-8">
                 <div className="flex items-center justify-between mb-8">
-                  <h2 className="text-lg font-black uppercase italic tracking-tighter">
+                  <h2 className="text-lg font-display font-bold uppercase tracking-wide">
                     {editingId ? 'Edit Issue' : 'New Issue'}
                   </h2>
                   <button onClick={closeModal} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 flex items-center justify-center text-slate-500 transition-all">
@@ -360,12 +360,12 @@ const AdminNewsletters = ({ hideHeader = false }) => {
           >
             <motion.div
               initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.96 }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 rounded-[2rem] max-w-sm w-full shadow-2xl text-center"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 rounded-3xl max-w-sm w-full shadow-2xl text-center"
             >
               <div className="w-12 h-12 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
                 <Trash2 className="text-red-500" size={22} />
               </div>
-              <h3 className="text-lg font-black uppercase italic mb-2">Delete Issue?</h3>
+              <h3 className="text-lg font-display font-bold uppercase mb-2">Delete Issue?</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">
                 "<span className="font-bold text-slate-700 dark:text-slate-300">{deleteConfirm.title}</span>" will be permanently removed.
               </p>

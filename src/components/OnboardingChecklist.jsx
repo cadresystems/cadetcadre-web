@@ -77,7 +77,7 @@ const OnboardingChecklist = ({ storageKey, title, items }) => {
         <div className="flex items-center gap-3 animate-[fadeIn_0.3s_ease-out]">
           <PartyPopper className="text-yellow-500 shrink-0" size={24} />
           <div>
-            <h3 className="font-black uppercase italic text-lg text-slate-900 dark:text-white">You're all set</h3>
+            <h3 className="font-display font-bold uppercase text-lg text-slate-900 dark:text-white">You're all set</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
               Nice work getting through the checklist. This card won't show again once dismissed.
             </p>
@@ -85,7 +85,7 @@ const OnboardingChecklist = ({ storageKey, title, items }) => {
         </div>
       ) : (
         <>
-          <h3 className="font-black uppercase italic text-lg text-slate-900 dark:text-white mb-1">{title}</h3>
+          <h3 className="font-display font-bold uppercase text-lg text-slate-900 dark:text-white mb-1">{title}</h3>
           <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-6">
             {checked.length} of {items.length} complete
           </p>

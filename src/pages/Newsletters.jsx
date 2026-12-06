@@ -36,7 +36,7 @@ const NewsletterCard = ({ item }) => {
                 {item.issue}
               </span>
             )}
-            <h2 className="text-xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white leading-tight">
+            <h2 className="text-xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white leading-tight">
               {item.title}
             </h2>
             <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mt-1">
@@ -127,7 +127,7 @@ const Newsletters = () => {
           <Link to="/" className="inline-flex items-center gap-2 text-slate-500 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white mb-6 text-xs font-black uppercase tracking-widest transition-all">
             <ArrowLeft size={14} /> Back to Command
           </Link>
-          <h1 className="text-5xl md:text-7xl font-black uppercase italic tracking-tighter">
+          <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-wide">
             <ScrambleText text="Battalion " trigger="mount" />
             <span className="text-yellow-500"><ScrambleText text="Newsletter" trigger="mount" /></span>
           </h1>

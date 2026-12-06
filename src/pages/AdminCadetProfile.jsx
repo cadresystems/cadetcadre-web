@@ -51,7 +51,7 @@ const Section = ({ icon: Icon, title, badge, headerRight, children, defaultOpen 
         >
           <div className="flex items-center gap-3">
             <Icon size={15} className="text-yellow-500 shrink-0" />
-            <span className="text-sm font-black uppercase italic tracking-tight text-slate-800 dark:text-white">{title}</span>
+            <span className="text-sm font-display font-bold uppercase tracking-wide text-slate-800 dark:text-white">{title}</span>
             {badge != null && (
               <span className="text-[10px] font-black text-yellow-600 dark:text-yellow-400 bg-yellow-500/10 px-2 py-0.5 rounded-full">{badge}</span>
             )}
@@ -562,7 +562,7 @@ const AdminCadetProfile = () => {
           {/* Name / ID / metadata */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 flex-wrap mb-1">
-              <h1 className="text-2xl font-black uppercase italic tracking-tighter text-slate-900 dark:text-white leading-none">
+              <h1 className="text-2xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white leading-none">
                 {fullName}
               </h1>
               {cadetNumber != null && (
