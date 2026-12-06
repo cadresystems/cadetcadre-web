@@ -77,3 +77,20 @@ export function usePublishedSite() {
 export const SITE_EDITOR_ROLES = ['s5_public_affairs', 's6_technology'];
 export const canEditSite = (level, role, uid, editors = []) =>
   level >= 95 || SITE_EDITOR_ROLES.includes(role) || (uid && editors.includes(uid));
+
+// True when the signed-in user may edit the school site (for the nav link).
+export function useCanEditSite(user, role, level) {
+  const byRole = level >= 95 || SITE_EDITOR_ROLES.includes(role);
+  const [picked, setPicked] = useState(false);
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid || byRole) return undefined;
+    let alive = true;
+    getCurrentSchool().then(school => school && supabase.from('school_sites')
+      .select('editors').eq('school_id', school.id).maybeSingle())
+      .then(res => { if (alive) setPicked(!!res?.data?.editors?.includes(uid)); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [uid, byRole]);
+  return byRole || picked;
+}

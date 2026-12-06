@@ -1,41 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { livePageContent, liveSetting, setPageContent, setSetting } from '../lib/db';
+import { livePageContent, setPageContent } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ROLE_HIERARCHY, ADMIN_LEVEL } from '../constants';
-import { DEFAULT_ABOUT, DEFAULT_CADET_INFO, DEFAULT_HOME, DEFAULT_PHOTOS } from '../data/defaultPageContent';
-import { DEFAULT_VISIBILITY } from '../hooks/usePageVisibility';
+import { DEFAULT_CADET_INFO, DEFAULT_PHOTOS } from '../data/defaultPageContent';
 import {
   FileText, Save, ChevronDown, CheckCircle2, Loader2, Info,
   Eye, EyeOff, LayoutDashboard, Plus, Trash2, X, UploadCloud, ImageIcon,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 
 const TABS = [
-  { id: 'home',           label: 'Home' },
-  { id: 'about',          label: 'About' },
   { id: 'cadet-info',     label: 'General Info' },
   { id: 'photos',         label: 'Photo Gallery' },
-  { id: 'visibility',     label: 'Visibility' },
 ];
-
-const PAGE_VISIBILITY_LABELS = {
-  about:             'About JROTC',
-  'cadet-info':      'Cadet Info (General)',
-  'promotion-board': 'Promotion Board',
-  'winning-colors':  'Winning Colors',
-  uniform:           'Uniform Guide',
-  quizzes:           'Quizzes',
-  documents:         'Documents & Regs',
-  announcements:     'Announcements',
-  teams:             'Battalion Teams',
-  leadership:        'Leadership',
-  photos:            'Photo Gallery',
-};
 
 const linesToArray = (text) => (text || '').split('\n').map(s => s.trim()).filter(Boolean);
 
@@ -46,38 +27,25 @@ const AdminContent = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
   const isAuthorized = role === 's5_public_affairs' || role === 's6_technology' || (ROLE_HIERARCHY[role] || 0) >= ADMIN_LEVEL;
 
-  const [activeTab, setActiveTab] = useState('about');
+  const [activeTab, setActiveTab] = useState('cadet-info');
   const [dataLoading, setDataLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null);
 
-  const [homeForm, setHomeForm] = useState(DEFAULT_HOME);
   const [photosForm, setPhotosForm] = useState(DEFAULT_PHOTOS);
-  const [aboutForm, setAboutForm] = useState(DEFAULT_ABOUT);
   const [cadetInfoForm, setCadetInfoForm] = useState(DEFAULT_CADET_INFO);
-  const [visibilityForm, setVisibilityForm] = useState(DEFAULT_VISIBILITY);
 
 
   useEffect(() => {
     if (!isAuthorized) return;
     const unsubs = [
-      livePageContent('home', (value) => {
-        if (value) setHomeForm({ ...DEFAULT_HOME, ...value });
-        setDataLoading(false);
-      }),
       livePageContent('photos', (value) => {
         if (value) setPhotosForm({ ...DEFAULT_PHOTOS, ...value });
       }),
-      livePageContent('about', (value) => {
-        if (value) setAboutForm({ ...DEFAULT_ABOUT, ...value });
-      }),
       livePageContent('cadet-info', (value) => {
         if (value) setCadetInfoForm({ ...DEFAULT_CADET_INFO, ...value });
+        setDataLoading(false);
       }),
-      liveSetting('pageVisibility', (value) => {
-        if (value) setVisibilityForm({ ...DEFAULT_VISIBILITY, ...value });
-        else setVisibilityForm(DEFAULT_VISIBILITY);
-      })
     ];
     return () => unsubs.forEach(u => u());
   }, [isAuthorized]);
@@ -106,36 +74,6 @@ const AdminContent = ({ hideHeader = false }) => {
     }
   };
 
-  // --- HOME helpers ---
-  const updateSlide = (index, field, value) => {
-    const slides = [...homeForm.slides];
-    slides[index] = { ...slides[index], [field]: value };
-    setHomeForm({ ...homeForm, slides });
-  };
-  const addSlide = () => setHomeForm({ ...homeForm, slides: [...homeForm.slides, { url: '', title: '', subtitle: '' }] });
-  const removeSlide = (i) => setHomeForm({ ...homeForm, slides: homeForm.slides.filter((_, idx) => idx !== i) });
-
-  // Per-slide upload state: { [index]: boolean }
-  const [slideUploading, setSlideUploading] = useState({});
-
-  const handleSlideUpload = async (i, file) => {
-    if (!file) return;
-    setSlideUploading(prev => ({ ...prev, [i]: true }));
-    try {
-      const { secure_url } = await uploadToCloudinary(file, 'image');
-      updateSlide(i, 'url', secure_url);
-    } catch (err) {
-      showStatus(err.message || 'Upload failed');
-    } finally {
-      setSlideUploading(prev => ({ ...prev, [i]: false }));
-    }
-  };
-  const updateQuickAccess = (index, field, value) => {
-    const quickAccess = [...homeForm.quickAccess];
-    quickAccess[index] = { ...quickAccess[index], [field]: value };
-    setHomeForm({ ...homeForm, quickAccess });
-  };
-
   // --- PHOTOS helpers ---
   const updateAlbum = (index, field, value) => {
     const albums = [...photosForm.albums];
@@ -147,18 +85,6 @@ const AdminContent = ({ hideHeader = false }) => {
     albums: [...photosForm.albums, { id: Date.now(), title: '', count: '', coverImage: '', albumUrl: '' }]
   });
   const removeAlbum = (i) => setPhotosForm({ ...photosForm, albums: photosForm.albums.filter((_, idx) => idx !== i) });
-
-  // --- ABOUT helpers ---
-  const updateHistory = (index, field, value) => {
-    const history = [...aboutForm.history];
-    history[index] = { ...history[index], [field]: value };
-    setAboutForm({ ...aboutForm, history });
-  };
-  const updatePillar = (index, field, value) => {
-    const pillars = [...aboutForm.pillars];
-    pillars[index] = { ...pillars[index], [field]: value };
-    setAboutForm({ ...aboutForm, pillars });
-  };
 
   // --- CADET INFO helpers ---
   const updateArmyValue = (index, field, value) => {
@@ -183,6 +109,11 @@ const AdminContent = ({ hideHeader = false }) => {
 
         {!hideHeader && <AdminPageHeader icon={FileText} title="Content" />}
 
+        <Link to="/admin/site" className="flex items-start gap-3 bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 mb-6 text-sm text-blue-700 dark:text-blue-300 hover:bg-blue-500/15 transition-colors">
+          <Info size={18} className="flex-shrink-0 mt-0.5" />
+          <span>Your public pages, menu and colors are now edited in <strong>School Site</strong>. Open the site builder &rarr;</span>
+        </Link>
+
         {/* Tabs */}
         <div className="flex bg-slate-200/50 dark:bg-white/5 p-1 rounded-2xl w-fit border border-slate-200 dark:border-white/5 mb-8">
           {TABS.map(tab => (
@@ -195,143 +126,6 @@ const AdminContent = ({ hideHeader = false }) => {
             </button>
           ))}
         </div>
-
-        {/* --- HOME TAB --- */}
-        {activeTab === 'home' && (
-          <div className="space-y-6">
-            {/* Slideshow */}
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Hero Slideshow ({homeForm.slides.length} slides)</h3>
-                <button onClick={addSlide} className="flex items-center gap-1.5 text-[10px] font-black uppercase text-yellow-600 dark:text-yellow-500 hover:opacity-70 transition-opacity">
-                  <Plus size={14} /> Add Slide
-                </button>
-              </div>
-              <div className="space-y-4">
-                {homeForm.slides.map((slide, i) => (
-                  <div key={i} className="bg-slate-50 dark:bg-black/30 border border-slate-100 dark:border-white/5 p-4 rounded-2xl space-y-3">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">Slide {i + 1}</span>
-                      {homeForm.slides.length > 1 && (
-                        <button onClick={() => removeSlide(i)} className="text-red-400 hover:text-red-500 transition-colors p-1">
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Image upload / preview */}
-                    {slide.url ? (
-                      <div className="relative rounded-xl overflow-hidden h-32 bg-black/30 group">
-                        <img src={slide.url} alt={`Slide ${i + 1}`} className="w-full h-full object-cover" />
-                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                          <label className={`cursor-pointer flex items-center gap-1.5 text-[10px] font-black uppercase text-white bg-white/20 hover:bg-white/30 px-3 py-2 rounded-lg transition-all ${slideUploading[i] ? 'opacity-50 pointer-events-none' : ''}`}>
-                            {slideUploading[i] ? <Loader2 size={12} className="animate-spin" /> : <UploadCloud size={12} />}
-                            {slideUploading[i] ? 'Uploading…' : 'Replace'}
-                            <input type="file" accept="image/*" className="hidden" onChange={e => handleSlideUpload(i, e.target.files[0])} disabled={!!slideUploading[i]} />
-                          </label>
-                          <button
-                            onClick={() => updateSlide(i, 'url', '')}
-                            className="text-[10px] font-black uppercase text-white bg-red-500/40 hover:bg-red-500/60 px-3 py-2 rounded-lg transition-all"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <label className={`cursor-pointer border-2 border-dashed border-slate-200 dark:border-white/10 rounded-xl flex flex-col items-center justify-center h-28 gap-2 hover:border-yellow-500/50 transition-colors ${slideUploading[i] ? 'opacity-60 pointer-events-none' : ''}`}>
-                        {slideUploading[i] ? (
-                          <>
-                            <Loader2 size={22} className="text-yellow-500 animate-spin" />
-                            <span className="text-[10px] font-black uppercase text-slate-400">Uploading…</span>
-                          </>
-                        ) : (
-                          <>
-                            <UploadCloud size={22} className="text-slate-300 dark:text-slate-600" />
-                            <span className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">Upload Slide Image</span>
-                            <span className="text-[9px] text-slate-300 dark:text-slate-600 uppercase">JPG, PNG, WebP — auto-converted</span>
-                          </>
-                        )}
-                        <input type="file" accept="image/*" className="hidden" onChange={e => handleSlideUpload(i, e.target.files[0])} disabled={!!slideUploading[i]} />
-                      </label>
-                    )}
-
-                    <div className="grid md:grid-cols-2 gap-3">
-                      <input className={inputClass} placeholder="Title (e.g. TORNADO)" value={slide.title} onChange={e => updateSlide(i, 'title', e.target.value)} />
-                      <input className={inputClass} placeholder="Subtitle (e.g. BATTALION)" value={slide.subtitle} onChange={e => updateSlide(i, 'subtitle', e.target.value)} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Quick Access Cards */}
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
-              <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Quick Access Cards</h3>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-widest -mt-2">
-                The three cards at the bottom of the homepage. Icons are fixed (Cadet Info → Shield, Leadership → Users, Teams → Award).
-              </p>
-              {homeForm.quickAccess.map((card, i) => (
-                <div key={i} className="grid md:grid-cols-3 gap-3 pb-4 border-b border-slate-100 dark:border-white/5 last:border-0 last:pb-0">
-                  <input className={inputClass} placeholder="Title" value={card.title} onChange={e => updateQuickAccess(i, 'title', e.target.value)} />
-                  <input className={inputClass} placeholder="Description" value={card.desc} onChange={e => updateQuickAccess(i, 'desc', e.target.value)} />
-                  <input className={inputClass} placeholder="Link (e.g. /cadet-info)" value={card.link} onChange={e => updateQuickAccess(i, 'link', e.target.value)} />
-                </div>
-              ))}
-            </div>
-
-            <button disabled={saving} onClick={() => saveTab('home', homeForm)} className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-2xl hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-50 flex items-center justify-center gap-2">
-              <Save size={18} /> Save Homepage
-            </button>
-          </div>
-        )}
-
-        {/* --- ABOUT TAB --- */}
-        {activeTab === 'about' && (
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
-              <div>
-                <label className={labelClass}>Mission Statement</label>
-                <textarea className={`${inputClass} h-24 resize-none`} value={aboutForm.missionText} onChange={e => setAboutForm({ ...aboutForm, missionText: e.target.value })} />
-              </div>
-              <div>
-                <label className={labelClass}>The Student-Led Experience</label>
-                <textarea className={`${inputClass} h-24 resize-none`} value={aboutForm.studentLedText} onChange={e => setAboutForm({ ...aboutForm, studentLedText: e.target.value })} />
-              </div>
-              <div>
-                <label className={labelClass}>Call to Action Title</label>
-                <input className={inputClass} value={aboutForm.ctaTitle} onChange={e => setAboutForm({ ...aboutForm, ctaTitle: e.target.value })} />
-              </div>
-              <div>
-                <label className={labelClass}>Call to Action Text</label>
-                <textarea className={`${inputClass} h-20 resize-none`} value={aboutForm.ctaText} onChange={e => setAboutForm({ ...aboutForm, ctaText: e.target.value })} />
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
-              <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Historical Context Cards</h3>
-              {aboutForm.history.map((card, i) => (
-                <div key={i} className="grid md:grid-cols-2 gap-3 pb-4 border-b border-slate-100 dark:border-white/5 last:border-0 last:pb-0">
-                  <input className={inputClass} placeholder="Card Title" value={card.title} onChange={e => updateHistory(i, 'title', e.target.value)} />
-                  <textarea className={`${inputClass} h-20 resize-none`} placeholder="Card Text" value={card.text} onChange={e => updateHistory(i, 'text', e.target.value)} />
-                </div>
-              ))}
-            </div>
-
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
-              <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Program Pillar Cards</h3>
-              {aboutForm.pillars.map((card, i) => (
-                <div key={i} className="grid md:grid-cols-2 gap-3 pb-4 border-b border-slate-100 dark:border-white/5 last:border-0 last:pb-0">
-                  <input className={inputClass} placeholder="Pillar Title" value={card.title} onChange={e => updatePillar(i, 'title', e.target.value)} />
-                  <textarea className={`${inputClass} h-20 resize-none`} placeholder="Pillar Description" value={card.desc} onChange={e => updatePillar(i, 'desc', e.target.value)} />
-                </div>
-              ))}
-            </div>
-
-            <button disabled={saving} onClick={() => saveTab('about', aboutForm)} className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-2xl hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-50 flex items-center justify-center gap-2">
-              <Save size={18} /> Save About Page
-            </button>
-          </div>
-        )}
 
         {/* --- GENERAL INFO (CADET INFO) TAB --- */}
         {activeTab === 'cadet-info' && (
@@ -434,61 +228,6 @@ const AdminContent = ({ hideHeader = false }) => {
               className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-2xl hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <Save size={18} /> Save Photo Gallery
-            </button>
-          </div>
-        )}
-
-        {/* --- VISIBILITY TAB --- */}
-        {activeTab === 'visibility' && (
-          <div className="space-y-6">
-            <div className="flex items-start gap-2 bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 text-[11px] text-blue-700 dark:text-blue-300">
-              <Info size={16} className="flex-shrink-0 mt-0.5" />
-              Hiding a page removes it from the navigation bar on the public site. The page URL still works — this is a nav-level control, not a security gate.
-            </div>
-
-            <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-3">
-              <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest mb-5">Public Navigation Links</h3>
-              {Object.entries(PAGE_VISIBILITY_LABELS).map(([key, label]) => {
-                const visible = visibilityForm[key] !== false;
-                return (
-                  <div key={key} className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-black/20 hover:border-yellow-500/30 transition-colors">
-                    <div>
-                      <p className="font-black uppercase text-sm text-slate-800 dark:text-slate-200">{label}</p>
-                      <p className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-0.5">/{key}</p>
-                    </div>
-                    <button
-                      onClick={() => setVisibilityForm({ ...visibilityForm, [key]: !visible })}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${
-                        visible
-                          ? 'bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20 hover:bg-green-500/20'
-                          : 'bg-slate-200 dark:bg-white/5 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-white/5 hover:border-yellow-500/30'
-                      }`}
-                    >
-                      {visible ? <Eye size={14} /> : <EyeOff size={14} />}
-                      {visible ? 'Visible' : 'Hidden'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            <button
-              disabled={saving}
-              onClick={async () => {
-                setSaving(true);
-                try {
-                  await setSetting('pageVisibility', visibilityForm, { merge: false });
-                  showStatus('Visibility saved — live on the site now');
-                } catch (err) {
-                  console.error('Visibility save failed:', err);
-                  showStatus('Save Failed');
-                } finally {
-                  setSaving(false);
-                }
-              }}
-              className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-2xl hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              <Save size={18} /> Save Visibility Settings
             </button>
           </div>
         )}
