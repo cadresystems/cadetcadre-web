@@ -11,10 +11,9 @@ import React, { useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { clearDeviceTrust } from '../hooks/useIdleLogout';
-import { Lock, LogOut, Loader2, Eye, EyeOff, Fingerprint } from 'lucide-react';
+import { Lock, LogOut, Loader2, Eye, EyeOff } from 'lucide-react';
 import { getInitials } from '../utils/getInitials';
 import Turnstile from './Turnstile';
-import { passkeysAvailable, passkeyButtonLabel, signInWithPasskey, passkeyErrorMessage } from '../lib/passkeys';
 
 const SessionLockScreen = ({ onUnlock }) => {
   const { user, userData } = useAuth();
@@ -24,35 +23,6 @@ const SessionLockScreen = ({ onUnlock }) => {
   const [loading,   setLoading]   = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const captchaRef = useRef(null);
-  const [passkeysOn] = useState(() => passkeysAvailable());
-  const [passkeyBusy, setPasskeyBusy] = useState(false);
-
-  // Unlock with Face ID / Touch ID / a passkey instead of the password. Like
-  // the password unlock, it needs no authenticator code: the session was
-  // never ended. A passkey for a different account signs that account out.
-  const handlePasskeyUnlock = async () => {
-    setError('');
-    setPasskeyBusy(true);
-    try {
-      const captchaToken = await captchaRef.current?.getToken();
-      const { user: signedIn } = await signInWithPasskey({ captchaToken });
-      if (signedIn?.id !== user.id) {
-        sessionStorage.removeItem('sessionLocked');
-        clearDeviceTrust();
-        await supabase.auth.signOut();
-        return;
-      }
-      sessionStorage.removeItem('sessionLocked');
-      setPassword('');
-      onUnlock();
-    } catch (err) {
-      const msg = passkeyErrorMessage(err);
-      if (msg) setError(msg);
-    } finally {
-      captchaRef.current?.reset();
-      setPasskeyBusy(false);
-    }
-  };
 
   const handleUnlock = async (e) => {
     e.preventDefault();
@@ -123,21 +93,8 @@ const SessionLockScreen = ({ onUnlock }) => {
           </p>
           <p className="text-xs text-slate-400 dark:text-slate-500 mb-6 leading-relaxed">
             Your session was paused due to inactivity.<br />
-            {passkeysOn
-              ? 'Use your passkey or password to continue. No code required.'
-              : 'Enter your password to continue — no code required.'}
+            Enter your password to continue — no code required.
           </p>
-
-          {passkeysOn && (
-            <>
-              <button type="button" onClick={handlePasskeyUnlock} disabled={passkeyBusy || loading}
-                className="w-full py-3.5 mb-4 bg-slate-900 dark:bg-white/10 hover:bg-slate-800 dark:hover:bg-white/15 disabled:opacity-60 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2">
-                {passkeyBusy ? <Loader2 size={14} className="animate-spin" /> : <Fingerprint size={14} />}
-                {passkeyButtonLabel('Continue')}
-              </button>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-4">or</p>
-            </>
-          )}
 
           <form onSubmit={handleUnlock} className="space-y-4 text-left">
             <div className="relative">

@@ -25,17 +25,25 @@ enable_signup = true
 minimum_password_length = 12
 password_requirements = "letters_digits"
 
-# Passkeys (Face ID / Touch ID / Windows Hello / security keys). Beta in
-# Supabase. Passkeys are bound to rp_id: changing it later makes every saved
-# passkey stop working. Keep in step with Dashboard -> Authentication ->
-# Passkeys and VITE_PASSKEY_RP_ID (src/lib/passkeys.js). See docs/PASSKEYS.md.
-[auth.passkey]
-enabled = true
+# Two-step verification (MFA). Authenticator apps (TOTP) for everyone; Face
+# ID / Touch ID / Windows Hello / security keys (WebAuthn) as another second
+# step. Face ID replaces the 6-digit code, never the password. The browser
+# sends the relying party (cadetcadre.com, from VITE_PASSKEY_RP_ID) with each
+# request. Keep in step with the dashboard. See docs/PASSKEYS.md.
+[auth.mfa]
+max_enrolled_factors = 10
 
-[auth.webauthn]
-rp_display_name = "CadetCadre"
-rp_id = "cadetcadre.com"
-rp_origins = ["https://cadetcadre.com", "https://www.cadetcadre.com", "https://app.cadetcadre.com"]
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.mfa.web_authn]
+enroll_enabled = true
+verify_enabled = true
+
+# Passkeys as a FIRST step (log in with no password) stay off on purpose.
+[auth.passkey]
+enabled = false
 
 [auth.email]
 enable_signup = true

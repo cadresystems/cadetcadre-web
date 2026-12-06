@@ -1,30 +1,23 @@
 // src/lib/passkeys.js
 //
-// Passkeys: sign in with Face ID, Touch ID, Windows Hello, an Android
-// fingerprint or a security key instead of typing a password. Built on
-// Supabase Auth passkeys (beta; supabase-js 2.105+). Setup steps and how
-// passkeys fit the staff two-step rule are in docs/PASSKEYS.md.
-//
-// A passkey replaces the PASSWORD, not the authenticator app. Signing in with
-// one gives an ordinary first-step session (aal1), exactly like a password, so
-// an account with an authenticator app still enters its 6-digit code after
-// (AdminLogin checks getAuthenticatorAssuranceLevel the same way for both).
-// Supabase's docs don't yet say which level a passkey session gets; the check
-// follows whatever the server reports, so nothing here needs to change if
-// Supabase later counts a passkey as the second step too.
+// Face ID / Touch ID / Windows Hello / security keys as the SECOND sign-in
+// step. People still log in with their password (or Google / Microsoft); then,
+// instead of typing the 6-digit code from an authenticator app, they confirm
+// with Face ID. Built on Supabase MFA WebAuthn factors (factor_type
+// "webauthn"), so a Face ID check raises the session to aal2 exactly like a
+// verified authenticator code. Setup and policy notes: docs/PASSKEYS.md.
 //
 // Configuration (build-time, public values):
-//   VITE_PASSKEYS        "on" shows passkey sign-in and the My Profile
-//                        passkey list. Unset hides them, so nothing appears
-//                        until passkeys are switched on in Supabase.
-//   VITE_PASSKEY_RP_ID   The domain passkeys belong to. Default cadetcadre.com.
-//                        Must match Supabase's Relying Party ID. Pages on any
-//                        other host (workers.dev, localhost) hide passkeys,
-//                        since the browser would refuse them there.
+//   VITE_PASSKEYS        "on" shows the Face ID options. Unset hides them, so
+//                        nothing appears until WebAuthn MFA is on in Supabase.
+//   VITE_PASSKEY_RP_ID   The domain the Face ID keys belong to. Default
+//                        cadetcadre.com, so one key works on every subdomain.
+//                        Pages on other hosts (workers.dev, localhost) hide
+//                        Face ID, since the browser would refuse it there.
 //
-// The iPhone app will call the same Supabase endpoints through supabase-swift
-// (registerPasskey / signInWithPasskey); the passkeys people save on the web
-// work in the app once its Associated Domains include cadetcadre.com.
+// The iPhone app uses the same factors through supabase-swift
+// (mfa.enrollWebAuthn, and challenge + verify at sign-in) once its Associated
+// Domains include cadetcadre.com.
 
 import { supabase } from './supabase';
 
@@ -47,16 +40,6 @@ export function passkeysAvailable({ on = PASSKEYS_ON, win = typeof window !== 'u
   return hostMatchesRpId(win.location?.hostname);
 }
 
-// Whether the browser can show saved passkeys in the email field's autofill
-// list (WebAuthn conditional UI).
-export async function conditionalUiAvailable(win = typeof window !== 'undefined' ? window : undefined) {
-  try {
-    return !!(await win?.PublicKeyCredential?.isConditionalMediationAvailable?.());
-  } catch {
-    return false;
-  }
-}
-
 // What to call the device's built-in unlock, for button text. Falls back to
 // the plain word "passkey" when we can't tell.
 export function unlockMethodName(ua = typeof navigator !== 'undefined' ? navigator.userAgent : '') {
@@ -69,13 +52,12 @@ export function unlockMethodName(ua = typeof navigator !== 'undefined' ? navigat
   return null;
 }
 
-// "Sign in with Face ID", "Sign in with Touch ID", ... or "Sign in with a passkey".
-export function passkeyButtonLabel(verb = 'Sign in', ua) {
-  const name = unlockMethodName(ua);
-  return name ? `${verb} with ${name}` : `${verb} with a passkey`;
+// "Face ID", "Touch ID", "Windows Hello", or "a passkey" when we can't tell.
+export function faceIdLabel(ua) {
+  return unlockMethodName(ua) || 'a passkey';
 }
 
-// Short name for this device, used when Supabase can't name a new passkey.
+// Short name for this device, used to name a new Face ID factor.
 export function deviceName(ua = typeof navigator !== 'undefined' ? navigator.userAgent : '') {
   const s = String(ua || '');
   if (/iPhone/.test(s)) return 'iPhone';
@@ -97,81 +79,105 @@ export function isPasskeyCancel(err) {
 }
 
 // A sentence for the person, or null when nothing should be shown.
-export function passkeyErrorMessage(err, { action = 'signin' } = {}) {
+// action: 'verify' (second step at log in) or 'register' (adding Face ID).
+// hasCode: the account also has an authenticator app to fall back on.
+export function passkeyErrorMessage(err, { action = 'verify', hasCode = true } = {}) {
   if (!err || isPasskeyCancel(err)) return null;
   const code = err.code || err.error_code || '';
+  const fallback = hasCode ? ' Use your authenticator app.' : ' Ask your instructors to reset your two-step verification.';
   switch (code) {
-    case 'passkey_disabled':
-      return 'Passkeys are not turned on yet. Use your email and password.';
-    case 'webauthn_credential_not_found':
-      return 'That passkey is no longer linked to a CadetCadre account. Log in with your password, then add a new passkey in My Profile.';
-    case 'webauthn_challenge_expired':
-    case 'webauthn_challenge_not_found':
+    case 'mfa_webauthn_enroll_not_enabled':
+    case 'mfa_webauthn_verify_not_enabled':
+      return `Face ID two-step is not turned on yet.${action === 'register' ? '' : fallback}`;
+    case 'mfa_challenge_expired':
       return 'That took too long. Try again.';
-    case 'webauthn_credential_exists':
+    case 'mfa_verification_failed':
+    case 'mfa_verification_rejected':
+      return action === 'register'
+        ? 'Face ID could not be confirmed. Try again.'
+        : `Face ID could not be confirmed. Try again.${hasCode ? ' Or use your authenticator app.' : ''}`;
+    case 'mfa_factor_not_found':
+      return `That Face ID key is no longer on your account.${fallback}`;
+    case 'mfa_factor_name_conflict':
+      return 'A two-step method with that name already exists. Try again.';
+    case 'too_many_enrolled_mfa_factors':
+      return 'Your account has the most two-step methods allowed. Remove one you no longer use first.';
+    case 'insufficient_aal':
+      return 'For security, log out and back in with your current two-step method first, then try again.';
     case 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED':
-      return 'This device already has a passkey for your account.';
-    case 'too_many_passkeys':
-      return 'Your account has the most passkeys allowed. Remove one you no longer use first.';
-    case 'email_not_confirmed':
-      return 'Confirm your email first: check your inbox for the link we sent.';
-    case 'user_banned':
-      return "This account has been suspended. Contact your unit's instructors for details.";
+      return 'This device is already set up for your account.';
     case 'over_request_rate_limit':
       return 'Too many attempts. Try again in a few minutes.';
     case 'ERROR_INVALID_DOMAIN':
     case 'ERROR_INVALID_RP_ID':
-      return 'Passkeys only work on cadetcadre.com.';
+      return 'Face ID only works on cadetcadre.com.';
     default:
       if (err.status === 429) return 'Too many attempts. Try again in a few minutes.';
-      if (/sso/i.test(err.message || '') && action === 'register') {
-        return 'Accounts that sign in through school single sign-on cannot add a passkey.';
-      }
       return action === 'register'
-        ? 'Could not add the passkey. Try again.'
-        : 'Passkey sign-in failed. Try again, or use your email and password.';
+        ? 'Could not set up Face ID. Try again.'
+        : `Face ID did not work. Try again.${hasCode ? ' Or use your authenticator app.' : ''}`;
   }
 }
 
-// ── Thin wrappers, so pages share one place that talks to Supabase ─────────
+// ── Supabase calls, shared by the login page, My Profile and the wizard ────
 
-export async function signInWithPasskey({ captchaToken, conditional = false, signal } = {}) {
-  const options = { captchaToken };
-  if (conditional) options.mediation = 'conditional';
-  if (signal) options.signal = signal;
-  const { data, error } = await supabase.auth.signInWithPasskey({ options });
-  if (error) throw error;
-  return data; // { session, user }
+const webauthnOptions = () => ({
+  rpId: PASSKEY_RP_ID,
+  rpOrigins: typeof window !== 'undefined' ? [window.location.origin] : undefined,
+});
+
+// Verified Face ID / passkey factors on the signed-in account.
+export function faceIdFactors(factors) {
+  return (factors || []).filter((f) => f.factor_type === 'webauthn' && f.status === 'verified');
 }
 
-export async function registerPasskey() {
-  const { data, error } = await supabase.auth.registerPasskey();
-  if (error) throw error;
-  // Supabase names it from the authenticator (e.g. "iCloud Keychain"); when
-  // it can't, name it after this device so the list stays readable.
-  if (data && !data.friendly_name) {
-    const name = deviceName();
-    const { data: renamed } = await supabase.auth.passkey.update({ passkeyId: data.id, friendlyName: name });
-    return renamed || { ...data, friendly_name: name };
-  }
-  return data; // { id, friendly_name?, created_at }
+// The second-step factors a signed-in (aal1) account can use, or null when it
+// needs no second step. { totp, webauthn } hold the first verified factor of
+// each kind.
+export async function secondStepFactors() {
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (!aal || aal.nextLevel !== 'aal2' || aal.currentLevel === 'aal2') return null;
+  const { data } = await supabase.auth.mfa.listFactors();
+  const verified = (data?.all || []).filter((f) => f.status === 'verified');
+  const totp = verified.find((f) => f.factor_type === 'totp') || null;
+  const webauthn = verified.find((f) => f.factor_type === 'webauthn') || null;
+  if (!totp && !webauthn) return null;
+  return { totp, webauthn };
 }
 
-export async function listPasskeys() {
-  const { data, error } = await supabase.auth.passkey.list();
-  if (error) throw error;
-  return [...(data || [])].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-}
-
-export async function renamePasskey(passkeyId, friendlyName) {
-  const name = String(friendlyName || '').trim().slice(0, 120);
-  if (!name) throw new Error('Give the passkey a name.');
-  const { data, error } = await supabase.auth.passkey.update({ passkeyId, friendlyName: name });
+// Second step: confirm with Face ID. Raises the session to aal2.
+export async function verifyWithFaceId(factorId) {
+  const { data, error } = await supabase.auth.mfa.webauthn.authenticate({ factorId, webauthn: webauthnOptions() });
   if (error) throw error;
   return data;
 }
 
-export async function deletePasskey(passkeyId) {
-  const { error } = await supabase.auth.passkey.delete({ passkeyId });
+// Adds Face ID (this device's passkey) as a two-step method.
+export async function addFaceId(friendlyName = defaultFactorName()) {
+  // Supabase refuses a second unverified factor with the same name, so clear
+  // half-finished attempts first.
+  const { data: list } = await supabase.auth.mfa.listFactors();
+  for (const f of list?.all || []) {
+    if (f.factor_type === 'webauthn' && f.status !== 'verified') {
+      await supabase.auth.mfa.unenroll({ factorId: f.id });
+    }
+  }
+  const { data, error } = await supabase.auth.mfa.webauthn.register({ friendlyName, webauthn: webauthnOptions() });
   if (error) throw error;
+  await supabase.auth.refreshSession().catch(() => {});
+  return data;
+}
+
+export async function removeFactor(factorId) {
+  const { error } = await supabase.auth.mfa.unenroll({ factorId });
+  if (error) throw error;
+  await supabase.auth.refreshSession().catch(() => {});
+}
+
+// "iPhone Face ID, Dec 6, 2026, 9:41 PM": unique, so a second device or a
+// re-added key never clashes with an existing name.
+export function defaultFactorName(ua, now = new Date()) {
+  const method = unlockMethodName(ua) || 'passkey';
+  const when = now.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return `${deviceName(ua)} ${method}, ${when}`;
 }

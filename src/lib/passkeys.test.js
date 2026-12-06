@@ -3,8 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('./supabase', () => ({ supabase: { auth: {} } }));
 
 const {
-  hostMatchesRpId, passkeysAvailable, unlockMethodName, passkeyButtonLabel,
-  deviceName, isPasskeyCancel, passkeyErrorMessage,
+  hostMatchesRpId, passkeysAvailable, unlockMethodName, faceIdLabel,
+  deviceName, isPasskeyCancel, passkeyErrorMessage, faceIdFactors, defaultFactorName,
 } = await import('./passkeys');
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
@@ -45,14 +45,31 @@ describe('labels', () => {
     expect(unlockMethodName(ANDROID)).toBe(null);
   });
   it('builds button text', () => {
-    expect(passkeyButtonLabel('Sign in', IPHONE)).toBe('Sign in with Face ID');
-    expect(passkeyButtonLabel('Sign in', ANDROID)).toBe('Sign in with a passkey');
+    expect(faceIdLabel(IPHONE)).toBe('Face ID');
+    expect(faceIdLabel(ANDROID)).toBe('a passkey');
+  });
+  it('names a new factor after the device', () => {
+    const name = defaultFactorName(IPHONE, new Date('2026-12-06T02:40:00Z'));
+    expect(name.startsWith('iPhone Face ID, ')).toBe(true);
+    expect(name).toMatch(/2026/);
   });
   it('names the device', () => {
     expect(deviceName(IPHONE)).toBe('iPhone');
     expect(deviceName(MAC)).toBe('Mac');
     expect(deviceName(ANDROID)).toBe('Android device');
     expect(deviceName('')).toBe('This device');
+  });
+});
+
+describe('faceIdFactors', () => {
+  it('keeps only verified WebAuthn factors', () => {
+    const list = [
+      { id: '1', factor_type: 'totp', status: 'verified' },
+      { id: '2', factor_type: 'webauthn', status: 'verified' },
+      { id: '3', factor_type: 'webauthn', status: 'unverified' },
+    ];
+    expect(faceIdFactors(list).map((f) => f.id)).toEqual(['2']);
+    expect(faceIdFactors(undefined)).toEqual([]);
   });
 });
 
@@ -64,15 +81,19 @@ describe('errors', () => {
     expect(passkeyErrorMessage(cancel)).toBe(null);
     expect(passkeyErrorMessage(null)).toBe(null);
   });
+  it('points to the authenticator app only when the account has one', () => {
+    expect(passkeyErrorMessage({ code: 'mfa_verification_failed' })).toMatch(/authenticator app/);
+    expect(passkeyErrorMessage({ code: 'mfa_verification_failed' }, { hasCode: false })).not.toMatch(/authenticator/);
+    expect(passkeyErrorMessage({ code: 'mfa_factor_not_found' }, { hasCode: false })).toMatch(/instructors/);
+  });
   it('explains server errors', () => {
-    expect(passkeyErrorMessage({ code: 'webauthn_credential_not_found' })).toMatch(/no longer linked/);
-    expect(passkeyErrorMessage({ code: 'webauthn_challenge_expired' })).toMatch(/too long/);
-    expect(passkeyErrorMessage({ code: 'user_banned' })).toMatch(/suspended/);
+    expect(passkeyErrorMessage({ code: 'mfa_challenge_expired' })).toMatch(/too long/);
+    expect(passkeyErrorMessage({ code: 'mfa_webauthn_verify_not_enabled' })).toMatch(/not turned on/);
+    expect(passkeyErrorMessage({ code: 'insufficient_aal' }, { action: 'register' })).toMatch(/log out/);
     expect(passkeyErrorMessage({ status: 429 })).toMatch(/Too many/);
   });
   it('uses the right fallback for the action', () => {
-    expect(passkeyErrorMessage({ message: 'boom' })).toMatch(/sign-in failed/);
-    expect(passkeyErrorMessage({ message: 'boom' }, { action: 'register' })).toMatch(/Could not add/);
-    expect(passkeyErrorMessage({ code: 'webauthn_credential_exists' }, { action: 'register' })).toMatch(/already has a passkey/);
+    expect(passkeyErrorMessage({ message: 'boom' })).toMatch(/did not work/);
+    expect(passkeyErrorMessage({ message: 'boom' }, { action: 'register' })).toMatch(/Could not set up/);
   });
 });
