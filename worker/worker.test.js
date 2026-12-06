@@ -1,8 +1,19 @@
 // End-to-end checks of the Worker router with a fake R2 bucket and a fake
 // Supabase (fetch is stubbed): auth, uploads, file serving and deletes.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { generateKeyPair, exportJWK, SignJWT } from 'jose';
 import worker from './index.js';
 import { cleanPath, sniffMatches } from './lib/files.js';
+
+// A real key pair, so verifyAccessToken's primary path (JWKS verification)
+// runs end to end, the same as it does against a real Supabase project —
+// including the 'aal' claim, which only that path carries (see auth.js).
+const { privateKey, publicKey } = await generateKeyPair('RS256');
+const jwk = { ...(await exportJWK(publicKey)), alg: 'RS256', use: 'sig', kid: 'test' };
+const signToken = (sub, aal = 'aal2') => new SignJWT({ email: 'x@example.com', aal })
+  .setProtectedHeader({ alg: 'RS256', kid: 'test' })
+  .setIssuer('https://proj.supabase.co/auth/v1').setAudience('authenticated')
+  .setSubject(sub).setExpirationTime('1h').sign(privateKey);
 
 const SCHOOL = 'a0000000-0000-0000-0000-000000000000';
 const USERS = {
@@ -10,6 +21,13 @@ const USERS = {
   'tok-staff': { id: '00000000-0000-0000-0000-0000000000a2', role: 's1_adjutant', approved: true },
   'tok-pending': { id: '00000000-0000-0000-0000-0000000000a3', role: 'cadet', approved: false },
 };
+// Real signed JWTs (see signToken above), so staff tokens carry a verified
+// 'aal2' claim, same as a real two-step sign-in. tok-staff-aal1 is the same
+// account before its second step (still needs to exist for any test of that).
+const TOKENS = {};
+for (const [name, u] of Object.entries(USERS)) TOKENS[name] = await signToken(u.id);
+TOKENS['tok-staff-aal1'] = await signToken(USERS['tok-staff'].id, 'aal1');
+USERS['tok-staff-aal1'] = USERS['tok-staff'];
 
 function fakeBucket() {
   const store = new Map();
@@ -36,17 +54,17 @@ beforeEach(() => {
   };
   vi.stubGlobal('fetch', async (input, init = {}) => {
     const url = new URL(typeof input === 'string' ? input : input.url);
-    const headers = new Headers(init.headers || (typeof input === 'string' ? {} : input.headers));
-    if (url.pathname.endsWith('/jwks.json')) return Response.json({ keys: [] });
+    if (url.pathname.endsWith('/jwks.json')) return Response.json({ keys: [jwk] });
     if (url.pathname === '/auth/v1/user') {
-      const u = USERS[(headers.get('Authorization') || '').replace('Bearer ', '')];
-      return u ? Response.json({ id: u.id, email: 'x@example.com', aud: 'authenticated' }) : Response.json({ msg: 'bad' }, { status: 401 });
+      // Only reached for a token that fails JWKS verification (none here).
+      return Response.json({ msg: 'bad' }, { status: 401 });
     }
     if (url.pathname === '/rest/v1/profiles') {
       const id = (url.searchParams.get('user_id') || '').replace('eq.', '');
       const u = Object.values(USERS).find((x) => x.id === id);
       return Response.json(u ? { user_id: u.id, school_id: SCHOOL, role: u.role, approved: u.approved, suspended: false } : null);
     }
+    // Real tokens, signed above, never need the admin fallback below it.
     if (url.pathname === '/rest/v1/rpc/api_rate_limit_hit') return Response.json([{ hits: 1, ttl: 60 }]);
     if (url.pathname === '/rest/v1/contact_messages' && init.method === 'POST') {
       env.contactRows = [...(env.contactRows || []), JSON.parse(init.body)];
@@ -60,7 +78,7 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 const PDF = new TextEncoder().encode('%PDF-1.7 test');
 const call = (path, init) => worker.fetch(new Request(`https://site.test${path}`, init), env, { waitUntil() {} });
 const put = (path, body, type, token = 'tok-cadet') => call(`/api/upload?path=${encodeURIComponent(path)}`, {
-  method: 'PUT', body, headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
+  method: 'PUT', body, headers: { Authorization: `Bearer ${TOKENS[token] || token}`, 'Content-Type': type },
 });
 
 describe('worker', () => {
@@ -97,10 +115,11 @@ describe('worker', () => {
     expect((await call(u.pathname)).status).toBe(404); // private folder needs ?t=
 
     const del = (token) => call('/api/storage-delete', {
-      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      method: 'POST', headers: { Authorization: `Bearer ${TOKENS[token] || token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ storagePath: body.storagePath }),
     });
     expect((await del('tok-cadet')).status).toBe(403); // staff (70+) only
+    expect((await del('tok-staff-aal1')).status).toBe(403); // not two-step verified yet
     expect((await del('tok-staff')).status).toBe(200);
     expect(env.FILES.store.size).toBe(0);
   });
