@@ -64,6 +64,8 @@ const AdminChangelog           = lazy(() => import('./pages/AdminChangelog'));
 const AdminLeadershipCalendar  = lazy(() => import('./pages/AdminLeadershipCalendar'));
 const AdminParticipation  = lazy(() => import('./pages/AdminParticipation'));
 const AdminS5             = lazy(() => import('./pages/AdminS5'));
+const SiteBuilder         = lazy(() => import('./pages/SiteBuilder'));
+const SitePreview         = lazy(() => import('./pages/SitePreview'));
 const AdminStaff          = lazy(() => import('./pages/AdminStaff'));
 const AdminProgramsHub    = lazy(() => import('./pages/AdminProgramsHub'));
 const AdminLogsHub        = lazy(() => import('./pages/AdminLogsHub'));
@@ -315,8 +317,12 @@ const AppContent = () => {
               <Outlet /> so the sidebar appears on every admin page automatically.
               /admin (login) and /admin/signup are outside this wrapper on purpose —
               those pages don't need the authenticated sidebar. */}
+          {/* Draft preview of the school site: full page, no sidebar. */}
+          <Route path="/admin/site/preview/*" element={<ProtectedRoute><SitePreview /></ProtectedRoute>} />
+
           <Route element={<AdminLayout />}>
             <Route path="/admin/dashboard" element={<PortalHome />} />
+            <Route path="/admin/site" element={<ProtectedRoute><SiteBuilder /></ProtectedRoute>} />
             {/* Gated: S4 assistants, company command (CC/XO/1SG), S4 logistics,
                 and battalion command (adminLevel override). All lower tiers are
                 redirected — cadets, squad/platoon leadership don't have access. */}

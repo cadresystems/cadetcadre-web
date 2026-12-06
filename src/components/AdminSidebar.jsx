@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { live } from '../lib/db';
+import { useCanEditSite } from '../lib/schoolSite';
 import {
   UserCircle,
   LogOut,
@@ -26,6 +27,7 @@ import {
   Clock,
   GraduationCap,
   Shield,
+  LayoutTemplate,
 } from 'lucide-react';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import { clearDeviceTrust, isDeviceTrusted } from '../hooks/useIdleLogout';
@@ -42,7 +44,7 @@ const AdminSidebar = ({
   collapsed = false,
   onToggleCollapse = () => {},
 }) => {
-  const { userData, role, loading } = useAuth();
+  const { user, userData, role, loading } = useAuth();
   const location = useLocation();
   const { activeOrg } = useActiveOrg();
   // A club picked in the switcher shows the club's nav; JROTC (or no pick
@@ -107,6 +109,7 @@ const AdminSidebar = ({
   };
 
   const userLevel = ROLE_HIERARCHY[role] || 0;
+  const canEditSite = useCanEditSite(user, role, userLevel);
   const isCommander    = userLevel >= COMMAND_LEVEL;
   const isTopFour      = userLevel >= ADMIN_LEVEL;
   const isStaffOrS4    = userLevel >= STAFF_LEVEL;
@@ -330,6 +333,13 @@ const AdminSidebar = ({
             {(role === 's5_public_affairs' || role === 's6_technology' || (isTopFour && !isRestrictedCmd) || isStaffOrS4) && navLink('/admin/publishing', Globe, 'Publishing Hub')}
             {userLevel < STAFF_LEVEL && userData?.company && navLink('/admin/announcements', Megaphone, 'Announcements')}
             {(role === 's5_public_affairs' || role === 's6_technology' || isTopFour) && navLink('/admin/announcements', Megaphone, 'Global Broadcast')}
+          </div>
+        )}
+
+        {/* School public site editor (instructors, S5, S6, and people they pick) */}
+        {!loading && canEditSite && (
+          <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>
+            {navLink('/admin/site', LayoutTemplate, 'School Site')}
           </div>
         )}
 
