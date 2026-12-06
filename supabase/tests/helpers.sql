@@ -31,8 +31,13 @@ begin
 end $$;
 
 -- Switch to a test identity: `set role authenticated; select t.as('<uuid>');`
+-- The session counts as having passed two-step verification (aal2), like a
+-- normal signed-in staff member. t.as_aal1() is a password-only session.
 create function t.as(uid text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, false)
+  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, false)
+$$;
+create function t.as_aal1(uid text) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal1')::text, false)
 $$;
 
 -- Seed an approved account (as superuser): select t.user('<uuid>', '<school uuid>', 'cadet', 'Alpha');

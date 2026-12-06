@@ -86,6 +86,12 @@ do $$ begin
 end $$;
 ```
 
+Every new table gets `app.two_step_ok()` for free: the migration in
+`20261206030000_require_two_step.sql` adds a restrictive policy to every
+table in `public`, present and future, so a table needs nothing extra to
+block access from a staff-level account whose session hasn't passed two-step
+verification yet. See docs/PASSKEYS.md for what that covers and doesn't.
+
 ## 3. Tests
 
 Each group adds `supabase/tests/<group>_test.sql`. `helpers.sql` gives you

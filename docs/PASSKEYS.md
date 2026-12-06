@@ -98,6 +98,28 @@ The app uses the same Supabase project and the same factors:
   key added on the website works in the app and the reverse, through iCloud
   Keychain.
 
+## Enforced in the database, not just the login page (2026-12-06)
+
+Before `20261206030000_require_two_step.sql`, only `AdminLogin.jsx` asked for
+the second step. A session that had only passed the password (aal1) could
+still read and write through the API and database directly until "Limit
+duration of AAL1 sessions" (Supabase dashboard, on) ended it 15 minutes
+later. Now the database itself refuses an aal1 session:
+
+- Every table in `public` has a restrictive policy requiring `aal2` once the
+  account has a verified two-step factor (any kind). A brand-new account
+  with none set up is unaffected, same as today.
+- `app.my_level()` / `app.my_role()` treat a staff-level (70+) account as a
+  plain member (level 1) until its session reaches `aal2`, so staff powers
+  need the second step even through a direct database call.
+- `worker/lib/auth.js` does the same from the session's `aal` JWT claim, so
+  the `/api/*` endpoints match.
+- FERPA itself sets no specific technical control (it's about who may see a
+  student's education record and under what agreement, not about login
+  method), but this closes the gap between "the login page asks for 2FA"
+  and "the system actually requires it," which is what a security review
+  would look for.
+
 ## Limits
 
 - Supabase marks WebAuthn MFA as experimental; the API may change.
