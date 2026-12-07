@@ -1,4 +1,4 @@
-// Pieces the two full sites share: the top bar, the footer and the form that
+// Pieces the two full sites share: the moving hero background (orbs), the top bar, the footer and the form that
 // posts to /api/interest (sites/worker.js forwards it to CadetCadre's
 // /api/contact, so messages land in the platform admin inbox).
 
@@ -6,6 +6,18 @@ import { esc, mark } from './brand.js';
 
 export const FULL_CSS = `
 body{overflow-x:hidden}
+/* Moving background: soft colour orbs that float behind a hero. Each page sets
+   --o1/--o2/--o3 (colours) and --oo (opacity). Off for reduced motion. */
+.orbs{position:absolute;inset:0;z-index:-1;overflow:hidden;overflow:clip;pointer-events:none;translate:var(--bx,0px) var(--by,0px)}
+.orbs span{position:absolute;border-radius:50%;filter:blur(72px);opacity:var(--oo,.32);will-change:transform}
+.orbs .o1{width:540px;height:540px;background:var(--o1);top:-180px;right:-60px;animation:orb1 21s ease-in-out infinite alternate}
+.orbs .o2{width:480px;height:480px;background:var(--o2);bottom:-220px;left:-140px;animation:orb2 27s ease-in-out infinite alternate}
+.orbs .o3{width:380px;height:380px;background:var(--o3);top:28%;left:38%;opacity:calc(var(--oo,.32) * .7);animation:orb3 33s ease-in-out infinite alternate}
+@keyframes orb1{to{transform:translate(-240px,170px) scale(1.18)}}
+@keyframes orb2{to{transform:translate(280px,-130px) scale(.9)}}
+@keyframes orb3{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-200px,-100px) scale(1.22)}100%{transform:translate(160px,90px) scale(.85)}}
+@media (max-width:640px){.orbs span{filter:blur(56px)}.orbs .o1{width:360px;height:360px}.orbs .o2{width:320px;height:320px}.orbs .o3{width:260px;height:260px}}
+@media (prefers-reduced-motion:reduce){.orbs span{animation:none}}
 .topbar{position:sticky;top:0;z-index:20;background:rgba(13,27,42,.82);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
 .topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px}
 .nav{display:flex;align-items:center;gap:28px}
@@ -152,3 +164,26 @@ export const ICONS = {
   link: I('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
   school: I('<path d="M3 9.5L12 5l9 4.5L12 14z"/><path d="M7 11.5V16c1.5 1.5 3.2 2.2 5 2.2s3.5-.7 5-2.2v-4.5"/><path d="M21 9.5V15"/>'),
 };
+
+// Floating colour orbs behind a hero (styles in FULL_CSS).
+export const ORBS = '<div class="orbs" aria-hidden="true"><span class="o1"></span><span class="o2"></span><span class="o3"></span></div>';
+
+// Background follows the cursor a little (sets --bx/--by on .hero, which the
+// orbs use). Desktop pointers only, off for reduced motion.
+export function parallaxScript(nonce) {
+  return `<script nonce="${nonce}">
+(function(){
+  var hero=document.querySelector('.hero');if(!hero||!window.matchMedia)return;
+  var fine=matchMedia('(hover:hover) and (pointer:fine)'),still=matchMedia('(prefers-reduced-motion:reduce)');
+  var BG=36,cur={x:0,y:0},tgt={x:0,y:0},raf=0;
+  function step(){var dx=tgt.x-cur.x,dy=tgt.y-cur.y;cur.x+=dx*.08;cur.y+=dy*.08;
+    hero.style.setProperty('--bx',cur.x.toFixed(1)+'px');hero.style.setProperty('--by',cur.y.toFixed(1)+'px');
+    raf=(Math.abs(dx)+Math.abs(dy)>.05)?requestAnimationFrame(step):0}
+  function kick(){if(!raf)raf=requestAnimationFrame(step)}
+  hero.addEventListener('pointermove',function(e){if(!fine.matches||still.matches||e.pointerType==='touch')return;
+    var h=hero.getBoundingClientRect();
+    tgt.x=-((e.clientX-h.left)/h.width-.5)*2*BG;tgt.y=-((e.clientY-h.top)/h.height-.5)*2*BG;kick()});
+  hero.addEventListener('pointerleave',function(){tgt.x=0;tgt.y=0;kick()});
+})();
+</script>`;
+}

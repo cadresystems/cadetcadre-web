@@ -41,6 +41,16 @@ describe('pages', () => {
     expect(club).toContain('Get early access');
     expect(club).not.toMatch(/chain of command|battalion|cadets/i);
   });
+  it('has a working club switcher and moving backgrounds on the full sites', async () => {
+    const env = { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' };
+    const club = await (await get('https://clubcadre.com/', env)).text();
+    expect(club.match(/role="menuitemradio"/g)).toHaveLength(5);
+    expect(club).toContain('aria-controls="club-menu"');
+    expect(club).toContain('class="orbs"');
+    const cs = await (await get('https://cadresystems.org/', env)).text();
+    expect(cs).toContain('class="orbs"');
+    expect(cs).toContain('grid-pan');
+  });
   it('uses the page nonce in the CSP and on every script and style', async () => {
     const res = await get('https://x.workers.dev/?site=clubcadre');
     const n = res.headers.get('Content-Security-Policy').match(/'nonce-([^']+)'/)[1];
