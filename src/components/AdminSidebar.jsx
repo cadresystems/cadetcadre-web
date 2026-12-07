@@ -28,7 +28,11 @@ import {
   GraduationCap,
   Shield,
   LayoutTemplate,
+  ShieldCheck,
+  Wrench,
 } from 'lucide-react';
+import { featureOn } from '../lib/permissions';
+import { useSetupStatus } from '../lib/setup';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import { clearDeviceTrust, isDeviceTrusted } from '../hooks/useIdleLogout';
 import { getInitials } from '../utils/getInitials';
@@ -46,7 +50,11 @@ const AdminSidebar = ({
 }) => {
   const { user, userData, role, loading } = useAuth();
   const location = useLocation();
-  const { activeOrg } = useActiveOrg();
+  const { activeOrg, orgs } = useActiveOrg();
+  // Features the school turned off in setup hide their pages (src/lib/permissions.js).
+  const jrotcModules = orgs.find(o => isJrotc(o))?.modules;
+  const on = (feature) => featureOn(jrotcModules, feature);
+  const { status: setupStatus } = useSetupStatus();
   // A club picked in the switcher shows the club's nav; JROTC (or no pick
   // yet, for a JROTC account) keeps the battalion nav below.
   const clubOrg = activeOrg && !isJrotc(activeOrg) ? activeOrg : null;
@@ -328,11 +336,11 @@ const AdminSidebar = ({
           <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>
             {navLink('/admin/personnel', Users2, 'Personnel Hub')}
             {(canSeeS1 || canSeeS2 || canSeeS3 || canSeeS4 || canSeeS5 || canSeeS6) && navLink('/admin/staff', Briefcase, 'Staff Shops')}
-            {navLink('/admin/leadership-calendar', CalendarDays, 'Leadership Cal')}
-{hasFullFundraiserAccess && navLink('/admin/fundraiser', Heart, 'Fundraiser')}
+            {on('events') && navLink('/admin/leadership-calendar', CalendarDays, 'Leadership Cal')}
+{hasFullFundraiserAccess && on('logistics') && navLink('/admin/fundraiser', Heart, 'Fundraiser')}
             {(role === 's5_public_affairs' || role === 's6_technology' || (isTopFour && !isRestrictedCmd) || isStaffOrS4) && navLink('/admin/publishing', Globe, 'Publishing Hub')}
-            {userLevel < STAFF_LEVEL && userData?.company && navLink('/admin/announcements', Megaphone, 'Announcements')}
-            {(role === 's5_public_affairs' || role === 's6_technology' || isTopFour) && navLink('/admin/announcements', Megaphone, 'Global Broadcast')}
+            {on('announcements') && userLevel < STAFF_LEVEL && userData?.company && navLink('/admin/announcements', Megaphone, 'Announcements')}
+            {on('announcements') && (role === 's5_public_affairs' || role === 's6_technology' || isTopFour) && navLink('/admin/announcements', Megaphone, 'Global Broadcast')}
           </div>
         )}
 
@@ -358,11 +366,19 @@ const AdminSidebar = ({
 
         {/* ── MY TOOLS ───────────────────────────────────────── */}
         <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? '' : 'space-y-0.5'}`}>
-          {navLink('/admin/scholarships', GraduationCap, 'Scholarships')}
-          {isCommander && !['company_master_sergeant', 'company_1sg', 'company_xo', 'company_commander'].includes(role) && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
+          {on('boards') && navLink('/admin/scholarships', GraduationCap, 'Scholarships')}
+          {on('teams') && isCommander && !['company_master_sergeant', 'company_1sg', 'company_xo', 'company_commander'].includes(role) && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
         </div>
 
         </>
+        )}
+
+        {/* ── SCHOOL SETUP (instructors and school admins) ───── */}
+        {!pendingApproval && setupStatus?.can_setup && (
+          <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? '' : 'space-y-0.5'}`}>
+            {navLink('/admin/setup', Wrench, 'School Setup')}
+            {navLink('/admin/roles', ShieldCheck, 'Roles & Permissions')}
+          </div>
         )}
 
         {/* ── PORTAL ─────────────────────────────────────────── */}

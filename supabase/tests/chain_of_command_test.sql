@@ -49,7 +49,7 @@ begin
   for tbl in select c.table_name from information_schema.columns c
              join information_schema.tables tb using (table_schema, table_name)
              where c.table_schema = 'public' and c.column_name = 'organization_id'
-               and tb.table_type = 'BASE TABLE' and c.table_name not in ('memberships', 'org_signup_codes')
+               and tb.table_type = 'BASE TABLE' and c.table_name not in ('memberships', 'org_signup_codes', 'organization_roles')
   loop
     begin
       execute format('select count(*) from public.%I where organization_id = %L', tbl, current_setting('t.jrotc')) into n;
@@ -66,6 +66,8 @@ set role authenticated;
 -- ── School admin: runs clubs, sees nothing of JROTC ─────────────────────────
 select t.as('00000000-0000-0000-0000-00000000c001');
 select t.ok(t.jrotc_rows() = 0, 'School admin reads no row of any JROTC table');
+select t.ok((select count(*) from public.organization_roles where organization_id = current_setting('t.jrotc')::uuid) = 0,
+            'or the JROTC program''s roles');
 select t.ok((select count(*) from public.profiles) = 1, 'School admin reads only their own profile');
 select t.ok((select count(*) from public.memberships where organization_id = current_setting('t.jrotc')::uuid) = 0,
             'School admin cannot see JROTC memberships');
