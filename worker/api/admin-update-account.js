@@ -7,11 +7,12 @@
 // profiles table.
 //
 // Body: { type, targetUid, ...type-specific fields }. Acting on your own
-// account is always allowed; acting on someone else's needs a manager role
-// (canManageAccount), the same school, and a target below your own level
-// (unless the target is still pending approval).
+// account is always allowed; acting on someone else's needs the role
+// permission for that action (permissionForAction / canManageAccount), the
+// same school, and a target below your own level (unless the target is still
+// pending approval). See docs/SCHOOL_SETUP.md.
 
-import { requireUser } from '../lib/auth.js';
+import { requireUser, hasPerm } from '../lib/auth.js';
 import { adminClient } from '../lib/supabase.js';
 import { appUrl, json, readJson } from '../lib/http.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
@@ -31,19 +32,45 @@ const ROLE_HIERARCHY = {
   squad_member: 5, cadet: 1,
 };
 
-const EMAIL_MANAGER_ROLES = [
-  'senior_army_instructor', 'army_instructor',
-  'battalion_commander', 'battalion_xo', 'battalion_csm', 'sergeant_major',
-  's1_adjutant', 's6_technology',
-];
-
-// Same decision as PBHS. A pending (unapproved) target waives the rank check:
-// staff are vetting an application, not overriding an active senior account.
-export function canManageAccount(callerRole, targetRole, targetApproved) {
-  if (!EMAIL_MANAGER_ROLES.includes(callerRole)) {
-    return { allowed: false, reason: 'Only battalion command, S1, or S6 can manage another cadet\'s account.' };
+// Which role permission each account action needs (organization_roles).
+// update-user-fields also needs Assign roles to change the role and Approve
+// new members when it approves a pending account (saving approves).
+export function permissionsForAction(type, { roleChange = false, targetApproved = true } = {}) {
+  switch (type) {
+    case 'suspend-account':
+    case 'delete-account':
+      return ['remove_members'];
+    case 'create-account':
+    case 'welcome-notification':
+      return ['approve_members'];
+    case 'update-user-fields':
+      return ['edit_members',
+        ...(roleChange ? ['assign_roles'] : []),
+        ...(targetApproved === false ? ['approve_members'] : [])];
+    case 'reset-password':
+    case 'reset-mfa':
+    case 'update-email':
+      return ['edit_members'];
+    default:
+      return [];
   }
-  if (targetApproved !== false && (ROLE_HIERARCHY[targetRole] || 0) >= (ROLE_HIERARCHY[callerRole] || 0)) {
+}
+
+const PERM_LABELS = {
+  remove_members: 'Remove or suspend members',
+  approve_members: 'Approve new members',
+  edit_members: 'Edit member records',
+  assign_roles: 'Assign roles and ranks',
+};
+
+// Same rank rule as PBHS: a pending (unapproved) target waives it, since
+// staff are vetting an application, not overriding an active senior account.
+export function canManageAccount({ perms, level }, targetRole, targetApproved, needed) {
+  const missing = (needed || []).filter((k) => !hasPerm(perms, k));
+  if (missing.length) {
+    return { allowed: false, reason: `Your role needs the "${PERM_LABELS[missing[0]] || missing[0]}" permission for this.` };
+  }
+  if (targetApproved !== false && (ROLE_HIERARCHY[targetRole] || 0) >= (level || 0)) {
     return { allowed: false, reason: 'You can only manage accounts for personnel below your own rank.' };
   }
   return { allowed: true };
@@ -66,7 +93,7 @@ export default async function adminUpdateAccount(request, env) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, { Allow: 'POST' });
 
   try {
-    const { user, profile: caller } = await requireUser(request, env);
+    const { user, profile: caller } = await requireUser(request, env, { withPermissions: true });
     const body = await readJson(request);
     const { type = 'update-email', targetUid, newEmail, suspend } = body || {};
     if (!targetUid) return json({ error: 'targetUid is required' }, 400);
@@ -98,7 +125,9 @@ export default async function adminUpdateAccount(request, env) {
         if (!caller || caller.school_id !== target.school_id || !caller.approved || caller.suspended) {
           return json({ error: 'You can only manage accounts in your own unit.' }, 403);
         }
-        const decision = canManageAccount(caller.role, target.role, target.approved);
+        const roleChange = type === 'update-user-fields' && !!body.updateFields?.role && body.updateFields.role !== target.role;
+        const needed = permissionsForAction(type, { roleChange, targetApproved: target.approved });
+        const decision = canManageAccount(caller, target.role, target.approved, needed);
         if (!decision.allowed) return json({ error: decision.reason }, 403);
       }
     }
@@ -114,9 +143,8 @@ export default async function adminUpdateAccount(request, env) {
     }
 
     if (type === 'notify-uniform-issued') {
-      const APPROVE_ROLES = ['s4_logistics', 'battalion_xo', 'battalion_commander', 'battalion_csm'];
-      if (!APPROVE_ROLES.includes(caller?.role)) {
-        return json({ error: 'Only S-4, XO, or Command can send this notification.' }, 403);
+      if (!isPlatformAdmin && !(hasPerm(caller?.perms, 'manage_supply') && (caller?.level || 0) >= 70)) {
+        return json({ error: 'Your role needs the "Manage uniforms and supply requests" permission for this.' }, 403);
       }
       const { toEmail, cadetName, item, detail } = body;
       if (!toEmail || !cadetName || !item) return json({ error: 'toEmail, cadetName, and item are required' }, 400);
@@ -171,7 +199,7 @@ export default async function adminUpdateAccount(request, env) {
 
     if (type === 'update-user-fields') {
       const updateFields = body.updateFields || {};
-      const callerLevel = isPlatformAdmin ? 1000 : (ROLE_HIERARCHY[caller?.role] || 0);
+      const callerLevel = isPlatformAdmin ? 1000 : (caller?.level || 0);
       const newRole = updateFields.role;
       if (newRole && newRole !== target.role) {
         if (!ROLE_HIERARCHY[newRole]) return json({ error: 'Invalid role.' }, 400);
@@ -209,15 +237,15 @@ export default async function adminUpdateAccount(request, env) {
     // makes an approved profile in the caller's school.
     if (type === 'create-account') {
       if (!isSelf) return json({ error: 'targetUid must be your own id for create-account' }, 400);
-      if (!isPlatformAdmin && !(caller?.approved && EMAIL_MANAGER_ROLES.includes(caller.role))) {
-        return json({ error: 'Only battalion command, S1, or S6 can add accounts.' }, 403);
+      if (!isPlatformAdmin && !(caller?.approved && hasPerm(caller.perms, 'approve_members'))) {
+        return json({ error: 'Your role needs the "Approve new members" permission to add accounts.' }, 403);
       }
       const f = body.profile || {};
       const email = String(f.email || '').trim().toLowerCase();
       if (!email) return json({ error: 'An email address is required to create a login.' }, 400);
       const role = f.role || 'cadet';
       if (!ROLE_HIERARCHY[role]) return json({ error: 'Invalid role.' }, 400);
-      if (!isPlatformAdmin && ROLE_HIERARCHY[role] >= (ROLE_HIERARCHY[caller.role] || 0)) {
+      if (!isPlatformAdmin && ROLE_HIERARCHY[role] >= (caller.level || 0)) {
         return json({ error: 'Cannot assign a role at or above your own permission level.' }, 403);
       }
       const redirectTo = `${appUrl(env, request)}/admin/set-password`;
