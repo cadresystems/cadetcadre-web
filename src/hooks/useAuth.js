@@ -1,6 +1,16 @@
 import { useState, useEffect } from 'react';
 import { supabase, profileToUserData, toAppUser } from '../lib/supabase';
 
+// The session's assurance level from its access token ('aal1' or 'aal2').
+export function sessionAal(session) {
+  try {
+    const part = session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(part)).aal || 'aal1';
+  } catch {
+    return 'aal1';
+  }
+}
+
 // One auth subscription for the whole app (shared through AuthContext).
 // Returns the same { user, role, userData, loading } shape the pages used
 // with Firebase, backed by Supabase Auth and the caller's profiles row.
@@ -12,7 +22,10 @@ export const useAuthInternal = () => {
 
   useEffect(() => {
     let channel = null;
-    let currentId = null;
+    // user id + assurance level the profile was loaded for. Passing the
+    // second step (aal1 -> aal2) keeps the same user but must load the
+    // profile again: the database hides it until then (require_two_step).
+    let currentKey = null;
 
     const applyProfile = (row) => {
       if (!row) {
@@ -30,13 +43,29 @@ export const useAuthInternal = () => {
       setRole(row.role || 'cadet');
     };
 
-    const watchProfile = async (authUser) => {
+    const watchProfile = async (authUser, key) => {
       if (channel) { supabase.removeChannel(channel); channel = null; }
-      currentId = authUser.id;
+      // Same user, new level (just passed the second step): hold the page
+      // guards on "loading" until the profile is back, so they don't act on
+      // the profile-less aal1 state and bounce the user.
+      if (currentKey && currentKey.split(':')[0] === authUser.id) setLoading(true);
+      currentKey = key;
+
+      // Signed in with the password but the second step is still to come:
+      // the database refuses the profile until then, so don't ask (it would
+      // only log a 403). The login page asks for the code; once it's
+      // verified the session turns aal2 and this runs again.
+      const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (currentKey !== key) return;
+      if (level?.nextLevel === 'aal2' && level.currentLevel !== 'aal2') {
+        applyProfile(null);
+        setLoading(false);
+        return;
+      }
 
       const { data, error } = await supabase
         .from('profiles').select('*').eq('user_id', authUser.id).maybeSingle();
-      if (currentId !== authUser.id) return; // signed out or switched meanwhile
+      if (currentKey !== key) return; // signed out, switched or stepped up meanwhile
       if (error) console.warn('Profile load failed:', error.message);
       applyProfile(data);
       setLoading(false);
@@ -54,7 +83,7 @@ export const useAuthInternal = () => {
       const authUser = session?.user || null;
       if (!authUser) {
         if (channel) { supabase.removeChannel(channel); channel = null; }
-        currentId = null;
+        currentKey = null;
         setUser(null);
         setRole(null);
         setUserData(null);
@@ -62,7 +91,8 @@ export const useAuthInternal = () => {
         return;
       }
       setUser(toAppUser(authUser));
-      if (authUser.id !== currentId) watchProfile(authUser);
+      const key = `${authUser.id}:${sessionAal(session)}`;
+      if (key !== currentKey) watchProfile(authUser, key);
     };
 
     supabase.auth.getSession().then(({ data }) => handleSession(data.session));
