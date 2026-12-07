@@ -140,7 +140,7 @@ export default async function adminUpdateAccount(request, env) {
     if (type === 'mfa-enrolled') {
       try {
         await mail(user.email, 'Two-Step Verification Enabled',
-          p('Two-step verification is now active on your Command Portal account. Every sign-in now needs your password <em>and</em> a code from your authenticator app.')
+          p('Two-step verification is now active on your Command Portal account. Every sign-in now needs your password <em>and</em> a code: texted to your phone or shown in your authenticator app.')
           + p('If you didn\'t do this yourself, contact your battalion\'s S1 immediately.'));
       } catch (e) { console.error('mfa-enrolled email failed', e); }
       return json({ success: true });

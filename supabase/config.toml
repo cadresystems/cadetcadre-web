@@ -41,6 +41,29 @@ verify_enabled = true
 enroll_enabled = true
 verify_enabled = true
 
+# Text message codes for staff (see docs/SMS_TWO_STEP.md). Needs the "Advanced
+# MFA Phone" add-on on the hosted project and an SMS provider (Twilio) under
+# [auth.sms]. Off here until both are set up; turn on together with the
+# dashboard and the VITE_SMS_2FA variable.
+[auth.mfa.phone]
+enroll_enabled = false
+verify_enabled = false
+otp_length = 6
+template = "Your CadetCadre sign-in code is {{ .Code }}. Don't share it with anyone."
+# Keep at or below RESEND_SECONDS in src/lib/smsTwoStep.js.
+max_frequency = "30s"
+
+# SMS provider for the codes. Phone sign-up stays off: phones are only a
+# second step, never a way to create an account or log in.
+# [auth.sms]
+# enable_signup = false
+# enable_confirmations = false
+# [auth.sms.twilio]
+# enabled = true
+# account_sid = "AC..."
+# message_service_sid = "MG..."
+# auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+
 # Passkeys as a FIRST step (log in with no password) stay off on purpose.
 [auth.passkey]
 enabled = false

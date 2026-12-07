@@ -7,10 +7,12 @@ import { supabase } from '../lib/supabase';
 import { must, fromRows, withTimestamps } from '../lib/db';
 import { updateProfile, DELETE } from '../lib/profiles';
 import TotpEnroll from '../components/TotpEnroll';
+import SmsEnroll from '../components/SmsEnroll';
+import { SMS_2FA_ON, phoneFactors, maskPhone } from '../lib/smsTwoStep';
 import PasskeyManager from '../components/PasskeyManager';
 import { passkeysAvailable } from '../lib/passkeys';
 import { ROLE_LABELS, ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
-import { ArrowLeft, Mail, Phone, Save, KeyRound, CheckCircle, Trash2, Camera, Loader2, Sun, Moon, Monitor, Smartphone, ShieldCheck, ShieldOff, BookOpen, Calendar, FileText, Activity, DollarSign, Shirt, Bell, BellOff, MailCheck, MailX, UploadCloud, X, Award, ClipboardList } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, Save, KeyRound, CheckCircle, Trash2, Camera, Loader2, Sun, Moon, Monitor, Smartphone, ShieldCheck, ShieldOff, MessageSquare, BookOpen, Calendar, FileText, Activity, DollarSign, Shirt, Bell, BellOff, MailCheck, MailX, UploadCloud, X, Award, ClipboardList } from 'lucide-react';
 import { requestAndStoreToken, removeAndClearToken, getCurrentToken } from '../lib/fcm';
 import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import { useThemeContext } from '../contexts/ThemeContext';
@@ -136,7 +138,14 @@ const MyProfile = () => {
   const [mfaFactor, setMfaFactor] = useState(null);
   // Face ID two-step keys (WebAuthn factors), counted by PasskeyManager.
   const [faceIdCount, setFaceIdCount] = useState(0);
-  const hasTwoStep = mfaEnrolled || faceIdCount > 0;
+  // Text message codes (phone factor). Offered to staff once switched on;
+  // shown to anyone who already has a phone on their account.
+  const [smsFactor, setSmsFactor] = useState(null);
+  const [smsStep, setSmsStep] = useState('idle'); // 'idle' | 'enrolling'
+  const [smsStatus, setSmsStatus] = useState(null); // null | 'working' | 'success' | error string
+  const smsShown = (SMS_2FA_ON && mfaMandatory) || !!smsFactor;
+  const methodCount = (mfaEnrolled ? 1 : 0) + (smsFactor ? 1 : 0) + faceIdCount;
+  const hasTwoStep = methodCount > 0;
   const [faceIdAvailable] = useState(() => passkeysAvailable());
   // 'idle' | 'entering-phone' | 'entering-code'
   const [mfaStep, setMfaStep] = useState('idle'); // 'idle' | 'enrolling'
@@ -210,10 +219,10 @@ const MyProfile = () => {
   // Sent here because two-step is required: Face ID counts too, so go back to
   // the dashboard once it's set up (same as after an authenticator app).
   useEffect(() => {
-    if (!mfaRequired || faceIdCount === 0) return undefined;
+    if (!mfaRequired || (faceIdCount === 0 && !smsFactor)) return undefined;
     const t = setTimeout(() => navigate('/admin/dashboard'), 1500);
     return () => clearTimeout(t);
-  }, [mfaRequired, faceIdCount, navigate]);
+  }, [mfaRequired, faceIdCount, smsFactor, navigate]);
 
   // Reflect current MFA enrollment whenever the auth user object updates.
   useEffect(() => {
@@ -227,6 +236,7 @@ const MyProfile = () => {
       setMfaEnrolled(false);
       setMfaFactor(null);
     }
+    setSmsFactor(phoneFactors(user.factors)[0] || null);
   }, [user]);
 
   const handleUpdateDossier = async (e) => {
@@ -436,6 +446,40 @@ const MyProfile = () => {
     setMfaFactor(null);
     setMfaStep('idle');
     setMfaStatus(null);
+  };
+
+  // Text message codes: runs once the texted code is verified.
+  const handleSmsEnrolled = async () => {
+    const { data } = await supabase.auth.mfa.listFactors();
+    setSmsFactor(phoneFactors(data?.all)[0] || null);
+    setSmsStep('idle');
+    setSmsStatus('success');
+    user.getIdToken().then((idToken) =>
+      fetch('/api/admin-update-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ type: 'mfa-enrolled', targetUid: user.uid }),
+      }).catch((err) => console.error('MFA enrollment email failed:', err))
+    );
+    setTimeout(() => setSmsStatus(null), 3000);
+  };
+
+  // Removes the phone. Needs an aal2 session, like the authenticator app.
+  const handleSmsRemove = async () => {
+    if (!smsFactor) return;
+    const ok = await confirm(`Stop texting sign-in codes to ${maskPhone(smsFactor.phone)}?`, { title: 'Remove phone', destructive: true });
+    if (!ok) return;
+    setSmsStatus('working');
+    const { error } = await supabase.auth.mfa.unenroll({ factorId: smsFactor.id });
+    if (error) {
+      setSmsStatus(error.code === 'insufficient_aal'
+        ? 'For security, log out and back in with your current two-step method first, then try again.'
+        : (error.message || 'Could not remove the phone. Try again.'));
+      return;
+    }
+    await supabase.auth.refreshSession().catch(() => {});
+    setSmsFactor(null);
+    setSmsStatus(null);
   };
 
   // ── Push notification handlers ──────────────────────────────────────────────
@@ -967,7 +1011,7 @@ const MyProfile = () => {
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-red-500">Action Required</p>
                 <p className="text-[10px] text-red-400 font-bold mt-0.5">
-                  Two-factor authentication is required for your role. Set up an authenticator app{faceIdAvailable ? ' or Face ID' : ''} below to access the command dashboard.
+                  Two-factor authentication is required for your role. Set up {smsShown ? 'text message codes or an authenticator app' : 'an authenticator app'}{faceIdAvailable ? ' or Face ID' : ''} below to access the command dashboard.
                 </p>
               </div>
             </div>
@@ -982,12 +1026,69 @@ const MyProfile = () => {
                 </span>
               )}
             </div>
-            {mfaEnrolled && (
+            {(mfaEnrolled || smsFactor) && (
               <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-green-500 bg-green-500/10 px-3 py-1 rounded-full">
                 <ShieldCheck size={12} /> Active
               </span>
             )}
           </div>
+
+          {/* ── Text message codes (phone factor) ── */}
+          {smsShown && smsStep === 'idle' && (
+            <div className="flex items-center justify-between gap-4 flex-wrap pb-5 mb-5 border-b border-slate-100 dark:border-white/5">
+              <div className="flex items-center gap-3 min-w-0">
+                <MessageSquare size={18} className="text-yellow-500 shrink-0" aria-hidden />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold">Text Message Codes</p>
+                  <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-0.5">
+                    {smsFactor ? `Codes go to ${maskPhone(smsFactor.phone)}`
+                      : mfaMandatory && !hasTwoStep ? 'Recommended — get a code by text when you log in'
+                      : 'Get a code by text when you log in'}
+                  </p>
+                </div>
+              </div>
+              {smsFactor ? (
+                mfaMandatory && methodCount <= 1 ? (
+                  <span className="text-[10px] text-slate-400 dark:text-slate-600 font-bold uppercase tracking-widest">
+                    Add another method to remove
+                  </span>
+                ) : (
+                  <button
+                    onClick={handleSmsRemove}
+                    disabled={smsStatus === 'working'}
+                    className="px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-red-500/10 hover:text-red-500"
+                  >
+                    <ShieldOff size={14} />
+                    {smsStatus === 'working' ? 'Removing…' : 'Remove Phone'}
+                  </button>
+                )
+              ) : SMS_2FA_ON && (
+                <button
+                  onClick={() => { setSmsStatus(null); setSmsStep('enrolling'); }}
+                  className="px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20"
+                >
+                  <MessageSquare size={14} /> Add Phone
+                </button>
+              )}
+            </div>
+          )}
+
+          {smsStep === 'enrolling' && (
+            <div className="mb-5 bg-slate-900 rounded-2xl p-5">
+              <SmsEnroll
+                defaultPhone={userData?.phone || ''}
+                onDone={handleSmsEnrolled}
+                onSkip={() => setSmsStep('idle')}
+                skipLabel="Cancel"
+              />
+            </div>
+          )}
+
+          {smsStatus && smsStatus !== 'working' && (
+            <p className={`text-[10px] font-bold -mt-2 mb-4 ${smsStatus === 'success' ? 'text-green-500' : 'text-red-500'}`}>
+              {smsStatus === 'success' ? '✓ Text message codes are on. You\'ll get a code by text when you log in.' : smsStatus}
+            </p>
+          )}
 
           {/* ── Enrolled: show phone hint + optional unenroll ── */}
           {mfaEnrolled && mfaStep === 'idle' && (
@@ -999,7 +1100,7 @@ const MyProfile = () => {
                 </p>
               </div>
               {/* Mandatory-role accounts can't remove their only two-step method */}
-              {mfaMandatory && faceIdCount === 0 ? (
+              {mfaMandatory && methodCount <= 1 ? (
                 <span className="text-[10px] text-slate-400 dark:text-slate-600 font-bold uppercase tracking-widest">
                   Contact SAI to remove
                 </span>
@@ -1022,15 +1123,17 @@ const MyProfile = () => {
               <div>
                 <p className="text-sm font-bold">Authenticator App</p>
                 <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-0.5">
-                  {faceIdCount > 0 ? 'Recommended backup in case you lose your Face ID device'
+                  {smsFactor ? 'Backup for when you can\'t get a text'
+                    : faceIdCount > 0 ? 'Recommended backup in case you lose your Face ID device'
+                    : smsShown ? 'Or use an app instead of texts'
                     : mfaMandatory ? 'Required — link an authenticator app below' : 'Require a one-time code at login'}
                 </p>
               </div>
               <button
                 onClick={() => { setMfaStatus(null); setMfaStep('enrolling'); }}
-                className={`px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all ${mfaMandatory ? 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-yellow-500/10 hover:text-yellow-600 dark:hover:text-yellow-500'}`}
+                className={`px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all ${mfaMandatory && !smsShown && !hasTwoStep ? 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-yellow-500/10 hover:text-yellow-600 dark:hover:text-yellow-500'}`}
               >
-                <Smartphone size={14} /> {mfaMandatory ? 'Enroll Now' : 'Enable 2FA'}
+                <Smartphone size={14} /> {smsShown || hasTwoStep ? 'Add App' : mfaMandatory ? 'Enroll Now' : 'Enable 2FA'}
               </button>
             </div>
           )}
@@ -1054,7 +1157,7 @@ const MyProfile = () => {
           {mfaStep === 'idle' && (
             <p className="text-[10px] text-slate-400 dark:text-slate-600 font-bold uppercase tracking-widest mt-5 pt-5 border-t border-slate-100 dark:border-white/5">
               {mfaMandatory
-                ? 'Required for battalion staff (S1–S7) and all command ranks: an authenticator app or Face ID. Contact SAI to remove your last method.'
+                ? `Required for battalion staff (S1–S7) and all command ranks: ${smsShown ? 'text message codes, ' : ''}an authenticator app or Face ID. Contact SAI to remove your last method.`
                 : "When enabled, you'll be asked for a code from your authenticator app each time you log in."}
             </p>
           )}
@@ -1063,7 +1166,7 @@ const MyProfile = () => {
         {/* FACE ID TWO-STEP (WebAuthn factor; hidden until switched on) */}
         <PasskeyManager
           mandatory={mfaMandatory}
-          otherMethods={mfaEnrolled ? 1 : 0}
+          otherMethods={(mfaEnrolled ? 1 : 0) + (smsFactor ? 1 : 0)}
           onCount={setFaceIdCount}
         />
 
