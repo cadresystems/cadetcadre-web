@@ -20,7 +20,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/files/*"]
+    "run_worker_first": ["/api/*", "/files/*", "/.well-known/*", "/security.txt"]
   },
   "r2_buckets": [
     { "binding": "FILES", "bucket_name": "cadetcadre-files" }
@@ -39,11 +39,19 @@
   //                        which the deploy workflow creates if it's missing.
   // The deploy token needs Zone > Workers Routes > Edit and Zone > DNS > Edit
   // on cadetcadre.com.
+  // clubcadre.com and cadresystems.org have no site yet: only their
+  // security.txt comes here (path-only routes, the rest of each domain is
+  // untouched). Each needs a proxied DNS record on its apex, and the deploy
+  // token needs Zone > Workers Routes > Edit on both zones.
   // Keep the workers.dev address up for testing.
   "workers_dev": true,
   "routes": [
     { "pattern": "cadetcadre.com", "custom_domain": true },
-    { "pattern": "*.cadetcadre.com/*", "zone_name": "cadetcadre.com" }
+    { "pattern": "*.cadetcadre.com/*", "zone_name": "cadetcadre.com" },
+    { "pattern": "clubcadre.com/.well-known/security.txt", "zone_name": "clubcadre.com" },
+    { "pattern": "clubcadre.com/security.txt", "zone_name": "clubcadre.com" },
+    { "pattern": "cadresystems.org/.well-known/security.txt", "zone_name": "cadresystems.org" },
+    { "pattern": "cadresystems.org/security.txt", "zone_name": "cadresystems.org" }
   ],
   "vars": {
     // Links in emails and file URLs (worker/lib/http.js appUrl).

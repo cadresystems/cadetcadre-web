@@ -79,6 +79,7 @@ function Footer() {
               <li><Link to="/contact">Contact</Link></li>
               <li><Link to="/privacy">Privacy</Link></li>
               <li><Link to="/terms">Terms</Link></li>
+              <li><Link to="/security">Security</Link></li>
             </ul>
           </div>
         </div>

@@ -101,6 +101,7 @@ const NetworkDashboard = lazy(() => import('./platform/pages/NetworkDashboard'))
 const Contact        = lazy(() => import('./platform/pages/Contact'));
 const Terms          = lazy(() => import('./platform/pages/Terms'));
 const Privacy        = lazy(() => import('./platform/pages/Privacy'));
+const SecurityPolicy = lazy(() => import('./platform/pages/Security'));
 
 const RouteFallback = () => (
   <PageLoader />
@@ -222,7 +223,7 @@ const PortalHome = () => {
   return <Navigate to={activeOrg ? orgHome(activeOrg) : '/admin/my'} replace />;
 };
 
-// Sends a school site's /privacy and /terms to the platform's single copy.
+// Sends a school site's /privacy, /terms and /security to the platform's single copy.
 // On test hosts, ?school= (empty) switches the tab back to the platform site.
 const ToPlatformPage = ({ path }) => {
   const { realDomain } = getSite();
@@ -278,6 +279,7 @@ const AppContent = () => {
             <Route path="/contact" element={<Contact />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
+            <Route path="/security" element={<SecurityPolicy />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
@@ -288,9 +290,9 @@ const AppContent = () => {
 
 
   // A school's public site: built by its staff in the site builder
-  // (src/site). /privacy and /terms are the platform's single copy.
+  // (src/site). /privacy, /terms and /security are the platform's single copy.
   if (site.mode === 'school' && !isAdminPage) {
-    if (location.pathname === '/privacy' || location.pathname === '/terms') {
+    if (['/privacy', '/terms', '/security'].includes(location.pathname)) {
       return <ToPlatformPage path={location.pathname} />;
     }
     return (
