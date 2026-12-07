@@ -606,7 +606,11 @@ export default function SiteBuilder() {
     const next = done.has('preview') ? site : { ...site, setup: { ...site.setup, done: [...done, 'preview'] } };
     if (next !== site) setSite(next);
     if (next !== site || dirty || !savedJson) await save(next);
-    window.open('/admin/site/preview', '_blank', 'noopener');
+    // No 'noopener': the session lives in sessionStorage (src/lib/supabase.js),
+    // and the browser only copies that into a new tab when the tab is opened
+    // as an auxiliary window of this one. With noopener the preview tab
+    // started signed out and bounced to the log in page.
+    window.open('/admin/site/preview', '_blank');
   });
 
   const onPublish = async () => {

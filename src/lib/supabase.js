@@ -19,6 +19,9 @@ export const supabase = createClient(url || 'http://localhost:54321', key || 'mi
     autoRefreshToken: true,
     detectSessionInUrl: true,
     // Same as the PBHS site: a session ends when the browser tab closes.
+    // A new tab only carries the session when it's opened from a page of
+    // ours without 'noopener' (see onPreview in src/pages/SiteBuilder.jsx);
+    // a plain link with rel="noopener" opens signed out.
     storage: typeof window !== 'undefined' ? window.sessionStorage : undefined,
   },
 });
