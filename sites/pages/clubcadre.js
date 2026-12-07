@@ -8,9 +8,12 @@ import { FULL_CSS, ICONS, footer, form, scripts, topbar } from '../lib/parts.js'
 
 const CSS = `
 .hero{position:relative;padding:96px 0 104px;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:
-  radial-gradient(820px 520px at 95% 0%,rgba(63,182,139,.22),transparent 60%),
-  radial-gradient(760px 460px at -10% 110%,rgba(27,108,168,.3),transparent 60%)}
+.hero::before{content:"";position:absolute;inset:-80px;z-index:-1;background:
+  radial-gradient(820px 520px at calc(95% - 80px) 80px,rgba(63,182,139,.22),transparent 60%),
+  radial-gradient(760px 460px at -10% 110%,rgba(27,108,168,.3),transparent 60%);
+  translate:var(--bx,0px) var(--by,0px);will-change:transform,translate;animation:hero-drift 18s ease-in-out infinite alternate}
+@keyframes hero-drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-28px,18px,0) scale(1.05)}100%{transform:translate3d(22px,-14px,0) scale(1.02)}}
+@media (prefers-reduced-motion:reduce){.hero::before{animation:none}}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.2px);background-size:22px 22px;mask-image:linear-gradient(180deg,#000,transparent 85%);-webkit-mask-image:linear-gradient(180deg,#000,transparent 85%)}
 .hero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
 @media (max-width:960px){.hero .wrap{grid-template-columns:1fr}}
@@ -101,7 +104,8 @@ const FEATURES = [
   ['globe', 'A page for every club', 'A clean public page so new students can find your club and how to join.'],
 ];
 
-// Hero preview card: tilts in 3D toward the cursor while it moves over the hero.
+// Hero preview card: tilts in 3D toward the cursor while it moves over the hero,
+// and the background glow drifts the opposite way for a parallax feel.
 // Desktop pointers only (the card is flat under 960px) and off for reduced motion.
 function tiltScript(nonce) {
   return `<script nonce="${nonce}">
@@ -109,13 +113,14 @@ function tiltScript(nonce) {
   var card=document.querySelector('.hero .app'),hero=document.querySelector('.hero');
   if(!card||!hero||!window.matchMedia)return;
   var fine=matchMedia('(hover:hover) and (pointer:fine) and (min-width:961px)'),still=matchMedia('(prefers-reduced-motion:reduce)');
-  var MAX=15,REST={x:2,y:-6},cur={x:REST.x,y:REST.y,g:0,gx:50,gy:0},tgt={x:REST.x,y:REST.y,g:0,gx:50,gy:0},raf=0;
+  var MAX=15,BG=40,REST={x:2,y:-6},cur={x:REST.x,y:REST.y,g:0,gx:50,gy:0,bx:0,by:0},tgt={x:REST.x,y:REST.y,g:0,gx:50,gy:0,bx:0,by:0},raf=0;
   function on(){return fine.matches&&!still.matches}
   function step(){
     var k=0.12,done=true;
-    ['x','y','g','gx','gy'].forEach(function(p){var d=tgt[p]-cur[p];if(Math.abs(d)>0.01){done=false;cur[p]+=d*k}else cur[p]=tgt[p]});
+    ['x','y','g','gx','gy','bx','by'].forEach(function(p){var d=tgt[p]-cur[p];if(Math.abs(d)>0.01){done=false;cur[p]+=d*k}else cur[p]=tgt[p]});
     var s=card.style;s.setProperty('--rx',cur.x.toFixed(2)+'deg');s.setProperty('--ry',cur.y.toFixed(2)+'deg');
     s.setProperty('--glare',cur.g.toFixed(3));s.setProperty('--gx',cur.gx.toFixed(1)+'%');s.setProperty('--gy',cur.gy.toFixed(1)+'%');
+    hero.style.setProperty('--bx',cur.bx.toFixed(1)+'px');hero.style.setProperty('--by',cur.by.toFixed(1)+'px');
     raf=done?0:requestAnimationFrame(step);
   }
   function kick(){if(!raf)raf=requestAnimationFrame(step)}
@@ -124,9 +129,11 @@ function tiltScript(nonce) {
     if(!on()||e.pointerType==='touch')return;
     var r=card.getBoundingClientRect();
     var nx=clamp((e.clientX-(r.left+r.width/2))/(r.width/2)),ny=clamp((e.clientY-(r.top+r.height/2))/(r.height/2));
+    var h=hero.getBoundingClientRect();
+    tgt.bx=-clamp((e.clientX-(h.left+h.width/2))/(h.width/2))*BG;tgt.by=-clamp((e.clientY-(h.top+h.height/2))/(h.height/2))*BG;
     tgt.y=nx*MAX;tgt.x=-ny*MAX;tgt.g=1;tgt.gx=50+nx*50;tgt.gy=50+ny*50;kick();
   });
-  hero.addEventListener('pointerleave',function(){tgt.x=REST.x;tgt.y=REST.y;tgt.g=0;kick()});
+  hero.addEventListener('pointerleave',function(){tgt.x=REST.x;tgt.y=REST.y;tgt.g=0;tgt.bx=0;tgt.by=0;kick()});
 })();
 </script>`;
 }
