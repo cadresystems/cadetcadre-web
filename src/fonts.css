@@ -1,0 +1,14 @@
+/* Brand fonts (Rajdhani for display, Inter for body), loaded once for the
+   whole app from src/main.jsx.
+
+   Keep these out of index.css: @tailwindcss/postcss inlines that file's
+   @imports itself and leaves Fontsource's relative url(./files/...) paths
+   untouched, so Vite never bundles the font files and the browser gets the
+   SPA's index.html back ("Failed to decode downloaded font"). Imported from
+   here, a file with no Tailwind, Vite rewrites them to hashed
+   /assets/*.woff2 files. scripts/check-build.mjs fails the build if a
+   ./files/ URL slips back in. */
+@import '@fontsource/rajdhani/500.css';
+@import '@fontsource/rajdhani/600.css';
+@import '@fontsource/rajdhani/700.css';
+@import '@fontsource-variable/inter/index.css';

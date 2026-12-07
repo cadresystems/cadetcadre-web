@@ -2,10 +2,6 @@
    CadetCadre type and navy, with the school's own accent (--accent). Scoped
    under .ss so the portal and the platform site keep their own styles. */
 
-@import '@fontsource/rajdhani/600.css';
-@import '@fontsource/rajdhani/700.css';
-@import '@fontsource-variable/inter/index.css';
-
 .ss {
   --navy: #0D1B2A;
   --navy-2: #13283D;

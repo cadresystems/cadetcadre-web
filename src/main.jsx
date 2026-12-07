@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { AuthProvider } from './contexts/AuthContext.jsx'
+import './fonts.css'
 import './index.css'
 import { liveSiteRedirectUrl } from './lib/site'
 
