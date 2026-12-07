@@ -98,3 +98,13 @@ describe('/api/interest', () => {
     expect(toContact({ name: 'A', email: 'a@b.co', message: 'Hi there' }, 'cadresystems')).toMatchObject({ topic: 'general', message: '[cadresystems.org] Hi there' });
   });
 });
+
+describe('holding page with animations off', () => {
+  it('never hides content outside an animation (reduced motion turns animations off)', async () => {
+    for (const site of ['cadresystems.org', 'clubcadre.com']) {
+      const text = await (await worker.fetch(new Request(`https://${site}/`), { CADRESYSTEMS_SITE: 'holding', CLUBCADRE_SITE: 'holding' })).text();
+      const css = text.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1].replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, '');
+      expect(css).not.toMatch(/opacity:0[;}]/);
+    }
+  });
+});
