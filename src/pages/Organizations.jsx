@@ -183,8 +183,10 @@ export function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }
   const [err, setErr] = useState('');
   const myLevel = me?.level || 0;
   const canEdit = isSchoolAdmin || myLevel >= ORG_ADMIN_LEVEL;
-  const myRoles = roles.filter(r => r.template === org.template && (isSchoolAdmin || r.level < myLevel));
-  const levelOf = (role) => roles.find(r => r.template === org.template && r.role === role)?.level || 0;
+  // This organization's own roles (src/lib/permissions.js); turned-off roles can't be given out.
+  const orgRoles = roles.filter(r => r.organization_id === org.id);
+  const myRoles = orgRoles.filter(r => r.enabled && (isSchoolAdmin || r.level < myLevel));
+  const levelOf = (role) => orgRoles.find(r => r.role === role)?.level || 0;
 
   useEffect(() => {
     if (!open || org.template === 'jrotc') return undefined;

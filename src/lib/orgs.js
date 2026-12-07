@@ -80,12 +80,17 @@ export function useIsSchoolAdmin() {
   return !!uid && state.uid === uid && state.value;
 }
 
-// Every template's roles (org_roles), for role pickers.
+// Every organization's own roles at the school (organization_roles: each
+// organization's copy of its template's roles plus its custom ones, with
+// names, levels, permissions and on/off), for role pickers. Live.
 export function useOrgRoles() {
   const [roles, setRoles] = useState([]);
-  useEffect(() => {
-    supabase.from('org_roles').select('*').order('sort').then(({ data }) => setRoles(data || []));
-  }, []);
+  useEffect(() => live(
+    () => supabase.from('organization_roles').select('*').order('level', { ascending: false }).order('sort'),
+    ['organization_roles'],
+    (data) => setRoles(data || []),
+    () => setRoles([]),
+  ), []);
   return roles;
 }
 

@@ -16,6 +16,7 @@ import CookieConsent from './components/CookieConsent';
 import AdminLayout from './components/AdminLayout';
 import TosGate from './components/TosGate';
 import { needsTermsAcceptance } from './lib/terms';
+import { FEATURE_OF_PATH, featureOn } from './lib/permissions';
 import SchoolStatusGate, { PortalNotice } from './platform/PortalGate';
 import PageLoader from './platform/Loading';
 
@@ -44,6 +45,8 @@ const AdminCompanies = lazy(() => import('./pages/AdminCompanies'));
 const AdminPhotos = lazy(() => import('./pages/AdminPhotos'));
 const MyProfile = lazy(() => import('./pages/MyProfile'));
 const AdminWelcome = lazy(() => import('./pages/AdminWelcome'));
+const SchoolSetup = lazy(() => import('./pages/SchoolSetup'));
+const AdminRoles = lazy(() => import('./pages/AdminRoles'));
 const AdminNewsletters = lazy(() => import('./pages/AdminNewsletters'));
 const AdminCadetChallenge = lazy(() => import('./pages/AdminCadetChallenge'));
 const AdminRoster         = lazy(() => import('./pages/AdminRoster'));
@@ -186,6 +189,13 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, clubR
     return <Navigate to="/admin/my" />;
   }
 
+  // Features the school turned off in setup (organizations.modules of the
+  // JROTC program) close their pages. Club pages follow the club's own list.
+  const jrotcModules = orgs.find(o => isJrotc(o))?.modules;
+  if (!clubRoute && !featureOn(jrotcModules, FEATURE_OF_PATH[location.pathname])) {
+    return <Navigate to="/admin/my" replace />;
+  }
+
   // Legacy MFA gate: applies to staff-level accounts that existed before the
   // onboarding wizard was introduced (no onboardingComplete field). New accounts
   // handle 2FA through the welcome wizard above and won't hit this.
@@ -311,6 +321,8 @@ const AppContent = () => {
           <Route path="/admin/set-password" element={<SetPassword />} />
           {/* Welcome/onboarding wizard — no sidebar, accessible to any signed-in user */}
           <Route path="/admin/welcome" element={<ProtectedRoute><AdminWelcome /></ProtectedRoute>} />
+          {/* New school setup wizard (full page; SetupGate sends new schools here) */}
+          <Route path="/admin/setup" element={<ProtectedRoute clubRoute><SchoolSetup /></ProtectedRoute>} />
 
           {/* --- PROTECTED ADMIN ROUTES (wrapped in AdminLayout for persistent sidebar) --- */}
           {/* AdminLayout is a pathless layout route that renders <AdminSidebar /> +
@@ -500,6 +512,9 @@ const AppContent = () => {
 
             {/* Clubs: join, manage and create organizations at your school */}
             <Route path="/admin/organizations" element={<ProtectedRoute clubRoute><Organizations /></ProtectedRoute>} />
+
+            {/* Roles and permissions of the JROTC program and clubs (Discord-style) */}
+            <Route path="/admin/roles" element={<ProtectedRoute clubRoute><AdminRoles /></ProtectedRoute>} />
 
             {/* Club home — the club picked in the sidebar's organization switcher */}
             <Route path="/admin/club" element={<ProtectedRoute clubRoute><ClubHome /></ProtectedRoute>} />

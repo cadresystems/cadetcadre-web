@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Clock, XCircle, PauseCircle } from 'lucide-react';
+import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Clock, XCircle, PauseCircle, Wrench } from 'lucide-react';
+import { fetchSetupStatus, SETUP_OPEN_PATHS } from '../lib/setup';
 import { getCurrentSchool } from '../lib/db';
 import { supabase } from '../lib/supabase';
 import { Lockup } from './Brand';
@@ -41,7 +42,10 @@ export default function SchoolStatusGate({ children }) {
   }, []);
 
   if (school === undefined) return null;
-  if (!school || school.status === 'active') return children;
+  if (!school) return children;
+  if (school.status === 'active') {
+    return school.setup_completed_at ? children : <SetupGate school={school}>{children}</SetupGate>;
+  }
 
   if (school.status === 'pending') {
     return (
@@ -63,6 +67,31 @@ export default function SchoolStatusGate({ children }) {
   return (
     <PortalNotice icon={PauseCircle} title="Unit paused">
       <p><b>{school.name}</b> is paused on CadetCadre. Contact your instructors or CadetCadre for details.</p>
+    </PortalNotice>
+  );
+}
+
+// A new school's portal stays closed until its setup wizard is finished. The
+// people who run setup (instructors, school admins) go to /admin/setup; anyone
+// else who already has an account sees a notice.
+function SetupGate({ school, children }) {
+  const location = useLocation();
+  const [status, setStatus] = useState(undefined);
+  useEffect(() => {
+    let live = true;
+    fetchSetupStatus().then(s => { if (live) setStatus(s); }).catch(() => { if (live) setStatus(null); });
+    return () => { live = false; };
+  }, []);
+
+  if (SETUP_OPEN_PATHS.includes(location.pathname)) return children;
+  if (status === undefined) return null;
+  if (!status || status.complete) return children;
+  if (status.can_setup) return <Navigate to="/admin/setup" replace />;
+  return (
+    <PortalNotice icon={Wrench} title="Your school is getting set up">
+      <p>
+        <b>{school.name}</b>'s instructors are still setting up CadetCadre. The portal opens as soon as they finish.
+      </p>
     </PortalNotice>
   );
 }
