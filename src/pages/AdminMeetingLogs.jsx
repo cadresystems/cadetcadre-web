@@ -53,6 +53,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import BulletListEditor, { normalizeBullets, flattenBullets } from '../components/BulletListEditor';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL } from '../constants';
 import DatePicker from '../components/DatePicker';
+import { usePerms } from '../lib/usePerms';
 
 // ── Role constants ─────────────────────────────────────────────────────────────
 // Who can edit ANYONE's log and delete:
@@ -213,7 +214,10 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
   // All users L5+ may access the meeting logs tab (per new permissions).
   const isAuthorized     = userLevel >= 5;
   // Company command (L45+) and battalion staff (L70+) may create logs.
-  const canCreate        = userLevel >= 45;
+  // Write meeting and after-action logs (role permission): company roles
+  // log for their own company, battalion level (70+) for anyone.
+  const { can } = usePerms();
+  const canCreate        = can('write_logs');
   // Company creators (L45–69) produce company-scoped logs.
   const isCompanyCreator = userLevel >= 45 && userLevel < STAFF_LEVEL;
   // XO/CSM/BC/S1 may edit anyone's log and delete.

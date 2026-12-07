@@ -105,6 +105,9 @@ select t.ok((select count(*) from public.roster) = 0, 'Unapproved account sees n
 -- ── School B company commander (Alpha) ──────────────────────────────────────
 select t.as('00000000-0000-0000-0000-0000000000b2');
 select t.ok((select count(*) from public.roster) = 2, 'B CO sees School B roster only');
+select t.ok(t.rows($$update public.roster set notes = 'x' where full_name = 'B Alpha'$$) = 0,
+            'B CO without Edit member records cannot edit the roster');
+select t.grant('b0000000-0000-0000-0000-000000000000', 'company_commander', 'edit_members');
 select t.ok(t.rows($$update public.roster set notes = 'x' where full_name = 'B Bravo'$$) = 0,
             'B CO cannot edit another company');
 select t.ok(t.rows($$update public.roster set notes = 'x' where full_name = 'B Alpha'$$) = 1,

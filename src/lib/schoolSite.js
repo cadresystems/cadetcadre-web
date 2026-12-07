@@ -73,14 +73,15 @@ export function usePublishedSite() {
   return state;
 }
 
-// Who edits the site by default (see app.can_edit_site in the migration).
-export const SITE_EDITOR_ROLES = ['s5_public_affairs', 's6_technology'];
-export const canEditSite = (level, role, uid, editors = []) =>
-  level >= 95 || SITE_EDITOR_ROLES.includes(role) || (uid && editors.includes(uid));
+// Who edits the site (see app.can_edit_site in the migration): roles with the
+// "Edit website" permission ticked, plus anyone picked on the Editors tab.
+// byPerm is usePerms().can('edit_website').
+export const canEditSite = (byPerm, uid, editors = []) =>
+  !!byPerm || !!(uid && editors.includes(uid));
 
 // True when the signed-in user may edit the school site (for the nav link).
-export function useCanEditSite(user, role, level) {
-  const byRole = level >= 95 || SITE_EDITOR_ROLES.includes(role);
+export function useCanEditSite(user, byPerm) {
+  const byRole = !!byPerm;
   const [picked, setPicked] = useState(false);
   const uid = user?.uid;
   useEffect(() => {

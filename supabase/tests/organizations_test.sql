@@ -122,8 +122,13 @@ select t.fails($$update public.organizations set school_id = 'b0000000-0000-0000
                'Nobody can move an organization to another school');
 select t.ok(t.rows($$delete from public.organizations where slug = 'nhs'$$) = 0, 'Adviser deletes nothing');
 
--- Treasurer (70) a5 runs membership below their level.
+-- Treasurer (70) a5 runs membership below their level once Approve new
+-- members is ticked for Treasurer.
 select t.as('00000000-0000-0000-0000-0000000000a5');
+select t.fails($$insert into public.memberships (organization_id, user_id)
+                 select id, '00000000-0000-0000-0000-0000000000a3' from public.organizations where slug = 'nhs'$$,
+               'Treasurer without Approve new members cannot add members');
+select t.grant_org((select id from public.organizations where slug = 'nhs'), 'treasurer', 'approve_members');
 insert into public.memberships (organization_id, user_id, school_id)
   select id, '00000000-0000-0000-0000-0000000000a3', 'b0000000-0000-0000-0000-000000000000' from public.organizations where slug = 'nhs';
 select t.ok((select status = 'pending' and school_id = 'a0000000-0000-0000-0000-000000000000' from public.memberships m
@@ -138,7 +143,7 @@ select t.fails($$update public.memberships set role = 'president' where user_id 
 select t.fails($$update public.memberships set status = 'suspended' where user_id = '00000000-0000-0000-0000-0000000000a4'$$,
                'Officer cannot change the adviser');
 select t.ok(t.rows($$update public.organizations set name = 'x' where slug = 'nhs'$$) = 0,
-            'Officer (70) cannot edit the organization (needs 80)');
+            'Officer without Manage settings cannot edit the organization');
 select t.fails($$insert into public.memberships (organization_id, user_id, role)
                  select id, '00000000-0000-0000-0000-0000000000a6', 'nonsense' from public.organizations where slug = 'nhs'$$,
                'Unknown roles are refused');

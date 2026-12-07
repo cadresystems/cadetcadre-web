@@ -18,6 +18,8 @@ select t.user('00000000-0000-0000-0000-0000000000a6', 'a0000000-0000-0000-0000-0
 select t.user('00000000-0000-0000-0000-0000000000a7', 'a0000000-0000-0000-0000-000000000000', 's5_public_affairs');
 select t.user('00000000-0000-0000-0000-0000000000a8', 'a0000000-0000-0000-0000-000000000000', 'squad_leader', 'Alpha', false);
 -- School B
+-- Ticked for these tests (not in the starting permissions).
+select t.grant('a0000000-0000-0000-0000-000000000000', 's1_adjutant', 'take_attendance', 'view_activity_log');
 select t.user('00000000-0000-0000-0000-0000000000b1', 'b0000000-0000-0000-0000-000000000000', 'senior_army_instructor');
 select t.user('00000000-0000-0000-0000-0000000000b2', 'b0000000-0000-0000-0000-000000000000', 'cadet', 'Alpha');
 -- District viewer
@@ -108,16 +110,17 @@ select t.fails($$insert into public.admin_log (description, user_id) values ('fa
                'Cannot write a log entry as someone else');
 select t.fails($$update public.admin_log set description = 'x'$$, 'Log cannot be edited');
 
--- leadership needs 55+, instructors need S5/S6/80+
+-- leadership and instructors need Edit the school website
 select t.fails($$insert into public.instructors (key, type, name) values ('ai', 'AI', 'X')$$,
                'S1 cannot edit instructors');
-select t.ok(t.rows($$update public.leadership set rank = 'C/LTC' where key = 'battalion_commander'$$) = 1,
-            'Staff (70) edits own school leadership');
+select t.ok(t.rows($$update public.leadership set rank = 'C/LTC' where key = 'battalion_commander'$$) = 0,
+            'S1 without Edit the school website cannot edit leadership');
 
--- history needs 80+
-select t.fails($$insert into public.cadet_yearly_history (cadet_name, school_year) values ('X', '2025-2026')$$,
-               'S1 (70) cannot write yearly history');
-select t.ok((select count(*) from public.cadet_yearly_history) = 0, 'S1 (70, no company) reads no history');
+-- history needs Edit member records at battalion level
+insert into public.cadet_yearly_history (cadet_name, school_year) values ('X', '2025-2026');
+select t.ok(t.rows($$delete from public.cadet_yearly_history where cadet_name = 'X'$$) = 1,
+            'S1 (Edit member records) writes yearly history');
+select t.ok((select count(*) from public.cadet_yearly_history) = 2, 'S1 (Edit member records) reads all history');
 
 -- ── SAI (admin, 100) ────────────────────────────────────────────────────────
 select t.as('00000000-0000-0000-0000-0000000000a1');
@@ -138,8 +141,11 @@ select t.ok(t.rows($$update public.form_submissions set status = 'turned_in', tu
 select t.ok(t.rows($$update public.form_submissions set notes = 'x' where cadet_name = 'BRAVO ONE'$$) = 0,
             'Commander cannot touch another company''s submission');
 select t.ok(t.rows($$delete from public.form_submissions$$) = 0, 'Commander cannot delete submissions');
+select t.ok(t.rows($$update public.roster set rank = 'C/PFC' where id = 'a1000000-0000-0000-0000-000000000001'$$) = 0,
+            'Commander without Edit member records cannot edit cadets');
+select t.grant('a0000000-0000-0000-0000-000000000000', 'company_commander', 'edit_members');
 select t.ok(t.rows($$update public.roster set rank = 'C/PFC' where id = 'a1000000-0000-0000-0000-000000000001'$$) = 1,
-            'Commander edits own company cadet');
+            'Commander with Edit member records edits own company cadet');
 select t.fails($$update public.roster set rank = 'C/MAJ' where id = 'a1000000-0000-0000-0000-000000000002'$$,
                'Commander cannot change rank on own roster entry');
 select t.ok(t.rows($$delete from public.roster where id = 'a1000000-0000-0000-0000-000000000001'$$) = 0,
@@ -149,8 +155,8 @@ values ('a1000000-0000-0000-0000-000000000001', 'ALPHA ONE', 'Alpha');
 select t.ok((select count(*) from public.roster_pending_actions) = 0, 'Commander cannot read the review queue');
 select t.fails($$insert into public.roster_pending_actions (cadet_name, status) values ('X', 'approved')$$,
                'Requests must start as pending');
-select t.ok(t.rows($$update public.leadership set quote = 'Lead on' where key = 'battalion_commander'$$) = 1,
-            'Commander (55) can write leadership');
+select t.ok(t.rows($$update public.leadership set quote = 'Lead on' where key = 'battalion_commander'$$) = 0,
+            'Commander without Edit the school website cannot write leadership');
 insert into public.form_events (title, scope, company) values ('Alpha slip', 'company', 'Alpha');
 select t.ok((select count(*) from public.attendance) = 1, 'Command reads attendance');
 select t.ok(t.rows($$update public.attendance set records = '{"a1000000-0000-0000-0000-000000000001":"present"}'$$) = 1,
@@ -177,7 +183,7 @@ select id, 'a1000000-0000-0000-0000-000000000001', 'ALPHA ONE', 'Alpha' from pub
 select t.fails($$insert into public.form_submissions (event_id, roster_id, cadet_name, company)
                  values ('f0000000-0000-0000-0000-000000000001', null, 'X', 'Bravo')$$,
                'Assistant cannot add submissions for another company');
-select t.ok((select count(*) from public.attendance) = 0, 'Assistant (35) cannot read attendance');
+select t.ok((select count(*) from public.attendance) = 1, 'Assistant (View attendance reports) reads attendance');
 insert into public.roster_changelog (cadet_name, changes) values ('ALPHA ONE', '{}');
 select t.ok((select count(*) from public.roster_changelog) = 0, 'Assistant writes but cannot read changelog');
 

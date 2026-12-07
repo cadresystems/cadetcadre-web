@@ -7,13 +7,14 @@
 // See docs/ORGANIZATIONS.md.
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { hasPermission } from '../lib/permissions';
 import { Link, useNavigate } from 'react-router-dom';
 import { useActiveOrg } from '../contexts/OrgContext';
 import { supabase } from '../lib/supabase';
 import { live, must } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { useConfirm } from '../contexts/ConfirmContext';
-import { useMyOrganizations, useIsSchoolAdmin, useOrgRoles, LEADER_LEVEL, ORG_ADMIN_LEVEL, hoursRules } from '../lib/orgs';
+import { useMyOrganizations, useIsSchoolAdmin, useOrgRoles, managesOrg, hoursRules } from '../lib/orgs';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { platformUrl } from '../lib/site';
 import { Users2, Plus, Loader2, Check, X, LogOut, Settings, Clock, ChevronDown, ChevronUp, ArrowRight, CalendarDays } from 'lucide-react';
@@ -79,7 +80,7 @@ export default function Organizations() {
   };
 
   // School admins run ordinary clubs only; JROTC is managed inside its own chain of command.
-  const managed = all.filter(o => (mineById[o.id]?.level || 0) >= LEADER_LEVEL || (isSchoolAdmin && o.template !== 'jrotc'));
+  const managed = all.filter(o => managesOrg(mineById[o.id]) || (isSchoolAdmin && o.template !== 'jrotc'));
 
   return (
     <div className="p-4 md:p-6 space-y-6">
@@ -182,7 +183,12 @@ export function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }
   const [members, setMembers] = useState([]);
   const [err, setErr] = useState('');
   const myLevel = me?.level || 0;
-  const canEdit = isSchoolAdmin || myLevel >= ORG_ADMIN_LEVEL;
+  // Role permissions (Roles & Permissions); the database checks the same boxes.
+  const has = (key) => isSchoolAdmin || hasPermission(me?.perms, key);
+  const canEdit = has('manage_settings');
+  const canApprove = has('approve_members');
+  const canAssign = has('assign_roles');
+  const canRemove = has('remove_members');
   // This organization's own roles (src/lib/permissions.js); turned-off roles can't be given out.
   const orgRoles = roles.filter(r => r.organization_id === org.id);
   const myRoles = orgRoles.filter(r => r.enabled && (isSchoolAdmin || r.level < myLevel));
@@ -228,8 +234,10 @@ export function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }
                   {pending.map(m => (
                     <div key={m.membership_id} className="flex items-center gap-2 text-sm">
                       <span className="flex-1 text-slate-700 dark:text-slate-300">{m.full_name}</span>
-                      <button className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-white`} onClick={() => setMember(m.membership_id, { status: 'active' })}><Check size={12} /> Approve</button>
-                      <button className={`${btn} bg-red-500 hover:bg-red-400 text-white`} onClick={() => remove(m.membership_id)}><X size={12} /> Decline</button>
+                      {canApprove && (<>
+                        <button className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-white`} onClick={() => setMember(m.membership_id, { status: 'active' })}><Check size={12} /> Approve</button>
+                        <button className={`${btn} bg-red-500 hover:bg-red-400 text-white`} onClick={() => remove(m.membership_id)}><X size={12} /> Decline</button>
+                      </>)}
                     </div>
                   ))}
                 </div>
@@ -241,12 +249,14 @@ export function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }
                     <span className="flex-1 min-w-[8rem] text-slate-700 dark:text-slate-300">
                       {m.full_name}{m.status === 'suspended' && <span className="text-xs text-red-500"> · suspended</span>}
                     </span>
-                    {canTouch(m) ? (
+                    {canTouch(m) && (canAssign || canRemove) ? (
                       <>
-                        <select className={`${input} w-auto py-1`} value={m.role} onChange={e => setMember(m.membership_id, { role: e.target.value })}>
-                          {myRoles.map(r => <option key={r.role} value={r.role}>{r.label}</option>)}
-                        </select>
-                        <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => remove(m.membership_id)}>Remove</button>
+                        {canAssign ? (
+                          <select className={`${input} w-auto py-1`} value={m.role} onChange={e => setMember(m.membership_id, { role: e.target.value })}>
+                            {myRoles.map(r => <option key={r.role} value={r.role}>{r.label}</option>)}
+                          </select>
+                        ) : <span className="text-xs text-slate-500">{m.role_label}</span>}
+                        {canRemove && <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => remove(m.membership_id)}>Remove</button>}
                       </>
                     ) : <span className="text-xs text-slate-500">{m.role_label}</span>}
                   </div>
@@ -255,7 +265,7 @@ export function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }
             </>
           )}
           {canEdit && <OrgSettings org={org} />}
-          {canEdit && org.template !== 'jrotc' && <SignupCode org={org} />}
+          {canApprove && org.template !== 'jrotc' && <SignupCode org={org} />}
           {(org.template === 'jrotc' ? myLevel >= 95 : canEdit) && <OrgNetworks org={org} />}
         </div>
       )}

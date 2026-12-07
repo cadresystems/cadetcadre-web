@@ -22,6 +22,11 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import { ROLE_HIERARCHY, ROLE_LABELS } from '../constants';
 import { supabase } from '../lib/supabase';
 import { schoolSiteUrl } from '../lib/site';
+import { usePerms } from '../lib/usePerms';
+import { hasPermission } from '../lib/permissions';
+import { useOrgRoles } from '../lib/orgs';
+import { useActiveOrg } from '../contexts/OrgContext';
+import { isJrotc } from '../lib/orgSwitch';
 import { canEditSite, loadDraftSite, publishSite, saveDraftSite, setSiteEditors } from '../lib/schoolSite';
 import { safeFileName, uploadToR2 } from '../utils/r2Upload';
 import { writeLog } from '../lib/writeLog';
@@ -202,7 +207,14 @@ function EditorsTab({ editors, onSaved }) {
     supabase.from('profiles').select('user_id, full_name, role').eq('approved', true).order('full_name')
       .then(({ data }) => setPeople(data || []));
   }, []);
-  const isDefault = (r) => (ROLE_HIERARCHY[r] || 0) >= 95 || r === 's5_public_affairs' || r === 's6_technology';
+  // Roles whose "Edit website" box is ticked (Roles & Permissions) can always edit.
+  const { orgs } = useActiveOrg();
+  const jrotcId = orgs.find(isJrotc)?.id;
+  const orgRoles = useOrgRoles();
+  const editorRoles = useMemo(() => new Set(orgRoles
+    .filter(r => r.organization_id === jrotcId && r.enabled && hasPermission(r.permissions, 'edit_website'))
+    .map(r => r.role)), [orgRoles, jrotcId]);
+  const isDefault = (r) => editorRoles.has(r);
   const save = async () => {
     setSaving(true); setMsg('');
     try { await setSiteEditors(picked); onSaved(picked); setMsg('Saved.'); }
@@ -213,7 +225,7 @@ function EditorsTab({ editors, onSaved }) {
     <div className={`${card} p-5 max-w-2xl space-y-4`}>
       <div>
         <h3 className="font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">Who can edit the site</h3>
-        <p className="text-xs text-slate-500 mt-1">Instructors, the S5 and the S6 can always edit. Pick anyone else who should help.</p>
+        <p className="text-xs text-slate-500 mt-1">Roles with &ldquo;Edit website&rdquo; ticked in Roles &amp; Permissions can always edit. Pick anyone else who should help.</p>
       </div>
       {people === null ? <Loader2 size={18} className="animate-spin text-slate-400" /> : (
         <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 dark:divide-white/5 border border-slate-200 dark:border-white/10 rounded-lg">
@@ -630,6 +642,7 @@ export default function SiteBuilder() {
   usePageMeta({ title: 'School Site', path: '/admin/site' });
   const { user, role } = useAuth();
   const level = ROLE_HIERARCHY[role] || 0;
+  const { can, loading: permsLoading } = usePerms();
   const confirm = useConfirm();
   const [state, setState] = useState({ loading: true });
   const [doc, setDoc] = useState({ site: null, past: [], future: [] });
@@ -838,13 +851,13 @@ export default function SiteBuilder() {
 
   const siteCtx = useMemo(() => (site ? { info: site.info, base: PREVIEW_BASE, pages: site.pages } : null), [site]);
 
-  if (state.loading) return <div className="p-8"><Loader2 className="animate-spin text-slate-400" /></div>;
+  if (state.loading || permsLoading) return <div className="p-8"><Loader2 className="animate-spin text-slate-400" /></div>;
   if (state.error) return <div className="p-8 text-sm text-red-500">{state.error}</div>;
-  if (!canEditSite(level, role, user?.uid, state.editors)) {
+  if (!canEditSite(can('edit_website'), user?.uid, state.editors)) {
     return (
       <div className="p-6 md:p-8">
         <h1 className="text-3xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white mb-3">School Site</h1>
-        <p className="text-sm text-slate-500">Only instructors, the S5, the S6 and people they pick can edit the school site.</p>
+        <p className="text-sm text-slate-500">Only roles with the &ldquo;Edit website&rdquo; permission, and people they pick, can edit the school site.</p>
       </div>
     );
   }

@@ -17,6 +17,9 @@ select t.user('00000000-0000-0000-0000-0000000000a5', 'a0000000-0000-0000-0000-0
 select t.user('00000000-0000-0000-0000-0000000000a6', 'a0000000-0000-0000-0000-000000000000', 'sergeant_major');      -- 80
 select t.user('00000000-0000-0000-0000-0000000000a7', 'a0000000-0000-0000-0000-000000000000', 'company_xo', 'Bravo');  -- 50
 select t.user('00000000-0000-0000-0000-0000000000a8', 'a0000000-0000-0000-0000-000000000000', 'cadet', 'Alpha', false); -- unapproved
+-- Ticked in the role editor for these tests (not in the starting permissions).
+select t.grant('a0000000-0000-0000-0000-000000000000', 'company_xo', 'manage_awards', 'run_boards');
+select t.grant('a0000000-0000-0000-0000-000000000000', 's4_logistics', 'manage_awards');
 -- School B
 select t.user('00000000-0000-0000-0000-0000000000b1', 'b0000000-0000-0000-0000-000000000000', 'battalion_commander');
 
@@ -49,7 +52,9 @@ select t.ok((select count(*) from public.ribbon_types) = 1, 'Signed-in staff see
 select t.fails($$insert into public.ribbon_types (school_id, name) values ('b0000000-0000-0000-0000-000000000000', 'x')$$,
                'Cannot create a ribbon type in another school');
 select t.ok(t.rows($$update public.ribbon_types set precedence = 1$$) = 1, 'Staff reorders only own school''s types');
-select t.ok(t.rows($$delete from public.ribbon_types$$) = 0, 'Staff (70) cannot delete ribbon types');
+select t.as('00000000-0000-0000-0000-0000000000a7');
+select t.ok(t.rows($$delete from public.ribbon_types$$) = 0, 'Company XO (below battalion level) cannot delete ribbon types');
+select t.as('00000000-0000-0000-0000-0000000000a1');
 select t.fails($$update public.ribbon_types set school_id = 'b0000000-0000-0000-0000-000000000000'$$,
                'Cannot move a ribbon type to another school');
 
@@ -78,7 +83,7 @@ insert into public.ribbon_awards (roster_doc_id, ribbon_name, company) values
 insert into public.cord_awards (roster_doc_id, item_name) values
   ('a1000000-0000-0000-0000-000000000002', 'Honor Cord'),
   ('a1000000-0000-0000-0000-000000000001', 'Service Cord');
-select t.ok(t.rows($$update public.ribbon_awards set status = 'issued'$$) = 0, 'Company command (45) cannot update awards');
+select t.ok(t.rows($$update public.ribbon_awards set status = 'issued'$$) = 0, 'Company command (45) with Manage awards awards but cannot update awards');
 
 select t.as('00000000-0000-0000-0000-0000000000a4');
 select t.fails($$insert into public.ribbon_awards (ribbon_name) values ('x')$$, 'Assistant (35) cannot award ribbons');
@@ -88,7 +93,7 @@ select t.ok((select count(*) from public.ribbon_awards) = 1, 'Cadet reads ribbon
 select t.ok((select count(*) from public.cord_awards) = 1, 'Cadet reads only their own cord award');
 
 select t.as('00000000-0000-0000-0000-0000000000a5');
-select t.ok(t.rows($$update public.ribbon_awards set status = 'issued', issued_at = now()$$) = 1, 'S4 marks ribbon issued');
+select t.ok(t.rows($$update public.ribbon_awards set status = 'issued', issued_at = now()$$) = 1, 'S4 (Manage awards ticked) marks ribbon issued');
 
 select t.as('00000000-0000-0000-0000-0000000000b1');
 select t.ok((select count(*) from public.ribbon_awards) = 0, 'Other school cannot read awards');
@@ -116,7 +121,7 @@ select t.fails($$insert into public.ribbon_recommendations (cadet_display_name, 
 
 select t.as('00000000-0000-0000-0000-0000000000a3');
 select t.ok((select count(*) from public.ribbon_recommendations) = 1, 'Command (45) reads recommendations');
-select t.ok(t.rows($$update public.ribbon_recommendations set status = 'rejected'$$) = 0, 'Command (45) cannot review');
+select t.ok(t.rows($$update public.ribbon_recommendations set status = 'rejected'$$) = 0, 'Command (45) cannot review, even with Manage awards');
 
 select t.as('00000000-0000-0000-0000-0000000000a1');
 select t.ok(t.rows($$update public.ribbon_recommendations set status = 'approved', reviewed_at = now()$$) = 1, 'Staff reviews');
@@ -221,6 +226,9 @@ select t.ok(t.rows($$delete from public.cadet_challenge_records where cadet_name
             'S1 cannot delete another school''s record');
 
 -- ── Honor Company ────────────────────────────────────────────────────────
+select t.fails($$insert into public.honor_company_entries (quarter, category, company, points) values ('Q1', 'Drill', 'Alpha', 1)$$,
+               'S1 without Create and edit events cannot log Honor Company points');
+select t.grant('a0000000-0000-0000-0000-000000000000', 's1_adjutant', 'manage_events');
 insert into public.honor_company_entries (quarter, category, company, points, status) values ('Q1', 'Drill', 'Alpha', 50, 'pending');
 select t.ok((select count(*) from public.honor_company_entries) = 1, 'Staff sees only own school''s HC entries');
 select t.ok((select logged_at is not null from public.honor_company_entries), 'logged_at defaults to now');

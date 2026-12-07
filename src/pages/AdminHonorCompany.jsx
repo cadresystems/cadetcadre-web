@@ -21,6 +21,7 @@ import {
 import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { useConfirm } from '../contexts/ConfirmContext';
+import { usePerms } from '../lib/usePerms';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -215,8 +216,9 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
   const { companies: allCompanies } = useCompanies();
   const COMPANIES = allCompanies.filter(co => co !== 'Battalion');
   const myLevel   = () => ROLE_HIERARCHY[role] || 0;
-  const isAuth          = myLevel() >= STAFF_LEVEL;
-  const canLog          = myLevel() >= STAFF_LEVEL;
+  const { can, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuth          = can('manage_events');
+  const canLog          = can('manage_events');
   const canAdmin        = myLevel() >= ADMIN_LEVEL;
   // Only BC, XO, and CSM (level 85+) can create or remove scoring categories.
   const canCreateCategory = myLevel() >= 85;
@@ -684,7 +686,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
   if (authLoading || (dataLoading && isAuth)) {
     return <div className="min-h-screen flex items-center justify-center text-yellow-600"><Loader2 className="animate-spin" size={32} /></div>;
   }
-  if (!isAuth) return <Navigate to="/admin/dashboard" />;
+  if (permsLoading) return null;  if (!isAuth) return <Navigate to="/admin/dashboard" />;
 
   // ─────────────────────────────────────────────────────────────────────────
   const maxTotal = Math.max(1, ...Object.values(companyTotals).map(v => Math.max(0, v)));

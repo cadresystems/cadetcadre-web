@@ -21,6 +21,7 @@ import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import { DEFAULT_PHOTOS } from '../data/defaultPageContent';
 import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { usePerms } from '../lib/usePerms';
 
 const emptyAlbum = () => ({
   id: Date.now(),
@@ -36,7 +37,8 @@ const labelClass = "text-[10px] font-black uppercase text-slate-400 dark:text-sl
 const AdminPhotos = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
   // Only S5/S6 and top-4 (ADMIN_LEVEL) — same as AdminContent/AdminDocuments
-  const isAuthorized = role === 's5_public_affairs' || role === 's6_technology' || (ROLE_HIERARCHY[role] || 0) >= ADMIN_LEVEL;
+  const { can, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuthorized = can('manage_photos');
 
   const [albums, setAlbums] = useState(DEFAULT_PHOTOS.albums);
   const [dataLoading, setDataLoading] = useState(true);
@@ -141,6 +143,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
     );
   }
 
+  if (permsLoading) return null;
   if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
 
   return (

@@ -19,6 +19,7 @@ import { writeLog } from '../lib/writeLog';
 import { useCompanies } from '../hooks/useCompanies';
 import { normalizeCompany } from '../utils/normalizeCompany';
 import ScrambleText from '../components/ScrambleText';
+import { usePerms } from '../lib/usePerms';
 
 const UniformRequests = () => {
   const { companiesWithBattalion: COMPANIES } = useCompanies();
@@ -67,15 +68,16 @@ const UniformRequests = () => {
   // Roles that can APPROVE requests (Pending → Approved): S4 logistics, XO, BC, CSM.
   // Note: BC/CSM outrank XO so they're included even though the request said "S4 and XO" —
   // omitting senior command would block them from managing logistics which is clearly not intent.
-  const APPROVE_ROLES = ['s4_logistics', 'battalion_xo', 'battalion_commander', 'battalion_csm', 'sergeant_major'];
-  const canApprove = APPROVE_ROLES.includes(userRole);
+  // Manage uniforms and supply requests (role permission): battalion level
+  // (70+) approves; company roles with it request for their company.
+  const { can } = usePerms();
+  const canApprove = can('manage_supply') && userLevel >= 70;
 
   // MARK AS ISSUED (Approved → Issued): only the person who submitted the request.
   // Checked per-request inline (req.requestedByUid === auth.currentUser?.uid).
 
   // Roles that can REQUEST (submit a new issuance): S4 assistants + approvers.
-  const REQUEST_ROLES = ['company_s4_assistant', ...APPROVE_ROLES];
-  const canRequest = REQUEST_ROLES.includes(userRole);
+  const canRequest = can('manage_supply');
 
   // S4 Assistant specifically (affects form labels + email notification path)
   const isS4Assistant = userRole === 'company_s4_assistant';

@@ -80,6 +80,28 @@ export async function loadProfile(env, userId, aal2 = false) {
 //   token         use this token instead of the Authorization header
 //   allowNoProfile  return { user, profile: null } for accounts with no profile
 //   minLevel      throw 403 unless profile.level >= minLevel
+// The caller's JROTC role permissions (organization_roles, see
+// docs/SCHOOL_SETUP.md), with the same two-step rule as app.my_level():
+// staff-level roles (70+) get none until the session passed two-step.
+export async function loadPermissions(env, profile, aal2 = false) {
+  if (!profile?.school_id || !profile.approved || profile.suspended) return [];
+  if (roleLevel(profile.role) >= STAFF_LEVEL && !aal2) return [];
+  const db = adminClient(env);
+  const { data: org, error: oErr } = await db.from('organizations').select('id')
+    .eq('school_id', profile.school_id).eq('template', 'jrotc').maybeSingle();
+  if (oErr) throw new Error(oErr.message);
+  if (!org) return [];
+  const { data, error } = await db.rpc('permissions_of', { p_user: profile.user_id, p_org: org.id });
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+// Does this list of permissions include key? Administrator means all.
+export function hasPerm(perms, key) {
+  const list = perms || [];
+  return list.includes('administrator') || list.includes(key);
+}
+
 export async function requireUser(request, env, opts = {}) {
   const token = opts.token || bearerToken(request);
   if (!token) throw fail(401, 'Missing auth token');
@@ -88,5 +110,6 @@ export async function requireUser(request, env, opts = {}) {
   const profile = await loadProfile(env, user.id, user.aal2);
   if (!profile && !opts.allowNoProfile) throw fail(403, 'User not found');
   if (opts.minLevel && (profile?.level || 0) < opts.minLevel) throw fail(403, 'Insufficient permission');
+  if (opts.withPermissions && profile) profile.perms = await loadPermissions(env, profile, user.aal2);
   return { user, profile };
 }

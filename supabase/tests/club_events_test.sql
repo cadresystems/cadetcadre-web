@@ -114,7 +114,7 @@ select t.fails($$insert into public.org_attendance (event_id, user_id, status)
                  values ('e0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000c002', 'here')$$,
                'Status must be present, late, excused or absent');
 
-select t.as('00000000-0000-0000-0000-00000000a002');  -- NHS secretary (70) takes attendance too
+select t.as('00000000-0000-0000-0000-00000000a002');  -- NHS secretary (Take attendance) takes attendance too
 select t.ok(t.rows($$update public.org_attendance set status = 'late'
                      where user_id = '00000000-0000-0000-0000-00000000c003'$$) = 1, 'Secretary corrects a record');
 update public.org_attendance set status = 'present' where user_id = '00000000-0000-0000-0000-00000000c003';
@@ -208,11 +208,8 @@ delete from public.org_events where id = 'e0000000-0000-0000-0000-000000000002';
 select t.ok((select count(*) from public.org_attendance where event_id = 'e0000000-0000-0000-0000-000000000002') = 0,
             'Deleting an event removes its attendance');
 
--- A club can let any officer-level setting manage events.
-reset role;
-update public.organizations set settings = '{"events": {"manage_level": 100}}' where id = '0a000000-0000-0000-0000-00000000000a';
-set role authenticated;
+-- Who manages events follows the club's role permissions.
 select t.as('00000000-0000-0000-0000-00000000a002');
 select t.fails($$insert into public.org_events (organization_id, title, starts_at)
                  values ('0a000000-0000-0000-0000-00000000000a', 'x', now())$$,
-               'settings.events.manage_level raises who can manage events');
+               'Secretary without Create and edit events cannot add events');

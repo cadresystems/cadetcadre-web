@@ -16,6 +16,7 @@ import PollCompose from '../components/PollCompose';
 import PollDisplay from '../components/PollDisplay';
 import FormCompose from '../components/FormCompose';
 import FormDisplay from '../components/FormDisplay';
+import { usePerms } from '../lib/usePerms';
 
 const AdminAnnouncements = () => {
   const { user, userData, role } = useAuth();
@@ -51,8 +52,12 @@ const AdminAnnouncements = () => {
   const [companyPdfError,    setCompanyPdfError]    = useState('');
   const companyTextRef   = useRef(null);
   const companyFileRef   = useRef(null);
-  const canPostCompany    = userPower >= COMMAND_LEVEL && userPower < STAFF_LEVEL && !!userData?.company;
-  const canManageCompany  = userPower >= STAFF_LEVEL;
+  // Post announcements (role permission): battalion level (70+) posts to
+  // everyone and manages every company's posts; others post to their company.
+  const { can } = usePerms();
+  const canPost           = can('post_announcements');
+  const canPostCompany    = canPost && userPower < STAFF_LEVEL && !!userData?.company;
+  const canManageCompany  = canPost && userPower >= STAFF_LEVEL;
   const [selectedCompany, setSelectedCompany] = useState('');
 
   const showToast = (type, msg) => {
@@ -345,7 +350,7 @@ const AdminAnnouncements = () => {
     }
   };
 
-  const canGlobalBroadcast = userPower >= STAFF_LEVEL || role === 's5_public_affairs' || role === 's6_technology';
+  const canGlobalBroadcast = canPost && userPower >= STAFF_LEVEL;
 
   return (
     <div className="flex-1 p-6 md:p-10 w-full">
@@ -634,7 +639,7 @@ const AdminAnnouncements = () => {
               ) : (
                 <div className="space-y-4">
                   {companyPosts.map(post => {
-                    const canDelete = userPower >= STAFF_LEVEL || post.issuerUid === user?.uid;
+                    const canDelete = canManageCompany || post.issuerUid === user?.uid;
                     const ts = post.timestamp?.toDate?.();
                     const timeStr = ts
                       ? ts.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' +

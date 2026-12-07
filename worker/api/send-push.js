@@ -11,7 +11,7 @@
 // The access token can come in the Authorization header or as idToken in the
 // body (older callers).
 
-import { requireUser } from '../lib/auth.js';
+import { requireUser, hasPerm } from '../lib/auth.js';
 import { appUrl, clientIp, escapeHtml, fail, json, methodNotAllowed, readJson } from '../lib/http.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { adminClient } from '../lib/supabase.js';
@@ -33,7 +33,7 @@ export default async function sendPush(request, env) {
   const doEmail = !!announcementType;
   const doMessage = !!conversationId;
 
-  const { user, profile } = await requireUser(request, env, { token: idToken });
+  const { user, profile } = await requireUser(request, env, { token: idToken, withPermissions: !conversationId });
   const sid = profile.school_id;
 
   // ── Message push ──────────────────────────────────────────────────────────
@@ -60,10 +60,13 @@ export default async function sendPush(request, env) {
   if (doEmail && !['global', 'company'].includes(announcementType)) return fail(400, 'Invalid announcementType');
   if (doEmail && announcementType === 'company' && !company) return fail(400, 'Missing company for company announcement');
 
+  // Broadcasts need the role's "Post announcements" permission: school-wide
+  // ones at battalion level (70+), company ones for your own company.
   const level = profile.level;
+  const canPost = hasPerm(profile.perms, 'post_announcements');
+  if ((doPush || doEmail) && !canPost) return fail(403, 'Your role needs the "Post announcements" permission');
   if (doPush && level < 70) return fail(403, 'Staff level (70+) required for push');
   if (doEmail && announcementType === 'global' && level < 70) return fail(403, 'Staff level (70+) required for global email');
-  if (doEmail && announcementType === 'company' && level < 45) return fail(403, 'Command level (45+) required for company email');
   if (doEmail && announcementType === 'company' && level < 70
       && (profile.company || '').toLowerCase() !== String(company).toLowerCase()) {
     return fail(403, 'You can only send company announcements to your own company.');

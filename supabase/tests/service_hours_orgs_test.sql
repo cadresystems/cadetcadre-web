@@ -5,7 +5,7 @@ insert into public.schools (id, slug, name, status) values
   ('a0000000-0000-0000-0000-000000000000', 'school-a', 'School A', 'active'),
   ('b0000000-0000-0000-0000-000000000000', 'school-b', 'School B', 'active');
 select t.user('00000000-0000-0000-0000-0000000000a1', 'a0000000-0000-0000-0000-000000000000', 'cadet', null, false); -- NHS adviser
-select t.user('00000000-0000-0000-0000-0000000000a2', 'a0000000-0000-0000-0000-000000000000', 'cadet', null, false); -- NHS secretary
+select t.user('00000000-0000-0000-0000-0000000000a2', 'a0000000-0000-0000-0000-000000000000', 'cadet', null, false); -- NHS vice president
 select t.user('00000000-0000-0000-0000-0000000000a3', 'a0000000-0000-0000-0000-000000000000', 'cadet');              -- JROTC cadet, NHS member
 select t.user('00000000-0000-0000-0000-0000000000a4', 'a0000000-0000-0000-0000-000000000000', 's1_adjutant');        -- JROTC staff, not in NHS
 select t.user('00000000-0000-0000-0000-0000000000b1', 'b0000000-0000-0000-0000-000000000000', 'cadet', null, false);
@@ -18,7 +18,7 @@ insert into public.organizations (id, school_id, template, name, slug, settings)
   ('0b000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000000', 'club', 'B NHS', 'nhs', '{}');
 insert into public.memberships (organization_id, user_id, role, status) values
   ('0a000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'adviser', 'active'),
-  ('0a000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a2', 'secretary', 'active'),
+  ('0a000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a2', 'vice_president', 'active'),
   ('0a000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a3', 'member', 'active'),
   ('0a000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a2', 'officer', 'active'),
   ('0a000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a3', 'member', 'active');
@@ -49,10 +49,10 @@ insert into public.service_hours (organization_id, linked_user_id, activity_name
 values ('0a000000-0000-0000-0000-000000000002', auth.uid(), 'Park cleanup', current_date, 2);
 select t.ok((select count(*) from public.service_hours) = 2, 'Member sees their own hours in both clubs');
 
--- Secretary (70) reviews NHS, but not Key Club (needs 100)
+-- NHS vice president reviews NHS hours; as a Key Club officer (no Log and approve service hours) they don't
 select t.as('00000000-0000-0000-0000-0000000000a2');
-select t.ok((select count(*) from public.service_hours) = 1, 'NHS reviewer sees NHS hours only (Key Club requires 100)');
-select t.ok(t.rows($$update public.service_hours set status = 'approved', review_note = 'Thanks'$$) = 1, 'Secretary approves');
+select t.ok((select count(*) from public.service_hours) = 1, 'NHS reviewer sees NHS hours only (Key Club officers lack Log and approve service hours)');
+select t.ok(t.rows($$update public.service_hours set status = 'approved', review_note = 'Thanks'$$) = 1, 'Vice president (Log and approve service hours) approves');
 select t.ok((select reviewed_by = '00000000-0000-0000-0000-0000000000a2' and reviewed_at is not null
              from public.service_hours where activity_name = 'Food bank'), 'Reviewer and time are stamped');
 insert into public.service_hours (organization_id, linked_user_id, activity_name, date, total_hours)
@@ -66,7 +66,7 @@ select t.ok((select pending_year = 5 from public.org_hours_summary('0a000000-000
 
 select t.as('00000000-0000-0000-0000-0000000000a1');
 select t.ok(t.rows($$update public.service_hours set status = 'approved' where activity_name = 'Tutoring'$$) = 1,
-            'The adviser approves the secretary''s hours');
+            'The adviser approves the vice president''s hours');
 
 -- JROTC staff who are not in NHS see nothing from NHS
 select t.as('00000000-0000-0000-0000-0000000000a4');

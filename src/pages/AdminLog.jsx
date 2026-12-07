@@ -24,6 +24,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { Navigate } from 'react-router-dom';
 import ScrambleText from '../components/ScrambleText';
+import { usePerms } from '../lib/usePerms';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -174,8 +175,8 @@ function fullDate(ts) {
 
 const AdminLog = ({ hideHeader = false }) => {
   const { role, userData, loading: authLoading } = useAuth();
-  const userLevel = ROLE_HIERARCHY[role] || 0;
-  const isAuth = userLevel >= STAFF_LEVEL;
+  const { can, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuth = can('view_activity_log');
 
   const [entries,    setEntries]    = useState([]);
   const [typeFilter, setTypeFilter] = useState('all');
@@ -248,7 +249,7 @@ const AdminLog = ({ hideHeader = false }) => {
 
   // ── Guards ──────────────────────────────────────────────────────────────────
   if (authLoading) return null;
-  if (!isAuth) return <Navigate to="/admin/dashboard" />;
+  if (permsLoading) return null;  if (!isAuth) return <Navigate to="/admin/dashboard" />;
 
   // ── Filtered entries ────────────────────────────────────────────────────────
   const filtered = entries.filter(e => {

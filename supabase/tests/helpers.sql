@@ -48,4 +48,26 @@ returns void language sql as $$
   values (uid, sid, upper(role) || ' ' || left(uid::text, 4), role, approved, company);
 $$;
 
+-- Tick permissions on a built-in JROTC role of a school (as superuser), as
+-- the role editor would: select t.grant('<school uuid>', 'company_xo', 'manage_awards', 'run_boards');
+create function t.grant(sid uuid, r text, variadic perms text[]) returns void language sql security definer as $$
+  update public.organization_roles
+     set permissions = (select array_agg(distinct x order by x) from unnest(permissions || perms) x)
+   where school_id = sid and role = r
+     and organization_id = (select id from public.organizations where school_id = sid and template = 'jrotc');
+$$;
+-- Same for a club's role, by the club's id.
+create function t.grant_org(oid uuid, r text, variadic perms text[]) returns void language sql security definer as $$
+  update public.organization_roles
+     set permissions = (select array_agg(distinct x order by x) from unnest(permissions || perms) x)
+   where organization_id = oid and role = r;
+$$;
+-- Untick them.
+create function t.revoke(sid uuid, r text, variadic perms text[]) returns void language sql security definer as $$
+  update public.organization_roles
+     set permissions = array(select x from unnest(permissions) x where not x = any(perms) order by x)
+   where school_id = sid and role = r
+     and organization_id = (select id from public.organizations where school_id = sid and template = 'jrotc');
+$$;
+
 grant execute on all functions in schema t to anon, authenticated;

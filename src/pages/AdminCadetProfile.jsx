@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { usePerms } from '../lib/usePerms';
 
 const COMPANY_STAFF_LEVEL = 35;
 
@@ -82,7 +83,10 @@ const AdminCadetProfile = () => {
   const { user, role, userData, loading: authLoading } = useAuth();
   const navigate  = useNavigate();
   const userLevel = !authLoading ? (ROLE_HIERARCHY[role] || 0) : 0;
-  const canView   = userLevel >= COMPANY_STAFF_LEVEL;
+  // View the roster / Edit member records (role permissions, /admin/roles).
+  const { can, canAny } = usePerms();
+  const canView   = userLevel >= COMPANY_STAFF_LEVEL || canAny('view_roster', 'edit_members');
+  const canEditMembers = can('edit_members');
 
   usePageMeta({ title: 'Cadet Profile', description: 'Individual cadet overview.', path: '/admin/personnel/:id' });
 
@@ -105,8 +109,8 @@ const AdminCadetProfile = () => {
   const [awardSaving,   setAwardSaving]   = useState(false);
   const [toast,         setToast]         = useState(null);
 
-  const canManageRibbons    = userLevel >= STAFF_LEVEL;
-  const canSeePromotionBoard = ['company_1sg', 'company_xo', 'company_commander', 's7_special_projects', 's2_intelligence', 's1_adjutant', 'sergeant_major'].includes(role) || userLevel >= 85;
+  const canManageRibbons    = can('manage_awards');
+  const canSeePromotionBoard = can('run_boards');
 
   // ── Photo management ──────────────────────────────────────────────────────
   const [linkedUserData,   setLinkedUserData]   = useState(null);
@@ -610,7 +614,7 @@ const AdminCadetProfile = () => {
             )}
 
             {/* Action buttons */}
-            {userLevel >= COMMAND_LEVEL && (
+            {canEditMembers && (
               <div className="flex items-center gap-1.5 mt-3 flex-wrap">
                 <button
                   onClick={() => navigate(`/admin/personnel?tab=roster&editId=${rosterDocId}`)}
@@ -635,7 +639,7 @@ const AdminCadetProfile = () => {
                     <Trash2 size={14} />
                   </button>
                 )}
-                {userLevel >= ADMIN_LEVEL && (
+                {userLevel >= STAFF_LEVEL && (
                   <button
                     onClick={() => setShowGradConf(true)}
                     title="Mark as graduated"

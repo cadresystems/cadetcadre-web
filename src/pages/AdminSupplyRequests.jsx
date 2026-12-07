@@ -11,6 +11,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY } from '../constants';
+import { usePerms } from '../lib/usePerms';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -608,7 +609,9 @@ export default function AdminSupplyRequests({ hideHeader = false }) {
   // Build a user object matching the shape SubmitForm + listeners expect
   const user = userData;
 
-  const isAdmin   = level >= ADMIN_LEVEL;
+  // Manage uniforms and supply requests (role permission) at battalion level.
+  const { can } = usePerms();
+  const isAdmin   = level >= 70 && can('manage_supply');
   const canSubmit = level >= 12; // squad_leader_assistant and above can submit requests
 
   const [tab, setTab]           = useState('queue');
