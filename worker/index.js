@@ -3,12 +3,14 @@
 //
 //   /api/<name>   → worker/api/<name>.js (default export (request, env, ctx))
 //   /files/<key>  → a file from R2 (worker/lib/files.js)
+//   /.well-known/security.txt (and /security.txt) → worker/lib/securityTxt.js
 //   anything else → the static site; unknown paths fall back to index.html
 //
 // The cron trigger in wrangler.jsonc runs the daily activity digest.
 
 import { fail } from './lib/http.js';
 import { serveFile } from './lib/files.js';
+import { serveSecurityTxt } from './lib/securityTxt.js';
 import activityDigest, { runActivityDigest } from './api/activity-digest.js';
 import adminUpdateAccount from './api/admin-update-account.js';
 import calendarIcs from './api/calendar.ics.js';
@@ -76,6 +78,8 @@ export default {
       return withApiHeaders(await handleApi(request, env, ctx, name));
     }
     if (url.pathname.startsWith('/files/')) return serveFile(request, env);
+    const securityTxt = serveSecurityTxt(request);
+    if (securityTxt) return securityTxt;
     return env.ASSETS.fetch(request);
   },
 
