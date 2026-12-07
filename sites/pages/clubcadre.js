@@ -25,7 +25,9 @@ const CSS = `
 .kinds{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px}
 .kinds span{font-size:13.5px;color:#C7D2DE;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03)}
 /* Product preview */
-.app{position:relative;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 40px 80px -30px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);overflow:hidden;transform:perspective(1400px) rotateY(-6deg) rotateX(2deg)}
+.app{--rx:2deg;--ry:-6deg;--gx:50%;--gy:0%;--glare:0;position:relative;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 40px 80px -30px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);overflow:hidden;transform:perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry));will-change:transform}
+/* Mouse-following 3D tilt (script below sets --rx/--ry/--gx/--gy/--glare) */
+.app::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,.55),rgba(255,255,255,0) 55%);mix-blend-mode:soft-light;opacity:var(--glare);transition:opacity .3s ease}
 @media (max-width:960px){.app{transform:none}}
 .app-bar{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E6EBF1;background:#F8FAFC}
 .app-bar .mark{width:24px;height:24px}
@@ -98,6 +100,36 @@ const FEATURES = [
   ['message', 'Announcements', 'Reach the whole club or just the officers, without another group chat.'],
   ['globe', 'A page for every club', 'A clean public page so new students can find your club and how to join.'],
 ];
+
+// Hero preview card: tilts in 3D toward the cursor while it moves over the hero.
+// Desktop pointers only (the card is flat under 960px) and off for reduced motion.
+function tiltScript(nonce) {
+  return `<script nonce="${nonce}">
+(function(){
+  var card=document.querySelector('.hero .app'),hero=document.querySelector('.hero');
+  if(!card||!hero||!window.matchMedia)return;
+  var fine=matchMedia('(hover:hover) and (pointer:fine) and (min-width:961px)'),still=matchMedia('(prefers-reduced-motion:reduce)');
+  var MAX=15,REST={x:2,y:-6},cur={x:REST.x,y:REST.y,g:0,gx:50,gy:0},tgt={x:REST.x,y:REST.y,g:0,gx:50,gy:0},raf=0;
+  function on(){return fine.matches&&!still.matches}
+  function step(){
+    var k=0.12,done=true;
+    ['x','y','g','gx','gy'].forEach(function(p){var d=tgt[p]-cur[p];if(Math.abs(d)>0.01){done=false;cur[p]+=d*k}else cur[p]=tgt[p]});
+    var s=card.style;s.setProperty('--rx',cur.x.toFixed(2)+'deg');s.setProperty('--ry',cur.y.toFixed(2)+'deg');
+    s.setProperty('--glare',cur.g.toFixed(3));s.setProperty('--gx',cur.gx.toFixed(1)+'%');s.setProperty('--gy',cur.gy.toFixed(1)+'%');
+    raf=done?0:requestAnimationFrame(step);
+  }
+  function kick(){if(!raf)raf=requestAnimationFrame(step)}
+  function clamp(v){return Math.max(-1,Math.min(1,v))}
+  hero.addEventListener('pointermove',function(e){
+    if(!on()||e.pointerType==='touch')return;
+    var r=card.getBoundingClientRect();
+    var nx=clamp((e.clientX-(r.left+r.width/2))/(r.width/2)),ny=clamp((e.clientY-(r.top+r.height/2))/(r.height/2));
+    tgt.y=nx*MAX;tgt.x=-ny*MAX;tgt.g=1;tgt.gx=50+nx*50;tgt.gy=50+ny*50;kick();
+  });
+  hero.addEventListener('pointerleave',function(){tgt.x=REST.x;tgt.y=REST.y;tgt.g=0;kick()});
+})();
+</script>`;
+}
 
 export function clubCadrePage({ nonce, noindex, turnstileKey }) {
   const wordmark = 'Club<b>Cadre</b>';
@@ -218,7 +250,8 @@ ${footer({
       ['Company', [['https://cadresystems.org', 'Cadre Systems'], ['https://cadetcadre.com', 'CadetCadre for JROTC'], ['https://cadetcadre.com/privacy', 'Privacy'], ['https://cadetcadre.com/terms', 'Terms']]],
     ],
   })}
-${scripts({ nonce, turnstileKey })}`;
+${scripts({ nonce, turnstileKey })}
+${tiltScript(nonce)}`;
   return page({
     title: 'ClubCadre · Run your club',
     description: 'ClubCadre brings members, events, attendance and service hours for every club, team and honor society at your school into one place. Coming 2027.',
