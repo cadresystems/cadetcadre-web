@@ -53,9 +53,13 @@ select t.ok(t.rows($$delete from public.special_teams$$) = 0, 'Cadet cannot dele
 select t.as('00000000-0000-0000-0000-0000000000a4');
 select t.ok(t.rows($$update public.special_teams set description = 'x'$$) = 0,
             'Company commander who is not a team commander cannot edit it');
+select t.fails($$insert into public.special_team_results (team_id, event, placement)
+                 select id, 'State', '1st' from public.special_teams where key = 'drill-team'$$,
+               'Company commander without Manage teams cannot log a team result');
+select t.grant('a0000000-0000-0000-0000-000000000000', 'company_commander', 'manage_teams');
 insert into public.special_team_results (team_id, event, placement)
   select id, 'State', '1st' from public.special_teams where key = 'drill-team';
-select t.ok((select count(*) from public.special_team_results) = 1, 'Command (45+) logs a team result');
+select t.ok((select count(*) from public.special_team_results) = 1, 'Company commander with Manage teams logs a team result');
 
 select t.as('00000000-0000-0000-0000-0000000000a5');
 select t.fails($$insert into public.special_team_results (team_id, event)
@@ -72,6 +76,9 @@ reset role;
 -- ── orders ──────────────────────────────────────────────────────────────────
 set role authenticated;
 select t.as('00000000-0000-0000-0000-0000000000a2');  -- S4, level 70
+select t.fails($$insert into public.orders (content, issuer_role) values ('S4 order', 's4_logistics')$$,
+               'S4 without Post announcements cannot issue orders');
+select t.grant('a0000000-0000-0000-0000-000000000000', 's4_logistics', 'post_announcements');
 insert into public.orders (content, issuer_role) values ('S4 order', 's4_logistics');
 select t.fails($$insert into public.orders (content, issuer_role) values ('fake', 'battalion_commander')$$,
                'Cannot issue an order under someone else''s role');
@@ -146,6 +153,9 @@ select t.ok(t.rows($$update public.supply_requests set status = 'Approved'$$) = 
 
 -- ── fundraiser_entries ──────────────────────────────────────────────────────
 select t.as('00000000-0000-0000-0000-0000000000a4');  -- Alpha commander
+select t.fails($$insert into public.fundraiser_entries (company, cadet_name, amount) values ('Alpha', 'x', 1)$$,
+               'Company commander without Manage fundraisers cannot log payments');
+select t.grant('a0000000-0000-0000-0000-000000000000', 'company_commander', 'manage_fundraisers');
 insert into public.fundraiser_entries (company, cadet_name, amount, linked_user_id, order_number)
   values ('Alpha', 'Cadet', 10, '00000000-0000-0000-0000-0000000000a5', '1112011-0000000002');
 select t.fails($$insert into public.fundraiser_entries (company, cadet_name, amount) values ('Bravo', 'x', 1)$$,
@@ -232,7 +242,9 @@ select t.ok(t.rows($$update public.service_hours set status = 'approved'$$) = 0,
 select t.as('00000000-0000-0000-0000-0000000000a6');
 select t.ok((select count(*) from public.service_hours) = 0, 'Others do not see your hours');
 select t.as('00000000-0000-0000-0000-0000000000a2');
-select t.ok(t.rows($$update public.service_hours set status = 'approved'$$) = 1, 'Staff (70+) approve hours');
+select t.ok(t.rows($$update public.service_hours set status = 'approved'$$) = 0, 'S4 without Log and approve service hours cannot approve');
+select t.as('00000000-0000-0000-0000-0000000000a1');
+select t.ok(t.rows($$update public.service_hours set status = 'approved'$$) = 1, 'Battalion commander (Administrator) approves hours');
 
 -- ── unapproved and cross-school ─────────────────────────────────────────────
 select t.as('00000000-0000-0000-0000-0000000000ad');

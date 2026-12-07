@@ -30,7 +30,7 @@ insert into public.organizations (id, school_id, template, name, slug) values
   ('0a000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-000000000000', 'club', 'Key Club', 'key-club');
 insert into public.memberships (organization_id, user_id, role, status) values
   ('0a000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000c002', 'adviser', 'active'),
-  ('0a000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000a003', 'treasurer', 'active'),  -- JROTC cadet, NHS officer
+  ('0a000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000a003', 'vice_president', 'active'),  -- JROTC cadet, NHS officer
   ('0a000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000a002', 'member', 'active'),     -- JROTC S1, NHS member
   ('0a000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000c003', 'officer', 'active');
 select set_config('t.jrotc', app.jrotc_org_id('a0000000-0000-0000-0000-000000000000')::text, false);
@@ -119,14 +119,14 @@ select t.ok((select count(*) from public.service_hours where organization_id = '
 select t.ok((select count(*) from public.org_members('0a000000-0000-0000-0000-00000000000a')) = 0, 'or NHS members');
 
 -- ── Several memberships: each organization's rights stay in that organization ─
-select t.as('00000000-0000-0000-0000-00000000a003');  -- JROTC cadet (1) + NHS treasurer (70)
+select t.as('00000000-0000-0000-0000-00000000a003');  -- JROTC cadet (1) + NHS vice president (75)
 select t.ok(t.rows($$update public.service_hours set status = 'approved' where activity_name = 'Tutoring'$$) = 1,
-            'As NHS treasurer: reviews NHS hours');
+            'As NHS vice president (Log and approve service hours): reviews NHS hours');
 select t.ok((select count(*) from public.service_hours where organization_id = current_setting('t.jrotc')::uuid
              and linked_user_id <> auth.uid()) = 0, 'As a JROTC cadet: no one else''s JROTC hours');
 select t.ok((select count(*) from public.profiles) = 1, 'NHS officer rank gives no JROTC profile access');
 select t.fails($$insert into public.roster (full_name) values ('Roe, Sam')$$, 'NHS officer rank gives no JROTC roster writes');
-select t.ok(app.my_org_level(current_setting('t.jrotc')::uuid) = 1 and app.my_org_level('0a000000-0000-0000-0000-00000000000a') = 70,
+select t.ok(app.my_org_level(current_setting('t.jrotc')::uuid) = 1 and app.my_org_level('0a000000-0000-0000-0000-00000000000a') = 75,
             'Levels are per organization');
 
 select t.as('00000000-0000-0000-0000-00000000a002');  -- JROTC S1 (70) + NHS member (1)

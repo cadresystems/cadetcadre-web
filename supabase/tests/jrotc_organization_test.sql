@@ -27,6 +27,9 @@ select t.as('00000000-0000-0000-0000-0000000000a3');  -- S1 approves and promote
 update public.profiles set approved = true, role = 'squad_leader' where user_id = '00000000-0000-0000-0000-0000000000a2';
 select t.ok((select status = 'active' and role = 'squad_leader' from public.memberships
              where user_id = '00000000-0000-0000-0000-0000000000a2'), 'Approval and role change carry over');
+select t.fails($$update public.profiles set suspended = true where user_id = '00000000-0000-0000-0000-0000000000a2'$$,
+               'S1 without Remove or suspend members cannot suspend');
+select t.as('00000000-0000-0000-0000-0000000000a1');  -- the SAI suspends
 update public.profiles set suspended = true where user_id = '00000000-0000-0000-0000-0000000000a2';
 select t.ok((select status from public.memberships where user_id = '00000000-0000-0000-0000-0000000000a2') = 'suspended',
             'Suspension carries over');

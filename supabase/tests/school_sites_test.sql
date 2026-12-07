@@ -29,7 +29,9 @@ select t.fails($$update public.school_sites set editors = '{00000000-0000-0000-0
 select t.fails($$select public.set_site_editors('{00000000-0000-0000-0000-0000000000a2}')$$, 'Only instructors pick editors');
 
 select t.as('00000000-0000-0000-0000-0000000000a3');
-select t.ok(t.rows($$update public.school_sites set draft = '{"v":"bc"}'$$) = 0, 'Battalion commander is not a default editor');
+select t.revoke('a0000000-0000-0000-0000-000000000000', 'battalion_commander', 'administrator');
+select t.ok(t.rows($$update public.school_sites set draft = '{"v":"bc"}'$$) = 0,
+            'Battalion commander without Edit the school website is not an editor');
 
 select t.as('00000000-0000-0000-0000-0000000000a2');
 select t.ok(t.rows($$update public.school_sites set draft = '{"v":"cadet"}'$$) = 0, 'Cadet cannot edit');
