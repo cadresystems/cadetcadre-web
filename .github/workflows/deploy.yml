@@ -47,6 +47,9 @@ jobs:
       - name: Check deploy bundle
         if: github.event_name == 'pull_request'
         run: npx --yes wrangler@4 deploy --dry-run --var "SUPABASE_URL:${VITE_SUPABASE_URL:-https://example.supabase.co}"
+      - name: Check brand sites bundle
+        if: github.event_name == 'pull_request'
+        run: npx --yes wrangler@4 deploy --dry-run -c sites/wrangler.jsonc
       # School sites (pbhs.cadetcadre.com) reach the Worker through the
       # *.cadetcadre.com route in wrangler.jsonc, which only works when a
       # proxied "*" DNS record exists. Create it once; never fail the deploy.
@@ -78,6 +81,23 @@ jobs:
           args=(--var "SUPABASE_URL:${VITE_SUPABASE_URL}")
           if [ -n "$VAPID_PUBLIC_KEY" ]; then args+=(--var "VAPID_PUBLIC_KEY:${VAPID_PUBLIC_KEY}"); fi
           npx --yes wrangler@4 deploy "${args[@]}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # cadresystems.org + clubcadre.com (sites/, a separate Worker). Runs after
+      # the app deploy and never fails the run: a problem with these domains
+      # (like a token without access to their zones) must not block CadetCadre.
+      # Holding page vs full site: CADRESYSTEMS_SITE / CLUBCADRE_SITE in
+      # sites/wrangler.jsonc. See sites/README.md.
+      - name: Deploy brand sites
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          args=()
+          if [ -n "$VITE_TURNSTILE_SITE_KEY" ]; then args+=(--var "TURNSTILE_SITE_KEY:${VITE_TURNSTILE_SITE_KEY}"); fi
+          npx --yes wrangler@4 deploy -c sites/wrangler.jsonc "${args[@]}" || {
+            echo "::warning::Brand sites deploy failed. Give CLOUDFLARE_API_TOKEN Zone > Workers Routes > Edit and Zone > DNS > Edit on cadresystems.org and clubcadre.com."
+            exit 1
+          }
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       # Secrets live only in the Cloudflare dashboard, so a missing one shows up

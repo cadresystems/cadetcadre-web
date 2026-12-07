@@ -1,0 +1,63 @@
+# cadresystems.org and clubcadre.com
+
+A small Worker (`cadre-sites`, separate from the `cadetcadre-web` app Worker)
+serves both domains:
+
+| Domain | Holding page (live now) | Full site (hidden) |
+| --- | --- | --- |
+| cadresystems.org | "The company behind CadetCadre", link to cadetcadre.com | Company page: products, about, contact form |
+| clubcadre.com | "Run your club. Coming 2027", link to cadetcadre.com | Product page: features, how it works, pricing teaser (no prices), early-access form |
+
+`www.` on either domain redirects to the bare domain. Pages are plain HTML built
+in `pages/*.js`, with the brand kit's colours and fonts (`lib/brand.js`).
+
+## Preview the full sites
+
+The Worker's workers.dev address always shows the full sites, marked noindex:
+
+- `https://cadre-sites.arthuro-cadresystems.workers.dev/` (Cadre Systems)
+- `…/?site=clubcadre` (ClubCadre)
+- add `&mode=holding` to see a holding page
+
+## Switch a domain from holding page to full site
+
+Change its flag in `sites/wrangler.jsonc` and merge:
+
+```jsonc
+"vars": {
+  "CADRESYSTEMS_SITE": "full",   // was "holding"
+  "CLUBCADRE_SITE": "full"       // was "holding"
+}
+```
+
+The deploy workflow redeploys the Worker on merge. Each domain flips on its own.
+To switch back, set it to `"holding"` again. (Changing the variable in the
+Cloudflare dashboard also works, but the next deploy puts the file's value back.)
+
+Before flipping, if the forms should work:
+
+1. Run the migration `20261207153000_contact_topic_clubcadre.sql` (it ships
+   with the merge, through the Supabase GitHub integration).
+2. Turnstile: add `cadresystems.org` and `clubcadre.com` to the hostnames of the
+   Turnstile widget whose site key is the `VITE_TURNSTILE_SITE_KEY` GitHub
+   variable. The deploy passes that key to this Worker.
+
+Form messages go through the `APP` service binding to CadetCadre's
+`/api/contact` (same rate limit, bot check and honeypot) and show up in
+`/admin/platform` → Messages: ClubCadre sign-ups with topic `clubcadre`,
+company messages as `general` starting with `[cadresystems.org]`.
+
+## One-time setup
+
+- Both zones must be on the Cloudflare account in `wrangler.jsonc`.
+- The `CLOUDFLARE_API_TOKEN` GitHub secret needs Zone > Workers Routes > Edit
+  and Zone > DNS > Edit on cadresystems.org and clubcadre.com (Custom Domains
+  create their DNS records and certificates on deploy). Delete any existing
+  A/AAAA/CNAME records for the bare domain and `www` first, or the Custom
+  Domain can't be added.
+- If that deploy step fails, it only warns: the CadetCadre app deploy is not
+  affected.
+
+## Tests
+
+`npx vitest run sites/`

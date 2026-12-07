@@ -9,7 +9,8 @@ import { clientIp, fail, json, methodNotAllowed, readJson } from '../lib/http.js
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { adminClient, must } from '../lib/supabase.js';
 
-const TOPICS = ['general', 'school', 'district', 'pricing', 'support', 'other'];
+// 'clubcadre': early-access sign-ups from clubcadre.com (sites/worker.js).
+const TOPICS = ['general', 'school', 'district', 'pricing', 'support', 'other', 'clubcadre'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 

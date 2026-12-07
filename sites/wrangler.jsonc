@@ -1,0 +1,35 @@
+// cadre-sites Worker: cadresystems.org (company) and clubcadre.com (ClubCadre).
+// Deployed by .github/workflows/deploy.yml after the main cadetcadre-web
+// Worker. See sites/README.md.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "cadre-sites",
+  "account_id": "2c8846e7292bb1acf358426766aab729",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  // The workers.dev address is the preview: it shows the full sites
+  // (?site=clubcadre, ?mode=holding), marked noindex.
+  "workers_dev": true,
+  // Custom Domains: Cloudflare creates the DNS records and certificates on
+  // deploy. Both zones must be on this account, and the deploy token needs
+  // Zone > Workers Routes > Edit and Zone > DNS > Edit on them. www. redirects
+  // to the bare domain.
+  "routes": [
+    { "pattern": "cadresystems.org", "custom_domain": true },
+    { "pattern": "www.cadresystems.org", "custom_domain": true },
+    { "pattern": "clubcadre.com", "custom_domain": true },
+    { "pattern": "www.clubcadre.com", "custom_domain": true }
+  ],
+  // The contact / early-access forms reach CadetCadre's /api/contact through
+  // this binding (no secrets needed here).
+  "services": [
+    { "binding": "APP", "service": "cadetcadre-web" }
+  ],
+  "vars": {
+    // "holding" = the one-screen holding page (live now).
+    // "full"    = the full site. Flip each one when it should go live.
+    "CADRESYSTEMS_SITE": "holding",
+    "CLUBCADRE_SITE": "holding"
+  },
+  "observability": { "enabled": true }
+}

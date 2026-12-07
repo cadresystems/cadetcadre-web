@@ -1,0 +1,100 @@
+// cadre-sites Worker: host routing, the holding/full flags, and the form
+// forwarding to CadetCadre's /api/contact.
+import { describe, it, expect, vi } from 'vitest';
+import worker, { resolve, toContact } from './worker.js';
+
+const HOLD = { CADRESYSTEMS_SITE: 'holding', CLUBCADRE_SITE: 'holding' };
+const get = (url, env = HOLD, init) => worker.fetch(new Request(url, init), env);
+
+describe('resolve', () => {
+  it('maps the real domains to their site and flag', () => {
+    expect(resolve(new URL('https://cadresystems.org/'), HOLD)).toMatchObject({ site: 'cadresystems', mode: 'holding', preview: false });
+    expect(resolve(new URL('https://clubcadre.com/'), { CLUBCADRE_SITE: 'full' })).toMatchObject({ site: 'clubcadre', mode: 'full' });
+    expect(resolve(new URL('https://clubcadre.com/'), {})).toMatchObject({ mode: 'holding' });
+    expect(resolve(new URL('https://clubcadre.com/'), { CLUBCADRE_SITE: ' FULL ' }).mode).toBe('full');
+  });
+  it('previews the full sites on other hosts', () => {
+    expect(resolve(new URL('https://cadre-sites.x.workers.dev/'), HOLD)).toMatchObject({ site: 'cadresystems', mode: 'full', preview: true });
+    expect(resolve(new URL('https://x.workers.dev/?site=clubcadre&mode=holding'), HOLD)).toMatchObject({ site: 'clubcadre', mode: 'holding' });
+  });
+});
+
+describe('pages', () => {
+  it('shows the holding page while the flag is holding', async () => {
+    const res = await get('https://cadresystems.org/');
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).toContain('The company behind');
+    expect(text).not.toContain('id="interest"');
+    expect(res.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+    expect(res.headers.get('X-Robots-Tag')).toBeNull();
+  });
+  it('shows the ClubCadre holding page', async () => {
+    const text = await (await get('https://clubcadre.com/')).text();
+    expect(text).toContain('Coming 2027');
+    expect(text).not.toContain('Get early access');
+  });
+  it('shows the full sites once flipped', async () => {
+    const env = { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' };
+    expect(await (await get('https://cadresystems.org/', env)).text()).toContain('Software that runs');
+    const club = await (await get('https://clubcadre.com/', env)).text();
+    expect(club).toContain('Get early access');
+    expect(club).not.toMatch(/chain of command|battalion|cadets/i);
+  });
+  it('uses the page nonce in the CSP and on every script and style', async () => {
+    const res = await get('https://x.workers.dev/?site=clubcadre');
+    const n = res.headers.get('Content-Security-Policy').match(/'nonce-([^']+)'/)[1];
+    const text = await res.text();
+    for (const tag of text.match(/<script[^>]*>/g)) expect(tag).toContain(`nonce="${n}"`);
+    expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
+  });
+  it('redirects www and stray paths', async () => {
+    const w = await get('https://www.clubcadre.com/x?y=1');
+    expect(w.status).toBe(301);
+    expect(w.headers.get('Location')).toBe('https://clubcadre.com/x?y=1');
+    const s = await get('https://clubcadre.com/about');
+    expect(s.status).toBe(302);
+    expect(s.headers.get('Location')).toBe('https://clubcadre.com/');
+  });
+  it('serves a favicon and robots.txt', async () => {
+    expect((await get('https://clubcadre.com/favicon.svg')).headers.get('Content-Type')).toBe('image/svg+xml');
+    expect(await (await get('https://clubcadre.com/robots.txt')).text()).toContain('Allow: /');
+    expect(await (await get('https://x.workers.dev/robots.txt')).text()).toContain('Disallow: /');
+  });
+});
+
+describe('/api/interest', () => {
+  const post = (url, body, env) => worker.fetch(new Request(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9', Origin: new URL(url).origin }, body: JSON.stringify(body),
+  }), env);
+
+  it('is closed while the site is a holding page', async () => {
+    expect((await post('https://clubcadre.com/api/interest', {}, HOLD)).status).toBe(404);
+  });
+  it('forwards a ClubCadre sign-up to /api/contact with the visitor IP', async () => {
+    const APP = { fetch: vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 })) };
+    const res = await post('https://clubcadre.com/api/interest', { name: 'Ana', email: 'ana@school.org', school: 'Lincoln HS', role: 'Club advisor', message: 'NHS, Key Club' }, { CLUBCADRE_SITE: 'full', APP });
+    expect(res.status).toBe(200);
+    const req = APP.fetch.mock.calls[0][0];
+    expect(new URL(req.url).pathname).toBe('/api/contact');
+    expect(req.headers.get('CF-Connecting-IP')).toBe('203.0.113.9');
+    const sent = await req.json();
+    expect(sent).toMatchObject({ name: 'Ana', email: 'ana@school.org', school: 'Lincoln HS', role: 'Club advisor', topic: 'clubcadre' });
+    expect(sent.message).toContain('Clubs: NHS, Key Club');
+  });
+  it('passes on errors from /api/contact', async () => {
+    const APP = { fetch: async () => new Response(JSON.stringify({ error: 'Enter your name.' }), { status: 400 }) };
+    const res = await post('https://cadresystems.org/api/interest', { email: 'a@b.co', message: 'hello' }, { CADRESYSTEMS_SITE: 'full', APP });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('Enter your name.');
+  });
+  it('refuses cross-origin posts', async () => {
+    const APP = { fetch: vi.fn() };
+    const res = await worker.fetch(new Request('https://clubcadre.com/api/interest', { method: 'POST', headers: { Origin: 'https://evil.example' }, body: '{}' }), { CLUBCADRE_SITE: 'full', APP });
+    expect(res.status).toBe(403);
+    expect(APP.fetch).not.toHaveBeenCalled();
+  });
+  it('maps the company form to the general topic', () => {
+    expect(toContact({ name: 'A', email: 'a@b.co', message: 'Hi there' }, 'cadresystems')).toMatchObject({ topic: 'general', message: '[cadresystems.org] Hi there' });
+  });
+});
