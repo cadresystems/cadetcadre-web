@@ -1,18 +1,22 @@
 // School Site: the site builder for a school's public site.
 //
-// Editors (instructors, S5, S6, and people the instructors pick) add pages
-// from the template library, edit each page's sections, set school info and
-// colors, then Save draft -> Preview -> Publish. Visitors only ever see the
-// published copy (school_sites.published). Model: src/site/schema.js.
+// Works like Google Sites: the real page is shown on a canvas. Click any text
+// to type over it, click a section to get its toolbar (move, duplicate, hide,
+// delete, settings), and add blocks from the Insert panel on the right.
+// Pages, Theme (logo and color), School info and Editors live in the same
+// panel. Drafts save on their own; Preview and Publish work as before, and
+// visitors only ever see the published copy (school_sites.published).
+// Model: src/site/schema.js. Renderer: src/site/Sections.jsx.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowDown, ArrowUp, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, Copy, Eye, EyeOff,
-  ExternalLink, FileText, Globe, ImagePlus, LayoutTemplate, Loader2, Lock, Palette, Plus, Rocket,
-  Save, School, Trash2, Upload, Users, X,
+  ArrowDown, ArrowLeft, ArrowUp, Calendar, Check, CheckCircle2, ChevronDown, Circle, Code2, Copy, Eye, EyeOff,
+  ExternalLink, FileSpreadsheet, FileText, GalleryHorizontal, Globe, Image as ImageIcon, ImagePlus, Loader2, Lock,
+  Map as MapIcon, Megaphone, Minus, MousePointerClick, MoveVertical, Palette, Phone,
+  Plus, Presentation, Redo2, Rocket, Save, School, Settings2, Share2, SquarePlus, Trash2, Type, Undo2, Upload,
+  Users, X, Youtube, ListCollapse, ClipboardList,
 } from 'lucide-react';
-import AdminPageHeader from '../components/AdminPageHeader';
 import { useAuth } from '../contexts/AuthContext';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { ROLE_HIERARCHY, ROLE_LABELS } from '../constants';
@@ -22,9 +26,12 @@ import { canEditSite, loadDraftSite, publishSite, saveDraftSite, setSiteEditors 
 import { safeFileName, uploadToR2 } from '../utils/r2Upload';
 import { writeLog } from '../lib/writeLog';
 import {
-  BRANCHES, cleanSlug, DEFAULT_ACCENT, fillText, LIVE_SOURCES, makePage, makeSection, newId,
-  PAGE_TEMPLATES, RESERVED_PATHS, SECTION_TYPES, TONES,
+  BRANCHES, cleanSlug, DEFAULT_ACCENT, LIVE_SOURCES, makePage, makeSection, newId,
+  PAGE_TEMPLATES, RESERVED_PATHS, SECTION_TYPES, setIn, TONES,
 } from '../site/schema';
+import { accentVars, EditContext, Section, SiteContext } from '../site/Sections';
+import { SiteFooter, SiteNav } from '../site/SchoolSite';
+import '../site/site.css';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 const input = 'w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500';
@@ -33,6 +40,8 @@ const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-whi
 const btn = 'inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 const btnGhost = `${btn} border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400`;
 const iconBtn = 'p-1.5 rounded-md text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent';
+const barBtn = 'p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent';
+const h3 = 'font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white';
 
 const ACCENTS = [
   ['#C9A84C', 'Brass'], ['#B3261E', 'Red'], ['#7A1F2B', 'Maroon'], ['#D9731A', 'Orange'],
@@ -89,12 +98,12 @@ function Field({ field, value, onChange, pages }) {
     const items = Array.isArray(value) ? value : [];
     const blank = Object.fromEntries(field.item.map(f => [f.key, '']));
     return (
-      <div className="md:col-span-2">
+      <div>
         <span className={label}>{field.label}</span>
         <div className="space-y-2">
           {items.map((it, i) => (
             <div key={i} className="flex gap-2 items-start bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/5 rounded-lg p-2.5">
-              <div className="flex-1 grid gap-2 md:grid-cols-2">
+              <div className="flex-1 grid gap-2">
                 {field.item.map(f => (
                   <Field key={f.key} field={f} value={it[f.key]} pages={pages}
                     onChange={v => onChange(items.map((x, k) => (k === i ? { ...x, [f.key]: v } : x)))} />
@@ -114,7 +123,6 @@ function Field({ field, value, onChange, pages }) {
       </div>
     );
   }
-  const wide = field.kind === 'textarea' || field.kind === 'image';
   let control;
   switch (field.kind) {
     case 'textarea':
@@ -146,82 +154,16 @@ function Field({ field, value, onChange, pages }) {
       );
       break;
     default:
-      control = <input id={id} className={input} value={value || ''} onChange={e => onChange(e.target.value)} />;
+      control = <input id={id} className={input} placeholder={field.placeholder} value={value || ''} onChange={e => onChange(e.target.value)} />;
   }
   return (
-    <div className={wide ? 'md:col-span-2' : ''}>
+    <div>
       {field.kind !== 'list' && <label htmlFor={id} className={label}>{field.label}</label>}
       {control}
     </div>
   );
 }
 
-// ── Section editor ──────────────────────────────────────────────────────────
-function summary(section, info) {
-  const p = section.props || {};
-  if (section.type === 'live') return LIVE_SOURCES[p.source]?.label || '';
-  return fillText(p.title || p.heading || p.eyebrow || (p.items?.[0]?.title) || '', info);
-}
-
-function SectionCard({ section, index, count, open, onToggle, onChange, onMove, onDuplicate, onDelete, pages, info }) {
-  const def = SECTION_TYPES[section.type];
-  const style = section.style || {};
-  const setProp = (k, v) => onChange({ ...section, props: { ...section.props, [k]: v } });
-  const setStyle = (k, v) => onChange({ ...section, style: { ...style, [k]: v } });
-  const isLivePage = section.type === 'live' && !['upcoming-events', 'latest-news'].includes(section.props?.source);
-  return (
-    <div className={`${card} ${section.hidden ? 'opacity-60' : ''}`}>
-      <div className="flex items-center gap-2 px-3 py-2.5">
-        <button type="button" onClick={onToggle} className="flex-1 min-w-0 flex items-center gap-2 text-left" aria-expanded={open}>
-          {open ? <ChevronDown size={15} className="text-slate-400 shrink-0" /> : <ChevronRight size={15} className="text-slate-400 shrink-0" />}
-          <span className="text-[10px] font-bold uppercase tracking-wider text-yellow-700 dark:text-yellow-500 shrink-0">{def?.label || section.type}</span>
-          <span className="text-sm text-slate-700 dark:text-slate-300 truncate">{summary(section, info)}</span>
-          {section.hidden && <span className="text-[10px] font-bold uppercase text-slate-400 shrink-0">Hidden</span>}
-        </button>
-        <button type="button" className={iconBtn} aria-label="Move up" disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp size={15} /></button>
-        <button type="button" className={iconBtn} aria-label="Move down" disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDown size={15} /></button>
-        <button type="button" className={iconBtn} aria-label={section.hidden ? 'Show section' : 'Hide section'} onClick={() => onChange({ ...section, hidden: !section.hidden })}>
-          {section.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
-        </button>
-        <button type="button" className={iconBtn} aria-label="Duplicate" onClick={onDuplicate}><Copy size={15} /></button>
-        <button type="button" className={`${iconBtn} hover:!text-red-500`} aria-label="Delete section" onClick={onDelete}><Trash2 size={15} /></button>
-      </div>
-      {open && (
-        <div className="border-t border-slate-100 dark:border-white/5 p-4 space-y-4">
-          {def?.hint && <p className="text-xs text-slate-500">{def.hint}{isLivePage && ' This shows the whole portal page, with its own look.'}</p>}
-          <div className="grid gap-3 md:grid-cols-2">
-            {def?.fields.map(f => <Field key={f.key} field={f} value={section.props?.[f.key]} onChange={v => setProp(f.key, v)} pages={pages} />)}
-          </div>
-          {!isLivePage && (
-            <div className="grid gap-3 md:grid-cols-3 pt-3 border-t border-slate-100 dark:border-white/5">
-              <div>
-                <span className={label}>Background</span>
-                <select className={input} value={style.tone || def.tone} onChange={e => setStyle('tone', e.target.value)}>
-                  {TONES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-                </select>
-              </div>
-              {style.tone === 'custom' && (
-                <div>
-                  <span className={label}>Background color</span>
-                  <input type="color" className="h-[38px] w-full rounded-lg border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer" value={style.bg || '#FFFFFF'} onChange={e => setStyle('bg', e.target.value)} />
-                </div>
-              )}
-              <div>
-                <span className={label}>Accent for this section</span>
-                <div className="flex gap-2">
-                  <input type="color" className="h-[38px] flex-1 rounded-lg border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer" value={style.accent || '#C9A84C'} onChange={e => setStyle('accent', e.target.value)} />
-                  {style.accent && <button type="button" className={btnGhost} onClick={() => setStyle('accent', '')}>Site color</button>}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Pages tab ───────────────────────────────────────────────────────────────
 function AddPageDialog({ site, onAdd, onClose }) {
   const has = (t) => site.pages.some(p => p.template === t);
   return (
@@ -245,213 +187,6 @@ function AddPageDialog({ site, onAdd, onClose }) {
               </button>
             );
           })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PagesTab({ site, update }) {
-  const [selId, setSelId] = useState(site.pages[0]?.id);
-  const [openSec, setOpenSec] = useState(null);
-  const [adding, setAdding] = useState(false);
-  const [addingSection, setAddingSection] = useState(false);
-  const confirm = useConfirm();
-  const page = site.pages.find(p => p.id === selId) || site.pages[0];
-  const pi = site.pages.indexOf(page);
-  const tpl = PAGE_TEMPLATES[page?.template] || {};
-  const lockedSlug = page?.slug === '/' || tpl.fixedSlug;
-
-  const setPages = (pages) => update({ ...site, pages });
-  const setPage = (next) => setPages(site.pages.map(p => (p.id === next.id ? next : p)));
-  const setSections = (sections) => setPage({ ...page, sections });
-
-  const uniqueSlug = (slug, selfId) => {
-    let s = slug; let n = 2;
-    while (site.pages.some(p => p.slug === s && p.id !== selfId) || RESERVED_PATHS.some(r => s === r || s.startsWith(`${r}/`))) s = `${slug}-${n++}`;
-    return s;
-  };
-
-  const addPage = (template) => {
-    const p = makePage(template);
-    if (!PAGE_TEMPLATES[template]?.fixedSlug) p.slug = uniqueSlug(p.slug, p.id);
-    setPages([...site.pages, p]);
-    setSelId(p.id);
-    setAdding(false);
-  };
-
-  const deletePage = async () => {
-    const ok = await confirm('The page and its sections are removed from your draft. Visitors keep seeing it until you publish.', { title: `Delete "${page.title}"?`, destructive: true });
-    if (!ok) return;
-    setPages(site.pages.filter(p => p.id !== page.id));
-    setSelId(site.pages[0]?.id);
-  };
-
-  if (!page) return null;
-  return (
-    <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
-      {/* Page list */}
-      <div className="space-y-2">
-        <div className={`${card} p-2`}>
-          {site.pages.map((p, i) => (
-            <div key={p.id} className={`flex items-center gap-1 rounded-lg ${p.id === page.id ? 'bg-blue-50 dark:bg-blue-500/10' : ''}`}>
-              <button type="button" onClick={() => { setSelId(p.id); setOpenSec(null); }}
-                className={`flex-1 min-w-0 text-left px-2.5 py-2 text-sm ${p.id === page.id ? 'font-bold text-blue-700 dark:text-blue-300' : 'text-slate-700 dark:text-slate-300'}`}>
-                <span className="block truncate">{p.title}</span>
-                <span className="block text-[11px] text-slate-400 truncate">{p.slug}{!p.nav && p.slug !== '/' ? ' · not in menu' : ''}</span>
-              </button>
-              {i > 0 && (
-                <>
-                  <button type="button" className={iconBtn} aria-label={`Move ${p.title} up`} disabled={i <= 1} onClick={() => setPages(move(site.pages, i, -1))}><ArrowUp size={13} /></button>
-                  <button type="button" className={iconBtn} aria-label={`Move ${p.title} down`} disabled={i === site.pages.length - 1} onClick={() => setPages(move(site.pages, i, 1))}><ArrowDown size={13} /></button>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-        <button type="button" className={`${btnGhost} w-full`} onClick={() => setAdding(true)}><Plus size={14} /> Add a page</button>
-        <p className="text-[11px] text-slate-500 px-1">The menu follows this order. Home is always first.</p>
-      </div>
-
-      {/* Page editor */}
-      <div className="space-y-4 min-w-0">
-        <div className={`${card} p-4 grid gap-3 md:grid-cols-[1fr_1fr_auto] items-end`}>
-          <div>
-            <label className={label} htmlFor="pg-title">Page name (menu label)</label>
-            <input id="pg-title" className={input} value={page.title} onChange={e => setPage({ ...page, title: e.target.value })} />
-          </div>
-          <div>
-            <label className={label} htmlFor="pg-slug">Address {lockedSlug && <Lock size={10} className="inline mb-0.5" />}</label>
-            <input id="pg-slug" className={input} value={page.slug} disabled={lockedSlug}
-              onChange={e => setPage({ ...page, slug: e.target.value })}
-              onBlur={e => setPage({ ...page, slug: uniqueSlug(cleanSlug(e.target.value), page.id) })} />
-          </div>
-          <div className="flex gap-2 items-center">
-            {page.slug !== '/' && (
-              <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer whitespace-nowrap">
-                <input type="checkbox" className="w-4 h-4 accent-blue-600" checked={page.nav} onChange={e => setPage({ ...page, nav: e.target.checked })} /> In menu
-              </label>
-            )}
-            {pi > 0 && <button type="button" className={`${btnGhost} hover:!border-red-500 hover:!text-red-500`} onClick={deletePage}><Trash2 size={13} /> Delete</button>}
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          {page.sections.map((s, i) => (
-            <SectionCard key={s.id} section={s} index={i} count={page.sections.length} pages={site.pages} info={site.info}
-              open={openSec === s.id} onToggle={() => setOpenSec(openSec === s.id ? null : s.id)}
-              onChange={next => setSections(page.sections.map(x => (x.id === s.id ? next : x)))}
-              onMove={d => setSections(move(page.sections, i, d))}
-              onDuplicate={() => {
-                const copy = { ...structuredClone(s), id: newId('s') };
-                const next = page.sections.slice(); next.splice(i + 1, 0, copy); setSections(next); setOpenSec(copy.id);
-              }}
-              onDelete={() => setSections(page.sections.filter(x => x.id !== s.id))} />
-          ))}
-          {page.sections.length === 0 && <p className="text-sm text-slate-500 p-4">This page is empty. Add a section below.</p>}
-        </div>
-
-        {addingSection ? (
-          <div className={`${card} p-3`}>
-            <div className="flex items-center justify-between mb-2">
-              <span className={label}>Add a section</span>
-              <button type="button" className={iconBtn} onClick={() => setAddingSection(false)} aria-label="Close"><X size={15} /></button>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-              {Object.entries(SECTION_TYPES).map(([k, t]) => (
-                <button key={k} type="button" className="text-left p-2.5 rounded-lg border border-slate-200 dark:border-white/10 hover:border-blue-500"
-                  onClick={() => { const s = makeSection(k); setSections([...page.sections, s]); setOpenSec(s.id); setAddingSection(false); }}>
-                  <span className="block text-sm font-bold text-slate-900 dark:text-white">{t.label}</span>
-                  <span className="block text-xs text-slate-500">{t.hint}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <button type="button" className={btnGhost} onClick={() => setAddingSection(true)}><Plus size={14} /> Add a section</button>
-        )}
-      </div>
-      {adding && <AddPageDialog site={site} onAdd={addPage} onClose={() => setAdding(false)} />}
-    </div>
-  );
-}
-
-// ── School info, Look, Editors ──────────────────────────────────────────────
-function InfoTab({ site, update }) {
-  const info = site.info;
-  const set = (k, v) => update({ ...site, info: { ...info, [k]: v } });
-  const setSocial = (k, v) => update({ ...site, info: { ...info, socials: { ...info.socials, [k]: v } } });
-  const F = ({ k, l, ph, type = 'text' }) => (
-    <div>
-      <label className={label} htmlFor={`i-${k}`}>{l}</label>
-      <input id={`i-${k}`} type={type} className={input} placeholder={ph} value={info[k] || ''} onChange={e => set(k, e.target.value)} />
-    </div>
-  );
-  return (
-    <div className="space-y-5 max-w-3xl">
-      <div className={`${card} p-5 grid gap-4 md:grid-cols-2`}>
-        <h3 className="md:col-span-2 font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">Your unit</h3>
-        {F({ k: 'unitName', l: 'Unit name', ph: 'e.g. Eagle Battalion' })}
-        {F({ k: 'schoolName', l: 'School name', ph: 'e.g. Riverside High School' })}
-        <div>
-          <label className={label} htmlFor="i-branch">Program</label>
-          <select id="i-branch" className={input} value={info.branch} onChange={e => set('branch', e.target.value)}>
-            {Object.entries(BRANCHES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </div>
-        {F({ k: 'motto', l: 'Motto or tagline (footer)', ph: 'e.g. Above and beyond' })}
-      </div>
-      <div className={`${card} p-5 grid gap-4 md:grid-cols-2`}>
-        <h3 className="md:col-span-2 font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">Contact</h3>
-        {F({ k: 'address', l: 'Street address', ph: '123 School Rd' })}
-        {F({ k: 'city', l: 'City, state, ZIP', ph: 'Riverside, FL 33000' })}
-        {F({ k: 'email', l: 'Public email', ph: 'jrotc@school.org', type: 'email' })}
-        {F({ k: 'phone', l: 'Public phone', ph: '(555) 555-0100', type: 'tel' })}
-        <p className="md:col-span-2 text-xs text-slate-500">Shown in the footer and in Contact sections. Use a school address, never a personal one.</p>
-      </div>
-      <div className={`${card} p-5 grid gap-4 md:grid-cols-2`}>
-        <h3 className="md:col-span-2 font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">Social links</h3>
-        {[['instagram', 'Instagram'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['x', 'X (Twitter)'], ['tiktok', 'TikTok']].map(([k, l]) => (
-          <div key={k}>
-            <label className={label} htmlFor={`s-${k}`}>{l}</label>
-            <input id={`s-${k}`} className={input} placeholder="@handle or full link" value={info.socials?.[k] || ''} onChange={e => setSocial(k, e.target.value)} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function LookTab({ site, update }) {
-  const accent = site.theme?.accent || DEFAULT_ACCENT;
-  const setAccent = (v) => update({ ...site, theme: { ...site.theme, accent: v } });
-  return (
-    <div className="space-y-5 max-w-3xl">
-      <div className={`${card} p-5 space-y-3`}>
-        <h3 className="font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">Logo</h3>
-        <p className="text-xs text-slate-500">Your unit crest or patch. A square PNG with a transparent background looks best. Without one, your unit's initials are shown.</p>
-        <ImageInput value={site.info.logo} onChange={v => update({ ...site, info: { ...site.info, logo: v } })} />
-      </div>
-      <div className={`${card} p-5 space-y-3`}>
-        <h3 className="font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">Site color</h3>
-        <p className="text-xs text-slate-500">Used for buttons, highlights and accent sections. Each section can also pick its own colors.</p>
-        <div className="flex flex-wrap gap-2">
-          {ACCENTS.map(([c, n]) => (
-            <button key={c} type="button" onClick={() => setAccent(c)} title={n} aria-label={n}
-              className={`w-10 h-10 rounded-lg border-2 flex items-center justify-center ${accent.toLowerCase() === c.toLowerCase() ? 'border-blue-500' : 'border-transparent'}`}
-              style={{ background: c }}>
-              {accent.toLowerCase() === c.toLowerCase() && <Check size={16} className={c === '#0D1B2A' ? 'text-white' : 'text-slate-950'} />}
-            </button>
-          ))}
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
-            <input type="color" value={accent} onChange={e => setAccent(e.target.value)} className="w-10 h-10 rounded-lg cursor-pointer bg-transparent" /> Your school color
-          </label>
-        </div>
-        <div className="rounded-lg overflow-hidden border border-slate-200 dark:border-white/10 mt-2">
-          <div className="bg-[#0D1B2A] px-4 py-5 flex items-center justify-between gap-3" style={{ borderBottom: `3px solid ${accent}` }}>
-            <span className="font-display font-bold uppercase tracking-wider text-white">{site.info.unitName || 'Your unit'}</span>
-            <span className="px-3 py-1.5 rounded-md font-display font-bold text-xs uppercase tracking-wider" style={{ background: accent, color: '#0D1B2A' }}>How to join</span>
-          </div>
         </div>
       </div>
     </div>
@@ -507,15 +242,15 @@ function EditorsTab({ editors, onSaved }) {
 }
 
 // ── Setup guide ─────────────────────────────────────────────────────────────
-function GuideTab({ site, update, publishedAt, go, onPreview, onPublish, busy }) {
+function GuideTab({ site, update, publishedAt, go, onPreview, onPublish, onClose, busy }) {
   const done = new Set(site.setup?.done || []);
   const mark = (id) => update({ ...site, setup: { ...site.setup, done: [...done, id] } });
   const info = site.info;
   const steps = [
     { id: 'info', title: 'Add your school info', text: 'Unit name, school, and how families can reach you.', tab: 'info',
       ok: !!(info.unitName && info.schoolName && (info.email || info.phone || info.address)) },
-    { id: 'look', title: 'Add your logo and colors', text: 'Upload your crest and pick your school color.', tab: 'look', ok: done.has('look') || !!info.logo },
-    { id: 'home', title: 'Make the Home page yours', text: 'Change the banner, add a photo, update the numbers.', tab: 'pages', ok: done.has('home') },
+    { id: 'look', title: 'Add your logo and colors', text: 'Upload your crest and pick your school color.', tab: 'theme', ok: done.has('look') || !!info.logo },
+    { id: 'home', title: 'Make the Home page yours', text: 'Click the banner and type your own words, add a photo, update the numbers.', tab: 'block', ok: done.has('home') },
     { id: 'pages', title: 'Pick your pages', text: 'Add pages from the library (Teams, Documents, Newsletters…) and remove ones you don’t need.', tab: 'pages', ok: done.has('pages') },
     { id: 'preview', title: 'Preview your site', text: 'See exactly what visitors will see before it goes live.', ok: done.has('preview') },
     { id: 'publish', title: 'Publish', text: 'Make it live at your school’s address. You can keep editing after.', ok: !!publishedAt },
@@ -524,7 +259,10 @@ function GuideTab({ site, update, publishedAt, go, onPreview, onPublish, busy })
   return (
     <div className="max-w-3xl space-y-3">
       <div className={`${card} p-5`}>
-        <h3 className="font-display font-bold uppercase tracking-wide text-lg text-slate-900 dark:text-white">Set up your school site</h3>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="font-display font-bold uppercase tracking-wide text-lg text-slate-900 dark:text-white">Set up your school site</h3>
+          <button type="button" className={iconBtn} onClick={onClose} aria-label="Close setup guide"><X size={18} /></button>
+        </div>
         <p className="text-sm text-slate-500 mt-1">Your site starts ready-made. Six steps make it yours. {steps.filter(s => s.ok).length} of {steps.length} done.</p>
         <div className="h-1.5 bg-slate-100 dark:bg-white/5 rounded-full mt-3 overflow-hidden">
           <div className="h-full bg-yellow-500 rounded-full transition-all" style={{ width: `${(steps.filter(s => s.ok).length / steps.length) * 100}%` }} />
@@ -538,7 +276,8 @@ function GuideTab({ site, update, publishedAt, go, onPreview, onPublish, busy })
             <p className="text-xs text-slate-500 mt-0.5">{s.text}</p>
           </div>
           <div className="flex gap-2 shrink-0">
-            {s.tab && <button type="button" className={btnGhost} onClick={() => go(s.tab)}>Open</button>}
+            {s.tab && s.tab !== 'block' && <button type="button" className={btnGhost} onClick={() => go(s.tab)}>Open</button>}
+            {s.tab === 'block' && !s.ok && <button type="button" className={btnGhost} onClick={onClose}>Start editing</button>}
             {s.id === 'preview' && <button type="button" className={btnGhost} onClick={onPreview}><Eye size={13} /> Preview</button>}
             {s.id === 'publish' && <button type="button" className={`${btn} bg-blue-600 hover:bg-blue-700 text-white`} disabled={busy} onClick={onPublish}><Rocket size={13} /> Publish</button>}
             {['look', 'home', 'pages'].includes(s.id) && !s.ok && <button type="button" className={btnGhost} onClick={() => mark(s.id)}><Check size={13} /> Done</button>}
@@ -549,14 +288,343 @@ function GuideTab({ site, update, publishedAt, go, onPreview, onPublish, busy })
   );
 }
 
+// ── Block settings (the selected section) ───────────────────────────────────
+function BlockPanel({ section, onChange, pages, onClose }) {
+  const def = SECTION_TYPES[section.type];
+  const style = section.style || {};
+  const setProp = (k, v) => onChange({ ...section, props: { ...section.props, [k]: v } });
+  const setStyle = (k, v) => onChange({ ...section, style: { ...style, [k]: v } });
+  const isLivePage = section.type === 'live' && !['upcoming-events', 'latest-news'].includes(section.props?.source);
+  const noLook = isLivePage || section.type === 'spacer';
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-2">
+        <div className="flex-1 min-w-0">
+          <p className={`${h3} text-sm`}>{def?.label || section.type}</p>
+          {def?.hint && <p className="text-xs text-slate-500 mt-0.5">{def.hint}{isLivePage && ' It shows the whole portal page, with its own look.'}</p>}
+        </div>
+        <button type="button" className={iconBtn} onClick={onClose} aria-label="Close block settings"><X size={16} /></button>
+      </div>
+      {!isLivePage && section.type !== 'divider' && section.type !== 'spacer' && (
+        <p className="flex items-center gap-1.5 text-[11px] text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/10 rounded-lg px-2.5 py-2">
+          <MousePointerClick size={13} className="shrink-0" /> Tip: click words on the page to type over them.
+        </p>
+      )}
+      {def?.fields.length > 0 && (
+        <div className="grid gap-3">
+          {def.fields.map(f => <Field key={f.key} field={f} value={section.props?.[f.key]} onChange={v => setProp(f.key, v)} pages={pages} />)}
+        </div>
+      )}
+      {!noLook && (
+        <div className="grid gap-3 pt-3 border-t border-slate-100 dark:border-white/5">
+          <div>
+            <span className={label}>Background</span>
+            <div className="flex flex-wrap gap-1.5">
+              {TONES.map(t => (
+                <button key={t.id} type="button" onClick={() => setStyle('tone', t.id)}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-semibold border ${(style.tone || def.tone) === t.id ? 'border-blue-500 text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/10' : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'}`}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {style.tone === 'custom' && (
+            <div>
+              <span className={label}>Background color</span>
+              <input type="color" className="h-[38px] w-full rounded-lg border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer" value={style.bg || '#FFFFFF'} onChange={e => setStyle('bg', e.target.value)} />
+            </div>
+          )}
+          <div>
+            <span className={label}>Accent for this block</span>
+            <div className="flex gap-2">
+              <input type="color" className="h-[38px] flex-1 rounded-lg border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer" value={style.accent || '#C9A84C'} onChange={e => setStyle('accent', e.target.value)} />
+              {style.accent && <button type="button" className={btnGhost} onClick={() => setStyle('accent', '')}>Site color</button>}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Insert panel ────────────────────────────────────────────────────────────
+// Small drawings of each layout, like Google Sites' content blocks.
+const Bar = ({ w = '100%', h = 3, c = 'bg-slate-300 dark:bg-slate-600' }) => <span className={`block rounded-sm ${c}`} style={{ width: w, height: h }} />;
+const Pic = ({ className = '' }) => <span className={`flex items-center justify-center rounded-sm bg-slate-200 dark:bg-slate-700 text-slate-400 ${className}`}><ImageIcon size={12} /></span>;
+const LAYOUTS = [
+  { id: 'hero', label: 'Banner', type: 'hero', props: { title: 'Page title', subtitle: 'A line about this page.' },
+    draw: <span className="flex flex-col justify-center gap-1.5 h-full rounded-sm bg-[#0D1B2A] p-2"><Bar w="60%" h={5} c="bg-white/80" /><Bar w="40%" c="bg-white/40" /><Bar w="22%" h={5} c="bg-[#C9A84C]" /></span> },
+  { id: 'imageText', label: 'Photo and text', type: 'imageText',
+    draw: <span className="grid grid-cols-2 gap-1.5 h-full"><span className="flex flex-col justify-center gap-1"><Bar w="80%" h={4} /><Bar /><Bar w="70%" /></span><Pic /></span> },
+  { id: 'imageTextLeft', label: 'Photo left', type: 'imageText', props: { imageSide: 'left' },
+    draw: <span className="grid grid-cols-2 gap-1.5 h-full"><Pic /><span className="flex flex-col justify-center gap-1"><Bar w="80%" h={4} /><Bar /><Bar w="70%" /></span></span> },
+  { id: 'cards', label: 'Cards', type: 'cards', props: { heading: 'Heading', items: [{ title: 'Card', text: 'Text', link: '' }, { title: 'Card', text: 'Text', link: '' }, { title: 'Card', text: 'Text', link: '' }] },
+    draw: <span className="grid grid-cols-3 gap-1 h-full items-center">{[0, 1, 2].map(i => <span key={i} className="flex flex-col gap-1 border-t-2 border-[#C9A84C] bg-slate-100 dark:bg-slate-800 p-1 h-[70%]"><Bar w="70%" h={3} /><Bar w="90%" h={2} /></span>)}</span> },
+  { id: 'gallery', label: 'Photo grid', type: 'gallery',
+    draw: <span className="grid grid-cols-3 grid-rows-2 gap-1 h-full">{[0, 1, 2, 3, 4, 5].map(i => <Pic key={i} />)}</span> },
+  { id: 'steps', label: 'Steps', type: 'steps', props: { items: [{ title: 'Step', text: 'Text' }, { title: 'Step', text: 'Text' }, { title: 'Step', text: 'Text' }] },
+    draw: <span className="grid grid-cols-3 gap-1.5 h-full items-center">{[1, 2, 3].map(i => <span key={i} className="flex flex-col gap-1 border-t-2 border-[#C9A84C] pt-1"><span className="text-[7px] font-bold text-slate-400">{i}</span><Bar w="80%" /></span>)}</span> },
+  { id: 'stats', label: 'Numbers', type: 'stats', props: { items: [{ value: '100+', label: 'Cadets' }, { value: '25', label: 'Years' }, { value: '12', label: 'Awards' }] },
+    draw: <span className="grid grid-cols-3 gap-1.5 h-full items-center rounded-sm bg-[#0D1B2A] px-2">{[0, 1, 2].map(i => <span key={i} className="flex flex-col gap-1"><Bar w="70%" h={6} c="bg-[#C9A84C]" /><Bar w="90%" h={2} c="bg-white/40" /></span>)}</span> },
+  { id: 'cta', label: 'Call to action', type: 'cta',
+    draw: <span className="flex items-center justify-between gap-2 h-full rounded-sm bg-[#C9A84C] px-2"><span className="flex flex-col gap-1 flex-1"><Bar w="80%" h={4} c="bg-[#0D1B2A]/70" /><Bar w="60%" c="bg-[#0D1B2A]/40" /></span><Bar w="26%" h={8} c="bg-[#0D1B2A]" /></span> },
+];
+
+const INSERT_TOP = [
+  { id: 'text', label: 'Text box', icon: Type, type: 'text', props: { eyebrow: '', heading: 'Heading', body: 'Write something here.' } },
+  { id: 'image', label: 'Image', icon: ImagePlus, type: 'image' },
+  { id: 'embed', label: 'Embed', icon: Code2, type: 'embed' },
+  { id: 'video', label: 'YouTube', icon: Youtube, type: 'video' },
+];
+
+const INSERT_LIST = [
+  { id: 'faq', label: 'Collapsible group', icon: ListCollapse, type: 'faq' },
+  { id: 'carousel', label: 'Image carousel', icon: GalleryHorizontal, type: 'carousel' },
+  { id: 'button', label: 'Button', icon: SquarePlus, type: 'button' },
+  { id: 'divider', label: 'Divider', icon: Minus, type: 'divider' },
+  { id: 'spacer', label: 'Spacer', icon: MoveVertical, type: 'spacer' },
+  { id: 'socials', label: 'Social links', icon: Share2, type: 'socials' },
+  { id: 'events', label: 'Upcoming events', icon: Calendar, type: 'live', props: { source: 'upcoming-events', heading: 'Coming up' }, live: true },
+  { id: 'news', label: 'Latest announcements', icon: Megaphone, type: 'live', props: { source: 'latest-news', heading: 'Latest news' }, live: true },
+  { id: 'map', label: 'Map', icon: MapIcon, type: 'map' },
+  { id: 'contact', label: 'Contact and location', icon: Phone, type: 'contact' },
+  { id: 'gcal', label: 'Google Calendar', icon: Calendar, type: 'embed', props: { heading: '', height: 'large' } },
+  { id: 'docs', label: 'Google Docs', icon: FileText, type: 'embed' },
+  { id: 'slides', label: 'Google Slides', icon: Presentation, type: 'embed', props: { height: 'medium' } },
+  { id: 'sheets', label: 'Google Sheets', icon: FileSpreadsheet, type: 'embed' },
+  { id: 'forms', label: 'Google Forms', icon: ClipboardList, type: 'embed', props: { height: 'large' } },
+];
+
+function InsertPanel({ onInsert, where }) {
+  return (
+    <div className="space-y-5">
+      <p className="text-xs text-slate-500">{where}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {INSERT_TOP.map(({ id, label: l, icon: Icon, type, props }) => (
+          <button key={id} type="button" onClick={() => onInsert(type, props)}
+            className="flex flex-col items-center gap-1.5 py-3 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200">
+            <Icon size={22} className="text-[#1B6CA8] dark:text-blue-400" />
+            <span className="text-xs font-semibold">{l}</span>
+          </button>
+        ))}
+      </div>
+      <div>
+        <p className={label}>Content blocks</p>
+        <div className="grid grid-cols-2 gap-2">
+          {LAYOUTS.map(({ id, label: l, type, props, draw }) => (
+            <button key={id} type="button" onClick={() => onInsert(type, props)} title={l}
+              className="group text-left rounded-lg border border-slate-200 dark:border-white/10 hover:border-blue-500 p-2 bg-white dark:bg-slate-950">
+              <span className="block h-14">{draw}</span>
+              <span className="block mt-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 group-hover:text-blue-600">{l}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="border-t border-slate-100 dark:border-white/5 pt-2">
+        {INSERT_LIST.map(({ id, label: l, icon: Icon, type, props, live }) => (
+          <button key={id} type="button" onClick={() => onInsert(type, props)}
+            className="w-full flex items-center gap-3 px-2 py-2.5 rounded-lg text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
+            <Icon size={18} className="text-slate-500 dark:text-slate-400 shrink-0" />
+            <span className="flex-1 text-left">{l}</span>
+            {live && <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Fills itself</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Pages panel ─────────────────────────────────────────────────────────────
+function PagesPanel({ site, page, setPageId, setPages }) {
+  const [adding, setAdding] = useState(false);
+  const confirm = useConfirm();
+  const pi = site.pages.indexOf(page);
+  const tpl = PAGE_TEMPLATES[page?.template] || {};
+  const lockedSlug = page?.slug === '/' || tpl.fixedSlug;
+  const setPage = (next) => setPages(site.pages.map(p => (p.id === next.id ? next : p)));
+
+  const uniqueSlug = (slug, selfId) => {
+    let s = slug; let n = 2;
+    while (site.pages.some(p => p.slug === s && p.id !== selfId) || RESERVED_PATHS.some(r => s === r || s.startsWith(`${r}/`))) s = `${slug}-${n++}`;
+    return s;
+  };
+  const addPage = (template) => {
+    const p = makePage(template);
+    if (!PAGE_TEMPLATES[template]?.fixedSlug) p.slug = uniqueSlug(p.slug, p.id);
+    setPages([...site.pages, p]);
+    setPageId(p.id);
+    setAdding(false);
+  };
+  const deletePage = async () => {
+    const ok = await confirm('The page and its blocks are removed from your draft. Visitors keep seeing it until you publish.', { title: `Delete "${page.title}"?`, destructive: true });
+    if (!ok) return;
+    setPages(site.pages.filter(p => p.id !== page.id));
+    setPageId(site.pages[0]?.id);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-0.5">
+        {site.pages.map((p, i) => (
+          <div key={p.id} className={`flex items-center gap-1 rounded-lg ${p.id === page.id ? 'bg-blue-50 dark:bg-blue-500/10' : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'}`}>
+            <button type="button" onClick={() => setPageId(p.id)}
+              className={`flex-1 min-w-0 text-left px-2.5 py-2 text-sm ${p.id === page.id ? 'font-bold text-blue-700 dark:text-blue-300' : 'text-slate-700 dark:text-slate-300'}`}>
+              <span className="block truncate">{p.title}</span>
+              <span className="block text-[11px] text-slate-400 truncate">{p.slug}{!p.nav && p.slug !== '/' ? ' · not in menu' : ''}</span>
+            </button>
+            {i > 0 && (
+              <>
+                <button type="button" className={iconBtn} aria-label={`Move ${p.title} up`} disabled={i <= 1} onClick={() => setPages(move(site.pages, i, -1))}><ArrowUp size={13} /></button>
+                <button type="button" className={iconBtn} aria-label={`Move ${p.title} down`} disabled={i === site.pages.length - 1} onClick={() => setPages(move(site.pages, i, 1))}><ArrowDown size={13} /></button>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+      <button type="button" className={`${btnGhost} w-full`} onClick={() => setAdding(true)}><Plus size={14} /> Add a page</button>
+      <p className="text-[11px] text-slate-500">The menu follows this order. Home is always first.</p>
+
+      {page && (
+        <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-white/5">
+          <p className={`${h3} text-sm`}>This page</p>
+          <div>
+            <label className={label} htmlFor="pg-title">Page name (menu label)</label>
+            <input id="pg-title" className={input} value={page.title} onChange={e => setPage({ ...page, title: e.target.value })} />
+          </div>
+          <div>
+            <label className={label} htmlFor="pg-slug">Address {lockedSlug && <Lock size={10} className="inline mb-0.5" />}</label>
+            <input id="pg-slug" className={input} value={page.slug} disabled={lockedSlug}
+              onChange={e => setPage({ ...page, slug: e.target.value })}
+              onBlur={e => setPage({ ...page, slug: uniqueSlug(cleanSlug(e.target.value), page.id) })} />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            {page.slug !== '/' ? (
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input type="checkbox" className="w-4 h-4 accent-blue-600" checked={page.nav} onChange={e => setPage({ ...page, nav: e.target.checked })} /> Show in menu
+              </label>
+            ) : <span />}
+            {pi > 0 && <button type="button" className={`${btnGhost} hover:!border-red-500 hover:!text-red-500`} onClick={deletePage}><Trash2 size={13} /> Delete page</button>}
+          </div>
+        </div>
+      )}
+      {adding && <AddPageDialog site={site} onAdd={addPage} onClose={() => setAdding(false)} />}
+    </div>
+  );
+}
+
+// ── Theme and School info ───────────────────────────────────────────────────
+function ThemePanel({ site, update }) {
+  const accent = site.theme?.accent || DEFAULT_ACCENT;
+  const setAccent = (v) => update({ ...site, theme: { ...site.theme, accent: v } });
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <p className={`${h3} text-sm`}>Site color</p>
+        <p className="text-xs text-slate-500">Buttons, highlights and accent blocks. Each block can also pick its own colors.</p>
+        <div className="grid grid-cols-4 gap-2">
+          {ACCENTS.map(([c, n]) => (
+            <button key={c} type="button" onClick={() => setAccent(c)} title={n} aria-label={n}
+              className={`h-11 rounded-lg border-2 flex items-center justify-center ${accent.toLowerCase() === c.toLowerCase() ? 'border-blue-500' : 'border-transparent'}`}
+              style={{ background: c }}>
+              {accent.toLowerCase() === c.toLowerCase() && <Check size={16} className={c === '#0D1B2A' ? 'text-white' : 'text-slate-950'} />}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+          <input type="color" value={accent} onChange={e => setAccent(e.target.value)} className="w-10 h-10 rounded-lg cursor-pointer bg-transparent" /> Your school color
+        </label>
+      </div>
+      <div className="space-y-2">
+        <p className={`${h3} text-sm`}>Logo</p>
+        <p className="text-xs text-slate-500">Your unit crest or patch. A square PNG with a transparent background looks best. Without one, your unit's initials are shown.</p>
+        <ImageInput value={site.info.logo} onChange={v => update({ ...site, info: { ...site.info, logo: v } })} />
+      </div>
+    </div>
+  );
+}
+
+function InfoPanel({ site, update }) {
+  const info = site.info;
+  const set = (k, v) => update({ ...site, info: { ...info, [k]: v } });
+  const setSocial = (k, v) => update({ ...site, info: { ...info, socials: { ...info.socials, [k]: v } } });
+  const F = ({ k, l, ph, type = 'text' }) => (
+    <div>
+      <label className={label} htmlFor={`i-${k}`}>{l}</label>
+      <input id={`i-${k}`} type={type} className={input} placeholder={ph} value={info[k] || ''} onChange={e => set(k, e.target.value)} />
+    </div>
+  );
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-3">
+        <p className={`${h3} text-sm`}>Your unit</p>
+        {F({ k: 'unitName', l: 'Unit name', ph: 'e.g. Eagle Battalion' })}
+        {F({ k: 'schoolName', l: 'School name', ph: 'e.g. Riverside High School' })}
+        <div>
+          <label className={label} htmlFor="i-branch">Program</label>
+          <select id="i-branch" className={input} value={info.branch} onChange={e => set('branch', e.target.value)}>
+            {Object.entries(BRANCHES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </div>
+        {F({ k: 'motto', l: 'Motto or tagline (footer)', ph: 'e.g. Above and beyond' })}
+      </div>
+      <div className="grid gap-3">
+        <p className={`${h3} text-sm`}>Contact</p>
+        {F({ k: 'address', l: 'Street address', ph: '123 School Rd' })}
+        {F({ k: 'city', l: 'City, state, ZIP', ph: 'Riverside, FL 33000' })}
+        {F({ k: 'email', l: 'Public email', ph: 'jrotc@school.org', type: 'email' })}
+        {F({ k: 'phone', l: 'Public phone', ph: '(555) 555-0100', type: 'tel' })}
+        <p className="text-xs text-slate-500">Shown in the footer and in Contact blocks. Use a school address, never a personal one.</p>
+      </div>
+      <div className="grid gap-3">
+        <p className={`${h3} text-sm`}>Social links</p>
+        {[['instagram', 'Instagram'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['x', 'X (Twitter)'], ['tiktok', 'TikTok']].map(([k, l]) => (
+          <div key={k}>
+            <label className={label} htmlFor={`s-${k}`}>{l}</label>
+            <input id={`s-${k}`} className={input} placeholder="@handle or full link" value={info.socials?.[k] || ''} onChange={e => setSocial(k, e.target.value)} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Canvas toolbar on the selected block ────────────────────────────────────
+function BlockTools({ section, index, count, onMove, onDuplicate, onToggleHidden, onDelete, onSettings, onAddBelow }) {
+  const tb = 'p-2 rounded-md text-slate-600 hover:text-slate-950 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent';
+  return (
+    <>
+      <div className="absolute top-2 right-2 z-20 flex items-center gap-0.5 bg-white rounded-lg shadow-lg ring-1 ring-black/5 p-1" onClick={e => e.stopPropagation()} role="toolbar" aria-label="Block tools">
+        <button type="button" className={tb} title="Block settings" aria-label="Block settings" onClick={onSettings}><Settings2 size={16} /></button>
+        <span className="w-px h-5 bg-slate-200 mx-0.5" />
+        <button type="button" className={tb} title="Move up" aria-label="Move up" disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp size={16} /></button>
+        <button type="button" className={tb} title="Move down" aria-label="Move down" disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDown size={16} /></button>
+        <button type="button" className={tb} title="Duplicate" aria-label="Duplicate" onClick={onDuplicate}><Copy size={16} /></button>
+        <button type="button" className={tb} title={section.hidden ? 'Show to visitors' : 'Hide from visitors'} aria-label={section.hidden ? 'Show block' : 'Hide block'} onClick={onToggleHidden}>
+          {section.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
+        </button>
+        <button type="button" className={`${tb} hover:!text-red-600`} title="Delete" aria-label="Delete block" onClick={onDelete}><Trash2 size={16} /></button>
+      </div>
+      {section.hidden && (
+        <span className="absolute top-3 left-3 z-20 text-[10px] font-bold uppercase tracking-wider bg-slate-900 text-white rounded px-2 py-1">Hidden from visitors</span>
+      )}
+      <button type="button" onClick={(e) => { e.stopPropagation(); onAddBelow(); }}
+        className="absolute left-1/2 -bottom-4 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 bg-[#1B6CA8] hover:bg-[#165A8D] text-white text-xs font-bold rounded-full shadow-lg px-3 py-1.5">
+        <Plus size={14} /> Add block below
+      </button>
+    </>
+  );
+}
+
 // ── Page ────────────────────────────────────────────────────────────────────
-const TABS = [
-  { id: 'guide', label: 'Setup guide', icon: Rocket },
+const PANELS = [
+  { id: 'insert', label: 'Insert', icon: Plus },
   { id: 'pages', label: 'Pages', icon: FileText },
-  { id: 'info', label: 'School info', icon: School },
-  { id: 'look', label: 'Logo and colors', icon: Palette },
+  { id: 'theme', label: 'Theme', icon: Palette },
+  { id: 'info', label: 'Info', icon: School },
   { id: 'editors', label: 'Editors', icon: Users, instructors: true },
 ];
+
+const snapshot = (s) => JSON.stringify(s);
 
 export default function SiteBuilder() {
   usePageMeta({ title: 'School Site', path: '/admin/site' });
@@ -564,24 +632,60 @@ export default function SiteBuilder() {
   const level = ROLE_HIERARCHY[role] || 0;
   const confirm = useConfirm();
   const [state, setState] = useState({ loading: true });
-  const [site, setSite] = useState(null);
+  const [doc, setDoc] = useState({ site: null, past: [], future: [] });
+  const site = doc.site;
   const [savedJson, setSavedJson] = useState('');
-  const [tab, setTab] = useState(null);
   const [busy, setBusy] = useState('');
+  const [saving, setSaving] = useState(false);
   const [note, setNote] = useState(null);
+  const [touched, setTouched] = useState(false);
+  const lastPush = useRef(0);
+  const [pageId, setPageIdRaw] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [panel, setPanel] = useState('insert');
+  const [insertAt, setInsertAt] = useState(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [scrollTo, setScrollTo] = useState(null);
+  const canvasRef = useRef(null);
 
   useEffect(() => {
     loadDraftSite()
       .then(r => {
         setState({ loading: false, school: r.school, publishedAt: r.publishedAt, editors: r.editors, exists: r.exists });
-        setSite(r.site);
-        setSavedJson(r.exists ? JSON.stringify(r.site) : '');
-        setTab(r.publishedAt ? 'pages' : 'guide');
+        setDoc({ site: r.site, past: [], future: [] });
+        setPageIdRaw(r.site.pages[0]?.id);
+        setSavedJson(r.exists ? snapshot(r.site) : '');
+        if (!r.publishedAt) setGuideOpen(true);
       })
       .catch(e => setState({ loading: false, error: e.message }));
   }, []);
 
-  const dirty = !!site && JSON.stringify(site) !== savedJson;
+  // Every change goes through update(), so it can be undone. Quick bursts
+  // (typing in a settings box) count as one step.
+  const update = useCallback((next) => {
+    const now = Date.now();
+    const merge = now - lastPush.current < 800;
+    lastPush.current = now;
+    setDoc(d => (d.site === next ? d : {
+      site: next,
+      past: merge && d.past.length ? d.past : [...d.past.slice(-79), d.site],
+      future: [],
+    }));
+    setTouched(true);
+  }, []);
+  const undo = useCallback(() => {
+    lastPush.current = 0;
+    setDoc(d => (d.past.length ? { site: d.past[d.past.length - 1], past: d.past.slice(0, -1), future: [d.site, ...d.future] } : d));
+    setTouched(true);
+  }, []);
+  const redo = useCallback(() => {
+    lastPush.current = 0;
+    setDoc(d => (d.future.length ? { site: d.future[0], past: [...d.past, d.site], future: d.future.slice(1) } : d));
+    setTouched(true);
+  }, []);
+
+  const dirty = !!site && snapshot(site) !== savedJson;
   useEffect(() => {
     if (!dirty) return undefined;
     const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
@@ -589,22 +693,33 @@ export default function SiteBuilder() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  const save = useCallback(async (next = site) => {
+  const save = useCallback(async (next) => {
+    const json = snapshot(next);
     await saveDraftSite(next);
-    setSavedJson(JSON.stringify(next));
-  }, [site]);
+    setSavedJson(json);
+  }, []);
+
+  // Drafts save on their own a moment after the last change (visitors never
+  // see a draft, so this is safe). Nothing saves until someone edits.
+  useEffect(() => {
+    if (!touched || !dirty || busy) return undefined;
+    const t = setTimeout(async () => {
+      setSaving(true);
+      try { await save(site); } catch (e) { setNote({ bad: true, text: `Could not save the draft: ${e.message || 'try again.'}` }); }
+      finally { setSaving(false); }
+    }, 1800);
+    return () => clearTimeout(t);
+  }, [site, touched, dirty, busy, save]);
 
   const run = async (what, fn) => {
     setBusy(what); setNote(null);
     try { await fn(); } catch (e) { setNote({ bad: true, text: e.message || 'Something went wrong.' }); } finally { setBusy(''); }
   };
 
-  const onSave = () => run('save', async () => { await save(); setNote({ text: 'Draft saved. Visitors still see the published site.' }); });
-
   const onPreview = () => run('preview', async () => {
     const done = new Set(site.setup?.done || []);
     const next = done.has('preview') ? site : { ...site, setup: { ...site.setup, done: [...done, 'preview'] } };
-    if (next !== site) setSite(next);
+    if (next !== site) setDoc(d => ({ ...d, site: next }));
     if (next !== site || dirty || !savedJson) await save(next);
     // No 'noopener': the session lives in sessionStorage (src/lib/supabase.js),
     // and the browser only copies that into a new tab when the tab is opened
@@ -619,7 +734,7 @@ export default function SiteBuilder() {
     });
     if (!ok) return;
     run('publish', async () => {
-      if (dirty || !savedJson) await save();
+      if (dirty || !savedJson) await save(site);
       const at = await publishSite();
       setState(s => ({ ...s, publishedAt: at }));
       writeLog({ type: 'site', action: 'publish', description: 'Published the school site' });
@@ -627,67 +742,253 @@ export default function SiteBuilder() {
     });
   };
 
+  const page = site?.pages.find(p => p.id === pageId) || site?.pages[0];
+  const setPageId = (id) => { setPageIdRaw(id); setSelected(null); setInsertAt(null); canvasRef.current?.scrollTo({ top: 0 }); };
+  const setPages = (pages) => update({ ...site, pages });
+  const setSections = (sections) => setPages(site.pages.map(p => (p.id === page.id ? { ...page, sections } : p)));
+  const selectedSection = page?.sections.find(s => s.id === selected) || null;
+
+  const select = useCallback((id) => {
+    setSelected(id);
+    setInsertAt(null);
+    if (id) setPanel('block');
+    else setPanel(p => (p === 'block' ? 'insert' : p));
+  }, []);
+
+  const insert = (type, props = {}) => {
+    const s = makeSection(type, structuredClone(props));
+    const at = insertAt ?? (selected ? page.sections.findIndex(x => x.id === selected) + 1 : page.sections.length);
+    const next = page.sections.slice();
+    next.splice(Math.max(0, Math.min(at, next.length)), 0, s);
+    setSections(next);
+    setSelected(s.id);
+    setInsertAt(null);
+    setPanel('block');
+    setScrollTo(s.id);
+    setSheetOpen(false);
+  };
+
+  useEffect(() => {
+    if (!scrollTo) return;
+    const el = canvasRef.current?.querySelector(`[data-edit-section="${scrollTo}"]`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setScrollTo(null);
+  }, [scrollTo, site]);
+
+  // Keyboard: undo / redo, and Escape to clear the selection (not while typing).
+  useEffect(() => {
+    const onKey = (e) => {
+      const t = e.target;
+      const typing = t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
+      if (typing) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+      else if (e.key === 'Escape') select(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undo, redo, select]);
+
+  // Links on the canvas never navigate. Menu and footer links switch the page
+  // being edited instead.
+  const onCanvasClickCapture = (e) => {
+    const a = e.target.closest?.('a');
+    if (!a) return;
+    e.preventDefault();
+    if (!a.closest('.ss-nav, .ss-sheet, .ss-footer')) return;
+    const href = a.getAttribute('href') || '';
+    if (!href.startsWith(PREVIEW_BASE)) return;
+    const path = href.slice(PREVIEW_BASE.length) || '/';
+    const target = site.pages.find(p => p.slug === path);
+    if (target) setPageId(target.id);
+  };
+
+  const editCtx = useMemo(() => ({
+    selected,
+    select,
+    setProp: (sectionId, path, value) => {
+      lastPush.current = 0;
+      setDoc(d => ({
+        site: {
+          ...d.site,
+          pages: d.site.pages.map(p => (p.sections.some(s => s.id === sectionId)
+            ? { ...p, sections: p.sections.map(s => (s.id === sectionId ? { ...s, props: setIn(s.props, path, value) } : s)) }
+            : p)),
+        },
+        past: [...d.past.slice(-79), d.site],
+        future: [],
+      }));
+      setTouched(true);
+    },
+    renderTools: (section, index) => (section.id !== selected ? null : (
+      <BlockTools section={section} index={index} count={page.sections.length}
+        onSettings={() => { setPanel('block'); setSheetOpen(true); }}
+        onMove={d => { setSections(move(page.sections, index, d)); setScrollTo(section.id); }}
+        onDuplicate={() => {
+          const copy = { ...structuredClone(section), id: newId('s') };
+          const next = page.sections.slice(); next.splice(index + 1, 0, copy); setSections(next); setSelected(copy.id); setScrollTo(copy.id);
+        }}
+        onToggleHidden={() => setSections(page.sections.map(x => (x.id === section.id ? { ...x, hidden: !x.hidden } : x)))}
+        onDelete={() => { setSections(page.sections.filter(x => x.id !== section.id)); select(null); }}
+        onAddBelow={() => { setInsertAt(index + 1); setSelected(null); setPanel('insert'); setSheetOpen(true); }} />
+    )),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [selected, select, page, site]);
+
+  const siteCtx = useMemo(() => (site ? { info: site.info, base: PREVIEW_BASE, pages: site.pages } : null), [site]);
+
   if (state.loading) return <div className="p-8"><Loader2 className="animate-spin text-slate-400" /></div>;
   if (state.error) return <div className="p-8 text-sm text-red-500">{state.error}</div>;
   if (!canEditSite(level, role, user?.uid, state.editors)) {
     return (
       <div className="p-6 md:p-8">
-        <AdminPageHeader icon={LayoutTemplate} title="School Site" />
+        <h1 className="text-3xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white mb-3">School Site</h1>
         <p className="text-sm text-slate-500">Only instructors, the S5, the S6 and people they pick can edit the school site.</p>
       </div>
     );
   }
 
   const liveUrl = state.school ? schoolSiteUrl(state.school.slug) : '#';
-  const tabs = TABS.filter(t => !t.instructors || level >= 95);
+  const panels = PANELS.filter(t => !t.instructors || level >= 95);
+  const status = saving ? 'Saving…' : dirty ? (touched ? 'Unsaved changes' : 'Ready-made site') : 'All changes saved to draft';
+  const where = insertAt !== null
+    ? `Adds a block at position ${insertAt + 1} on “${page.title}”.`
+    : selectedSection ? 'Adds a block below the selected one.' : `Adds a block to the end of “${page.title}”.`;
+  const showPanel = panel === 'block' && !selectedSection ? 'insert' : panel;
+
+  const panelBody = (
+    <>
+      {showPanel === 'block' && selectedSection && (
+        <BlockPanel section={selectedSection} pages={site.pages} onClose={() => select(null)}
+          onChange={next => setSections(page.sections.map(x => (x.id === next.id ? next : x)))} />
+      )}
+      {showPanel === 'insert' && <InsertPanel onInsert={insert} where={where} />}
+      {showPanel === 'pages' && <PagesPanel site={site} page={page} setPageId={setPageId} setPages={setPages} />}
+      {showPanel === 'theme' && <ThemePanel site={site} update={update} />}
+      {showPanel === 'info' && <InfoPanel site={site} update={update} />}
+      {showPanel === 'editors' && level >= 95 && <EditorsTab editors={state.editors || []} onSaved={eds => setState(s => ({ ...s, editors: eds }))} />}
+    </>
+  );
+
+  const tabRow = (
+    <div className="flex border-b border-slate-200 dark:border-white/5 shrink-0" role="tablist">
+      {selectedSection && (
+        <button type="button" role="tab" aria-selected={showPanel === 'block'} onClick={() => { setPanel('block'); setSheetOpen(true); }}
+          className={`flex-1 inline-flex flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] font-bold uppercase tracking-wider border-b-2 -mb-px ${showPanel === 'block' ? 'border-[#1B6CA8] text-[#1B6CA8] dark:text-blue-300' : 'border-transparent text-slate-500'}`}>
+          <Settings2 size={14} /> Block
+        </button>
+      )}
+      {panels.map(({ id, label: l, icon: Icon }) => (
+        <button key={id} type="button" role="tab" aria-selected={showPanel === id} onClick={() => { setPanel(id); setSheetOpen(true); }}
+          className={`flex-1 inline-flex flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] font-bold uppercase tracking-wider border-b-2 -mb-px ${showPanel === id ? 'border-[#1B6CA8] text-[#1B6CA8] dark:text-blue-300' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}>
+          <Icon size={14} /> {l}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="p-6 md:p-8">
-      <AdminPageHeader icon={LayoutTemplate} title="School Site" meta="Build your unit's public website from ready-made pages." />
-
-      {/* Status + actions */}
-      <div className={`${card} p-3 mb-5 flex flex-wrap items-center gap-3 sticky top-2 lg:top-3 z-20 shadow-sm`}>
-        <div className="flex-1 min-w-[200px] text-xs">
-          <p className="font-bold text-slate-800 dark:text-slate-200">
-            {dirty ? 'Unsaved changes' : savedJson ? 'Draft saved' : 'Ready-made site (not saved yet)'}
-          </p>
-          <p className="text-slate-500">
+    <div className="flex flex-col h-[calc(100dvh-57px)] lg:h-screen">
+      {/* Top bar */}
+      <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-white/5 shrink-0">
+        <Link to="/admin/dashboard" className={barBtn} title="Back to the portal" aria-label="Back to the portal"><ArrowLeft size={18} /></Link>
+        <div className="hidden sm:block min-w-0 mr-auto">
+          <p className="font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white leading-tight truncate">School Site</p>
+          <p className="text-[11px] text-slate-500 truncate" role="status">
+            {status}
+            {' · '}
             {state.publishedAt
-              ? <>Live since {new Date(state.publishedAt).toLocaleString()} · <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 inline-flex items-center gap-1">View live site <ExternalLink size={11} /></a></>
-              : 'Not published yet. Visitors see the ready-made site.'}
+              ? <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 inline-flex items-center gap-0.5">Live site <ExternalLink size={10} /></a>
+              : 'Not published yet'}
           </p>
         </div>
-        <button type="button" className={btnGhost} disabled={!!busy || (!dirty && !!savedJson)} onClick={onSave}>
-          {busy === 'save' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save draft
-        </button>
+        <label className="sr-only" htmlFor="sb-page">Page</label>
+        <div className="relative flex-1 sm:flex-none min-w-0">
+          <select id="sb-page" value={page.id} onChange={e => setPageId(e.target.value)}
+            className="appearance-none bg-slate-100 dark:bg-white/5 rounded-lg pl-3 pr-8 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-auto sm:max-w-[180px]">
+            {site.pages.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+          </select>
+          <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+        </div>
+        <button type="button" className={barBtn} onClick={undo} disabled={!doc.past.length} title="Undo (Ctrl+Z)" aria-label="Undo"><Undo2 size={18} /></button>
+        <button type="button" className={`${barBtn} hidden sm:inline-flex`} onClick={redo} disabled={!doc.future.length} title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><Redo2 size={18} /></button>
+        <button type="button" className={`${barBtn} hidden sm:inline-flex`} onClick={() => setGuideOpen(true)} title="Setup guide" aria-label="Setup guide"><Rocket size={18} /></button>
         <button type="button" className={btnGhost} disabled={!!busy} onClick={onPreview}>
-          {busy === 'preview' ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />} Preview
+          {busy === 'preview' ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />} <span className="hidden sm:inline">Preview</span>
         </button>
         <button type="button" className={`${btn} bg-blue-600 hover:bg-blue-700 text-white`} disabled={!!busy} onClick={onPublish}>
           {busy === 'publish' ? <Loader2 size={14} className="animate-spin" /> : <Globe size={14} />} Publish
         </button>
       </div>
-      {note && <p className={`text-sm mb-4 ${note.bad ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}`} role="status">{note.text}</p>}
+      {note && (
+        <div className={`px-4 py-2 text-sm flex items-center gap-2 shrink-0 ${note.bad ? 'bg-red-50 dark:bg-red-500/10 text-red-600' : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'}`} role="status">
+          <span className="flex-1">{note.text}</span>
+          <button type="button" className={iconBtn} onClick={() => setNote(null)} aria-label="Dismiss"><X size={14} /></button>
+        </div>
+      )}
 
-      <div className="flex flex-wrap gap-1 mb-5 border-b border-slate-200 dark:border-white/5">
-        {tabs.map(({ id, label: l, icon: Icon }) => (
-          <button key={id} type="button" onClick={() => setTab(id)}
-            className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 -mb-px ${tab === id ? 'border-yellow-500 text-slate-900 dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}>
-            <Icon size={14} /> {l}
-          </button>
-        ))}
+      <div className="flex flex-1 min-h-0">
+        {/* Canvas: the real page, editable in place */}
+        <div ref={canvasRef} className="flex-1 min-w-0 overflow-auto bg-slate-200/70 dark:bg-slate-950 p-0 sm:p-4 lg:p-6 pb-28 lg:pb-6" onClick={() => select(null)}>
+          <div className="mx-auto max-w-[1280px] rounded-none sm:rounded-lg overflow-hidden shadow-xl ring-1 ring-black/5 bg-white">
+            <SiteContext.Provider value={siteCtx}>
+              <EditContext.Provider value={editCtx}>
+                <div className="ss ss-canvas" style={accentVars(site.theme?.accent)} onClickCapture={onCanvasClickCapture}>
+                  <SiteNav site={site} base={PREVIEW_BASE} currentPath={page.slug} />
+                  <main className="ss-main">
+                    {page.sections.map((s, i) => <Section key={s.id} section={s} index={i} />)}
+                    {page.sections.length === 0 && (
+                      <div className="ss-wrap" style={{ padding: '96px 20px', textAlign: 'center', color: 'var(--muted)' }}>
+                        This page is empty. Add a block from the Insert panel.
+                      </div>
+                    )}
+                    <div className="flex justify-center py-6 bg-[var(--bg)]">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setInsertAt(page.sections.length); setSelected(null); setPanel('insert'); setSheetOpen(true); }}
+                        className="inline-flex items-center gap-2 border-2 border-dashed border-slate-300 hover:border-[#1B6CA8] hover:text-[#1B6CA8] text-slate-500 rounded-lg px-5 py-3 text-sm font-semibold">
+                        <Plus size={16} /> Add a block
+                      </button>
+                    </div>
+                  </main>
+                  <SiteFooter site={site} base={PREVIEW_BASE} />
+                </div>
+              </EditContext.Provider>
+            </SiteContext.Provider>
+          </div>
+          <p className="text-xs text-slate-500 text-center mt-4 px-4">
+            Calendar, announcements, leadership and photos fill themselves from the portal. Edit them in{' '}
+            <Link to="/admin/publishing" className="text-blue-600 dark:text-blue-400">Publishing Hub</Link> and the calendar.
+          </p>
+        </div>
+
+        {/* Side panel (desktop) */}
+        <aside className="hidden lg:flex w-[340px] shrink-0 flex-col bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-white/5" aria-label="Editor panel">
+          {tabRow}
+          <div className="flex-1 overflow-y-auto p-4">{panelBody}</div>
+        </aside>
       </div>
 
-      {tab === 'guide' && <GuideTab site={site} update={setSite} publishedAt={state.publishedAt} go={setTab} onPreview={onPreview} onPublish={onPublish} busy={!!busy} />}
-      {tab === 'pages' && <PagesTab site={site} update={setSite} />}
-      {tab === 'info' && <InfoTab site={site} update={setSite} />}
-      {tab === 'look' && <LookTab site={site} update={setSite} />}
-      {tab === 'editors' && level >= 95 && <EditorsTab editors={state.editors || []} onSaved={eds => setState(s => ({ ...s, editors: eds }))} />}
+      {/* Bottom sheet (phones and tablets) */}
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-white/10 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] rounded-t-2xl flex flex-col" style={{ maxHeight: sheetOpen ? '72dvh' : undefined }}>
+        <div className="flex items-center">
+          <div className="flex-1 min-w-0">{tabRow}</div>
+          {sheetOpen && <button type="button" className={`${iconBtn} mx-1`} onClick={() => setSheetOpen(false)} aria-label="Close panel"><ChevronDown size={18} /></button>}
+        </div>
+        {sheetOpen && <div className="flex-1 overflow-y-auto p-4 pb-8">{panelBody}</div>}
+      </div>
 
-      <p className="text-xs text-slate-500 mt-8">
-        Calendar, announcements, leadership and photos fill themselves from the portal. Edit them in{' '}
-        <Link to="/admin/publishing" className="text-blue-600 dark:text-blue-400">Publishing Hub</Link> and the calendar.
-      </p>
+      {guideOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setGuideOpen(false)}>
+          <div className="w-full max-w-2xl max-h-[88vh] overflow-y-auto" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Setup guide">
+            <GuideTab site={site} update={update} publishedAt={state.publishedAt} busy={!!busy}
+              onClose={() => setGuideOpen(false)}
+              go={(p) => { setPanel(p); setSheetOpen(true); setGuideOpen(false); }}
+              onPreview={onPreview} onPublish={() => { setGuideOpen(false); onPublish(); }} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+const PREVIEW_BASE = '/admin/site/preview';

@@ -8,11 +8,11 @@
 
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { ChevronDown, Facebook, Instagram, LogIn, Menu, Music2, Twitter, X as Close, Youtube } from 'lucide-react';
+import { ChevronDown, LogIn, Menu, X as Close } from 'lucide-react';
 import { platformUrl } from '../lib/site';
 import { usePublishedSite } from '../lib/schoolSite';
 import { BRANCHES, fillText } from './schema';
-import { accentVars, PageSections, SiteContext, SiteLink, LIVE_PAGES } from './Sections';
+import { accentVars, PageSections, SiteContext, SiteLink, LIVE_PAGES, SOCIAL_LINKS, socialUrl } from './Sections';
 import PageLoader from '../platform/Loading';
 import { getInitials } from '../utils/getInitials';
 import './site.css';
@@ -23,22 +23,8 @@ const WinningColors   = lazy(() => import('../pages/WinningColors'));
 const MindsetQuiz     = lazy(() => import('../pages/MindsetQuiz'));
 const KnowledgeQuiz   = lazy(() => import('../pages/KnowledgeQuiz'));
 
-const SOCIALS = [
-  ['instagram', Instagram, 'Instagram', h => `https://www.instagram.com/${h}`],
-  ['facebook', Facebook, 'Facebook', h => `https://www.facebook.com/${h}`],
-  ['youtube', Youtube, 'YouTube', h => `https://www.youtube.com/${h.startsWith('@') ? h : `@${h}`}`],
-  ['x', Twitter, 'X', h => `https://x.com/${h}`],
-  ['tiktok', Music2, 'TikTok', h => `https://www.tiktok.com/${h.startsWith('@') ? h : `@${h}`}`],
-];
-// A full link is used as is; a bare handle becomes a profile link.
-const socialUrl = (value, make) => {
-  const v = String(value || '').trim();
-  if (!v) return null;
-  return /^https?:\/\//i.test(v) ? v : make(v.replace(/^@(?=[^@]*$)/, (m) => m));
-};
-
 // The public site is light; the portal's dark setting doesn't apply here.
-function useLightTheme() {
+export function useLightTheme() {
   useEffect(() => {
     const root = document.documentElement;
     const hadDark = root.classList.contains('dark');
@@ -64,7 +50,7 @@ function Brand({ info }) {
   );
 }
 
-function SiteNav({ site, base, currentPath }) {
+export function SiteNav({ site, base, currentPath }) {
   // Menus close on their own when the page changes (they remember the page
   // they were opened on).
   const [openOn, setOpenOn] = useState(null);
@@ -118,10 +104,10 @@ function SiteNav({ site, base, currentPath }) {
   );
 }
 
-function SiteFooter({ site, base }) {
+export function SiteFooter({ site, base }) {
   const { info } = site;
   const year = new Date().getFullYear();
-  const socials = SOCIALS.map(([k, Icon, label, make]) => [k, Icon, label, socialUrl(info.socials?.[k], make)]).filter(s => s[3]);
+  const socials = SOCIAL_LINKS.map(([k, Icon, label, make]) => [k, Icon, label, socialUrl(info.socials?.[k], make)]).filter(s => s[3]);
   const links = site.pages.filter(p => p.nav && p.slug !== '/');
   const place = [info.address, info.city].filter(Boolean);
   return (

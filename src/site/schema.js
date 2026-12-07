@@ -190,6 +190,101 @@ export const SECTION_TYPES = {
     ],
     props: { heading: 'Contact us', body: '', map: true },
   },
+  image: {
+    label: 'Image',
+    hint: 'One photo, with an optional caption and link.',
+    tone: 'white',
+    fields: [
+      { key: 'image', label: 'Photo', kind: 'image' },
+      { key: 'caption', label: 'Caption', kind: 'text' },
+      { key: 'width', label: 'Width', kind: 'select', options: [['wide', 'Wide'], ['full', 'Full width'], ['narrow', 'Narrow']] },
+      { key: 'link', label: 'Link when clicked (optional)', kind: 'link' },
+    ],
+    props: { image: '', caption: '', width: 'wide', link: '' },
+  },
+  carousel: {
+    label: 'Image carousel',
+    hint: 'Photos that slide one at a time.',
+    tone: 'white',
+    fields: [
+      { key: 'heading', label: 'Heading (optional)', kind: 'text' },
+      { key: 'images', label: 'Photos', kind: 'list', max: 15, item: [
+        { key: 'url', label: 'Photo', kind: 'image' },
+        { key: 'caption', label: 'Caption', kind: 'text' },
+      ] },
+      { key: 'auto', label: 'Slide on its own', kind: 'toggle' },
+    ],
+    props: { heading: '', images: [], auto: true },
+  },
+  video: {
+    label: 'YouTube',
+    hint: 'A YouTube video.',
+    tone: 'white',
+    fields: [
+      { key: 'heading', label: 'Heading (optional)', kind: 'text' },
+      { key: 'url', label: 'YouTube link', kind: 'text', placeholder: 'https://www.youtube.com/watch?v=…' },
+      { key: 'caption', label: 'Caption', kind: 'text' },
+    ],
+    props: { heading: '', url: '', caption: '' },
+  },
+  button: {
+    label: 'Button',
+    hint: 'One button that links to a page or website.',
+    tone: 'white',
+    fields: [
+      { key: 'label', label: 'Label', kind: 'text' },
+      { key: 'link', label: 'Link', kind: 'link' },
+      { key: 'align', label: 'Position', kind: 'select', options: [['center', 'Center'], ['left', 'Left'], ['right', 'Right']] },
+      { key: 'look', label: 'Look', kind: 'select', options: [['accent', 'Site color'], ['navy', 'Navy'], ['outline', 'Outline']] },
+    ],
+    props: { label: 'Learn more', link: '/about', align: 'center', look: 'accent' },
+  },
+  divider: {
+    label: 'Divider',
+    hint: 'A thin line between sections.',
+    tone: 'white',
+    fields: [],
+    props: {},
+  },
+  spacer: {
+    label: 'Spacer',
+    hint: 'Empty space between sections.',
+    tone: 'white',
+    fields: [
+      { key: 'size', label: 'Height', kind: 'select', options: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']] },
+    ],
+    props: { size: 'medium' },
+  },
+  embed: {
+    label: 'Embed',
+    hint: 'Google Calendar, Docs, Slides, Sheets, Forms, Maps, YouTube or Canva: paste its link or embed code.',
+    tone: 'white',
+    fields: [
+      { key: 'heading', label: 'Heading (optional)', kind: 'text' },
+      { key: 'url', label: 'Link or embed code', kind: 'textarea' },
+      { key: 'height', label: 'Height', kind: 'select', options: [['medium', 'Medium'], ['small', 'Small'], ['large', 'Large']] },
+    ],
+    props: { heading: '', url: '', height: 'medium' },
+  },
+  map: {
+    label: 'Map',
+    hint: 'A Google map of any place.',
+    tone: 'white',
+    fields: [
+      { key: 'heading', label: 'Heading (optional)', kind: 'text' },
+      { key: 'place', label: 'Place or address (blank = your school address)', kind: 'text' },
+    ],
+    props: { heading: '', place: '' },
+  },
+  socials: {
+    label: 'Social links',
+    hint: 'Icons for your Instagram, Facebook, YouTube and more, from School info.',
+    tone: 'white',
+    fields: [
+      { key: 'heading', label: 'Heading (optional)', kind: 'text' },
+    ],
+    props: { heading: 'Follow us' },
+  },
   live: {
     label: 'Live block',
     hint: 'Fills itself from the portal: calendar, announcements, leadership and more.',
@@ -389,3 +484,64 @@ export function cleanSlug(s) {
 // Addresses the site keeps for itself (portal, legal pages, quiz pages).
 export const RESERVED_PATHS = ['/admin', '/privacy', '/terms', '/commander', '/recommend',
   '/knowledge-quiz', '/mindset-quiz', '/cadet-info/winning-colors', '/uniform-requests'];
+
+// ── Embeds ───────────────────────────────────────────────────────────────────
+// Sites a school may embed. Anything else is refused so a page can't frame
+// an arbitrary website. Keep in step with frame-src in public/_headers.
+export const EMBED_HOSTS = [
+  'www.youtube-nocookie.com', 'www.youtube.com', 'player.vimeo.com',
+  'calendar.google.com', 'docs.google.com', 'drive.google.com', 'www.google.com', 'maps.google.com',
+  'www.canva.com', 'forms.office.com',
+];
+
+// A YouTube link (watch, youtu.be, shorts, embed) -> its privacy-friendly player URL.
+export function youtubeEmbed(url) {
+  const s = String(url || '').trim();
+  const m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/i.exec(s);
+  return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : '';
+}
+
+// A pasted link or <iframe> code -> a safe embed URL, or '' if not allowed.
+export function embedUrl(raw) {
+  let s = String(raw || '').trim();
+  const tag = /<iframe[^>]*\ssrc=["']([^"']+)["']/i.exec(s);
+  if (tag) s = tag[1].replaceAll('&amp;', '&');
+  const yt = youtubeEmbed(s);
+  if (yt) return yt;
+  let u;
+  try { u = new URL(s); } catch { return ''; }
+  if (u.protocol !== 'https:' || !EMBED_HOSTS.includes(u.hostname)) return '';
+  if (u.hostname === 'docs.google.com') {
+    // Turn an edit link into its read-only view.
+    const m = /^\/(document|spreadsheets|presentation|forms)\/d\/(e\/)?([\w-]+)/.exec(u.pathname);
+    if (m) {
+      const [, kind, pub, id] = m;
+      const root = `https://docs.google.com/${kind}/d/${pub || ''}${id}`;
+      if (kind === 'forms') return `${root}/viewform?embedded=true`;
+      if (kind === 'presentation') return pub ? `${root}/embed` : `${root}/embed?start=false&loop=false`;
+      return pub ? `${root}/pubhtml?widget=true&headers=false` : `${root}/preview`;
+    }
+  }
+  if (u.hostname === 'drive.google.com') {
+    const m = /^\/file\/d\/([\w-]+)/.exec(u.pathname);
+    if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+  }
+  if (u.hostname === 'calendar.google.com' && !u.pathname.startsWith('/calendar/embed')) {
+    const cid = u.searchParams.get('cid') || u.searchParams.get('src');
+    if (cid) return `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(cid)}`;
+  }
+  if ((u.hostname === 'www.google.com' || u.hostname === 'maps.google.com') && !/^\/maps/.test(u.pathname)) return '';
+  return u.toString();
+}
+
+export const mapEmbed = (place) => (place ? `https://www.google.com/maps?q=${encodeURIComponent(place)}&output=embed` : '');
+
+// Set a value at a path like 'items.2.title', copying along the way.
+export function setIn(obj, path, value) {
+  const [head, ...rest] = String(path).split('.');
+  const isIndex = /^\d+$/.test(head);
+  const base = Array.isArray(obj) ? obj.slice() : isIndex ? [] : { ...(obj || {}) };
+  const key = isIndex ? Number(head) : head;
+  base[key] = rest.length ? setIn(base[key], rest.join('.'), value) : value;
+  return base;
+}
