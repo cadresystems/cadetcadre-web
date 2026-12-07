@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { cleanSlug, defaultSite, fillText, makePage, normalizeSite, PAGE_TEMPLATES, SECTION_TYPES } from './schema';
+import {
+  cleanSlug, defaultSite, embedUrl, fillText, makePage, normalizeSite, PAGE_TEMPLATES, SECTION_TYPES, setIn, youtubeEmbed,
+} from './schema';
 
 describe('site schema', () => {
   it('builds a ready-made site from the school record', () => {
@@ -35,5 +37,40 @@ describe('site schema', () => {
     expect(n.info.unitName).toBe('X');
     expect(n.info.socials.instagram).toBe('');
     expect(normalizeSite(null, { name: 'S' }).pages.length).toBeGreaterThan(1);
+  });
+});
+
+describe('embeds', () => {
+  it('turns YouTube links into the privacy-friendly player', () => {
+    for (const url of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ?t=3', 'https://youtube.com/shorts/dQw4w9WgXcQ']) {
+      expect(youtubeEmbed(url)).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+    }
+    expect(youtubeEmbed('https://example.com/watch?v=dQw4w9WgXcQ')).toBe('');
+  });
+  it('turns Google edit links into read-only views', () => {
+    expect(embedUrl('https://docs.google.com/document/d/abc_123/edit?usp=sharing')).toBe('https://docs.google.com/document/d/abc_123/preview');
+    expect(embedUrl('https://docs.google.com/presentation/d/abc/edit')).toBe('https://docs.google.com/presentation/d/abc/embed?start=false&loop=false');
+    expect(embedUrl('https://docs.google.com/forms/d/e/1FAIpQL/viewform')).toBe('https://docs.google.com/forms/d/e/1FAIpQL/viewform?embedded=true');
+    expect(embedUrl('https://drive.google.com/file/d/xyz/view')).toBe('https://drive.google.com/file/d/xyz/preview');
+  });
+  it('reads the src out of pasted embed code', () => {
+    expect(embedUrl('<iframe src="https://calendar.google.com/calendar/embed?src=a%40b.com&amp;ctz=America%2FNew_York" width="800"></iframe>'))
+      .toBe('https://calendar.google.com/calendar/embed?src=a%40b.com&ctz=America%2FNew_York');
+  });
+  it('refuses sites that are not on the list, and plain http', () => {
+    expect(embedUrl('https://evil.example.com/page')).toBe('');
+    expect(embedUrl('http://docs.google.com/document/d/abc/preview')).toBe('');
+    expect(embedUrl('javascript:alert(1)')).toBe('');
+    expect(embedUrl('https://www.google.com/search?q=x')).toBe('');
+  });
+});
+
+describe('setIn', () => {
+  it('sets nested list values without changing the original', () => {
+    const props = { title: 'A', items: [{ title: 'x' }, { title: 'y' }] };
+    const next = setIn(props, 'items.1.title', 'z');
+    expect(next.items[1].title).toBe('z');
+    expect(props.items[1].title).toBe('y');
+    expect(next.items[0]).toBe(props.items[0]);
   });
 });

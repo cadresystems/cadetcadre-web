@@ -10,7 +10,7 @@
 // password-only — no SMS 2FA triggered, preserving Firebase's SMS quota.
 
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Menu, MessageSquare, Bug, Lightbulb, MessageCircle, X, Send, Loader2 } from 'lucide-react';
 import AdminSidebar from './AdminSidebar';
 import { ActiveOrgName } from './OrgSwitcher';
@@ -175,6 +175,9 @@ const FeedbackWidget = () => {
 
 // ─────────────────────────────────────────────────────────────────────────────
 const AdminLayout = () => {
+  // The site builder is a full-height editor with its own side panel; the
+  // floating feedback button would sit on top of it.
+  const fullEditor = useLocation().pathname === '/admin/site';
   // Initialise from sessionStorage so a page refresh while locked stays locked.
   const [locked, setLocked] = useState(
     () => sessionStorage.getItem('sessionLocked') === '1'
@@ -258,7 +261,7 @@ const AdminLayout = () => {
       </div>
 
       {/* Floating feedback button — always visible on admin pages */}
-      <FeedbackWidget />
+      {!fullEditor && <FeedbackWidget />}
 
       {/* Session soft-lock overlay — shown on idle, cleared by password re-entry */}
       {locked && <SessionLockScreen onUnlock={() => setLocked(false)} />}

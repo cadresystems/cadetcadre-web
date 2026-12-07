@@ -1,12 +1,15 @@
 // Renders the sections of a school site page (see schema.js for the model).
 
-import React, { createContext, lazy, Suspense, useContext, useEffect, useState } from 'react';
+import React, { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
+import {
+  ArrowRight, ChevronLeft, ChevronRight, Code2, Facebook, GalleryHorizontal, Image as ImageIcon, Instagram, Mail,
+  MapPin, Music2, Phone, Twitter, Youtube,
+} from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { live as liveQuery, fromRows } from '../lib/db';
 import { schoolQuery, announcementsFromRows, notExpired } from '../lib/comms';
-import { fillText, SECTION_TYPES } from './schema';
+import { embedUrl, fillText, LIVE_SOURCES, mapEmbed, SECTION_TYPES, youtubeEmbed } from './schema';
 
 const CalendarPage   = lazy(() => import('../pages/CalendarPage'));
 const Announcements  = lazy(() => import('../pages/Announcements'));
@@ -85,9 +88,98 @@ function sectionShell(section) {
   return { cls, style };
 }
 
-const paragraphs = (text) => String(text || '').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
-const Paras = ({ text }) => {
+
+// Social accounts from School info: [key, icon, label, handle -> profile link].
+export const SOCIAL_LINKS = [
+  ['instagram', Instagram, 'Instagram', h => `https://www.instagram.com/${h}`],
+  ['facebook', Facebook, 'Facebook', h => `https://www.facebook.com/${h}`],
+  ['youtube', Youtube, 'YouTube', h => `https://www.youtube.com/${h.startsWith('@') ? h : `@${h}`}`],
+  ['x', Twitter, 'X', h => `https://x.com/${h}`],
+  ['tiktok', Music2, 'TikTok', h => `https://www.tiktok.com/${h.startsWith('@') ? h : `@${h}`}`],
+];
+// A full link is used as is; a bare handle becomes a profile link.
+export const socialUrl = (value, make) => {
+  const v = String(value || '').trim();
+  if (!v) return null;
+  return /^https?:\/\//i.test(v) ? v : make(v);
+};
+
+// ── In-place editing ─────────────────────────────────────────────────────────
+// The site builder renders the real page with an EditContext. Text then
+// becomes editable where it stands (click and type), and each section can be
+// selected. Visitors' pages have no EditContext, so nothing here runs for them.
+//
+//   EditContext value: {
+//     selected,                       // selected section id
+//     select(id),                     // select a section (null = none)
+//     setProp(sectionId, path, val),  // path like 'title' or 'items.2.text'
+//     renderTools(section, index),    // the toolbar the editor draws on a section
+//   }
+export const EditContext = createContext(null);
+const SectionIdContext = createContext(null);
+export const useEditing = () => useContext(EditContext);
+
+// Editable text. Shows the filled-in words ({unit} -> the unit's name); saves
+// only if the editor actually changed them, so placeholders survive a click.
+export function E({ k, v, as: Tag = 'span', className = '', style, multiline = false, ph = 'Type here' }) {
+  const edit = useContext(EditContext);
+  const sid = useContext(SectionIdContext);
   const { info } = useSite();
+  const shown = fillText(v, info) || '';
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    if (ref.current && document.activeElement !== ref.current) ref.current.textContent = shown;
+  }, [shown, edit]);
+  if (!edit || !sid) {
+    if (!className && !style && Tag === 'span') return shown;
+    return <Tag className={className || undefined} style={style}>{shown}</Tag>;
+  }
+  const commit = () => {
+    const el = ref.current;
+    if (!el) return;
+    const text = (multiline ? el.innerText : el.textContent.replace(/\s*\n\s*/g, ' ')).replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    if (text !== shown.trim()) edit.setProp(sid, k, text);
+  };
+  return (
+    <Tag
+      ref={ref}
+      className={`${className} ss-edit${multiline ? ' ss-edit--multi' : ''}`}
+      style={style}
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      spellCheck
+      role="textbox"
+      aria-multiline={multiline || undefined}
+      aria-label={ph}
+      data-ph={ph}
+      onFocus={() => edit.select(sid)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') { e.currentTarget.textContent = shown; e.currentTarget.blur(); }
+        else if (e.key === 'Enter' && !multiline) { e.preventDefault(); e.currentTarget.blur(); }
+      }}
+      onPaste={(e) => {
+        // Paste words only, never formatting.
+        e.preventDefault();
+        const text = e.clipboardData.getData('text/plain');
+        document.execCommand('insertText', false, multiline ? text : text.replace(/\s*\n\s*/g, ' '));
+      }}
+    />
+  );
+}
+
+// Items of a list prop, with their real index (filters must not shift the
+// index an edit writes to). While editing, empty items stay visible.
+function useItems(items, keep) {
+  const edit = useContext(EditContext);
+  return (items || []).map((it, i) => [it || {}, i]).filter(([it]) => edit || keep(it));
+}
+
+const paragraphs = (text) => String(text || '').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+const Paras = ({ text, k = 'body' }) => {
+  const { info } = useSite();
+  const edit = useContext(EditContext);
+  if (edit) return <E k={k} v={text} as="div" className="ss-body ss-pre" multiline ph="Write something here. A blank line starts a new paragraph." />;
   return <div className="ss-body">{paragraphs(fillText(text, info)).map((p, i) => <p key={i}>{p}</p>)}</div>;
 };
 const T = ({ children }) => fillText(children, useSite().info);
@@ -103,22 +195,24 @@ function Chevrons({ size = 420 }) {
 
 // ── Section renderers ───────────────────────────────────────────────────────
 function Hero({ p, tone }) {
+  const edit = useEditing();
   const large = p.size === 'large';
   const onDark = tone === 'navy' || !!p.image;
+  const buttons = useItems(p.buttons, b => b.label);
   return (
     <>
       {p.image && <div className="ss-hero__img" style={{ backgroundImage: `url("${p.image}")` }} />}
       {!p.image && onDark && <Chevrons size={large ? 560 : 360} />}
       <div className="ss-wrap ss-hero__inner">
-        {p.eyebrow && <p className="ss-eyebrow"><T>{p.eyebrow}</T></p>}
+        {(p.eyebrow || edit) && <E k="eyebrow" v={p.eyebrow} as="p" className="ss-eyebrow" ph="Small line above the title" />}
         {!p.eyebrow && <hr className="ss-hero__rule" />}
-        <h1 className={`ss-h1 ${large ? '' : 'ss-h1--sm'}`}><T>{p.title}</T></h1>
-        {p.subtitle && <p className="ss-lead"><T>{p.subtitle}</T></p>}
-        {p.buttons?.filter(b => b.label).length > 0 && (
+        <E k="title" v={p.title} as="h1" className={`ss-h1 ${large ? '' : 'ss-h1--sm'}`} ph="Your page title" />
+        {(p.subtitle || edit) && <E k="subtitle" v={p.subtitle} as="p" className="ss-lead" multiline ph="Text under the title" />}
+        {buttons.length > 0 && (
           <div className="ss-btns">
-            {p.buttons.filter(b => b.label).map((b, i) => (
+            {buttons.map(([b, i]) => (
               <SiteLink key={i} to={b.link} className={`ss-btn ${i === 0 ? 'ss-btn--accent' : 'ss-btn--ghost'}`}>
-                <T>{b.label}</T>{i === 0 && <ArrowRight size={16} />}
+                <E k={`buttons.${i}.label`} v={b.label} ph="Button" />{i === 0 && <ArrowRight size={16} />}
               </SiteLink>
             ))}
           </div>
@@ -129,23 +223,25 @@ function Hero({ p, tone }) {
 }
 
 function Head({ eyebrow, heading, intro, center }) {
-  if (!eyebrow && !heading && !intro) return null;
+  const edit = useEditing();
+  if (!edit && !eyebrow && !heading && !intro) return null;
   return (
     <div className={`ss-head ${center ? 'ss-center' : ''}`}>
-      {eyebrow && <p className="ss-eyebrow"><T>{eyebrow}</T></p>}
-      {heading && <h2 className="ss-h2"><T>{heading}</T></h2>}
-      {intro && <p className="ss-lead"><T>{intro}</T></p>}
+      {(eyebrow || (edit && eyebrow !== undefined)) && <E k="eyebrow" v={eyebrow} as="p" className="ss-eyebrow" ph="Small line above the heading" />}
+      {(heading || edit) && <E k="heading" v={heading} as="h2" className="ss-h2" ph="Heading" />}
+      {(intro || (edit && intro !== undefined)) && <E k="intro" v={intro} as="p" className="ss-lead" multiline ph="Intro" />}
     </div>
   );
 }
 
 function TextSec({ p }) {
+  const edit = useEditing();
   const center = p.align === 'center';
   return (
     <div className="ss-wrap">
       <div className={center ? 'ss-center' : ''} style={{ maxWidth: 760 }}>
-        {p.eyebrow && <p className="ss-eyebrow"><T>{p.eyebrow}</T></p>}
-        {p.heading && <h2 className="ss-h2" style={{ marginBottom: 20 }}><T>{p.heading}</T></h2>}
+        {(p.eyebrow || edit) && <E k="eyebrow" v={p.eyebrow} as="p" className="ss-eyebrow" ph="Small line above the heading" />}
+        {(p.heading || edit) && <E k="heading" v={p.heading} as="h2" className="ss-h2" style={{ marginBottom: 20 }} ph="Heading" />}
         <Paras text={p.body} />
       </div>
     </div>
@@ -153,35 +249,40 @@ function TextSec({ p }) {
 }
 
 function ImageText({ p }) {
+  const edit = useEditing();
   return (
     <div className={`ss-wrap ss-split ${p.imageSide === 'left' ? 'ss-split--left' : ''}`}>
       <div>
-        {p.eyebrow && <p className="ss-eyebrow"><T>{p.eyebrow}</T></p>}
-        {p.heading && <h2 className="ss-h2" style={{ marginBottom: 20 }}><T>{p.heading}</T></h2>}
+        {(p.eyebrow || edit) && <E k="eyebrow" v={p.eyebrow} as="p" className="ss-eyebrow" ph="Small line above the heading" />}
+        {(p.heading || edit) && <E k="heading" v={p.heading} as="h2" className="ss-h2" style={{ marginBottom: 20 }} ph="Heading" />}
         <Paras text={p.body} />
-        {p.button && <div className="ss-btns"><SiteLink to={p.link} className="ss-btn ss-btn--navy"><T>{p.button}</T> <ArrowRight size={16} /></SiteLink></div>}
+        {(p.button || edit) && (
+          <div className="ss-btns">
+            <SiteLink to={p.link} className={`ss-btn ss-btn--navy ${!p.button ? 'ss-ghost-edit' : ''}`}><E k="button" v={p.button} ph="Button (optional)" /> <ArrowRight size={16} /></SiteLink>
+          </div>
+        )}
       </div>
       <div className="ss-split__img">
         {p.image
           ? <img src={p.image} alt="" loading="lazy" />
-          : <div className="ss-split__ph"><Chevrons size={200} /></div>}
+          : <div className="ss-split__ph"><Chevrons size={200} />{edit && <span className="ss-ph-hint">Add a photo in the block settings</span>}</div>}
       </div>
     </div>
   );
 }
 
 function Cards({ p }) {
-  const items = (p.items || []).filter(i => i.title || i.text);
+  const items = useItems(p.items, i => i.title || i.text);
   const n = items.length;
   return (
     <div className="ss-wrap">
       <Head eyebrow={p.eyebrow} heading={p.heading} intro={p.intro} />
       <div className={`ss-cards ${n % 3 === 0 ? 'ss-cards--3' : n >= 4 ? 'ss-cards--4' : n === 3 ? 'ss-cards--3' : ''}`}>
-        {items.map((it, i) => {
+        {items.map(([it, i]) => {
           const body = (
             <>
-              <h3 className="ss-h3"><T>{it.title}</T></h3>
-              {it.text && <p><T>{it.text}</T></p>}
+              <E k={`items.${i}.title`} v={it.title} as="h3" className="ss-h3" ph="Title" />
+              <E k={`items.${i}.text`} v={it.text} as="p" multiline ph="Text" />
               {it.link && <span className="ss-link">Open <ArrowRight size={14} /></span>}
             </>
           );
@@ -195,28 +296,34 @@ function Cards({ p }) {
 }
 
 function Stats({ p }) {
-  const items = (p.items || []).filter(i => i.value || i.label);
+  const edit = useEditing();
+  const items = useItems(p.items, i => i.value || i.label);
   return (
     <div className="ss-wrap">
-      {p.heading && <h2 className="ss-h3" style={{ marginBottom: 24 }}><T>{p.heading}</T></h2>}
+      {(p.heading || edit) && <E k="heading" v={p.heading} as="h2" className="ss-h3" style={{ marginBottom: 24 }} ph="Heading (optional)" />}
       <div className="ss-stats" style={{ '--n': Math.max(1, items.length) }}>
-        {items.map((it, i) => <div key={i} className="ss-stat"><b><T>{it.value}</T></b><span><T>{it.label}</T></span></div>)}
+        {items.map(([it, i]) => (
+          <div key={i} className="ss-stat">
+            <E k={`items.${i}.value`} v={it.value} as="b" ph="0" />
+            <E k={`items.${i}.label`} v={it.label} ph="Label" />
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
 function Steps({ p }) {
-  const items = (p.items || []).filter(i => i.title || i.text);
+  const items = useItems(p.items, i => i.title || i.text);
   return (
     <div className="ss-wrap">
       <Head eyebrow={p.eyebrow} heading={p.heading} />
       <div className="ss-steps" style={{ '--n': Math.min(4, Math.max(1, items.length)) }}>
-        {items.map((it, i) => (
+        {items.map(([it, i], n) => (
           <div key={i} className="ss-step">
-            <span className="ss-step__n">Step {i + 1}</span>
-            <h3 className="ss-h3"><T>{it.title}</T></h3>
-            {it.text && <p><T>{it.text}</T></p>}
+            <span className="ss-step__n">Step {n + 1}</span>
+            <E k={`items.${i}.title`} v={it.title} as="h3" className="ss-h3" ph="Title" />
+            <E k={`items.${i}.text`} v={it.text} as="p" multiline ph="Text" />
           </div>
         ))}
       </div>
@@ -225,12 +332,20 @@ function Steps({ p }) {
 }
 
 function Faq({ p }) {
+  const edit = useEditing();
+  const items = useItems(p.items, i => i.q);
   return (
     <div className="ss-wrap">
       <Head heading={p.heading} />
       <div className="ss-faq">
-        {(p.items || []).filter(i => i.q).map((it, i) => (
-          <details key={i}><summary><T>{it.q}</T></summary><p><T>{it.a}</T></p></details>
+        {items.map(([it, i]) => (edit
+          ? (
+            <div key={i} className="ss-faq__open">
+              <E k={`items.${i}.q`} v={it.q} as="div" className="ss-faq__q" ph="Question" />
+              <E k={`items.${i}.a`} v={it.a} as="p" multiline ph="Answer" />
+            </div>
+          )
+          : <details key={i}><summary><T>{it.q}</T></summary><p><T>{it.a}</T></p></details>
         ))}
       </div>
     </div>
@@ -238,15 +353,19 @@ function Faq({ p }) {
 }
 
 function Gallery({ p }) {
-  const images = (p.images || []).filter(i => i.url);
+  const edit = useEditing();
+  const images = useItems(p.images, i => i.url).filter(([im]) => im.url);
   return (
     <div className="ss-wrap">
       <Head heading={p.heading} />
       {images.length === 0
-        ? <p className="ss-empty">No photos yet.</p>
+        ? <p className="ss-empty">{edit ? 'No photos yet. Add them in the block settings.' : 'No photos yet.'}</p>
         : <div className="ss-gallery">
-            {images.map((im, i) => (
-              <figure key={i}><img src={im.url} alt={im.caption || ''} loading="lazy" />{im.caption && <figcaption><T>{im.caption}</T></figcaption>}</figure>
+            {images.map(([im, i]) => (
+              <figure key={i}>
+                <img src={im.url} alt={im.caption || ''} loading="lazy" />
+                {(im.caption || edit) && <E k={`images.${i}.caption`} v={im.caption} as="figcaption" ph="Caption" />}
+              </figure>
             ))}
           </div>}
     </div>
@@ -254,15 +373,16 @@ function Gallery({ p }) {
 }
 
 function Cta({ p, tone }) {
+  const edit = useEditing();
   return (
     <div className="ss-wrap ss-cta">
       <div>
-        <h2 className="ss-h2"><T>{p.heading}</T></h2>
-        {p.body && <p className="ss-lead"><T>{p.body}</T></p>}
+        <E k="heading" v={p.heading} as="h2" className="ss-h2" ph="Heading" />
+        {(p.body || edit) && <E k="body" v={p.body} as="p" className="ss-lead" multiline ph="Text (optional)" />}
       </div>
-      {p.button && (
+      {(p.button || edit) && (
         <div className="ss-btns">
-          <SiteLink to={p.link} className={`ss-btn ${tone === 'accent' ? 'ss-btn--navy' : 'ss-btn--accent'}`}><T>{p.button}</T> <ArrowRight size={16} /></SiteLink>
+          <SiteLink to={p.link} className={`ss-btn ${tone === 'accent' ? 'ss-btn--navy' : 'ss-btn--accent'} ${!p.button ? 'ss-ghost-edit' : ''}`}><E k="button" v={p.button} ph="Button" /> <ArrowRight size={16} /></SiteLink>
         </div>
       )}
     </div>
@@ -271,13 +391,14 @@ function Cta({ p, tone }) {
 
 function Contact({ p }) {
   const { info } = useSite();
+  const edit = useEditing();
   const place = [info.address, info.city].filter(Boolean).join(', ');
   const mapQuery = place || info.schoolName;
   return (
     <div className="ss-wrap ss-contact">
       <div>
-        <h2 className="ss-h2"><T>{p.heading}</T></h2>
-        {p.body && <p className="ss-lead"><T>{p.body}</T></p>}
+        <E k="heading" v={p.heading} as="h2" className="ss-h2" ph="Heading" />
+        {(p.body || edit) && <E k="body" v={p.body} as="p" className="ss-lead" multiline ph="Text (optional)" />}
         <ul>
           {place && <li><MapPin size={18} /><span>{info.schoolName && <>{info.schoolName}<br /></>}{info.address}{info.city && <><br />{info.city}</>}</span></li>}
           {info.email && <li><Mail size={18} /><a href={`mailto:${info.email}`}>{info.email}</a></li>}
@@ -286,9 +407,151 @@ function Contact({ p }) {
         </ul>
       </div>
       {p.map && mapQuery && (
-        <iframe className="ss-map" title="Map" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-          src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`} />
+        <iframe className="ss-map" title="Map" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={mapEmbed(mapQuery)} />
       )}
+    </div>
+  );
+}
+
+// ── Single blocks (Insert panel) ────────────────────────────────────────────
+function ImageBlock({ p }) {
+  const edit = useEditing();
+  const width = p.width || 'wide';
+  const img = p.image
+    ? <img src={p.image} alt={p.caption || ''} loading="lazy" />
+    : <div className="ss-imgblock__ph"><ImageIcon size={36} /><span>{edit ? 'Add a photo in the block settings' : ''}</span></div>;
+  if (!p.image && !edit) return null;
+  return (
+    <div className={width === 'full' ? '' : 'ss-wrap'}>
+      <figure className={`ss-imgblock ss-imgblock--${width}`}>
+        {p.link && p.image ? <SiteLink to={p.link}>{img}</SiteLink> : img}
+        {(p.caption || edit) && <E k="caption" v={p.caption} as="figcaption" ph="Caption (optional)" />}
+      </figure>
+    </div>
+  );
+}
+
+function Carousel({ p }) {
+  const edit = useEditing();
+  const images = (p.images || []).filter(i => i?.url);
+  const [at, setAt] = useState(0);
+  const n = images.length;
+  const i = n ? at % n : 0;
+  useEffect(() => {
+    if (!p.auto || n < 2 || edit) return undefined;
+    const t = setInterval(() => setAt(a => a + 1), 5000);
+    return () => clearInterval(t);
+  }, [p.auto, n, edit]);
+  return (
+    <div className="ss-wrap">
+      {(p.heading || edit) && <E k="heading" v={p.heading} as="h2" className="ss-h2 ss-head" ph="Heading (optional)" />}
+      {n === 0
+        ? <div className="ss-imgblock__ph ss-carousel__ph"><GalleryHorizontal size={36} /><span>{edit ? 'Add photos in the block settings' : 'No photos yet.'}</span></div>
+        : (
+          <div className="ss-carousel" role="region" aria-roledescription="carousel" aria-label={p.heading || 'Photos'}>
+            <div className="ss-carousel__track" style={{ transform: `translateX(-${i * 100}%)` }}>
+              {images.map((im, k) => (
+                <figure key={k} className="ss-carousel__slide" aria-hidden={k !== i}>
+                  <img src={im.url} alt={im.caption || ''} loading={k === 0 ? 'eager' : 'lazy'} />
+                  {im.caption && <figcaption><T>{im.caption}</T></figcaption>}
+                </figure>
+              ))}
+            </div>
+            {n > 1 && (
+              <>
+                <button type="button" className="ss-carousel__btn ss-carousel__btn--prev" aria-label="Previous photo" onClick={() => setAt(i - 1 + n)}><ChevronLeft size={22} /></button>
+                <button type="button" className="ss-carousel__btn ss-carousel__btn--next" aria-label="Next photo" onClick={() => setAt(i + 1)}><ChevronRight size={22} /></button>
+                <div className="ss-carousel__dots">
+                  {images.map((_, k) => <button key={k} type="button" aria-label={`Photo ${k + 1}`} aria-current={k === i || undefined} onClick={() => setAt(k)} />)}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+    </div>
+  );
+}
+
+function Frame({ src, title, height = 'medium', ratio, empty }) {
+  const edit = useEditing();
+  if (!src) {
+    if (!edit) return null;
+    return <div className="ss-imgblock__ph ss-frame__ph"><Code2 size={32} /><span>{empty}</span></div>;
+  }
+  return (
+    <div className={`ss-frame ${ratio ? 'ss-frame--video' : `ss-frame--${height}`}`}>
+      <iframe src={src} title={title} loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
+        allow="encrypted-media; picture-in-picture; fullscreen" />
+      {edit && <div className="ss-frame__shield" aria-hidden />}
+    </div>
+  );
+}
+
+function Video({ p }) {
+  const edit = useEditing();
+  return (
+    <div className="ss-wrap ss-narrow">
+      {(p.heading || edit) && <E k="heading" v={p.heading} as="h2" className="ss-h2 ss-head" ph="Heading (optional)" />}
+      <Frame src={youtubeEmbed(p.url)} title={p.heading || 'Video'} ratio empty={p.url ? 'That doesn’t look like a YouTube link.' : 'Paste a YouTube link in the block settings'} />
+      {(p.caption || edit) && <E k="caption" v={p.caption} as="p" className="ss-caption" ph="Caption (optional)" />}
+    </div>
+  );
+}
+
+function Embed({ p }) {
+  const edit = useEditing();
+  const src = embedUrl(p.url);
+  return (
+    <div className="ss-wrap">
+      {(p.heading || edit) && <E k="heading" v={p.heading} as="h2" className="ss-h2 ss-head" ph="Heading (optional)" />}
+      <Frame src={src} title={p.heading || 'Embedded content'} height={p.height}
+        empty={p.url ? 'That site can’t be embedded. Use Google Calendar, Docs, Slides, Sheets, Forms, Drive, Maps, YouTube, Vimeo or Canva.' : 'Paste a link or embed code in the block settings'} />
+    </div>
+  );
+}
+
+function MapBlock({ p }) {
+  const { info } = useSite();
+  const edit = useEditing();
+  const place = p.place || [info.address, info.city].filter(Boolean).join(', ') || info.schoolName;
+  return (
+    <div className="ss-wrap">
+      {(p.heading || edit) && <E k="heading" v={p.heading} as="h2" className="ss-h2 ss-head" ph="Heading (optional)" />}
+      <Frame src={mapEmbed(place)} title={p.heading || 'Map'} height="medium" empty="Type a place in the block settings, or add your address in School info." />
+    </div>
+  );
+}
+
+function ButtonBlock({ p }) {
+  const look = p.look === 'navy' ? 'ss-btn--navy' : p.look === 'outline' ? 'ss-btn--ghost' : 'ss-btn--accent';
+  return (
+    <div className="ss-wrap">
+      <div className="ss-btns" style={{ marginTop: 0, justifyContent: p.align === 'left' ? 'flex-start' : p.align === 'right' ? 'flex-end' : 'center' }}>
+        <SiteLink to={p.link} className={`ss-btn ${look}`}><E k="label" v={p.label} ph="Button" /> <ArrowRight size={16} /></SiteLink>
+      </div>
+    </div>
+  );
+}
+
+const Divider = () => <div className="ss-wrap"><hr className="ss-divider" /></div>;
+const Spacer = () => null;
+
+function Socials({ p }) {
+  const { info } = useSite();
+  const edit = useEditing();
+  const links = SOCIAL_LINKS.map(([k, Icon, label, make]) => [k, Icon, label, socialUrl(info.socials?.[k], make)]).filter(s => s[3]);
+  return (
+    <div className="ss-wrap ss-center">
+      {(p.heading || edit) && <E k="heading" v={p.heading} as="h2" className="ss-h3" style={{ marginBottom: 20 }} ph="Heading (optional)" />}
+      {links.length === 0
+        ? <p className="ss-empty">{edit ? 'Add your social accounts in School info.' : ''}</p>
+        : (
+          <div className="ss-social ss-social--block">
+            {links.map(([k, Icon, label, url]) => (
+              <a key={k} href={url} target="_blank" rel="noopener noreferrer" aria-label={`${info.unitName} on ${label}`}><Icon size={20} /></a>
+            ))}
+          </div>
+        )}
     </div>
   );
 }
@@ -306,7 +569,7 @@ function UpcomingEvents({ p }) {
   return (
     <div className="ss-wrap">
       <div className="ss-headrow">
-        <h2 className="ss-h2"><T>{p.heading || 'Coming up'}</T></h2>
+        <E k="heading" v={p.heading || 'Coming up'} as="h2" className="ss-h2" ph="Coming up" />
         <SiteLink to="/events" className="ss-link">Full calendar <ArrowRight size={14} /></SiteLink>
       </div>
       {events === null ? null : events.length === 0
@@ -338,7 +601,7 @@ function LatestNews({ p }) {
   return (
     <div className="ss-wrap">
       <div className="ss-headrow">
-        <h2 className="ss-h2"><T>{p.heading || 'Latest news'}</T></h2>
+        <E k="heading" v={p.heading || 'Latest news'} as="h2" className="ss-h2" ph="Latest news" />
         <SiteLink to="/announcements" className="ss-link">All announcements <ArrowRight size={14} /></SiteLink>
       </div>
       {items === null ? null : items.length === 0
@@ -355,10 +618,14 @@ function LatestNews({ p }) {
 const RENDER = {
   hero: Hero, text: TextSec, imageText: ImageText, cards: Cards, stats: Stats, steps: Steps,
   faq: Faq, gallery: Gallery, cta: Cta, contact: Contact,
+  image: ImageBlock, carousel: Carousel, video: Video, button: ButtonBlock, divider: Divider,
+  spacer: Spacer, embed: Embed, map: MapBlock, socials: Socials,
 };
 
-export function Section({ section }) {
-  if (!section || section.hidden || !SECTION_TYPES[section.type]) return null;
+// Section types that sit tight between their neighbours.
+const COMPACT = { button: 'ss-sec--compact', divider: 'ss-sec--compact', image: 'ss-sec--snug', socials: 'ss-sec--snug' };
+
+function SectionBody({ section }) {
   const p = section.props || {};
   const tone = section.style?.tone || SECTION_TYPES[section.type].tone;
 
@@ -367,13 +634,15 @@ export function Section({ section }) {
     if (Page) return <Suspense fallback={<div style={{ minHeight: '60vh' }} />}><Page /></Suspense>;
     const { cls, style } = sectionShell(section);
     const Small = p.source === 'latest-news' ? LatestNews : UpcomingEvents;
-    return <section className={`ss-sec ${cls}`} style={style}><Small p={p} /></section>;
+    return <section className={`ss-sec ${cls}`} style={style} data-section={section.id}><Small p={p} /></section>;
   }
 
   const { cls, style } = sectionShell(section);
   const Render = RENDER[section.type];
   const extra = section.type === 'hero' ? ` ss-hero ${p.size === 'large' ? 'ss-hero--large' : ''} ${p.image ? 'ss-dark' : ''}`
-    : section.type === 'stats' ? ' ss-sec--stats' : '';
+    : section.type === 'stats' ? ' ss-sec--stats'
+    : section.type === 'spacer' ? ` ss-spacer ss-spacer--${p.size || 'medium'}`
+    : COMPACT[section.type] ? ` ${COMPACT[section.type]}` : '';
   return (
     <section className={`ss-sec ${cls}${extra}`} style={style} data-section={section.id}>
       <Render p={p} tone={tone} />
@@ -381,6 +650,45 @@ export function Section({ section }) {
   );
 }
 
+// Blocks with nothing to show yet: visitors don't see an empty gap.
+function isEmptyBlock({ type, props: p = {} }) {
+  if (type === 'image') return !p.image;
+  if (type === 'carousel') return !(p.images || []).some(i => i?.url) && !p.heading;
+  if (type === 'video') return !youtubeEmbed(p.url);
+  if (type === 'embed') return !embedUrl(p.url);
+  return false;
+}
+
+export function Section({ section, index = 0 }) {
+  const edit = useContext(EditContext);
+  if (!section || !SECTION_TYPES[section.type]) return null;
+  if (section.hidden && !edit) return null;
+  if (!edit) return isEmptyBlock(section) ? null : <SectionBody section={section} />;
+
+  // Editor: the section can be selected, and shows its toolbar when it is.
+  const selected = edit.selected === section.id;
+  const wholePage = section.type === 'live' && LIVE_PAGES[section.props?.source];
+  return (
+    <SectionIdContext.Provider value={section.id}>
+      <div
+        className={`ss-editsec ${selected ? 'is-selected' : ''} ${section.hidden ? 'is-hidden' : ''} ${wholePage ? 'is-whole' : ''}`}
+        data-edit-section={section.id}
+        onClick={(e) => { e.stopPropagation(); if (!selected) edit.select(section.id); }}
+      >
+        <div className={wholePage ? 'ss-editsec__frozen' : undefined}>
+          <SectionBody section={section} />
+        </div>
+        {wholePage && (
+          <div className="ss-editsec__note">
+            <b>{LIVE_SOURCES[section.props?.source]?.label || 'Live page'}</b> fills itself from the portal. Edit it there.
+          </div>
+        )}
+        {edit.renderTools?.(section, index)}
+      </div>
+    </SectionIdContext.Provider>
+  );
+}
+
 export function PageSections({ page }) {
-  return (page?.sections || []).map(s => <Section key={s.id} section={s} />);
+  return (page?.sections || []).map((s, i) => <Section key={s.id} section={s} index={i} />);
 }
