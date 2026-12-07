@@ -81,32 +81,38 @@ content_path = "./supabase/templates/recovery.html"
 subject = "Your CadetCadre verification code"
 content_path = "./supabase/templates/reauthentication.html"
 
+# Security notices. These content_paths are relative to supabase/, unlike
+# the [auth.email.template.*] ones above (relative to the repo root): the
+# Supabase GitHub integration resolves notification paths from supabase/,
+# and "./supabase/templates/..." here failed every deploy from PR #34 to
+# #52 with "open supabase/supabase/templates/...: no such file", so no
+# migration reached the database in that time.
 [auth.email.notification.password_changed]
 enabled = true
 subject = "Your CadetCadre password was changed"
-content_path = "./supabase/templates/password_changed.html"
+content_path = "./templates/password_changed.html"
 
 [auth.email.notification.email_changed]
 enabled = true
 subject = "Your CadetCadre email was changed"
-content_path = "./supabase/templates/email_changed.html"
+content_path = "./templates/email_changed.html"
 
 [auth.email.notification.identity_linked]
 enabled = true
 subject = "A sign-in method was added to your CadetCadre account"
-content_path = "./supabase/templates/identity_linked.html"
+content_path = "./templates/identity_linked.html"
 
 [auth.email.notification.identity_unlinked]
 enabled = true
 subject = "A sign-in method was removed from your CadetCadre account"
-content_path = "./supabase/templates/identity_unlinked.html"
+content_path = "./templates/identity_unlinked.html"
 
 [auth.email.notification.mfa_factor_enrolled]
 enabled = true
 subject = "Two-step verification was added to your CadetCadre account"
-content_path = "./supabase/templates/mfa_factor_enrolled.html"
+content_path = "./templates/mfa_factor_enrolled.html"
 
 [auth.email.notification.mfa_factor_unenrolled]
 enabled = true
 subject = "Two-step verification was removed from your CadetCadre account"
-content_path = "./supabase/templates/mfa_factor_unenrolled.html"
+content_path = "./templates/mfa_factor_unenrolled.html"
