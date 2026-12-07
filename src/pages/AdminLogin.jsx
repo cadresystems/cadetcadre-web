@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Mail, ArrowLeft, UserPlus, Loader2, Smartphone, Building2, Fingerprint } from 'lucide-react';
+import { Lock, Mail, ArrowLeft, UserPlus, Loader2, Smartphone, Building2, Fingerprint, MessageSquare } from 'lucide-react';
 import { Lockup } from '../platform/Brand';
 import AuthFooter from '../platform/AuthFooter';
 import '../platform/platform.css';
@@ -13,7 +13,8 @@ import Turnstile from '../components/Turnstile';
 import ResendConfirmation from '../platform/ResendConfirmation';
 import OAuthButtons from '../platform/OAuthButtons';
 import { takeOAuthError, destinationAfterSignIn, OAUTH_PENDING_KEY } from '../lib/oauth';
-import { passkeysAvailable, faceIdLabel, secondStepFactors, verifyWithFaceId, passkeyErrorMessage } from '../lib/passkeys';
+import { passkeysAvailable, faceIdLabel, verifyWithFaceId, passkeyErrorMessage } from '../lib/passkeys';
+import { twoStepFactors, sendSmsCode, verifySmsCode, smsErrorMessage, maskPhone, RESEND_SECONDS } from '../lib/smsTwoStep';
 
 const OtpBoxes = ({ value, onChange }) => {
   const refs = useRef(Array.from({ length: 6 }, () => ({ current: null })));
@@ -86,17 +87,29 @@ const AdminLogin = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // Second-step state: { totp, webauthn } (each a verified factor or null)
-  // when the account has two-step verification (Supabase MFA, aal2).
+  // Second-step state: { totp, webauthn, phone } (each a verified factor or
+  // null) when the account has two-step verification (Supabase MFA, aal2).
   const [mfaResolver, setMfaResolver] = useState(null);
-  // Which second step is showing: 'faceid' (Face ID / passkey) or 'code'
-  // (authenticator app). Face ID first when the account has it.
+  // Which second step is showing: 'faceid' (Face ID / passkey), 'sms' (code
+  // texted to their phone) or 'code' (authenticator app). Face ID first where
+  // it works, then the text message, then the authenticator app.
   const [mfaMode, setMfaMode] = useState('code');
   const [faceIdOk] = useState(() => passkeysAvailable());
   const openSecondStep = (factors) => {
-    setMfaMode(factors.webauthn && (faceIdOk || !factors.totp) ? 'faceid' : 'code');
+    setMfaMode(
+      factors.webauthn && faceIdOk ? 'faceid'
+        : factors.phone ? 'sms'
+        : factors.totp ? 'code'
+        : 'faceid',
+    );
     setMfaResolver(factors);
   };
+  // Text message step: the challenge the texted code belongs to, and the
+  // seconds until another code may be sent.
+  const [smsChallenge, setSmsChallenge] = useState(null);
+  const [smsWait, setSmsWait] = useState(0);
+  const [smsSending, setSmsSending] = useState(false);
+  const smsAutoSent = useRef(false);
   // True while the password form is working, so the effect below leaves the
   // sign-in (and its 2FA step) to handleLogin.
   const passwordBusy = useRef(false);
@@ -109,7 +122,7 @@ const AdminLogin = () => {
     if (authLoading || !currentUser || passwordBusy.current || mfaResolver) return undefined;
     let alive = true;
     (async () => {
-      const factors = await secondStepFactors();
+      const factors = await twoStepFactors();
       if (!alive) return;
       if (factors) { openSecondStep(factors); return; }
       if (sessionStorage.getItem(OAUTH_PENDING_KEY)) { finishSignIn(currentUser, { replace: true }); return; }
@@ -176,9 +189,9 @@ const AdminLogin = () => {
       });
       if (signInError) throw signInError;
 
-      // Accounts with two-step verification (Face ID or an authenticator
-      // app) must pass a second step.
-      const factors = await secondStepFactors();
+      // Accounts with two-step verification (text message, Face ID or an
+      // authenticator app) must pass a second step.
+      const factors = await twoStepFactors();
       if (factors) {
         openSecondStep(factors);
         setLoading(false);
@@ -223,6 +236,53 @@ const AdminLogin = () => {
     }
   };
 
+  // Second step: a code texted to the account's phone. Sends one as soon as
+  // the step opens; "Send a new code" works again after RESEND_SECONDS.
+  const sendSms = async () => {
+    if (!mfaResolver?.phone) return;
+    setSmsSending(true);
+    setError('');
+    try {
+      setSmsChallenge(await sendSmsCode(mfaResolver.phone.id));
+      setMfaCode('');
+      setSmsWait(RESEND_SECONDS);
+    } catch (err) {
+      setError(smsErrorMessage(err, { action: 'send', hasOther: !!mfaResolver.totp }));
+      if (err?.status === 429 || /rate_limit/.test(err?.code || '')) setSmsWait(RESEND_SECONDS);
+    } finally {
+      setSmsSending(false);
+    }
+  };
+  useEffect(() => {
+    if (mfaMode !== 'sms' || !mfaResolver?.phone || smsAutoSent.current) return;
+    smsAutoSent.current = true;
+    sendSms();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mfaMode, mfaResolver]);
+  useEffect(() => {
+    if (smsWait <= 0) return undefined;
+    const t = setTimeout(() => setSmsWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [smsWait]);
+
+  const handleSmsVerify = async (e) => {
+    e.preventDefault();
+    if (!smsChallenge) return;
+    setLoading(true);
+    setError('');
+    try {
+      await verifySmsCode(mfaResolver.phone.id, smsChallenge, mfaCode);
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      if (rememberDevice && authUser?.id) trustDevice(authUser.id);
+      await finishSignIn(authUser);
+    } catch (err) {
+      setError(smsErrorMessage(err, { hasOther: !!mfaResolver.totp }));
+      setLoading(false);
+    }
+  };
+
+  const switchMode = (mode) => { setMfaMode(mode); setMfaCode(''); setError(''); };
+
   // Second step: confirm with Face ID (a WebAuthn factor).
   const handleFaceId = async () => {
     setLoading(true);
@@ -245,6 +305,7 @@ const AdminLogin = () => {
     sessionStorage.removeItem(OAUTH_PENDING_KEY);
     await supabase.auth.signOut();
     setMfaResolver(null); setMfaCode(''); setError('');
+    setSmsChallenge(null); setSmsWait(0); smsAutoSent.current = false;
   };
 
   const rememberBox = (
@@ -321,6 +382,11 @@ const AdminLogin = () => {
                   {loading ? <Loader2 className="animate-spin" size={18} /> : <><Fingerprint size={18} aria-hidden /> Verify with {faceIdLabel()}</>}
                 </button>
               )}
+              {mfaResolver.phone && (
+                <button type="button" className="cc-btn cc-btn--ghost cc-btn--block" onClick={() => switchMode('sms')}>
+                  <MessageSquare size={18} aria-hidden /> Text me a code instead
+                </button>
+              )}
               {mfaResolver.totp && (
                 <button type="button" className="cc-btn cc-btn--ghost cc-btn--block"
                   onClick={() => { setMfaMode('code'); setError(''); }}>
@@ -331,7 +397,45 @@ const AdminLogin = () => {
             </div>
           )}
 
-          {/* ── STEP 2b: authenticator-app code ── */}
+          {/* ── STEP 2b: code texted to the account's phone ── */}
+          {mfaResolver && mfaMode === 'sms' && (
+            <form onSubmit={handleSmsVerify} className="cc-form">
+              <p className="cc-body" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <MessageSquare size={20} aria-hidden />
+                <span>
+                  {smsSending && !smsChallenge
+                    ? `Texting a code to ${maskPhone(mfaResolver.phone.phone)}…`
+                    : `Enter the 6-digit code we texted to ${maskPhone(mfaResolver.phone.phone)}.`}
+                </span>
+              </p>
+
+              <OtpBoxes value={mfaCode} onChange={setMfaCode} />
+
+              {rememberBox}
+
+              <button type="submit" disabled={loading || !smsChallenge || mfaCode.length < 6} className="cc-btn cc-btn--primary cc-btn--block">
+                {loading ? <Loader2 className="animate-spin" size={18} /> : 'Verify'}
+              </button>
+              <button type="button" className="cc-btn cc-btn--ghost cc-btn--block"
+                onClick={sendSms} disabled={smsSending || smsWait > 0}>
+                {smsSending ? <Loader2 className="animate-spin" size={18} />
+                  : smsWait > 0 ? `Send a new code (${smsWait}s)` : 'Send a new code'}
+              </button>
+              {mfaResolver.totp && (
+                <button type="button" className="cc-btn cc-btn--ghost cc-btn--block" onClick={() => switchMode('code')}>
+                  <Smartphone size={18} aria-hidden /> Use my authenticator app instead
+                </button>
+              )}
+              {mfaResolver.webauthn && faceIdOk && (
+                <button type="button" className="cc-btn cc-btn--ghost cc-btn--block" onClick={() => switchMode('faceid')}>
+                  <Fingerprint size={18} aria-hidden /> Use {faceIdLabel()} instead
+                </button>
+              )}
+              <button type="button" className="cc-btn cc-btn--ghost cc-btn--block" onClick={backToStart}>Back</button>
+            </form>
+          )}
+
+          {/* ── STEP 2c: authenticator-app code ── */}
           {mfaResolver && mfaMode === 'code' && (
             <form onSubmit={handleMfaVerify} className="cc-form">
               <p className="cc-body" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -345,6 +449,11 @@ const AdminLogin = () => {
               <button type="submit" disabled={loading || mfaCode.length < 6} className="cc-btn cc-btn--primary cc-btn--block">
                 {loading ? <Loader2 className="animate-spin" size={18} /> : 'Verify'}
               </button>
+              {mfaResolver.phone && (
+                <button type="button" className="cc-btn cc-btn--ghost cc-btn--block" onClick={() => switchMode('sms')}>
+                  <MessageSquare size={18} aria-hidden /> Text me a code instead
+                </button>
+              )}
               {mfaResolver.webauthn && faceIdOk && (
                 <button type="button" className="cc-btn cc-btn--ghost cc-btn--block"
                   onClick={() => { setMfaMode('faceid'); setError(''); }}>

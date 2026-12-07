@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { updateProfile } from '../lib/profiles';
 import TotpEnroll from '../components/TotpEnroll';
+import SmsEnroll from '../components/SmsEnroll';
+import { SMS_2FA_ON } from '../lib/smsTwoStep';
 import { FaceIdSetupButton } from '../components/PasskeyManager';
 import { passkeysAvailable } from '../lib/passkeys';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
@@ -47,6 +49,10 @@ const AdminWelcome = () => {
 
   const userLevel = ROLE_HIERARCHY[role] || 0;
   const mfaMandatory = userLevel >= STAFF_LEVEL;
+  // Staff (70+) set up text message codes first when they're switched on;
+  // the authenticator app stays one tap away.
+  const smsOffered = mfaMandatory && SMS_2FA_ON;
+  const [method, setMethod] = useState(smsOffered ? 'sms' : 'app'); // 'sms' | 'app'
 
   // ── Finish onboarding ────────────────────────
   const finishOnboarding = async () => {
@@ -129,7 +135,9 @@ const AdminWelcome = () => {
               <h2 className="text-[24px] leading-7 font-bold tracking-[0.02em] text-white" style={DISPLAY_FONT}>Secure your account</h2>
               <p className="text-xs text-slate-400 font-medium mt-1">
                 {mfaMandatory
-                  ? `Two-step verification is required for your role. ${passkeysAvailable() ? 'Use Face ID or link an authenticator app' : 'Link an authenticator app'} to continue.`
+                  ? `Two-step verification is required for your role. ${
+                    smsOffered && method === 'sms' ? 'Add your mobile number to get a code by text when you log in'
+                      : passkeysAvailable() ? 'Use Face ID or link an authenticator app' : 'Link an authenticator app'} to continue.`
                   : 'Link an authenticator app to enter a code every time you sign in.'}
               </p>
             </div>
@@ -146,12 +154,26 @@ const AdminWelcome = () => {
               <>
                 <FaceIdSetupButton onDone={finishOnboarding} />
                 <p className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-slate-500 before:flex-1 before:h-px before:bg-white/10 after:flex-1 after:h-px after:bg-white/10">
-                  or use an authenticator app
+                  {method === 'sms' ? 'or get a code by text' : 'or use an authenticator app'}
                 </p>
               </>
             )}
 
-            <TotpEnroll onDone={finishOnboarding} onSkip={mfaMandatory ? undefined : finishOnboarding} />
+            {method === 'sms' ? (
+              <SmsEnroll defaultPhone={userData?.phone || ''} onDone={finishOnboarding} />
+            ) : (
+              <TotpEnroll onDone={finishOnboarding} onSkip={mfaMandatory ? undefined : finishOnboarding} />
+            )}
+
+            {smsOffered && (
+              <button
+                type="button"
+                onClick={() => setMethod(method === 'sms' ? 'app' : 'sms')}
+                className="w-full text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-[#C9A84C] transition-colors"
+              >
+                {method === 'sms' ? 'Use an authenticator app instead' : 'Get codes by text message instead'}
+              </button>
+            )}
           </div>
         )}
 
