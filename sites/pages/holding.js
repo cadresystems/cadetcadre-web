@@ -59,9 +59,11 @@ footer{border-top:1px solid var(--line);padding:22px 0;font-size:13px;color:var(
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 footer a{color:var(--muted);text-decoration:none}
 footer a:hover{color:#fff}
-.rise{opacity:0;transform:translateY(14px);animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards}
+/* The hidden start state lives only in the keyframes, so with animations off
+   (reduced motion) the text simply shows. */
+.rise{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
 .rise:nth-child(2){animation-delay:.08s}.rise:nth-child(3){animation-delay:.16s}.rise:nth-child(4){animation-delay:.24s}
-@keyframes rise{to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 `;
 
 export function holdingPage(site, { nonce, noindex }) {
