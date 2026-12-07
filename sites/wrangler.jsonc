@@ -28,8 +28,8 @@
   "vars": {
     // "holding" = the one-screen holding page (live now).
     // "full"    = the full site. Flip each one when it should go live.
-    "CADRESYSTEMS_SITE": "holding",
-    "CLUBCADRE_SITE": "holding"
+    "CADRESYSTEMS_SITE": "full",
+    "CLUBCADRE_SITE": "full"
   },
   "observability": { "enabled": true }
 }
