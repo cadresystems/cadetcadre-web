@@ -2,14 +2,16 @@
 // CADRESYSTEMS_SITE=full (see sites/README.md).
 
 import { baseCss, mark, page } from '../lib/brand.js';
-import { FULL_CSS, ICONS, footer, form, scripts, topbar } from '../lib/parts.js';
+import { FULL_CSS, ICONS, ORBS, footer, form, parallaxScript, scripts, topbar } from '../lib/parts.js';
 
 const CSS = `
-.hero{position:relative;padding:120px 0 110px;overflow:hidden}
+.hero{position:relative;padding:120px 0 110px;overflow:hidden;--o1:#1B6CA8;--o2:#4A90D9;--o3:#2E7CC4;--oo:.3}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:
   radial-gradient(900px 520px at 90% -20%,rgba(27,108,168,.38),transparent 60%),
   radial-gradient(700px 420px at -10% 120%,rgba(74,144,217,.16),transparent 60%)}
-.hero::after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(180deg,#000,transparent 85%);-webkit-mask-image:linear-gradient(180deg,#000,transparent 85%);opacity:.5}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;animation:grid-pan 24s linear infinite;mask-image:linear-gradient(180deg,#000,transparent 85%);-webkit-mask-image:linear-gradient(180deg,#000,transparent 85%);opacity:.5}
+@keyframes grid-pan{to{background-position:56px 56px}}
+@media (prefers-reduced-motion:reduce){.hero::after{animation:none}}
 .hero .eyebrow{margin-bottom:20px}
 .hero h1{font-size:clamp(46px,7.4vw,86px);max-width:880px}
 .hero h1 .hl{color:var(--steel)}
@@ -54,7 +56,7 @@ export function cadreSystemsPage({ nonce, noindex, turnstileKey }) {
 <div id="top"></div>
 ${topbar({ lower: '#4A90D9', wordmark, links: [['#products', 'Products'], ['#about', 'About'], ['#contact', 'Contact']], cta: { href: 'https://cadetcadre.com', label: 'CadetCadre' } })}
 <main>
-<section class="hero"><div class="wrap">
+<section class="hero">${ORBS}<div class="wrap">
   <p class="eyebrow">Cadre Systems</p>
   <h1>Software that runs <span class="hl">student organizations</span>.</h1>
   <p class="sub">We build the tools schools use to run JROTC units, clubs and honor societies, so students can lead and the adults in charge always know what is happening.</p>
@@ -135,7 +137,8 @@ ${footer({
       ['Company', [['#about', 'About'], ['#contact', 'Contact'], ['https://cadetcadre.com/privacy', 'Privacy'], ['https://cadetcadre.com/terms', 'Terms']]],
     ],
   })}
-${scripts({ nonce, turnstileKey })}`;
+${scripts({ nonce, turnstileKey })}
+${parallaxScript(nonce)}`;
   return page({
     title: 'Cadre Systems · Software that runs student organizations',
     description: 'Cadre Systems builds software for school programs that students lead: CadetCadre for JROTC, and ClubCadre for every club, coming 2027.',

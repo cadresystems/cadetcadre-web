@@ -4,10 +4,11 @@
 // website, so the pricing section is a teaser.
 
 import { baseCss, mark, page } from '../lib/brand.js';
-import { FULL_CSS, ICONS, footer, form, scripts, topbar } from '../lib/parts.js';
+import { FULL_CSS, ICONS, ORBS, footer, form, scripts, topbar } from '../lib/parts.js';
 
 const CSS = `
-.hero{position:relative;padding:96px 0 104px;overflow:hidden}
+@property --glow{syntax:'<color>';inherits:true;initial-value:#1B6CA8}
+.hero{position:relative;padding:96px 0 104px;overflow:hidden;--glow:#1B6CA8;--o1:var(--glow);--o2:#1B6CA8;--o3:#3FB68B;--oo:.34;transition:--glow 1s ease}
 .hero::before{content:"";position:absolute;inset:-80px;z-index:-1;background:
   radial-gradient(820px 520px at calc(95% - 80px) 80px,rgba(63,182,139,.22),transparent 60%),
   radial-gradient(760px 460px at -10% 110%,rgba(27,108,168,.3),transparent 60%);
@@ -35,7 +36,21 @@ const CSS = `
 .app-bar{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E6EBF1;background:#F8FAFC}
 .app-bar .mark{width:24px;height:24px}
 .app-bar b{font:700 15px/1 Rajdhani,Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase}
-.app-bar .sw{margin-left:auto;font-size:12.5px;color:#4F5F73;border:1px solid #DCE3EA;border-radius:8px;padding:5px 10px;background:#fff}
+.app-bar .dot{width:10px;height:10px;border-radius:3px;background:var(--glow);flex:none}
+.sw-wrap{margin-left:auto;position:relative}
+.app-bar .club-name{min-width:0}
+.app-bar .sw{white-space:nowrap;font:inherit;font-size:12.5px;color:#4F5F73;border:1px solid #DCE3EA;border-radius:8px;padding:5px 10px;background:#fff;cursor:pointer;transition:border-color .15s,color .15s}
+.app-bar .sw:hover,.app-bar .sw[aria-expanded=true]{border-color:#3FB68B;color:#1E7A57}
+.app-bar .sw:focus-visible,.sw-menu button:focus-visible{outline:2px solid #3FB68B;outline-offset:2px}
+.sw-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;list-style:none;margin:0;padding:6px;min-width:240px;background:#fff;border:1px solid #DCE3EA;border-radius:12px;box-shadow:0 20px 40px -16px rgba(13,27,42,.35)}
+.sw-menu[hidden]{display:none}
+.sw-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;font:500 14px/1.2 Inter,sans-serif;color:#0D1B2A;text-align:left;cursor:pointer}
+.sw-menu button:hover{background:#F1F4F8}
+.sw-menu button[aria-checked=true]{background:#EAF7F1}
+.sw-menu button[aria-checked=true]::after{content:"✓";margin-left:auto;color:#1E7A57;font-weight:700}
+.sw-menu .sq{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:#fff;font:700 11px/1 Rajdhani,Inter,sans-serif;flex:none}
+.app-body{transition:opacity .2s ease,transform .2s ease}
+.app-body.swap{opacity:0;transform:translateY(6px)}
 .app-body{padding:18px;display:grid;gap:14px}
 .app-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .kpi{border:1px solid #E6EBF1;border-radius:12px;padding:12px}
@@ -104,6 +119,69 @@ const FEATURES = [
   ['globe', 'A page for every club', 'A clean public page so new students can find your club and how to join.'],
 ];
 
+// Example clubs for the hero preview. "Switch club" swaps between them and the
+// hero glow takes the club's colour. Names are made up.
+const CLUBS = [
+  { name: 'National Honor Society', short: 'NHS', color: '#1B6CA8',
+    kpis: [['Members', '84', '+12 this year'], ['Attendance', '91%', 'last 30 days'], ['Service hrs', '1,240', '38 pending']],
+    event: ['MAR', '14', 'Spring food drive', 'Library · 3:15 PM · 61 checked in', 'K7Q2'],
+    people: [['AR', 'Ava Reyes', '#1B6CA8', 'President'], ['MJ', 'Marcus Johnson', '#3FB68B', 'Treasurer'], ['LP', 'Lena Park', '#7C5CC4', '✓ 4 hrs approved']] },
+  { name: 'Key Club', short: 'KC', color: '#3FB68B',
+    kpis: [['Members', '52', '+9 this year'], ['Attendance', '88%', 'last 30 days'], ['Service hrs', '2,015', '21 pending']],
+    event: ['APR', '02', 'Beach cleanup', 'Pier park · 8:00 AM · 37 signed up', 'B3X9'],
+    people: [['SG', 'Sofia Garcia', '#3FB68B', 'President'], ['DK', 'Daniel Kim', '#1B6CA8', 'Secretary'], ['TW', 'Tyler Wright', '#D8664F', '✓ 6 hrs approved']] },
+  { name: 'Student Government', short: 'SG', color: '#E0A93B',
+    kpis: [['Members', '31', '4 grade reps'], ['Attendance', '96%', 'last 30 days'], ['Votes', '12', 'this semester']],
+    event: ['FEB', '20', 'Homecoming planning', 'Room 204 · 2:45 PM · 29 checked in', 'H8M4'],
+    people: [['JL', 'Jordan Lee', '#E0A93B', 'President'], ['NP', 'Nia Patel', '#7C5CC4', 'Vice president'], ['OB', 'Omar Brooks', '#1B6CA8', 'Senior rep']] },
+  { name: 'Robotics', short: 'RB', color: '#7C5CC4',
+    kpis: [['Members', '27', '3 build teams'], ['Attendance', '94%', 'last 30 days'], ['Build hrs', '612', 'this season']],
+    event: ['JAN', '28', 'Regional qualifier', 'Gym · 9:00 AM · 24 going', 'R2D5'],
+    people: [['EC', 'Ethan Chen', '#7C5CC4', 'Team lead'], ['MR', 'Maya Rossi', '#3FB68B', 'Build lead'], ['IH', 'Isaac Hall', '#1B6CA8', '✓ 8 hrs logged']] },
+  { name: 'Drama Club', short: 'DR', color: '#D8664F',
+    kpis: [['Members', '45', '+15 this year'], ['Attendance', '89%', 'last 30 days'], ['Rehearsals', '18', 'before opening']],
+    event: ['MAY', '09', 'Spring musical opening', 'Auditorium · 7:00 PM · 40 cast and crew', 'D6S1'],
+    people: [['CW', 'Chloe Webb', '#D8664F', 'President'], ['LM', 'Liam Moore', '#E0A93B', 'Stage manager'], ['AN', 'Aria Nguyen', '#7C5CC4', '✓ Lines checked']] },
+];
+
+// One template for the preview body, used on the server and (as source) in
+// the page script, so both draw it the same way.
+function appBody(c) {
+  return '<div class="app-row">' + c.kpis.map(function (k) { return '<div class="kpi"><small>' + k[0] + '</small><b>' + k[1] + '</b><span class="up">' + k[2] + '</span></div>'; }).join('') + '</div>' +
+    '<div class="event"><div class="date"><small>' + c.event[0] + '</small><b>' + c.event[1] + '</b></div><div><div class="t">' + c.event[2] + '</div><div class="m">' + c.event[3] + '</div></div><div class="code"><small>Check-in code</small><b>' + c.event[4] + '</b></div></div>' +
+    '<div class="members">' + c.people.map(function (p) { var ok = p[3].charAt(0) === '✓'; return '<div class="member"><span class="av" style="background:' + p[2] + '">' + p[0] + '</span>' + p[1] + '<span class="' + (ok ? 'ok' : 'role') + '">' + p[3] + '</span></div>'; }).join('') + '</div>';
+}
+
+function switcherScript(nonce) {
+  return `<script nonce="${nonce}">
+(function(){
+  var CLUBS=${JSON.stringify(CLUBS).replace(/</g, '\\u003c')};
+  ${appBody.toString()}
+  var hero=document.querySelector('.hero'),btn=document.querySelector('.app .sw'),menu=document.getElementById('club-menu');
+  var body=document.querySelector('.app-body'),name=document.querySelector('.app .club-name');
+  if(!hero||!btn||!menu||!body)return;
+  var items=[].slice.call(menu.querySelectorAll('button')),cur=0;
+  function open(o){menu.hidden=!o;btn.setAttribute('aria-expanded',o);if(o)items[cur].focus()}
+  function pick(i){
+    open(false);btn.focus();if(i===cur)return;cur=i;var c=CLUBS[i];
+    items.forEach(function(b,j){b.setAttribute('aria-checked',j===i)});
+    hero.style.setProperty('--glow',c.color);
+    body.classList.add('swap');
+    setTimeout(function(){body.innerHTML=appBody(c);name.textContent=c.name;body.classList.remove('swap')},180);
+  }
+  btn.addEventListener('click',function(e){e.stopPropagation();open(menu.hidden)});
+  items.forEach(function(b,i){b.addEventListener('click',function(e){e.stopPropagation();pick(i)})});
+  menu.addEventListener('keydown',function(e){
+    var i=items.indexOf(document.activeElement);
+    if(e.key==='Escape'){open(false);btn.focus()}
+    else if(e.key==='ArrowDown'){e.preventDefault();items[(i+1)%items.length].focus()}
+    else if(e.key==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length].focus()}
+  });
+  document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target))open(false)});
+})();
+</script>`;
+}
+
 // Hero preview card: tilts in 3D toward the cursor while it moves over the hero,
 // and the background glow drifts the opposite way for a parallax feel.
 // Desktop pointers only (the card is flat under 960px) and off for reduced motion.
@@ -144,7 +222,7 @@ export function clubCadrePage({ nonce, noindex, turnstileKey }) {
 <div id="top"></div>
 ${topbar({ lower: '#3FB68B', wordmark, sub: 'A Cadre Systems product', links: [['#features', 'Features'], ['#how', 'How it works'], ['#pricing', 'Pricing']], cta: { href: '#signup', label: 'Get early access' } })}
 <main>
-<section class="hero"><div class="wrap">
+<section class="hero">${ORBS}<div class="wrap">
   <div>
     <span class="pill"><span class="dot" aria-hidden="true"></span>Coming 2027</span>
     <h1>Run your <span class="hl">club</span>.</h1>
@@ -157,21 +235,13 @@ ${topbar({ lower: '#3FB68B', wordmark, sub: 'A Cadre Systems product', links: [[
       <span>Honor societies</span><span>Student government</span><span>Service clubs</span><span>Academic teams</span><span>Arts and music</span><span>Cultural clubs</span>
     </div>
   </div>
-  <div class="app" aria-hidden="true">
-    <div class="app-bar">${mark('#3FB68B', 24)}<b>National Honor Society</b><span class="sw">Switch club ▾</span></div>
-    <div class="app-body">
-      <div class="app-row">
-        <div class="kpi"><small>Members</small><b>84</b><span class="up">+12 this year</span></div>
-        <div class="kpi"><small>Attendance</small><b>91%</b><span class="up">last 30 days</span></div>
-        <div class="kpi"><small>Service hrs</small><b>1,240</b><span class="up">38 pending</span></div>
-      </div>
-      <div class="event"><div class="date"><small>MAR</small><b>14</b></div><div><div class="t">Spring food drive</div><div class="m">Library · 3:15 PM · 61 checked in</div></div><div class="code"><small>Check-in code</small><b>K7Q2</b></div></div>
-      <div class="members">
-        <div class="member"><span class="av" style="background:#1B6CA8">AR</span>Ava Reyes<span class="role">President</span></div>
-        <div class="member"><span class="av" style="background:#3FB68B">MJ</span>Marcus Johnson<span class="role">Treasurer</span></div>
-        <div class="member"><span class="av" style="background:#7C5CC4">LP</span>Lena Park<span class="ok">✓ 4 hrs approved</span></div>
-      </div>
-    </div>
+  <div class="app" role="group" aria-label="Example club dashboard">
+    <div class="app-bar">${mark('#3FB68B', 24)}<span class="dot" aria-hidden="true"></span><b class="club-name">${CLUBS[0].name}</b>
+      <div class="sw-wrap"><button type="button" class="sw" aria-haspopup="true" aria-expanded="false" aria-controls="club-menu">Switch club ▾</button>
+        <ul class="sw-menu" id="club-menu" role="menu" aria-label="Clubs" hidden>
+          ${CLUBS.map((c, i) => `<li role="none"><button type="button" role="menuitemradio" aria-checked="${i === 0}" data-club="${i}"><span class="sq" style="background:${c.color}" aria-hidden="true">${c.short}</span>${c.name}</button></li>`).join('\n          ')}
+        </ul></div></div>
+    <div class="app-body" aria-live="polite">${appBody(CLUBS[0])}</div>
   </div>
 </div></section>
 
@@ -258,7 +328,8 @@ ${footer({
     ],
   })}
 ${scripts({ nonce, turnstileKey })}
-${tiltScript(nonce)}`;
+${tiltScript(nonce)}
+${switcherScript(nonce)}`;
   return page({
     title: 'ClubCadre · Run your club',
     description: 'ClubCadre brings members, events, attendance and service hours for every club, team and honor society at your school into one place. Coming 2027.',
