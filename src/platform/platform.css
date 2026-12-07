@@ -2,11 +2,6 @@
    brand kit: Rajdhani for display, Inter for body, command-navy bands. Scoped
    under .cc so the school sites and the portal keep their own styles. */
 
-@import '@fontsource/rajdhani/500.css';
-@import '@fontsource/rajdhani/600.css';
-@import '@fontsource/rajdhani/700.css';
-@import '@fontsource-variable/inter/index.css';
-
 .cc {
   --command-navy: #0D1B2A;
   --command-blue: #1B6CA8;

@@ -78,3 +78,17 @@ jobs:
           npx --yes wrangler@4 deploy "${args[@]}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # Secrets live only in the Cloudflare dashboard, so a missing one shows up
+      # as a 500 from /api/* on the live site. Name them in the run instead.
+      - name: Check Worker secrets
+        if: github.event_name == 'push'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          have=$(npx --yes wrangler@4 secret list --format json 2>/dev/null | jq -r '.[].name' || true)
+          if [ -z "$have" ]; then echo "::warning::Couldn't list the Worker's secrets."; exit 0; fi
+          for s in SUPABASE_SECRET_KEY APP_SECRET RESEND_API_KEY VAPID_PRIVATE_KEY TURNSTILE_SECRET_KEY CRON_SECRET; do
+            if ! grep -qx "$s" <<<"$have"; then
+              echo "::warning::Worker secret $s is not set. Add it in Cloudflare → Workers & Pages → cadetcadre-web → Settings → Variables and Secrets (type Secret). See docs/WORKER.md."
+            fi
+          done

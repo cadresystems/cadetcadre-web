@@ -1,8 +1,4 @@
 @import "tailwindcss";
-@import '@fontsource/rajdhani/500.css';
-@import '@fontsource/rajdhani/600.css';
-@import '@fontsource/rajdhani/700.css';
-@import '@fontsource-variable/inter/index.css';
 
 /* ── CadetCadre brand theme ──────────────────────────────────────────────────
    The portal pages were written against Tailwind's stock palette (yellow
