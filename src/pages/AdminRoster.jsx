@@ -42,6 +42,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { printRoster } from '../utils/printRoster';
 import { groupByLet } from '../utils/groupByLet';
 import { exportCSV } from '../utils/exportCSV';
+import { usePerms } from '../lib/usePerms';
 
 // Maps a secondary-position label to the team keyword used in /admin/teams?team=
 function teamKeyFromPosition(pos) {
@@ -167,16 +168,18 @@ const AdminRoster = ({ hideHeader = false }) => {
   // S6/S7 can see all companies (canManageAll=true for queries) but cannot modify.
   // company_master_sergeant is view-only here — edit rights limited to Cadet Challenge.
   const canViewOwn    = role === 'company_master_sergeant';
-  const canEdit       = role !== 's7_special_projects' && role !== 's6_technology'
-    && role !== 'company_master_sergeant'
-    && (canManageAll || canManageOwn || canS1Edit);
+  // Edit member records (role permission): battalion level (70+) edits every
+  // company, company roles their own (the database enforces the same scope).
+  const { can } = usePerms();
+  const canEditMembers = can('edit_members');
+  const canEdit       = canEditMembers;
   const myCompany     = userData?.company || '';
 
   // Self-edit security: this account is exempt if they hold a top-level role.
   // All other accounts are blocked from editing authority fields on their own entry.
   const isSelfEditExempt = SELF_EDIT_EXEMPT_ROLES.includes(role);
   // Battalion S1 (70+) can review and approve pending deletion requests.
-  const canApproveDeletion = userLevel >= STAFF_LEVEL;
+  const canApproveDeletion = canEditMembers && userLevel >= STAFF_LEVEL;
 
   // Staff default to the Battalion tab; company command default to their own company.
   // Persists last-used company across profile visits via sessionStorage.
@@ -965,7 +968,7 @@ const AdminRoster = ({ hideHeader = false }) => {
     </div>
   );
 
-  if (!canManageOwn && !canManageAll && !canViewOwn && !canS1Edit) return (
+  if (!canManageOwn && !canManageAll && !canViewOwn && !canS1Edit && !can('view_roster') && !canEditMembers) return (
     <div className="min-h-screen flex items-center justify-center p-8 text-center">
       <div>
         <UserCircle className="mx-auto text-yellow-500 mb-4" size={40} />
@@ -1188,7 +1191,7 @@ const AdminRoster = ({ hideHeader = false }) => {
                 </button>
               </>
             )}
-            {!forceReadOnly && userLevel >= ADMIN_LEVEL && !entry.graduated && (
+            {!forceReadOnly && canEditMembers && userLevel >= STAFF_LEVEL && !entry.graduated && (
               <button
                 onClick={() => setGraduateConf({ id: entry.id, fullName: entry.fullName })}
                 title="Mark as graduated"
@@ -1381,7 +1384,7 @@ const AdminRoster = ({ hideHeader = false }) => {
               <Printer size={13} /> Print Roster
             </button>
           )}
-          {userLevel >= ADMIN_LEVEL && rosterEntries.some(e => !e.cadetNumber) && (
+          {canEditMembers && userLevel >= STAFF_LEVEL && rosterEntries.some(e => !e.cadetNumber) && (
             <button
               onClick={handleBackfillIds}
               disabled={backfilling}
@@ -1392,7 +1395,7 @@ const AdminRoster = ({ hideHeader = false }) => {
               {backfilling ? 'Assigning…' : 'Assign IDs'}
             </button>
           )}
-          {userLevel >= STAFF_LEVEL && (
+          {can('edit_website') && (
             <button
               onClick={handleSyncLeadership}
               disabled={syncingLeadership}

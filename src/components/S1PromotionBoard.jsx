@@ -44,6 +44,7 @@ import { normalizeCompany } from '../utils/normalizeCompany';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { groupByLet } from '../utils/groupByLet';
 import DatePicker from './DatePicker';
+import { usePerms } from '../lib/usePerms';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -484,7 +485,7 @@ function ScoreTableRow({ scoreDoc, canEdit, canEditEC, isLocked = false, formsOk
 }
 
 // ── Main component ─────────────────────────────────────────────────────────────
-const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLevel, isS1 }) => {
+const S1PromotionBoard = ({ userData, role, myCompany, isBattalionLevel, isS1 }) => {
   const { user } = useAuth();
   const { companies } = useCompanies();
   const confirm = useConfirm();
@@ -492,7 +493,10 @@ const S1PromotionBoard = ({ userData, role, userLevel, myCompany, isBattalionLev
   // ── Access flags ─────────────────────────────────────────────────────────────
   const canCreateBoard = isS1;
   // Battalion staff (L70+) can edit all scores; company top-3 (CC/XO/1SG) edit own company only.
-  const canEnterScores = ['company_xo', 'company_1sg', 'company_commander'].includes(role) || userLevel >= STAFF_LEVEL;
+  // Run promotion and scholarship boards (role permission): company roles
+  // score their own company, battalion level all of them.
+  const { can } = usePerms();
+  const canEnterScores = can('run_boards');
   const canCloseBoard  = isS1;
   const canUseTesting  = TESTING_ROLES.includes(role);
 

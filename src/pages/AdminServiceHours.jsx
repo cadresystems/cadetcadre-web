@@ -4,6 +4,7 @@
 // JROTC keeps its rules: command 45+ log their own, staff 70+ review.
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { hasPermission } from '../lib/permissions';
 import { supabase } from '../lib/supabase';
 import { live, must } from '../lib/db';
 import { rowsToDocs } from '../lib/rows';
@@ -245,7 +246,8 @@ export default function AdminServiceHours({ hideHeader = false }) {
   const setOrgId = hideHeader ? setLocalOrgId : setActiveOrg;
   const org = hoursOrgs.find(o => o.id === orgId) || hoursOrgs.find(o => o.template === 'jrotc') || hoursOrgs[0] || null;
   const rules = hoursRules(org);
-  const canReview = !!org && org.level >= rules.approveLevel;
+  // "Manage service hours" (Roles & Permissions) reviews and logs for others.
+  const canReview = !!org && hasPermission(org.perms, 'manage_service_hours');
   const canSubmit = !!org && org.level >= rules.submitLevel;
 
   const uid = user?.uid;

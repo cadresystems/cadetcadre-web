@@ -32,6 +32,8 @@ import {
   Wrench,
 } from 'lucide-react';
 import { featureOn } from '../lib/permissions';
+import { usePerms } from '../lib/usePerms';
+import { PERSONNEL_PERMS, PUBLISHING_PERMS } from '../lib/hubPerms';
 import { useSetupStatus } from '../lib/setup';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import { clearDeviceTrust, isDeviceTrusted } from '../hooks/useIdleLogout';
@@ -117,24 +119,17 @@ const AdminSidebar = ({
   };
 
   const userLevel = ROLE_HIERARCHY[role] || 0;
-  const canEditSite = useCanEditSite(user, role, userLevel);
+  // Links follow the role's permission checkboxes (/admin/roles); the pages
+  // and the database check the same permissions (src/lib/usePerms.js).
+  const { can, canAny } = usePerms();
+  const canEditSite = useCanEditSite(user, can('edit_website'));
   const isCommander    = userLevel >= COMMAND_LEVEL;
-  const isTopFour      = userLevel >= ADMIN_LEVEL;
-  const isStaffOrS4    = userLevel >= STAFF_LEVEL;
   const isS1S3Assistant = role === 'company_s1_assistant' || role === 'company_s3_assistant';
-  const isRestrictedCmd = role === 'sergeant_major' || role === 'battalion_commander' || role === 'battalion_csm';
 
-  const UNIFORM_ROLES = ['company_s4_assistant', 'company_commander', 'company_xo', 'company_1sg', 'company_master_sergeant', 's4_logistics'];
-  const canSeeUniforms = UNIFORM_ROLES.includes(role) || userLevel >= ADMIN_LEVEL;
-
-  const CHALLENGE_ROLES = ['company_s1_assistant', 'company_s3_assistant'];
-
-  const FUNDRAISER_FULL_ROLES = [
-    's1_adjutant', 's3_operations',
-    'battalion_xo', 'battalion_csm', 'battalion_commander',
-    'company_commander', 'company_xo', 'company_1sg', 'company_master_sergeant',
-  ];
-  const hasFullFundraiserAccess = FUNDRAISER_FULL_ROLES.includes(role) || userLevel >= STAFF_LEVEL;
+  const canSeeUniforms = can('manage_supply') || userLevel >= COMMAND_LEVEL;
+  const canSeePersonnel = canAny(PERSONNEL_PERMS);
+  const canSeePublishing = canAny(PUBLISHING_PERMS);
+  const hasFullFundraiserAccess = can('manage_fundraisers');
 
   const S1_TRACKER_ROLES = [
     's1_adjutant', 's3_operations', 'battalion_xo',
@@ -143,10 +138,11 @@ const AdminSidebar = ({
   ];
   const canSeeS1 = S1_TRACKER_ROLES.includes(role) || userLevel >= 5;
   const canSeeS2 = role === 's2_intelligence' || role === 'company_s2_assistant' || userLevel >= ADMIN_LEVEL;
-  const canSeeS3 = userLevel >= 20;
+  const canSeeS3 = userLevel >= 20 || can('manage_events');
   const canSeeS4 = canSeeUniforms;
-  const canSeeS5 = role === 's5_public_affairs' || role === 'company_s5_assistant' || (isTopFour && !isRestrictedCmd);
-  const canSeeS6 = role === 's6_technology' || role === 'company_s6_assistant' || role === 's5_public_affairs' || userLevel >= ADMIN_LEVEL;
+  const canSeeS5 = role === 's5_public_affairs' || role === 'company_s5_assistant' || userLevel >= ADMIN_LEVEL;
+  const canSeeS6 = role === 's6_technology' || role === 'company_s6_assistant' || role === 's5_public_affairs' || userLevel >= ADMIN_LEVEL
+    || canAny('view_stats', 'view_activity_log');
 
   // A JROTC account still waiting for staff approval can only use the club
   // pages (see clubRoute in App.jsx), so its nav shows just those.
@@ -332,15 +328,15 @@ const AdminSidebar = ({
             <div className="h-8 bg-white/5 animate-pulse rounded-lg" />
             <div className="h-8 bg-white/5 animate-pulse rounded-lg" />
           </div>
-        ) : isCommander && (
+        ) : (isCommander || canSeePersonnel || canSeePublishing || can('post_announcements') || hasFullFundraiserAccess) && (
           <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>
-            {navLink('/admin/personnel', Users2, 'Personnel Hub')}
-            {(canSeeS1 || canSeeS2 || canSeeS3 || canSeeS4 || canSeeS5 || canSeeS6) && navLink('/admin/staff', Briefcase, 'Staff Shops')}
-            {on('events') && navLink('/admin/leadership-calendar', CalendarDays, 'Leadership Cal')}
-{hasFullFundraiserAccess && on('logistics') && navLink('/admin/fundraiser', Heart, 'Fundraiser')}
-            {(role === 's5_public_affairs' || role === 's6_technology' || (isTopFour && !isRestrictedCmd) || isStaffOrS4) && navLink('/admin/publishing', Globe, 'Publishing Hub')}
-            {on('announcements') && userLevel < STAFF_LEVEL && userData?.company && navLink('/admin/announcements', Megaphone, 'Announcements')}
-            {on('announcements') && (role === 's5_public_affairs' || role === 's6_technology' || isTopFour) && navLink('/admin/announcements', Megaphone, 'Global Broadcast')}
+            {canSeePersonnel && !isS1S3Assistant && navLink('/admin/personnel', Users2, 'Personnel Hub')}
+            {isCommander && (canSeeS1 || canSeeS2 || canSeeS3 || canSeeS4 || canSeeS5 || canSeeS6) && navLink('/admin/staff', Briefcase, 'Staff Shops')}
+            {isCommander && on('events') && navLink('/admin/leadership-calendar', CalendarDays, 'Leadership Cal')}
+            {hasFullFundraiserAccess && on('logistics') && navLink('/admin/fundraiser', Heart, 'Fundraiser')}
+            {canSeePublishing && navLink('/admin/publishing', Globe, 'Publishing Hub')}
+            {on('announcements') && can('post_announcements') && userLevel < STAFF_LEVEL && userData?.company && navLink('/admin/announcements', Megaphone, 'Announcements')}
+            {on('announcements') && can('post_announcements') && userLevel >= STAFF_LEVEL && navLink('/admin/announcements', Megaphone, 'Global Broadcast')}
           </div>
         )}
 
@@ -354,7 +350,7 @@ const AdminSidebar = ({
         {/* ── S1 / S3 ASSISTANT ──────────────────────────────── */}
         {isS1S3Assistant && (
           <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>
-            {navLink('/admin/personnel', Users2, 'Personnel Hub')}
+            {canSeePersonnel && navLink('/admin/personnel', Users2, 'Personnel Hub')}
             {navLink('/admin/staff', Briefcase, 'Staff Shops')}
           </div>
         )}
@@ -367,16 +363,16 @@ const AdminSidebar = ({
         {/* ── MY TOOLS ───────────────────────────────────────── */}
         <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? '' : 'space-y-0.5'}`}>
           {on('boards') && navLink('/admin/scholarships', GraduationCap, 'Scholarships')}
-          {on('teams') && isCommander && !['company_master_sergeant', 'company_1sg', 'company_xo', 'company_commander'].includes(role) && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
+          {on('teams') && can('manage_teams') && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
         </div>
 
         </>
         )}
 
-        {/* ── SCHOOL SETUP (instructors and school admins) ───── */}
-        {!pendingApproval && setupStatus?.can_setup && (
+        {/* ── SCHOOL SETUP (instructors and school admins; Manage roles opens the role editor) ── */}
+        {!pendingApproval && (setupStatus?.can_setup || (!clubOrg && can('manage_roles'))) && (
           <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? '' : 'space-y-0.5'}`}>
-            {navLink('/admin/setup', Wrench, 'School Setup')}
+            {setupStatus?.can_setup && navLink('/admin/setup', Wrench, 'School Setup')}
             {navLink('/admin/roles', ShieldCheck, 'Roles & Permissions')}
           </div>
         )}

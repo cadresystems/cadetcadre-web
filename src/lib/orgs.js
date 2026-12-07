@@ -12,6 +12,11 @@ import { useAuth } from '../contexts/AuthContext';
 export const LEADER_LEVEL = 70;
 export const ORG_ADMIN_LEVEL = 80;
 
+// Permissions that open an organization's Manage panel (members, settings).
+export const ORG_MANAGE_PERMS = ['approve_members', 'assign_roles', 'remove_members', 'edit_members', 'manage_settings'];
+// o is a row from useMyOrganizations (perms = the role's ticked boxes).
+export const managesOrg = (o) => !!o && (o.perms || []).some(p => p === 'administrator' || ORG_MANAGE_PERMS.includes(p));
+
 // Service-hours rules for an organization (defaults match the database).
 export function hoursRules(org) {
   const s = org?.settings?.service_hours || {};
@@ -48,6 +53,7 @@ const toOrg = (r) => ({
   slug: r.slug, role: r.role, roleLabel: r.role_label, level: r.level || 0,
   membershipStatus: r.membership_status, title: r.title,
   terminology: r.terminology || {}, modules: r.modules || [], settings: r.settings || {},
+  perms: r.permissions || [],
 });
 
 export function useMyOrganizations() {
@@ -58,7 +64,7 @@ export function useMyOrganizations() {
     if (!uid) return undefined;
     return live(
       () => supabase.rpc('my_organizations'),
-      ['memberships', 'organizations'],
+      ['memberships', 'organizations', 'organization_roles'],
       (rows) => setState({ uid, orgs: (rows || []).map(toOrg) }),
       () => setState({ uid, orgs: [] }),
     );

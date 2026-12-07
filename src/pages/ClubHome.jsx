@@ -2,16 +2,17 @@
 //
 // Home page of the club picked in the sidebar's organization switcher: the
 // member's role, shortcuts to the club's features, and the member list.
-// Leaders (70+) and school admins also get the club's management tools.
+// Members whose role manages members or settings, and school admins, also get the club's management tools.
 // JROTC has its own home (My Record), so it never shows here.
 
 import React, { useEffect, useState } from 'react';
+import { hasPermission } from '../lib/permissions';
 import { Link, Navigate } from 'react-router-dom';
 import { CalendarDays, Clock, Loader2, Users2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { live } from '../lib/db';
 import { useActiveOrg } from '../contexts/OrgContext';
-import { useIsSchoolAdmin, useOrgRoles, LEADER_LEVEL, hoursRules } from '../lib/orgs';
+import { useIsSchoolAdmin, useOrgRoles, managesOrg, hoursRules } from '../lib/orgs';
 import { isJrotc } from '../lib/orgSwitch';
 import AdminPageHeader from '../components/AdminPageHeader';
 import PageLoader from '../platform/Loading';
@@ -72,7 +73,7 @@ export default function ClubHome() {
   if (activeOrg && isJrotc(activeOrg)) return <Navigate to="/admin/my" replace />;
   if (!club) return <Navigate to="/admin/organizations" replace />;
 
-  const leads = club.level >= LEADER_LEVEL || isSchoolAdmin;
+  const leads = managesOrg(club) || isSchoolAdmin;
   const rules = hoursRules(club);
   const active = (members || []).filter(m => m.status === 'active');
   const words = club.terminology || {};
@@ -97,7 +98,7 @@ export default function ClubHome() {
             to="/admin/service-hours"
             icon={Clock}
             label="Service hours"
-            hint={club.level >= rules.approveLevel ? 'Review and log hours'
+            hint={hasPermission(club.perms, 'manage_service_hours') ? 'Review and log hours'
               : rules.required != null ? `${rules.required} hours required this year` : 'Log your hours'}
           />
         )}

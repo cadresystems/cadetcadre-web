@@ -7,7 +7,9 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { ROLE_HIERARCHY, COMMAND_LEVEL, ADMIN_LEVEL } from '../constants';
+import { ROLE_HIERARCHY, COMMAND_LEVEL } from '../constants';
+import { usePerms } from '../lib/usePerms';
+import { PERSONNEL_TABS } from '../lib/hubPerms';
 import { BookUser, History, UserCog, Activity, Users2 } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
 import AdminRoster from './AdminRoster';
@@ -22,10 +24,15 @@ const AdminPersonnelHub = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const userLevel = ROLE_HIERARCHY[role] || 0;
 
-  const canSeeRoster    = userLevel >= COMMAND_LEVEL || CHALLENGE_ROLES.includes(role);
-  const canSeeHistory   = userLevel >= COMMAND_LEVEL;
-  const canSeeAccounts  = role === 's1_adjutant' || role === 's6_technology' || userLevel >= ADMIN_LEVEL;
-  const canSeeChallenge = CHALLENGE_ROLES.includes(role) || userLevel >= COMMAND_LEVEL;
+  const { can, canAny } = usePerms();
+
+  // Tabs follow the role's permissions (src/lib/hubPerms.js). History is
+  // read by command (45+, own company) or anyone who edits member records.
+  // Cadet Challenge stays with company S1/S3 assistants and command.
+  const canSeeRoster    = canAny(PERSONNEL_TABS.roster);
+  const canSeeHistory   = can('edit_members') || (userLevel >= COMMAND_LEVEL && can('view_roster'));
+  const canSeeAccounts  = canAny(PERSONNEL_TABS.accounts);
+  const canSeeChallenge = canAny(PERSONNEL_TABS.challenge) && (CHALLENGE_ROLES.includes(role) || userLevel >= COMMAND_LEVEL);
   const tabs = [
     { key: 'roster',    label: 'Battalion Roster', icon: BookUser, show: canSeeRoster },
     { key: 'history',   label: 'Cadet History',    icon: History,  show: canSeeHistory },

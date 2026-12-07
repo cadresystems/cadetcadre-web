@@ -4,8 +4,9 @@
 //
 //   * Members see the calendar, check themselves in with the code a leader
 //     shows during a meeting, and see their own attendance.
-//   * Leaders (settings.events.manage_level, default 70) add, edit, cancel and
-//     delete events, take attendance, open check-in and see member totals.
+//   * Roles with "Manage events" ticked (Roles & Permissions) add, edit, cancel
+//     and delete events; with "Take attendance" or "Manage events" they take
+//     attendance, open check-in and see member totals.
 //
 // ClubEventsPanel takes the club as a prop so a portal-wide org switcher can
 // drive it: <ClubEventsPanel org={activeOrg} />. The default export picks the
@@ -18,7 +19,8 @@ import { supabase } from '../lib/supabase';
 import { live, must } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import AdminPageHeader from '../components/AdminPageHeader';
-import { eventsRules, downloadCsv } from '../lib/orgs';
+import { downloadCsv } from '../lib/orgs';
+import { hasPermission } from '../lib/permissions';
 import {
   CalendarDays, Plus, MapPin, Clock, Loader2, Pencil, Trash2, Ban, RotateCcw,
   ClipboardCheck, KeyRound, X, Download, CheckCircle,
@@ -270,7 +272,7 @@ const AttendanceSheet = ({ ev, members, records }) => {
 
 // ── Event card ──────────────────────────────────────────────────────────────
 
-const EventCard = ({ ev, canManage, members, records, myRecord, onEdit }) => {
+const EventCard = ({ ev, canManage, canEditEvents, members, records, myRecord, onEdit }) => {
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState('');
   const liveNow = !ev.cancelled && ev.take_attendance && isLive(ev);
@@ -313,12 +315,14 @@ const EventCard = ({ ev, canManage, members, records, myRecord, onEdit }) => {
               <ClipboardCheck size={12} /> Attendance ({records.length}/{members.length})
             </button>
           )}
-          <button onClick={onEdit} className={`${btn} bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300`}><Pencil size={12} /> Edit</button>
-          <button onClick={() => act(() => supabase.from('org_events').update({ cancelled: !ev.cancelled }).eq('id', ev.id))}
-            className={`${btn} bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300`}>
-            {ev.cancelled ? <><RotateCcw size={12} /> Restore</> : <><Ban size={12} /> Cancel</>}
-          </button>
-          <button onClick={remove} className={`${btn} text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10`}><Trash2 size={12} /> Delete</button>
+          {canEditEvents && (<>
+            <button onClick={onEdit} className={`${btn} bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300`}><Pencil size={12} /> Edit</button>
+            <button onClick={() => act(() => supabase.from('org_events').update({ cancelled: !ev.cancelled }).eq('id', ev.id))}
+              className={`${btn} bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300`}>
+              {ev.cancelled ? <><RotateCcw size={12} /> Restore</> : <><Ban size={12} /> Cancel</>}
+            </button>
+            <button onClick={remove} className={`${btn} text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10`}><Trash2 size={12} /> Delete</button>
+          </>)}
           {err && <span className="text-xs text-red-500">{err}</span>}
         </div>
       )}
@@ -380,7 +384,10 @@ export function ClubEventsPanel({ org }) {
   const { user } = useAuth();
   const uid = user?.uid;
   const orgId = org?.id;
-  const canManage = !!org && org.level >= eventsRules(org).manageLevel;
+  // Role permissions (Roles & Permissions): "Manage events" adds, edits and
+  // deletes events; "Take attendance" (or Manage events) runs attendance.
+  const canEditEvents = !!org && hasPermission(org.perms, 'manage_events');
+  const canManage = canEditEvents || (!!org && hasPermission(org.perms, 'take_attendance'));
   const showAttendance = !!org && (org.modules || []).includes('attendance');
 
   const [events, setEvents] = useState({ key: null, rows: [] });
@@ -465,7 +472,7 @@ export function ClubEventsPanel({ org }) {
             </button>
           ))}
         </div>
-        {canManage && !editing && (
+        {canEditEvents && !editing && (
           <button onClick={() => setEditing('new')} className={`${btn} bg-yellow-500 hover:bg-yellow-400 text-slate-950 ml-auto`}>
             <Plus size={12} /> Add event
           </button>
@@ -485,12 +492,12 @@ export function ClubEventsPanel({ org }) {
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <CalendarDays size={32} className="mx-auto mb-3 opacity-40" />
           <p className="text-sm font-bold">{view === 'upcoming' ? 'Nothing on the calendar yet' : 'No past events'}</p>
-          {canManage && view === 'upcoming' && <p className="text-xs mt-1">Add your next meeting so members know when to come.</p>}
+          {canEditEvents && view === 'upcoming' && <p className="text-xs mt-1">Add your next meeting so members know when to come.</p>}
         </div>
       ) : (
         <div className="space-y-3">
           {shown.map(ev => (
-            <EventCard key={ev.id} ev={ev} canManage={canManage}
+            <EventCard key={ev.id} ev={ev} canManage={canManage} canEditEvents={canEditEvents}
               members={memberRows} records={byEvent[ev.id] || []}
               myRecord={(byEvent[ev.id] || []).find(r => r.user_id === uid)}
               onEdit={() => setEditing(ev)} />

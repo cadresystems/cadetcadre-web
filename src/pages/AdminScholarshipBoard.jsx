@@ -11,6 +11,7 @@ import {
   GraduationCap, Plus, Bookmark, BookmarkCheck, ExternalLink, Trash2,
   Calendar, DollarSign, Loader2, ChevronDown, ChevronUp, Tag,
 } from 'lucide-react';
+import { usePerms } from '../lib/usePerms';
 
 const STAFF_LEVEL_L = 70;
 
@@ -185,9 +186,9 @@ const OpportunityCard = ({ opp, uid, canEdit }) => {
 
 // ── Main ───────────────────────────────────────────────────────────────────────
 export default function AdminScholarshipBoard() {
-  const { user, role } = useAuth();
-  const userLevel = ROLE_HIERARCHY[role] || 0;
-  const canPost = userLevel >= STAFF_LEVEL_L;
+  const { user } = useAuth();
+  const { can } = usePerms();
+  const canPost = can('run_boards'); // Run promotion and scholarship boards (role permission)
 
   const [opps, setOpps] = useState([]);
   const [loading, setLoading] = useState(true);

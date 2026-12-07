@@ -4,6 +4,8 @@ import { useAuth } from './contexts/AuthContext';
 import { useIdleLogout } from './hooks/useIdleLogout';
 import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL, ADMIN_LEVEL } from './constants';
 import { canAccessRoute } from './lib/authz';
+import { usePerms } from './lib/usePerms';
+import { PERSONNEL_PERMS, PUBLISHING_PERMS } from './lib/hubPerms';
 import { useActiveOrg } from './contexts/OrgContext';
 import { isJrotc, isSharedPath, orgHome } from './lib/orgSwitch';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -106,18 +108,19 @@ const RouteFallback = () => (
   <PageLoader />
 );
 
-// Command roles whose operational scope doesn't extend to portal-management
-// pages (S2/S6 tools, media, leadership board, customization). Mirrors the
-// same constant in AdminSidebar — kept in sync manually.
-const RESTRICTED_CMD = ['sergeant_major', 'battalion_commander', 'battalion_csm'];
+// Hubs open to anyone whose role has one of their tabs' permissions
+// (src/lib/hubPerms.js; the sidebar uses the same lists).
 
 // clubRoute: pages that work for any club member, so an account still waiting
 // for JROTC approval (or a club-only account) can use them. Data stays limited
 // by row-level security to the organizations the user belongs to.
-const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, clubRoute = false }) => {
+// perm: a JROTC role permission (or a list: any of them) the page needs, from
+// the role's checkboxes at /admin/roles. Used instead of minLevel/allowedRoles.
+const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm, clubRoute = false }) => {
   const { user, role, userData, loading } = useAuth();
   const location = useLocation();
   const { orgs, activeOrg, setActiveOrg } = useActiveOrg();
+  const { canAny, loading: permsLoading } = usePerms();
 
   // Opening a JROTC page (a link, bookmark or the back button) while a club
   // is picked in the switcher moves the portal back to JROTC, so the nav
@@ -185,7 +188,10 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, clubR
   // can't express on its own, since they're tied with every other S-role at
   // STAFF_LEVEL. Top command can always override, same as everywhere else.
   // excludedRoles denies specific roles even if they meet the level threshold.
-  if (!canAccessRoute({ userLevel, role, minLevel, allowedRoles, adminLevel: ADMIN_LEVEL, excludedRoles })) {
+  if (perm) {
+    if (permsLoading) return <PageLoader />;
+    if (!canAny(perm)) return <Navigate to="/admin/my" />;
+  } else if (!canAccessRoute({ userLevel, role, minLevel, allowedRoles, adminLevel: ADMIN_LEVEL, excludedRoles })) {
     return <Navigate to="/admin/my" />;
   }
 
@@ -351,7 +357,7 @@ const AppContent = () => {
             <Route
               path="/admin/announcements"
               element={
-                <ProtectedRoute minLevel={COMMAND_LEVEL}>
+                <ProtectedRoute perm="post_announcements">
                   <AdminAnnouncements />
                 </ProtectedRoute>
               }
@@ -361,7 +367,7 @@ const AppContent = () => {
             <Route
               path="/admin/personnel/:rosterDocId"
               element={
-                <ProtectedRoute minLevel={35} allowedRoles={['company_s1_assistant', 'company_s2_assistant', 'company_s3_assistant', 'company_s4_assistant', 'company_s5_assistant', 'company_s6_assistant', 'company_s7_assistant']}>
+                <ProtectedRoute perm={PERSONNEL_PERMS}>
                   <AdminCadetProfile />
                 </ProtectedRoute>
               }
@@ -371,7 +377,7 @@ const AppContent = () => {
             <Route
               path="/admin/personnel"
               element={
-                <ProtectedRoute minLevel={COMMAND_LEVEL} allowedRoles={['company_s1_assistant', 'company_s3_assistant']}>
+                <ProtectedRoute perm={PERSONNEL_PERMS}>
                   <AdminPersonnelHub />
                 </ProtectedRoute>
               }
@@ -387,9 +393,7 @@ const AppContent = () => {
             <Route
               path="/admin/publishing"
               element={
-                <ProtectedRoute allowedRoles={[
-                  's5_public_affairs', 's6_technology',
-                ]} excludedRoles={RESTRICTED_CMD} minLevel={STAFF_LEVEL}>
+                <ProtectedRoute perm={PUBLISHING_PERMS}>
                   <AdminPublishingHub />
                 </ProtectedRoute>
               }
@@ -531,7 +535,7 @@ const AppContent = () => {
             {/* Attendance — events/practices/meetings (NOT class attendance) */}
             <Route
               path="/admin/attendance"
-              element={<ProtectedRoute minLevel={COMMAND_LEVEL}><AdminAttendance /></ProtectedRoute>}
+              element={<ProtectedRoute perm={['take_attendance', 'view_attendance']}><AdminAttendance /></ProtectedRoute>}
             />
 
             {/* Scholarship & Opportunity Board — all cadets view; staff 70+ post */}
@@ -559,7 +563,7 @@ const AppContent = () => {
             {/* Teams Private — internal roster, competition results, notes */}
             <Route
               path="/admin/teams-private"
-              element={<ProtectedRoute minLevel={COMMAND_LEVEL} excludedRoles={['company_master_sergeant', 'company_1sg', 'company_xo', 'company_commander']}><AdminTeamsPrivate /></ProtectedRoute>}
+              element={<ProtectedRoute perm="manage_teams"><AdminTeamsPrivate /></ProtectedRoute>}
             />
           </Route>
 

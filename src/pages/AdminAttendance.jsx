@@ -13,6 +13,7 @@ import {
   ClipboardList, Plus, ChevronDown, ChevronUp, Check, X,
   Calendar, Users, Loader2, ChevronRight, Minus,
 } from 'lucide-react';
+import { usePerms } from '../lib/usePerms';
 
 const STAFF_REVIEW_LEVEL = 70;
 const COMMAND_L = 45;
@@ -212,8 +213,10 @@ const SessionCard = ({ session, canEdit }) => {
 export default function AdminAttendance({ hideHeader = false }) {
   const { role } = useAuth();
   const userLevel = ROLE_HIERARCHY[role] || 0;
-  const canEdit = userLevel >= COMMAND_L;
-  const canCreate = userLevel >= STAFF_REVIEW_LEVEL;
+  // Take attendance (role permission); new sessions need battalion level.
+  const { can } = usePerms();
+  const canEdit = can('take_attendance');
+  const canCreate = canEdit && userLevel >= STAFF_REVIEW_LEVEL;
 
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);

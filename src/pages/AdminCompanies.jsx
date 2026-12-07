@@ -18,6 +18,8 @@ import { DEFAULT_VISIBILITY } from '../hooks/usePageVisibility';
 import { motion, AnimatePresence } from 'framer-motion';
 import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { usePerms } from '../lib/usePerms';
+import { PUBLISHING_TABS } from '../lib/hubPerms';
 
 // "Battalion" is a fixed designation for HQ staff — it is NOT a company and
 // must never appear in this list or be added by an admin.
@@ -28,7 +30,8 @@ const AdminCompanies = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
   // s6_technology is explicitly allowed via the route's allowedRoles; the
   // level check alone (>= 80) would block them since they sit at level 70.
-  const isAuthorized = (ROLE_HIERARCHY[role] || 0) >= ADMIN_LEVEL || role === 's6_technology';
+  const { canAny, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuthorized = canAny(PUBLISHING_TABS.companies);
 
   const [companies, setCompanies] = useState(DEFAULT_COMPANIES);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
@@ -215,7 +218,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
   );
 
   if (!user) return <Navigate to="/admin" />;
-  if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
+  if (permsLoading) return null;  if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
 
   return (
     <div className={hideHeader ? 'w-full' : 'flex-1 p-6 md:p-10 w-full'}>

@@ -22,6 +22,8 @@ import { useCompanies } from '../hooks/useCompanies';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { RosterRowSkeleton } from '../components/Skeleton';
+import { usePerms } from '../lib/usePerms';
+import { ACCOUNT_PERMS } from '../lib/hubPerms';
 
 // Keeps the battalion roster in step with a portal account ("portal is
 // master"). With createIfMissing it also links a same-name roster entry or
@@ -194,18 +196,19 @@ const AdminUsers = ({ hideHeader = false }) => {
   }, [resetCooldownSeconds > 0]);
 
   const userLevel = ROLE_HIERARCHY[role] || 0;
-  const isAuthorized = userLevel >= STAFF_LEVEL;
-  const isBattalionStaff = userLevel >= ADMIN_LEVEL || role === 's6_technology' || role === 's1_adjutant';
+  const { can, canAny, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuthorized = canAny(ACCOUNT_PERMS);
+  // Battalion staff and up see every account; company roles their company.
+  const isBattalionStaff = userLevel >= STAFF_LEVEL;
 
-  // Mirrors api/admin-update-account.js's EMAIL_MANAGER_ROLES - this is just
-  // a UI convenience gate, the endpoint itself is the real enforcement.
-  const EMAIL_MANAGER_ROLES = [
-    'senior_army_instructor', 'army_instructor',
-    'battalion_commander', 'battalion_xo', 'battalion_csm', 'sergeant_major',
-    's1_adjutant', 's6_technology'
-  ];
+  // Mirrors permissionsForAction in api/admin-update-account.js - this is
+  // just a UI convenience gate, the endpoint itself is the real enforcement.
+  const canApprove = can('approve_members');
+  const canAssignRoles = can('assign_roles');
+  const canEditMembers = can('edit_members');
+  const canRemove = can('remove_members');
   const canManageLoginFor = (targetRole) =>
-    EMAIL_MANAGER_ROLES.includes(role) && (ROLE_HIERARCHY[targetRole] || 0) < userLevel;
+    (canEditMembers || canRemove) && (ROLE_HIERARCHY[targetRole] || 0) < userLevel;
 
   // Only show roles strictly below the current user's own level — prevents
   // privilege-cloning (setting someone to your own or a higher role).
@@ -685,6 +688,7 @@ const AdminUsers = ({ hideHeader = false }) => {
     </div>
   );
   
+  if (permsLoading) return null;  
   if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
 
   // Fallback to accountType for pending instructor records where role may be
@@ -781,7 +785,7 @@ const AdminUsers = ({ hideHeader = false }) => {
         </div>
 
       {/* ─── Access Code Management (Admin-level only) ─── */}
-      {userLevel >= ADMIN_LEVEL && (
+      {canApprove && (
         <div className="mt-12 bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-8 rounded-3xl space-y-5">
           <div className="flex items-center gap-3 mb-1">
             <ShieldAlert size={18} className="text-yellow-600 dark:text-yellow-500 shrink-0" />
@@ -1059,7 +1063,7 @@ const AdminUsers = ({ hideHeader = false }) => {
 
                 <div className="md:col-span-2 space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Access Role (Determines Permission Level)</label>
-                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})}>
+                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.role} disabled={!canAssignRoles && !!editingRecord} title={!canAssignRoles && editingRecord ? 'Your role needs the "Assign roles and ranks" permission' : undefined} onChange={e => setFormData({...formData, role: e.target.value})}>
                     {ROLE_OPTIONS.map(([slug, label]) => (
                       <option key={slug} value={slug} className="bg-white dark:bg-slate-900">
                         {label} (Level {ROLE_HIERARCHY[slug]})
@@ -1086,7 +1090,8 @@ const AdminUsers = ({ hideHeader = false }) => {
                   <div className="md:col-span-2 flex gap-3 mt-4">
                     <button
                       type="submit"
-                      disabled={isSaving}
+                      disabled={isSaving || !canApprove}
+                      title={canApprove ? undefined : 'Your role needs the "Approve new members" permission'}
                       className="flex-1 bg-green-600 hover:bg-green-500 text-white font-black uppercase py-5 rounded-2xl transition-all text-sm shadow-lg shadow-green-600/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       {isSaving ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle2 size={17} />}
@@ -1095,14 +1100,14 @@ const AdminUsers = ({ hideHeader = false }) => {
                     <button
                       type="button"
                       onClick={handleDenyAccount}
-                      disabled={isSaving}
+                      disabled={isSaving || !canApprove}
                       className="flex-1 bg-red-600 hover:bg-red-500 text-white font-black uppercase py-5 rounded-2xl transition-all text-sm shadow-lg shadow-red-600/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       <X size={17} /> Deny Account
                     </button>
                   </div>
                 ) : (
-                  <button type="submit" disabled={isSaving} className="md:col-span-2 w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-2xl hover:bg-yellow-400 transition-all mt-4 text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                  <button type="submit" disabled={isSaving || (editingRecord ? !canEditMembers : !canApprove)} className="md:col-span-2 w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-2xl hover:bg-yellow-400 transition-all mt-4 text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
                     {isSaving ? <Loader2 size={18} className="animate-spin" /> : null}
                     {isSaving ? 'Saving…' : editingRecord ? 'Update Record' : 'Authorize & Add to Roster'}
                   </button>
@@ -1180,8 +1185,8 @@ const AdminUsers = ({ hideHeader = false }) => {
                     <p className="text-[10px] text-red-500 font-bold mt-2">{resetMfaStatus}</p>
                   )}
 
-                  {/* DANGER ZONE */}
-                  <div className="mt-8 pt-8 border-t border-red-500/20 space-y-4">
+                  {/* DANGER ZONE (Remove or suspend members) */}
+                  {canRemove && <div className="mt-8 pt-8 border-t border-red-500/20 space-y-4">
                     <h3 className="text-[10px] font-black uppercase text-red-500 tracking-widest">Danger Zone</h3>
 
                     <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -1219,7 +1224,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                     {deleteAccountStatus && deleteAccountStatus !== 'working' && (
                       <p className="text-[10px] text-red-500 font-bold">{deleteAccountStatus}</p>
                     )}
-                  </div>
+                  </div>}
                 </div>
               )}
             </motion.div>

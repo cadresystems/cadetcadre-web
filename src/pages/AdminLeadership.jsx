@@ -14,6 +14,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { useConfirm } from '../contexts/ConfirmContext';
+import { usePerms } from '../lib/usePerms';
 
 const INSTRUCTOR_TYPES = ["SAI", "AI"];
 
@@ -42,7 +43,8 @@ const initialInstructorForm = { type: 'SAI', name: '' };
 const AdminLeadership = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
   const confirm = useConfirm();
-  const isAuthorized = (ROLE_HIERARCHY[role] || 0) >= STAFF_LEVEL;
+  const { can, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuthorized = can('edit_website');
 
   const [activeTab, setActiveTab]       = useState('leadership');
   const [leadership, setLeadership]     = useState([]);
@@ -239,7 +241,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
   }
 
   if (authLoading) return null;
-  if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
+  if (permsLoading) return null;  if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
 
   return (
     <div className={hideHeader ? 'w-full' : 'flex-1 p-6 md:p-10 w-full'}>

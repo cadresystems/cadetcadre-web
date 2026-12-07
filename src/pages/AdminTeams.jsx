@@ -13,6 +13,7 @@ import {
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { usePerms } from '../lib/usePerms';
 
 const AdminTeams = ({ hideHeader = false }) => {
   const { user, role, userData, loading: authLoading } = useAuth();
@@ -32,8 +33,9 @@ const AdminTeams = ({ hideHeader = false }) => {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [personnel, setPersonnel] = useState([]);
 
-  const userLevel = ROLE_HIERARCHY[role] || 0;
-  const isPowerUser = userLevel >= STAFF_LEVEL;
+  // Manage teams (role permission) edits every team; team commanders edit theirs.
+  const { can, loading: permsLoading } = usePerms();
+  const isPowerUser = can('manage_teams');
   const userEmail = user?.email?.toLowerCase().trim();
 
   // Computed before the effects below since one of them depends on
@@ -211,6 +213,7 @@ const AdminTeams = ({ hideHeader = false }) => {
     );
   }
 
+  if (permsLoading) return null;
   if (!isAuthorized && !dataLoading) return <Navigate to="/admin/dashboard" replace />;
 
   return (

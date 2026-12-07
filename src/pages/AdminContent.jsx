@@ -12,6 +12,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { usePerms } from '../lib/usePerms';
 
 const TABS = [
   { id: 'cadet-info',     label: 'General Info' },
@@ -25,7 +26,8 @@ const labelClass = "text-[10px] font-black uppercase text-slate-400 dark:text-sl
 
 const AdminContent = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
-  const isAuthorized = role === 's5_public_affairs' || role === 's6_technology' || (ROLE_HIERARCHY[role] || 0) >= ADMIN_LEVEL;
+  const { can, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuthorized = can('edit_website');
 
   const [activeTab, setActiveTab] = useState('cadet-info');
   const [dataLoading, setDataLoading] = useState(true);
@@ -101,6 +103,7 @@ const AdminContent = ({ hideHeader = false }) => {
     );
   }
 
+  if (permsLoading) return null;
   if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
 
   return (

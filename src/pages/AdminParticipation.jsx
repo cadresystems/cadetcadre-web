@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import AdminPageHeader from '../components/AdminPageHeader';
 import CadetSearch from '../components/CadetSearch';
 import DatePicker from '../components/DatePicker';
+import { usePerms } from '../lib/usePerms';
 
 const ic = 'w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-3 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white';
 const lc = 'text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1 block mb-1';
@@ -49,7 +50,10 @@ const emptyEventForm = { name: '', eventType: EVENT_TYPES[0], date: '', notes: '
 const AdminParticipation = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
   const myLevel = ROLE_HIERARCHY[role] || 0;
-  const canLog  = myLevel >= STAFF_LEVEL;
+  // Take attendance (role permission) at battalion level logs participation.
+  const { canAny } = usePerms();
+  const canLog  = myLevel >= STAFF_LEVEL && canAny('take_attendance', 'manage_events');
+  const canRead = canAny('view_attendance', 'take_attendance', 'manage_events');
 
   const [events,   setEvents]   = useState([]);
   const [entries,  setEntries]  = useState([]);
@@ -76,7 +80,7 @@ const AdminParticipation = ({ hideHeader = false }) => {
 
   // Load events
   useEffect(() => {
-    if (!canLog && myLevel < 45) return;
+    if (!canRead) return;
     return live(
       () => supabase.from('participation_events').select('*').order('date', { ascending: false }),
       ['participation_events'],
@@ -86,17 +90,17 @@ const AdminParticipation = ({ hideHeader = false }) => {
       },
       () => setLoading(false)
     );
-  }, [canLog, myLevel]);
+  }, [canRead]);
 
   // Load all entries
   useEffect(() => {
-    if (!canLog && myLevel < 45) return;
+    if (!canRead) return;
     return live(
       () => supabase.from('participation_entries').select('*').order('logged_at', { ascending: true }),
       ['participation_entries'],
       rows => setEntries(rowsToDocs(rows, ['loggedAt']))
     );
-  }, [canLog, myLevel]);
+  }, [canRead]);
 
   // Load roster cadets (all active) for the add-cadet search
   useEffect(() => {

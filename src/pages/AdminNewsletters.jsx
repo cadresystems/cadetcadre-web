@@ -15,6 +15,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { motion, AnimatePresence } from 'framer-motion';
 import { uploadPdfToStorage } from '../utils/storageUpload';
 import DatePicker from '../components/DatePicker';
+import { usePerms } from '../lib/usePerms';
 
 const EMPTY_FORM = {
   title: '', issue: '', date: '', summary: '', body: '',
@@ -36,7 +37,8 @@ const AdminNewsletters = ({ hideHeader = false }) => {
   // Wait until auth+Firestore loading is done before evaluating authorization.
   // role is null until the Firestore snapshot resolves; evaluating early would
   // cause isAuthorized = false and fire the redirect on every initial render.
-  const isAuthorized = !authLoading && (ROLE_HIERARCHY[role] || 0) >= STAFF_LEVEL;
+  const { can, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuthorized = !authLoading && !permsLoading && can('publish_newsletters');
 
   const [newsletters, setNewsletters] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
@@ -156,6 +158,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
     );
   }
 
+  if (permsLoading) return null;
   if (!isAuthorized && !authLoading) return <Navigate to="/admin/dashboard" replace />;
 
   return (

@@ -38,8 +38,10 @@ const ROLE_HIERARCHY = {
 export function permissionsForAction(type, { roleChange = false, targetApproved = true } = {}) {
   switch (type) {
     case 'suspend-account':
-    case 'delete-account':
       return ['remove_members'];
+    case 'delete-account':
+      // Denying a sign-up deletes it: that's part of approving members.
+      return targetApproved === false ? ['approve_members'] : ['remove_members'];
     case 'create-account':
     case 'welcome-notification':
       return ['approve_members'];

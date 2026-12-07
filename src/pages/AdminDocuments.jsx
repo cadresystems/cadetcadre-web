@@ -13,6 +13,7 @@ import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { motion, AnimatePresence } from 'framer-motion';
 import { uploadPdfSigned } from '../utils/cloudinarySignedUpload';
+import { usePerms } from '../lib/usePerms';
 
 // Same unsigned-upload pattern as AdminLeadership.jsx's portrait uploads -
 // this app hosts all uploaded files on Cloudinary rather than Firebase
@@ -40,7 +41,8 @@ const docHref = (url) =>
 
 const AdminDocuments = ({ hideHeader = false }) => {
   const { user, role, userData, loading: authLoading } = useAuth();
-  const isAuthorized = role === 's5_public_affairs' || role === 's6_technology' || (ROLE_HIERARCHY[role] || 0) >= ADMIN_LEVEL;
+  const { can, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuthorized = can('manage_documents');
 
   const [documents, setDocuments] = useState([]);
   const [localDocs, setLocalDocs] = useState([]);
@@ -256,6 +258,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
     );
   }
 
+  if (permsLoading) return null;
   if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
 
   return (

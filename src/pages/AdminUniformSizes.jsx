@@ -58,6 +58,7 @@ import { printRoster } from '../utils/printRoster';
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminPageHeader from '../components/AdminPageHeader';
 import CadetSearch from '../components/CadetSearch';
+import { usePerms } from '../lib/usePerms';
 
 // ── Sizing constants ───────────────────────────────────────────────────────────
 
@@ -171,10 +172,13 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
 
   const userLevel      = ROLE_HIERARCHY[role] || 0;
   const myCompany      = userData?.company || '';
-  const canInput       = INPUT_ROLES.includes(role) || userLevel >= VIEW_ALL_LEVEL;
+  // Manage uniforms and supply requests (role permission): company roles
+  // enter their own company, battalion level (70+) every company.
+  const { can } = usePerms();
+  const canInput       = can('manage_supply');
   const canFinalize    = role === FINALIZE_ROLE;
   const canAcknowledge = role === ACKNOWLEDGE_ROLE;
-  const canViewAll     = role === ACKNOWLEDGE_ROLE || userLevel >= VIEW_ALL_LEVEL;
+  const canViewAll     = canInput && userLevel >= 70;
   const canDelete      = canViewAll;
 
   // ── UI state ─────────────────────────────────────────────────────────────────

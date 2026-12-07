@@ -12,6 +12,7 @@ import {
   TrendingUp, CheckCircle2, Clock, DollarSign, Flag, SlidersHorizontal,
 } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { usePerms } from '../lib/usePerms';
 
 const DEFAULT_FLAG_REQUIREMENT = 30;
 
@@ -63,10 +64,11 @@ const SectionCard = ({ icon: Icon, title, children, action }) => (
 );
 
 const AdminStats = ({ hideHeader = false }) => {
-  const { role, loading: authLoading } = useAuth();
+  const { loading: authLoading } = useAuth();
   const { companies: FUNDRAISER_COMPANIES } = useCompanies();
   const navigate = useNavigate();
-  const isAuthorized = (ROLE_HIERARCHY[role] || 0) >= STAFF_LEVEL;
+  const { can, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuthorized = can('view_stats');
 
   // roster = full battalion roster (source of truth for headcounts)
   // users  = portal accounts (subset — used for growth-over-time only)
@@ -117,6 +119,7 @@ const AdminStats = ({ hideHeader = false }) => {
     );
   }
 
+  if (permsLoading) return null;
   if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
 
   // --- ROSTER BREAKDOWN (uses full `roster` collection, not portal accounts) ---

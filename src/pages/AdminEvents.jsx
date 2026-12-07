@@ -21,6 +21,7 @@ import {
 import AdminPageHeader from '../components/AdminPageHeader';
 import DatePicker from '../components/DatePicker';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL, JROTC_POSITIONS } from '../constants';
+import { usePerms } from '../lib/usePerms';
 
 const inputClass =
   'w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-3 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white transition-colors';
@@ -343,7 +344,9 @@ const AdminEvents = ({ hideHeader = false }) => {
   const confirm = useConfirm();
   const { companies } = useCompanies();
   const userLevel     = ROLE_HIERARCHY[role] || 0;
-  const canEditAny    = userLevel >= ADMIN_LEVEL;
+  // Create and edit events (role permission) edits every event; others their own.
+  const { can } = usePerms();
+  const canEditAny    = can('manage_events');
   const canSetPrivate = userLevel >= COMMAND_LEVEL;
   const isBattalion   = userLevel >= STAFF_LEVEL;
   const myCompany     = userData?.company;
@@ -660,8 +663,8 @@ const AdminEvents = ({ hideHeader = false }) => {
 
         {upcoming.map(ev => {
           const canManage = ev._isPrivate
-            ? (canEditAny || (isBattalion && ev.createdByUid === user?.uid))
-            : (canEditAny || isBattalion || ev.createdByUid === user?.uid);
+            ? canEditAny
+            : (canEditAny || ev.createdByUid === user?.uid);
           return (
             <EventRow
               key={ev.id + (ev._isPrivate ? '-priv' : '')}
@@ -710,8 +713,8 @@ const AdminEvents = ({ hideHeader = false }) => {
             <div className="mt-2 space-y-2">
               {past.map(ev => {
                 const canManage = ev._isPrivate
-                  ? (canEditAny || (isBattalion && ev.createdByUid === user?.uid))
-                  : (canEditAny || isBattalion || ev.createdByUid === user?.uid);
+                  ? canEditAny
+                  : (canEditAny || ev.createdByUid === user?.uid);
                 return (
                   <EventRow
                     key={ev.id + (ev._isPrivate ? '-priv' : '')}

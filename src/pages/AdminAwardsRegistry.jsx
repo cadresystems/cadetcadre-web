@@ -25,6 +25,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { usePerms } from '../lib/usePerms';
 
 // ── Item type definitions ──────────────────────────────────────────────────────
 const ITEM_TYPES = {
@@ -251,9 +252,12 @@ const SortableRow = ({ item, showCategory = true }) => {
 const AdminAwardsRegistry = ({ hideHeader = false }) => {
   const { user, role, userData, authLoading } = useAuth();
   const userLevel = ROLE_HIERARCHY[role] || 0;
-  const canView   = userLevel >= COMMAND_LEVEL;
-  const canManage = userLevel >= STAFF_LEVEL;
-  const canDelete = userLevel >= ADMIN_LEVEL;
+  // Manage awards and ribbons (role permission); changing the catalog and
+  // past awards needs battalion level, like the database rules.
+  const { can } = usePerms();
+  const canView   = userLevel >= COMMAND_LEVEL || can('manage_awards');
+  const canManage = can('manage_awards') && userLevel >= STAFF_LEVEL;
+  const canDelete = canManage;
 
   usePageMeta({
     title: 'Awards Registry',

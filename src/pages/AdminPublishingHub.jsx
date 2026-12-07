@@ -7,8 +7,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
+import { usePerms } from '../lib/usePerms';
+import { PUBLISHING_TABS } from '../lib/hubPerms';
 import {
   Users, FileText, FolderOpen, Newspaper, Image, Building2, Globe, ShieldAlert
 } from 'lucide-react';
@@ -21,24 +21,17 @@ import AdminPhotos from './AdminPhotos';
 import AdminTeams from './AdminTeams';
 import AdminCompanies from './AdminCompanies';
 
-const RESTRICTED_CMD = ['sergeant_major', 'battalion_commander', 'battalion_csm'];
-
 const AdminPublishingHub = () => {
-  const { role } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const userLevel = ROLE_HIERARCHY[role] || 0;
-
-  const isTopFour       = userLevel >= 70;
-  const isRestrictedCmd = RESTRICTED_CMD.includes(role);
-  const isStaffOrS4     = userLevel >= STAFF_LEVEL;
-
-  const canSeeLeadership  = role === 's5_public_affairs' || (isTopFour && !isRestrictedCmd);
-  const canSeeContent     = role === 's5_public_affairs' || role === 's6_technology' || (isTopFour && !isRestrictedCmd);
-  const canSeeDocuments   = role === 's5_public_affairs' || role === 's6_technology' || (isTopFour && !isRestrictedCmd);
-  const canSeeNewsletters = role === 's5_public_affairs' || (isTopFour && !isRestrictedCmd);
-  const canSeePhotos      = role === 's5_public_affairs' || role === 's6_technology' || (isTopFour && !isRestrictedCmd);
-  const canSeeTeams       = isStaffOrS4 && role !== 's1_adjutant';
-  const canSeeCompanies   = role === 's6_technology' || (isTopFour && !isRestrictedCmd);
+  // Each tab follows the role's permissions (src/lib/hubPerms.js).
+  const { canAny } = usePerms();
+  const canSeeLeadership  = canAny(PUBLISHING_TABS.leadership);
+  const canSeeContent     = canAny(PUBLISHING_TABS.content);
+  const canSeeDocuments   = canAny(PUBLISHING_TABS.documents);
+  const canSeeNewsletters = canAny(PUBLISHING_TABS.newsletters);
+  const canSeePhotos      = canAny(PUBLISHING_TABS.photos);
+  const canSeeTeams       = canAny(PUBLISHING_TABS.teams);
+  const canSeeCompanies   = canAny(PUBLISHING_TABS.companies);
 
   const tabs = [
     { key: 'leadership',  label: 'Leadership',    icon: Users,        show: canSeeLeadership },

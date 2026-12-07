@@ -12,6 +12,7 @@ import {
   Trophy, Plus, Trash2, Star, Medal, Award, Zap, Loader2,
   Eye, EyeOff, ChevronDown, ChevronUp,
 } from 'lucide-react';
+import { usePerms } from '../lib/usePerms';
 
 const STAFF_LEVEL_L = 70;
 
@@ -161,9 +162,9 @@ const AchievementCard = ({ item, canEdit }) => {
 
 // ── Main ───────────────────────────────────────────────────────────────────────
 export default function AdminAchievementWall() {
-  const { user, role } = useAuth();
-  const userLevel = ROLE_HIERARCHY[role] || 0;
-  const canEdit = userLevel >= STAFF_LEVEL_L;
+  const { user } = useAuth();
+  const { can } = usePerms();
+  const canEdit = can('manage_awards'); // Manage awards and ribbons (role permission)
 
   const [achievements, setAchievements] = useState([]);
   const [loading, setLoading] = useState(true);

@@ -44,6 +44,7 @@ import { GraduationCap, Printer } from 'lucide-react';
 import { printRoster } from '../utils/printRoster';
 import DatePicker from '../components/DatePicker';
 import { exportCSV } from '../utils/exportCSV';
+import { usePerms } from '../lib/usePerms';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -171,19 +172,22 @@ const AdminFundraiser = () => {
 
   const userLevel   = ROLE_HIERARCHY[role] || 0;
   const myCompany   = userData?.company || '';
-  // All battalion staff (L70+) see the full cross-company view.
-  const canViewFull = FULL_ACCESS_ROLES.includes(role) || userLevel >= STAFF_LEVEL;
-  // All battalion staff (L70+) can log payments for any company.
-  const canInput    = COMPANY_INPUT_ROLES.includes(role) || BN_INPUT_ROLES.includes(role) || userLevel >= STAFF_LEVEL;
-  const canViewAll  = BN_INPUT_ROLES.includes(role) || userLevel >= STAFF_LEVEL;
-  // Void permission mirrors input permission.
-  const canDelete   = COMPANY_INPUT_ROLES.includes(role) || BN_INPUT_ROLES.includes(role) || userLevel >= STAFF_LEVEL;
-  // Opening/closing the fundraiser period is reserved for S1, S3, and Top 3 only.
-  const canOpenFundraiser = ['battalion_xo', 'battalion_commander', 'battalion_csm', 's1_adjutant', 's3_operations'].includes(role) || userLevel >= ADMIN_LEVEL;
-  // Company leadership cannot log payments until the fundraiser is opened by S1/S3.
-  const isCompanyInput    = COMPANY_INPUT_ROLES.includes(role) && !BN_INPUT_ROLES.includes(role) && userLevel < ADMIN_LEVEL;
-  // Battalion XO, S1, S3, BN Commander, BN CSM, and admin 80+ can edit settings.
-  const canEditSettings   = ['battalion_xo', 'battalion_commander', 'battalion_csm', 's1_adjutant', 's3_operations'].includes(role) || userLevel >= ADMIN_LEVEL;
+  // Manage fundraisers and orders (role permission): battalion level (70+)
+  // works across companies, opens the fundraiser and edits its settings;
+  // company roles log their own company's payments once it's open.
+  const { can } = usePerms();
+  const canManage   = can('manage_fundraisers');
+  const isBattalion = userLevel >= STAFF_LEVEL;
+  // Battalion staff and company command (45+) see the full view, like the database.
+  const canViewFull = userLevel >= 45 || canManage;
+  const canInput    = canManage;
+  const canViewAll  = isBattalion;
+  // Voiding mirrors logging; deleting needs battalion level (database rule).
+  const canDelete   = canManage;
+  const canOpenFundraiser = canManage && isBattalion;
+  // Company roles cannot log payments until the fundraiser is opened.
+  const isCompanyInput    = canManage && !isBattalion;
+  const canEditSettings   = canManage && isBattalion;
 
   // ── Fundraiser open/close setting ────────────────────────────────────────────
   // Stored in settings/fundraiser  { isOpen: boolean }

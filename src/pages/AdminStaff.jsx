@@ -9,7 +9,8 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL, ADMIN_LEVEL } from '../constants';
+import { ROLE_HIERARCHY, STAFF_LEVEL, ADMIN_LEVEL } from '../constants';
+import { usePerms } from '../lib/usePerms';
 import {
   ClipboardList, Shield, Sparkles, Laptop, Users2, Package,
   Ruler, ShoppingCart, Shirt, NotepadText, ClipboardCheck,
@@ -43,6 +44,10 @@ const AdminStaff = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const userLevel = ROLE_HIERARCHY[role] || 0;
   const isBattalionStaff = userLevel >= STAFF_LEVEL;
+  // Tabs for work a role permission covers follow the role's checkboxes
+  // (/admin/roles); shop workflows with no permission (form tracker, S2, S5,
+  // S6 checklist, AFI prep, feedback) keep their role rules.
+  const { can, canAny } = usePerms();
 
   // ── S1 sub-tab visibility (computed first so canSeeS1 can derive from them) ────
   // Must match AdminS1's CAN_VIEW_ROLES + ADMIN_LEVEL gate exactly —
@@ -54,19 +59,19 @@ const AdminStaff = () => {
     'company_master_sergeant', 'battalion_xo', 'company_commander',
     'company_s4_assistant', 'company_s7_assistant',
   ].includes(role) || userLevel >= ADMIN_LEVEL;
-  const canSeePromotionBoard = ['company_1sg', 'company_xo', 'company_commander', 's7_special_projects', 's2_intelligence', 's1_adjutant', 'sergeant_major'].includes(role) || userLevel >= 85;
+  const canSeePromotionBoard = can('run_boards');
   const canSeeMeetingLogs    = userLevel >= 5;
-  const canSeeCamps          = isBattalionStaff;
-  const canSeeParticipation  = isBattalionStaff;
-  const canSeeAwardsRegistry   = userLevel >= 45;
+  const canSeeCamps          = isBattalionStaff && can('take_attendance');
+  const canSeeParticipation  = canAny('view_attendance', 'take_attendance', 'manage_events');
+  const canSeeAwardsRegistry   = userLevel >= 45 || can('manage_awards');
   const canSeeServiceHours     = userLevel >= 5 && role !== 'company_master_sergeant';
-  const canSeeAttendance       = userLevel >= 45;
+  const canSeeAttendance       = canAny('view_attendance', 'take_attendance');
   const canSeeAFIPrep          = userLevel >= 45 && !['company_master_sergeant', 'company_1sg', 'company_xo', 'company_commander'].includes(role);
 
   // ── S3 sub-tab visibility (computed before canSeeS3) ─────────────────────────
   const canSeeAAR                  = userLevel >= 20;
-  const canSeeCalendarEvents       = isBattalionStaff;
-  const canSeeHonorCompanyTab      = isBattalionStaff;
+  const canSeeCalendarEvents       = can('manage_events');
+  const canSeeHonorCompanyTab      = can('manage_events');
 
   // ── Tab visibility — S1/S3 derived from their sub-tabs ───────────────────────
   const canSeeS1 = canSeeFormTracker || canSeePromotionBoard || canSeeMeetingLogs || canSeeCamps || canSeeParticipation || canSeeAwardsRegistry || canSeeServiceHours || canSeeAttendance || canSeeAFIPrep;
@@ -77,15 +82,15 @@ const AdminStaff = () => {
   const canSeeS6 = ['company_s6_assistant', 'company_1sg'].includes(role) || userLevel >= 50;
 
   // ── S4 sub-tab visibility ─────────────────────────────────────────────────────
-  const canSeeUniformSizes    = ['company_s4_assistant', 'company_s1_assistant'].includes(role) || userLevel >= 45;
+  const canSeeUniformSizes    = can('manage_supply');
   const canSeeSupplyRequests  = userLevel >= 12;
-  const canSeeUniformItems    = role === 'company_s4_assistant' || userLevel >= 45;
+  const canSeeUniformItems    = can('manage_supply') || userLevel >= 45;
 
   // ── S6 sub-tab visibility ─────────────────────────────────────────────────────
   const canSeeChecklist          = ['company_s6_assistant', 'company_1sg'].includes(role) || userLevel >= 50;
-  const canSeeBattalionStats     = isBattalionStaff;
-  const canSeeLoginNotification  = ['s6_technology', 's5_public_affairs', 's3_operations', 's1_adjutant'].includes(role) || userLevel >= 85;
-  const canSeeActivityLog        = isBattalionStaff;
+  const canSeeBattalionStats     = can('view_stats');
+  const canSeeLoginNotification  = isBattalionStaff && can('post_announcements');
+  const canSeeActivityLog        = can('view_activity_log');
   const canSeeFeedbackHub        = ['s6_technology', 's5_public_affairs', 's4_logistics', 's2_intelligence'].includes(role) || userLevel >= 85;
 
   const tabs = [
@@ -133,7 +138,7 @@ const AdminStaff = () => {
     if (s1SubTabs.length > 0 && !s1SubTabs.find(t => t.key === s1SubTab)) {
       setS1SubTab(s1SubTabs[0].key);
     }
-  }, [role]); // eslint-disable-line
+  }, [role, can]); // eslint-disable-line
 
   // ── S3 sub-tabs ──────────────────────────────────────────────────────────────
   const s3SubTabs = [
@@ -155,7 +160,7 @@ const AdminStaff = () => {
     if (s4SubTabs.length > 0 && !s4SubTabs.find(t => t.key === s4SubTab)) {
       setS4SubTab(s4SubTabs[0].key);
     }
-  }, [role]); // eslint-disable-line
+  }, [role, can]); // eslint-disable-line
 
   // ── S6 sub-tabs ──────────────────────────────────────────────────────────────
   const s6SubTabs = [
@@ -170,7 +175,7 @@ const AdminStaff = () => {
     if (s6SubTabs.length > 0 && !s6SubTabs.find(t => t.key === s6SubTab)) {
       setS6SubTab(s6SubTabs[0].key);
     }
-  }, [role]); // eslint-disable-line
+  }, [role, can]); // eslint-disable-line
 
   const subTabClass = (active) =>
     `flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${

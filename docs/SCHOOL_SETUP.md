@@ -48,8 +48,58 @@ keep working. Custom JROTC roles can be created but not yet given to cadets
 `app.has_perm(org, key)` (SQL) or `useMyPermissions(orgId)` (React).
 `administrator` means all.
 
-Status: the permissions are stored and editable. Pages and row-level security
-still use role levels; moving each page to `has_perm` is the next step.
+Status: enforced. Every database rule that changes data checks the role's
+ticked boxes (`supabase/migrations/20261207160000_enforce_permissions.sql`),
+and the portal shows the same pages and buttons (`usePerms()` in
+`src/lib/usePerms.js`, hub tabs in `src/lib/hubPerms.js`). A role gets exactly
+what is ticked: there is no level fallback.
+
+### How a permission is checked
+
+| Check | Meaning |
+|---|---|
+| `app.can(school, key)` / `can(key)` | The caller's JROTC role has the box ticked (Administrator = all) |
+| `app.can_in(school, key, company)` / `canIn(key, co)` | Same, and the caller is battalion level (70+) or `company` is their own company. `company` null = battalion-wide, so 70+ only |
+| Two-step | JROTC roles at 70+ get no permissions until they finish two-step sign-in (aal2) |
+| Locks | 95+ roles always keep Administrator (`app.role_locked`), so instructors can't be locked out |
+| Workers | `/api/admin-update-account` and `/api/send-push` read the same boxes (`permissions_of`, service role only) |
+
+Reads stay level-based except where a `view_*` box exists. Shop workflows
+(S2, S5, S6, form tracker, cadet challenge, tasks, AFI prep, feedback,
+meeting/AAR edits) still follow the role itself.
+
+### What each permission opens
+
+| Permission | Opens |
+|---|---|
+| administrator | Everything below |
+| manage_settings | School settings (per setting, `app.setting_perm`), club settings |
+| manage_roles | Roles & Permissions (`/admin/roles`) |
+| manage_clubs | Companies tab (with edit_website / manage_documents) |
+| approve_members | Approve or deny new accounts, create accounts, access/signup codes, club join requests |
+| assign_roles | Change someone's role (accounts, club members) |
+| remove_members | Suspend or delete accounts, remove club members |
+| view_roster | Roster page (read) |
+| edit_members | Edit profiles and roster, history, cadet numbers, password / two-step / email resets |
+| post_announcements | Announcements, orders, push broadcasts, login notification (70+) |
+| publish_newsletters | Newsletters |
+| manage_events | Events, leadership calendar, Honor Company, participation events, club calendar |
+| take_attendance | Take attendance, camps (70+), participation entries, club attendance |
+| view_attendance | Attendance and participation reports |
+| manage_service_hours | Approve service hours (JROTC and clubs) |
+| manage_awards | Awards, ribbons, cords, medals, achievement wall, ribbon recommendations |
+| run_boards | Promotion board scores and settings, scholarship board |
+| manage_teams | Special teams, team results, private team pages |
+| write_logs | Create meeting and after-action logs |
+| manage_supply | Uniform sizes, uniform and supply requests |
+| manage_fundraisers | Fundraiser entries, fallen heroes |
+| edit_website | Leadership and content pages, School Site builder |
+| manage_photos | Photos |
+| manage_documents | Shared documents |
+| view_stats | Stats |
+| view_activity_log | Activity log |
+
+`send_messages` and `view_private_info` are stored but not yet enforced.
 
 ## Features
 

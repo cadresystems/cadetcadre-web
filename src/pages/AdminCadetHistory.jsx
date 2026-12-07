@@ -21,6 +21,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY } from '../constants';
+import { usePerms } from '../lib/usePerms';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -457,8 +458,11 @@ export default function AdminCadetHistory({ hideHeader = false }) {
   const user  = userData;
   const level = ROLE_HIERARCHY[role] ?? 0;
 
-  const isAdmin = level >= ADMIN_LEVEL;
-  const canView = level >= COMMAND_LEVEL; // Company Leadership+
+  // Edit member records (role permission) at battalion level edits history,
+  // like the database rule; command (45+) reads its own company.
+  const { can } = usePerms();
+  const isAdmin = can('edit_members') && level >= 70;
+  const canView = level >= COMMAND_LEVEL || isAdmin;
 
   const [records, setRecords]       = useState([]);
   const [loading, setLoading]       = useState(true);
@@ -478,7 +482,7 @@ export default function AdminCadetHistory({ hideHeader = false }) {
     const unsub = live(
       () => {
         const q = supabase.from('cadet_yearly_history').select('*').order('cadet_name');
-        return level >= ADMIN_LEVEL ? q : q.eq('company', userData?.company || '');
+        return level >= ADMIN_LEVEL || isAdmin ? q : q.eq('company', userData?.company || '');
       },
       ['cadet_yearly_history'],
       rows => {

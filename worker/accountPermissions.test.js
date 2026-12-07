@@ -7,6 +7,7 @@ describe('permissionsForAction', () => {
   it('maps each account action to its permission', () => {
     expect(permissionsForAction('suspend-account')).toEqual(['remove_members']);
     expect(permissionsForAction('delete-account')).toEqual(['remove_members']);
+    expect(permissionsForAction('delete-account', { targetApproved: false })).toEqual(['approve_members']);
     expect(permissionsForAction('create-account')).toEqual(['approve_members']);
     expect(permissionsForAction('reset-password')).toEqual(['edit_members']);
     expect(permissionsForAction('mfa-enrolled')).toEqual([]);

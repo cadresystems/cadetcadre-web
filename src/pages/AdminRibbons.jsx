@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { usePerms } from '../lib/usePerms';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -54,7 +55,8 @@ const AdminRibbons = () => {
 
   const userLevel   = ROLE_HIERARCHY[role] || 0;
   // Battalion S4+ sees all companies and can mark issued
-  const isS4        = userLevel >= CAN_ISSUE_LEVEL;
+  const { can } = usePerms(); // Manage awards and ribbons (role permission)
+  const isS4        = userLevel >= CAN_ISSUE_LEVEL && can('manage_awards');
   // Anyone with at least company-level access (35+) sees their own company
   const canViewOwn  = userLevel >= 35 && !isS4;
   const myCompany   = userData?.company || '';

@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import DatePicker from '../components/DatePicker';
+import { usePerms } from '../lib/usePerms';
 
 const initialCampForm = { name: '', date: '', location: '', notes: '', attendeeCount: '', attendeeNotes: '' };
 
@@ -21,7 +22,8 @@ const labelClass = "text-[10px] font-black uppercase text-slate-400 dark:text-sl
 
 const AdminCamps = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
-  const isAuthorized = (ROLE_HIERARCHY[role] || 0) >= STAFF_LEVEL;
+  const { can, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
+  const isAuthorized = (ROLE_HIERARCHY[role] || 0) >= STAFF_LEVEL && can('take_attendance');
 
   const [camps, setCamps] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
@@ -111,6 +113,7 @@ const AdminCamps = ({ hideHeader = false }) => {
     );
   }
 
+  if (permsLoading) return null;
   if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
 
   return (

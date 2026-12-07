@@ -13,6 +13,7 @@ import {
   Shield, Plus, Trash2, Users, Trophy, ChevronDown, ChevronUp,
   Medal, Loader2, Edit3, CheckCircle, X,
 } from 'lucide-react';
+import { usePerms } from '../lib/usePerms';
 
 const STAFF_LEVEL_L = 70;
 const COMMAND_L = 45;
@@ -226,9 +227,8 @@ const TeamCard = ({ team, canEdit }) => {
 
 // ── Main ───────────────────────────────────────────────────────────────────────
 export default function AdminTeamsPrivate() {
-  const { role } = useAuth();
-  const userLevel = ROLE_HIERARCHY[role] || 0;
-  const canEdit = userLevel >= COMMAND_L;
+  const { can } = usePerms();
+  const canEdit = can('manage_teams'); // Manage teams (role permission)
 
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);

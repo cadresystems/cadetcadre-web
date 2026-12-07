@@ -50,6 +50,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import BulletListEditor, { normalizeBullets } from '../components/BulletListEditor';
 import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import DatePicker from '../components/DatePicker';
+import { usePerms } from '../lib/usePerms';
 
 // ── Role constants ─────────────────────────────────────────────────────────────
 // Who can edit ANYONE's AAR and delete:
@@ -147,7 +148,8 @@ const AdminAARLogs = ({ hideHeader = false }) => {
 
   // ── Access flags ──────────────────────────────────────────────────────────────
   const isAuthorized    = userLevel >= 20;                     // 20+ can view
-  const canCreate       = userLevel >= COMMAND_LEVEL;          // 45+ can create/edit
+  const { can } = usePerms();
+  const canCreate       = can('write_logs');                 // Write meeting and after-action logs (role permission)
   const isStaff         = userLevel >= STAFF_LEVEL;            // 70+
   const canElevatedEdit = ELEVATED_EDIT_ROLES.includes(role) || userLevel >= 85;
   const canDelete       = canElevatedEdit;

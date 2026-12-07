@@ -51,6 +51,7 @@ import { useCompanies } from '../hooks/useCompanies';
 import S1PromotionBoard from '../components/S1PromotionBoard';
 import { groupByLet } from '../utils/groupByLet';
 import DatePicker from '../components/DatePicker';
+import { usePerms } from '../lib/usePerms';
 
 // ── Role constants ─────────────────────────────────────────────────────────────
 // Only S1 adjutant and Company XO can create events / mark submissions.
@@ -341,16 +342,22 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
   const myCompany  = userData?.company;
 
   // ── Access flags ─────────────────────────────────────────────────────────────
-  const isAuthorized     = CAN_VIEW_ROLES.includes(role) || userLevel >= ADMIN_LEVEL;
+  // Promotion boards follow Run promotion and scholarship boards (role
+  // permission); the Staff Shops tab opens this page on the board with it.
+  const { can, loading: permsLoading } = usePerms();
+  const isAuthorized     = CAN_VIEW_ROLES.includes(role) || userLevel >= ADMIN_LEVEL
+    || (forceTab === 'board' && can('run_boards'));
   const canCreate        = CAN_CREATE_ROLES.includes(role) || userLevel >= ADMIN_LEVEL;
   const canMark          = CAN_MARK_ROLES.includes(role) || userLevel >= ADMIN_LEVEL;
   // Battalion-level users (L70+) see all companies; company roles see only their own.
   const isBattalionLevel = userLevel >= STAFF_LEVEL;
   // Only S1 Adjutant (+ instructors) can create battalion-wide events.
   const isS1 = role === 's1_adjutant' || userLevel >= ADMIN_LEVEL;
+  // Creating and closing boards needs battalion level (app.is_board_manager).
+  const isBoardManager = can('run_boards') && userLevel >= STAFF_LEVEL;
   // Promotion Board is restricted — S1/S3 assistants and Master Sergeants see Forms tab only.
   const BOARD_BLOCKED_ROLES = ['company_s1_assistant', 'company_s3_assistant', 'company_master_sergeant'];
-  const canViewBoard = !BOARD_BLOCKED_ROLES.includes(role);
+  const canViewBoard = can('run_boards') || !BOARD_BLOCKED_ROLES.includes(role);
 
   // ── State ────────────────────────────────────────────────────────────────────
   const [view,            setView]            = useState('list'); // 'list' | 'detail'
@@ -846,6 +853,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
     </div>
   );
 
+  if (permsLoading) return null;
   if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
 
   // ════════════════════════════════════════════════════════════════════════════════
@@ -1326,7 +1334,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
             userLevel={userLevel}
             myCompany={myCompany}
             isBattalionLevel={isBattalionLevel}
-            isS1={isS1}
+            isS1={isBoardManager}
           />
         )}
 
