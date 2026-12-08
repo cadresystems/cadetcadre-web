@@ -70,6 +70,9 @@ section{padding:96px 0;scroll-margin-top:72px}
 .field textarea{min-height:110px;resize:vertical}
 .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(27,108,168,.18);background:#fff}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.form .optin{display:flex;gap:10px;align-items:flex-start;margin:2px 0 14px;font-size:14px;line-height:1.45;color:#4F5F73;cursor:pointer}
+.form .optin input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--blue)}
+.form .optin small{display:block;font-size:12.5px;color:#8494A7}
 .form .btn{width:100%;margin-top:6px}
 .form .note{margin-top:12px;font-size:13px;color:#6B7B8F;text-align:center}
 .form .status{margin-top:12px;font-size:14.5px;border-radius:10px;padding:11px 13px;display:none}
@@ -105,10 +108,13 @@ export function footer({ lower, wordmark, blurb, columns }) {
 }
 
 // The sign-up / contact form. `kind` tells the Worker which inbox topic to use.
-export function form({ kind, fields, button, doneTitle, doneText, note, turnstileKey }) {
+// `updates` names the product for the optional, unticked "Keep me updated" box
+// (consent is recorded with the message; nothing sends marketing email yet).
+export function form({ kind, fields, button, doneTitle, doneText, note, turnstileKey, updates }) {
   return `<form class="form" id="interest" novalidate data-kind="${kind}">
   <div class="fields">
     ${fields}
+    ${updates ? `<label class="optin"><input type="checkbox" name="updates" value="yes"><span>Keep me updated about ${esc(updates)}<small>News and launch updates by email, now and then. Unsubscribe any time.</small></span></label>` : ''}
     <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
     ${turnstileKey ? `<div class="cf-turnstile" data-sitekey="${esc(turnstileKey)}" data-theme="light"></div>` : ''}
     <button class="btn btn--primary" type="submit">${esc(button)} <span class="arrow" aria-hidden="true">→</span></button>

@@ -1,51 +1,67 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { platformUrl } from '../lib/site';
 import '../platform/platform.css';
-import { CONSENT_KEY, enableAnalytics } from '../lib/analytics';
+import { COOKIE_SETTINGS_EVENT, readConsent, enableAnalytics, disableAnalytics } from '../lib/analytics';
 
-// Analytics (see lib/analytics.js) only ever loads after Accept is clicked here,
-// or on a later visit once localStorage already has CONSENT_KEY='accepted'
-// from a prior visit - Decline (or just closing the tab without choosing)
-// means analytics never loads at all.
+// The cookie notice. Shown on a visitor's first visit (and again when the
+// "Cookie settings" link in a footer is used). Nothing beyond what the site
+// needs to work (sign-in, display settings, this choice, bot checks) runs
+// until the visitor picks "Allow analytics"; closing the tab without choosing
+// means analytics never loads. Both choices are one click and look alike, so
+// saying no is as easy as saying yes. See lib/analytics.js.
 const CookieConsent = () => {
   // Lazy init reads localStorage synchronously on first render, same
   // reasoning as OnboardingChecklist.jsx - no effect, no pop-in flash.
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      return !!localStorage.getItem(CONSENT_KEY);
-    } catch {
-      return false;
-    }
-  });
+  const [open, setOpen] = useState(() => readConsent() === null);
+  const [current, setCurrent] = useState(() => readConsent());
+  const firstButton = useRef(null);
+  const reopened = useRef(false);
 
-  if (dismissed) return null;
+  useEffect(() => {
+    const show = () => { reopened.current = true; setCurrent(readConsent()); setOpen(true); };
+    window.addEventListener(COOKIE_SETTINGS_EVENT, show);
+    return () => window.removeEventListener(COOKIE_SETTINGS_EVENT, show);
+  }, []);
 
-  const decline = () => {
-    try {
-      localStorage.setItem(CONSENT_KEY, 'declined');
-    } catch {
-      // Ignore - see lib/analytics.js
-    }
-    setDismissed(true);
-  };
+  // Opened from a footer link: move focus into the notice.
+  useEffect(() => {
+    if (open && reopened.current) firstButton.current?.focus();
+  }, [open]);
 
-  const accept = () => {
+  if (!open) return null;
+
+  const allow = () => {
     enableAnalytics();
-    setDismissed(true);
+    setOpen(false);
+  };
+  const essentialOnly = () => {
+    const mustReload = disableAnalytics();
+    setOpen(false);
+    if (mustReload) window.location.reload(); // unload an analytics script that already ran
   };
 
   // CadetCadre style (src/platform/platform.css). The privacy link always
   // goes to the platform's policy, also from a school subdomain.
   return (
-    <div className="cc cc-cookie" role="region" aria-label="Cookie notice">
+    <div className="cc cc-cookie" role="region" aria-labelledby="cc-cookie-title">
       <div className="cc-cookie__bar">
-        <p>
-          CadetCadre uses cookies only for basic usage analytics. We never sell your data or share it with advertisers.{' '}
-          <a href={platformUrl('/privacy')} className="cc-link">Privacy Policy</a>
-        </p>
+        <div className="cc-cookie__text">
+          <p className="cc-cookie__eyebrow" id="cc-cookie-title">Your privacy</p>
+          <p>
+            We use only what this site needs to work: keeping you signed in, remembering your settings and stopping bots.
+            With your OK we also use analytics to see how the site is used and fix problems. No ads, no tracking
+            across sites, and we never sell your data.{' '}
+            <a href={platformUrl('/privacy')} className="cc-link">Privacy Policy</a>
+          </p>
+          {current && (
+            <p className="cc-cookie__now">
+              Right now: {current.analytics ? 'analytics allowed' : 'essential only'}.
+            </p>
+          )}
+        </div>
         <div className="cc-cookie__actions">
-          <button type="button" onClick={decline} className="cc-btn cc-btn--ghost cc-btn--sm">Decline</button>
-          <button type="button" onClick={accept} className="cc-btn cc-btn--primary cc-btn--sm">Accept</button>
+          <button ref={firstButton} type="button" onClick={essentialOnly} className="cc-btn cc-btn--ghost cc-btn--sm">Essential only</button>
+          <button type="button" onClick={allow} className="cc-btn cc-btn--primary cc-btn--sm">Allow analytics</button>
         </div>
       </div>
     </div>

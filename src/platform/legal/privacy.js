@@ -33,9 +33,11 @@ We collect only what is reasonably needed to run the Service.
 | Content | Announcements, messages, photos, uploaded files | Users and the school |
 | School and district details | School name, address, district, staff contacts | The school or district when it requests an account |
 | Technical data | IP address, device and browser type, sign-in times, security logs, push notification tokens | Collected automatically when the Service is used |
-| Cookies | Sign-in session cookies and security checks (such as Cloudflare Turnstile). We do not use advertising or cross-site tracking cookies. | Automatically |
+| Cookies and browser storage | Sign-in session storage, your display settings, your cookie choice, and security checks (such as Cloudflare Turnstile). These are needed for the Service to work. Analytics tools load only if you allow them in the cookie notice. We do not use advertising or cross-site tracking cookies. | Automatically, and analytics only with your permission |
 
 **When you request your school.** The "Request your school" form on cadetcadre.com saves your answers as you go, one question at a time, even before you press **Send request**. That can include your school's name and location, about how many students are in the program, your name and role, your email and phone number, and any notes, depending on how far you got. We save partial answers so you can pick up where you left off and so we can follow up with you if you don't finish. Your browser also keeps a small code so it can return you to your unfinished request on a later visit. If you would rather we not keep a request you started, email us at [CONTACT EMAIL] and we will delete it.
+
+**When you contact us.** The contact and early-access forms on cadetcadre.com, clubcadre.com and cadresystems.org collect your name, email, school or organization, role and message so we can reply. Each form has a **Keep me updated** box, unticked unless you tick it. If you tick it, we record that you asked for news about that product. We send those updates only to people who asked, and every update has a way to unsubscribe.
 
 We ask schools not to put sensitive data into the Service that it does not need, such as Social Security numbers, detailed medical records, or immigration status.
 
@@ -45,7 +47,7 @@ We ask schools not to put sensitive data into the Service that it does not need,
 - To keep the Service secure, prevent abuse, and fix problems.
 - To provide support when a school or user contacts us.
 - To review requests to join and to follow up with people who started a school request but did not finish it.
-- To send service emails (account approval, password resets, important notices). We do not send marketing emails to students.
+- To send service emails (account approval, password resets, important notices). We do not send marketing emails to students. People who tick **Keep me updated** on a contact form may get occasional product news.
 - To improve the Service using information that does not identify any student.
 - To comply with law.
 
@@ -104,6 +106,9 @@ We use encryption in transit (HTTPS) and at rest, role-based access controls enf
 
 - **Students and parents:** contact your school or advisor to view, correct, or delete records. You may also email us at [CONTACT EMAIL], and we will route your request to the school.
 - **Staff and advisors:** you can update your profile in the Service or contact us.
+- **Deleting your account:** anyone signed in can choose **Request account deletion** in My Profile. We or your school then delete your account and the personal information tied to it, except records the school must keep, such as a roster entry with your name removed from your login. You can withdraw the request until it is processed.
+- **Cookie settings:** choose **Cookie settings** at the bottom of any page to change whether analytics may load.
+- **Product updates:** unsubscribe from any update email, or email [CONTACT EMAIL].
 - **School requests:** if you started a school request, finished or not, you can email [CONTACT EMAIL] to have it deleted.
 - **Notifications:** you can turn off push notifications in your device or account settings.
 - Residents of some states have additional privacy rights. We will honor them as required by law.

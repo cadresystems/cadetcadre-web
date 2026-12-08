@@ -93,6 +93,9 @@ export function toContact(body, site) {
     school: clip(body.school, 160),
     website: clip(body.website, 200),
     captchaToken: clip(body.captchaToken, 4096),
+    // The optional "Keep me updated" box (unticked unless the visitor ticks it).
+    updatesOptIn: body.updates === 'yes',
+    updatesProduct: kind === 'clubcadre' ? 'clubcadre' : 'cadresystems',
   };
   if (kind === 'clubcadre') {
     const clubs = clip(body.message, 2000);
