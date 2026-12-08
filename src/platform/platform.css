@@ -308,6 +308,37 @@
 .cc-reqform { padding: 28px; margin-top: 0; }
 @media (min-width: 640px) { .cc-reqform { padding: 36px; } }
 .cc-reqform__section { margin-top: 12px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+/* One-question-at-a-time request form (RequestSchool.jsx). */
+.cc-progress { height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; margin-bottom: 28px; }
+.cc-progress span { display: block; height: 100%; background: var(--action); border-radius: 4px; transition: width .3s ease; }
+.cc-ask { display: grid; gap: 18px; }
+.cc-ask.cc-form { margin-top: 0; }
+.cc-ask__q { display: grid; gap: 8px; }
+.cc-ask__q .cc-eyebrow { margin: 0; }
+.cc-ask__q h2 { outline: none; font-size: 24px; line-height: 30px; }
+.cc-ask__q .cc-body { margin: 0; color: var(--muted); }
+.cc-choices { display: grid; gap: 10px; }
+@media (min-width: 640px) { .cc-choices { grid-template-columns: 1fr 1fr; } }
+.cc-choice {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 56px; padding: 0 18px; border-radius: 10px; cursor: pointer; text-align: left;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+  font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: 0.04em;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.cc-choice:hover { border-color: var(--action); transform: translateY(-1px); }
+.cc-choice.on { border-color: var(--action); box-shadow: 0 0 0 1px var(--action); color: var(--action); }
+.cc-choice:disabled { cursor: progress; }
+.cc-ask__nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.cc-ask__nav > :only-child { margin-left: auto; }
+.cc-ask__summary { display: grid; gap: 6px; margin: 0; padding: 14px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); font-size: 14px; }
+.cc-ask__summary div { display: flex; gap: 12px; }
+.cc-ask__summary dt { width: 72px; flex: none; color: var(--muted); }
+.cc-ask__summary dd { margin: 0; }
+.cc-ask__foot { margin: 20px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+.cc-linkbtn { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-weight: 600; }
+.cc-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .cc-field small { text-transform: none; letter-spacing: 0; font-family: var(--sans); font-weight: 400; }
 
 /* ── Owner console ──────────────────────────────────────────────────────── */

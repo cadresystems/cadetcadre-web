@@ -1,91 +1,115 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, CheckCircle2 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import { authRedirectUrl, RESERVED_SLUGS } from '../../lib/site';
+import { Loader2, CheckCircle2, ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import Turnstile from '../../components/Turnstile';
 import PageHero from './PageHero';
-import {
-  checkNamePart, rosterName, checkEmail, checkPhone, formatPhone, checkConfirm, checkRequired, isStrongPassword, isLeakedPassword, LEAKED_MSG,
-} from '../validate';
-import { FieldError, PasswordChecklist } from '../FormBits';
-import { useTouched, useLeakCheck, focusFirstInvalid } from '../useTouched';
+import { checkNamePart, checkEmail, checkPhone, formatPhone, checkRequired } from '../validate';
+import { FieldError } from '../FormBits';
 
-// Any school can ask to join. The instructor creates their account here; the
-// sign-up trigger (supabase/migrations/*_school_requests.sql) creates the
-// school as pending, and a CadetCadre admin approves it from /admin/platform.
+// "Request your school": one question at a time, no password and no account.
+// Each answer is saved as soon as the visitor moves on (Worker
+// /api/school-request -> public.school_leads), so a half-finished request
+// still reaches CadetCadre. After a platform admin approves it at
+// /admin/platform, the instructor gets an email with a link to set up their
+// account (RequestAccept.jsx). This browser remembers its request in
+// localStorage, so coming back picks up where they stopped.
 
-const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
+const STORE = 'cc-school-request';
 
-function suggestSlug(name) {
-  return name.toLowerCase()
-    .replace(/\b(high school|senior high|school|jrotc|the)\b/g, ' ')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-').slice(0, 40);
-}
+const PROGRAMS = [
+  { value: 'army', label: 'Army JROTC' },
+  { value: 'air_force', label: 'Air Force JROTC' },
+  { value: 'navy', label: 'Navy JROTC' },
+  { value: 'marine_corps', label: 'Marine Corps JROTC' },
+];
+const SIZES = [
+  { value: 'under_50', label: 'Under 50' },
+  { value: '50_100', label: '50 to 100' },
+  { value: '100_200', label: '100 to 200' },
+  { value: '200_plus', label: 'More than 200' },
+];
+const STEPS = ['program', 'school', 'size', 'you', 'email', 'finish'];
 
-function slugProblem(slug) {
-  if (!slug) return 'Pick an address for your unit.';
-  if (!SLUG_RE.test(slug) || /--/.test(slug) || slug.endsWith('-')) return 'Use 2 to 63 lowercase letters, numbers or single dashes.';
-  if (RESERVED_SLUGS.includes(slug)) return 'That address is reserved.';
+const EMPTY = {
+  branch: '', school_name: '', city: '', state: '', district_name: '', cadet_range: '',
+  first_name: '', last_name: '', title: '', email: '', phone: '', message: '', agree: false,
+};
+
+// The fields each step saves.
+const STEP_FIELDS = {
+  program: ['branch'],
+  school: ['school_name', 'city', 'state', 'district_name'],
+  size: ['cadet_range'],
+  you: ['first_name', 'last_name', 'title'],
+  email: ['email', 'phone'],
+  finish: ['message'],
+};
+
+const TITLE_HINT = {
+  army: 'Senior Army Instructor', air_force: 'Senior Aerospace Science Instructor',
+  navy: 'Senior Naval Science Instructor', marine_corps: 'Senior Marine Instructor',
+};
+
+function loadSaved() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (s && typeof s === 'object') return s;
+  } catch { /* ignore */ }
   return null;
 }
 
-const EMPTY = {
-  name: '', slug: '', branch: 'army', city: '', state: '', district: '', cadets: '', message: '',
-  firstName: '', lastName: '', title: '', email: '', phone: '', password: '', confirm: '', agree: false,
-};
+async function callApi(body) {
+  const res = await fetch('/api/school-request', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || 'Something went wrong. Try again.');
+    err.code = data.code;
+    throw err;
+  }
+  return data;
+}
 
 export default function RequestSchool() {
-  const [f, setF] = useState(EMPTY);
-  const [slugTouched, setSlugTouched] = useState(false);
-  const [slugState, setSlugState] = useState({ slug: '', available: null });
-  const [error, setError] = useState('');
+  const saved = useRef(loadSaved()).current;
+  const [f, setF] = useState(() => ({ ...EMPTY, ...(saved?.f || {}) }));
+  const [step, setStep] = useState(() => (STEPS.includes(saved?.step) ? saved.step : 'program'));
+  const [lead, setLead] = useState(() => (saved?.id && saved?.token ? { id: saved.id, token: saved.token } : null));
+  const [touched, setTouched] = useState({});
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(null);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(saved?.done ? { email: saved.f?.email } : null);
+  const [website, setWebsite] = useState(''); // honeypot
   const captchaRef = useRef(null);
-  const formRef = useRef(null);
-  const { touched, touch, touchAll } = useTouched();
-  const leak = useLeakCheck(f.password);
+  const headingRef = useRef(null);
+  const firstStep = useRef(true);
+
+  useEffect(() => {
+    try { localStorage.setItem(STORE, JSON.stringify({ ...(lead || {}), step, f, done: !!done })); } catch { /* ignore */ }
+  }, [lead, step, f, done]);
+
+  // Move focus to the new question so keyboard and screen reader users follow.
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return; }
+    headingRef.current?.focus();
+  }, [step]);
 
   const set = (k) => (e) => {
     const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    setF(prev => {
-      const next = { ...prev, [k]: v };
-      if (k === 'name' && !slugTouched) next.slug = suggestSlug(v);
-      return next;
-    });
+    setF((p) => ({ ...p, [k]: v }));
   };
+  const touch = (k) => () => setTouched((t) => ({ ...t, [k]: true }));
 
-  // Live check that <slug>.cadetcadre.com is free.
-  const slug = f.slug.trim().toLowerCase();
-  const localProblem = slugProblem(slug);
-  useEffect(() => {
-    if (localProblem) return undefined;
-    let live = true;
-    const t = setTimeout(async () => {
-      const { data, error: err } = await supabase.rpc('school_slug_available', { p_slug: slug });
-      if (live) setSlugState({ slug, available: err ? null : !!data });
-    }, 350);
-    return () => { live = false; clearTimeout(t); };
-  }, [slug, localProblem]);
-  const available = slugState.slug === slug ? slugState.available : null;
-
-  // Each field is checked when the person leaves it (see platform/validate.js).
-  const cadets = f.cadets.trim();
   const errors = {
-    name: f.name.trim().length < 3 ? 'Enter your school\'s full name.' : '',
-    slug: localProblem || (available === false ? 'That address is taken. Try another.' : ''),
-    cadets: cadets && (!/^\d+$/.test(cadets) || +cadets < 1 || +cadets > 5000) ? 'Enter a number of cadets, like 120.' : '',
+    school_name: f.school_name.trim().length < 3 ? 'Enter your school\'s full name.' : '',
     city: checkRequired(f.city, 'Enter your city.'),
     state: checkRequired(f.state, 'Enter your state.'),
-    firstName: checkNamePart(f.firstName, 'first'),
-    lastName: checkNamePart(f.lastName, 'last'),
+    first_name: checkNamePart(f.first_name, 'first'),
+    last_name: checkNamePart(f.last_name, 'last'),
     title: checkRequired(f.title, 'Enter your role, like Senior Army Instructor.'),
     email: checkEmail(f.email),
     phone: checkPhone(f.phone, { required: false }),
-    password: !isStrongPassword(f.password) ? 'Your password needs everything on the list.'
-      : leak.leaked ? LEAKED_MSG : '',
-    confirm: checkConfirm(f.password, f.confirm),
     agree: f.agree ? '' : 'Confirm you are an instructor or administrator for this program.',
   };
   const bad = (k) => (touched[k] && errors[k]) || '';
@@ -96,49 +120,80 @@ export default function RequestSchool() {
   });
   const showErr = (k) => <FieldError id={`err-${k}`} msg={bad(k)} />;
 
-  const submit = async (e) => {
-    e.preventDefault();
-    setError('');
-    touchAll(Object.keys(errors));
-    if (Object.values(errors).some(Boolean)) {
-      setError('Fix the fields marked in red.');
-      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
-      return;
-    }
-    if (await isLeakedPassword(f.password)) {
-      setError(LEAKED_MSG);
-      return;
-    }
+  const pick = (fields, values) => Object.fromEntries(fields.map((k) => [k, values[k]]));
 
+  // Saves this step's answers; starts the request on the first save.
+  const saveStep = async (name, values) => {
+    const fields = pick(STEP_FIELDS[name], values);
+    if (lead) {
+      try {
+        await callApi({ action: 'save', id: lead.id, token: lead.token, step: name, fields });
+        return lead;
+      } catch (err) {
+        if (err.code === 'sent') { setDone({ email: values.email }); return null; }
+        if (err.code !== 'lost') throw err;
+        // The saved request is gone: start a new one with everything so far.
+      }
+    }
+    const captchaToken = await captchaRef.current?.getToken();
+    const all = pick(STEPS.slice(0, STEPS.indexOf(name) + 1).flatMap((s) => STEP_FIELDS[s]), values);
+    const data = await callApi({ action: 'save', step: name, fields: all, captchaToken, website });
+    captchaRef.current?.reset();
+    const next = { id: data.id, token: data.token };
+    setLead(next);
+    return next;
+  };
+
+  const go = async (name, values = f, check = []) => {
+    setError('');
+    setTouched((t) => ({ ...t, ...Object.fromEntries(check.map((k) => [k, true])) }));
+    if (check.some((k) => errors[k])) return;
     setBusy(true);
     try {
-      const captchaToken = await captchaRef.current?.getToken();
-      const { error: err } = await supabase.auth.signUp({
-        email: f.email.trim(),
-        password: f.password,
-        options: {
-          captchaToken,
-          emailRedirectTo: authRedirectUrl('/admin'),
-          data: {
-            school_request: {
-              name: f.name.trim(), slug, branch: f.branch, city: f.city.trim(), state: f.state.trim(),
-              district_name: f.district.trim(), cadet_count: f.cadets.trim(), message: f.message.trim(),
-            },
-            profile: { full_name: rosterName(f.firstName, f.lastName), title: f.title.trim(), phone: f.phone.trim() },
-          },
-        },
-      });
-      if (err) throw err;
-      setDone({ email: f.email.trim(), slug });
+      const ok = await saveStep(name, values);
+      if (ok) setStep(STEPS[STEPS.indexOf(name) + 1]);
     } catch (err) {
-      const msg = err?.message || '';
-      if (/address is not available/i.test(msg)) setError('That address was just taken. Pick another one.');
-      else if (/already registered/i.test(msg)) setError('That email already has a CadetCadre account. Log in instead, or use another email.');
-      else setError(msg ? `Your request couldn't be sent: ${msg}` : 'Your request couldn\'t be sent. Try again.');
+      setError(err.message);
       captchaRef.current?.reset();
     } finally {
       setBusy(false);
     }
+  };
+
+  const choose = (k, name) => (value) => {
+    const values = { ...f, [k]: value };
+    setF(values);
+    go(name, values);
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setTouched((t) => ({ ...t, agree: true }));
+    if (errors.agree) return;
+    setBusy(true);
+    try {
+      let current = lead;
+      if (!current) current = await saveStep('finish', f);
+      if (!current) return;
+      try {
+        await callApi({ action: 'submit', id: current.id, token: current.token, fields: { message: f.message }, agree: true });
+      } catch (err) {
+        if (err.code !== 'lost') throw err;
+        const fresh = await saveStep('finish', f); // saveStep starts a new request when it's lost
+        await callApi({ action: 'submit', id: fresh.id, token: fresh.token, fields: { message: f.message }, agree: true });
+      }
+      setDone({ email: f.email.trim() });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startOver = () => {
+    try { localStorage.removeItem(STORE); } catch { /* ignore */ }
+    setF(EMPTY); setLead(null); setStep('program'); setDone(null); setTouched({}); setError('');
   };
 
   if (done) {
@@ -147,15 +202,18 @@ export default function RequestSchool() {
         <PageHero eyebrow="Request received" title="Your request is in" />
         <section className="cc-band">
           <div className="cc-wrap cc-narrow">
-            <div className="cc-card">
+            <div className="cc-card cc-reqform">
               <CheckCircle2 size={28} style={{ color: 'var(--action)' }} />
               <h2 className="cc-h3" style={{ marginTop: 12 }}>What happens next</h2>
               <ul className="cc-checklist" style={{ marginTop: 16 }}>
-                <li>1. Confirm your email from the message we sent to {done.email}.</li>
-                <li>2. We review your request and confirm it comes from your program.</li>
-                <li>3. Once approved, {done.slug}.cadetcadre.com goes live and you can log in to set up your unit.</li>
+                <li>1. We review your request and confirm it comes from your program, usually within two school days.</li>
+                <li>2. Once it's approved, we email {done.email || 'you'} a link to set up your account.</li>
+                <li>3. You choose a password and walk through a short setup of your unit. That's when your account is created, not before.</li>
               </ul>
-              <p style={{ marginTop: 24 }}><Link to="/" className="cc-link">Back to home</Link></p>
+              <p style={{ marginTop: 24, display: 'flex', gap: 20, flexWrap: 'wrap' }}>
+                <Link to="/" className="cc-link">Back to home</Link>
+                <button type="button" className="cc-link cc-linkbtn" onClick={startOver}>Request another school</button>
+              </p>
             </div>
           </div>
         </section>
@@ -163,139 +221,200 @@ export default function RequestSchool() {
     );
   }
 
+  const index = STEPS.indexOf(step);
+  const program = PROGRAMS.find((p) => p.value === f.branch)?.label || 'JROTC';
+  const school = f.school_name.trim() || 'your school';
+  const back = index > 0 && (
+    <button type="button" className="cc-btn cc-btn--ghost" onClick={() => { setError(''); setStep(STEPS[index - 1]); }} disabled={busy}>
+      <ArrowLeft size={16} /> Back
+    </button>
+  );
+  const next = (label = 'Continue') => (
+    <button type="submit" className="cc-btn cc-btn--primary" disabled={busy}>
+      {busy ? <Loader2 className="animate-spin" size={18} /> : <>{label} <ArrowRight size={16} /></>}
+    </button>
+  );
+  const onNext = (name, check) => (e) => { e.preventDefault(); go(name, f, check); };
+
+  let body;
+  if (step === 'program') {
+    body = (
+      <div className="cc-ask">
+        <Question n={index} heading="Which program do you lead?" headingRef={headingRef}>
+          So your unit starts with the right ranks, positions and terms.
+        </Question>
+        <div className="cc-choices">
+          {PROGRAMS.map((p) => (
+            <button key={p.value} type="button" className={`cc-choice${f.branch === p.value ? ' on' : ''}`}
+              onClick={() => choose('branch', 'program')(p.value)} disabled={busy} aria-pressed={f.branch === p.value}>
+              {p.label}{f.branch === p.value && <Check size={16} />}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  } else if (step === 'school') {
+    body = (
+      <form className="cc-ask cc-form" onSubmit={onNext('school', ['school_name', 'city', 'state'])} noValidate>
+        <Question n={index} heading="Which school is your unit at?" headingRef={headingRef}>
+          Your {program} unit gets its own public site and portal under your school's name.
+        </Question>
+        <label className="cc-field">
+          <span>School name</span>
+          <span className="cc-input"><input autoFocus required maxLength={120} value={f.school_name} onChange={set('school_name')} placeholder="Lincoln High School" {...fieldProps('school_name')} /></span>
+          {showErr('school_name')}
+        </label>
+        <div className="cc-row2">
+          <label className="cc-field">
+            <span>City</span>
+            <span className="cc-input"><input required maxLength={80} autoComplete="address-level2" value={f.city} onChange={set('city')} {...fieldProps('city')} /></span>
+            {showErr('city')}
+          </label>
+          <label className="cc-field">
+            <span>State</span>
+            <span className="cc-input"><input required maxLength={40} autoComplete="address-level1" value={f.state} onChange={set('state')} {...fieldProps('state')} /></span>
+            {showErr('state')}
+          </label>
+        </div>
+        <label className="cc-field">
+          <span>School district <small>(optional)</small></span>
+          <span className="cc-input"><input maxLength={120} value={f.district_name} onChange={set('district_name')} /></span>
+        </label>
+        <div className="cc-ask__nav">{back}{next()}</div>
+      </form>
+    );
+  } else if (step === 'size') {
+    body = (
+      <div className="cc-ask">
+        <Question n={index} heading={`About how many cadets are at ${school}?`} headingRef={headingRef}>
+          So we can point you to the plan that fits your unit. A rough guess is fine.
+        </Question>
+        <div className="cc-choices">
+          {SIZES.map((s) => (
+            <button key={s.value} type="button" className={`cc-choice${f.cadet_range === s.value ? ' on' : ''}`}
+              onClick={() => choose('cadet_range', 'size')(s.value)} disabled={busy} aria-pressed={f.cadet_range === s.value}>
+              {s.label}{f.cadet_range === s.value && <Check size={16} />}
+            </button>
+          ))}
+        </div>
+        <div className="cc-ask__nav">{back}
+          <button type="button" className="cc-btn cc-btn--ghost" onClick={() => choose('cadet_range', 'size')('')} disabled={busy}>Not sure, skip</button>
+        </div>
+      </div>
+    );
+  } else if (step === 'you') {
+    body = (
+      <form className="cc-ask cc-form" onSubmit={onNext('you', ['first_name', 'last_name', 'title'])} noValidate>
+        <Question n={index} heading="Who leads the unit?" headingRef={headingRef}>
+          The person we approve becomes the unit's first admin and can add the rest of the staff.
+        </Question>
+        <div className="cc-row2">
+          <label className="cc-field">
+            <span>First name</span>
+            <span className="cc-input"><input autoFocus required maxLength={60} autoComplete="given-name" value={f.first_name} onChange={set('first_name')} {...fieldProps('first_name')} /></span>
+            {showErr('first_name')}
+          </label>
+          <label className="cc-field">
+            <span>Last name</span>
+            <span className="cc-input"><input required maxLength={60} autoComplete="family-name" value={f.last_name} onChange={set('last_name')} {...fieldProps('last_name')} /></span>
+            {showErr('last_name')}
+          </label>
+        </div>
+        <label className="cc-field">
+          <span>Your role</span>
+          <span className="cc-input"><input required maxLength={80} autoComplete="organization-title" value={f.title} onChange={set('title')}
+            placeholder={TITLE_HINT[f.branch] || 'Senior Army Instructor'} {...fieldProps('title')} /></span>
+          {showErr('title')}
+        </label>
+        <div className="cc-ask__nav">{back}{next()}</div>
+      </form>
+    );
+  } else if (step === 'email') {
+    body = (
+      <form className="cc-ask cc-form" onSubmit={onNext('email', ['email', 'phone'])} noValidate>
+        <Question n={index} heading={`Where should we send ${school}'s approval?`} headingRef={headingRef}>
+          No password now. Once we approve your unit, we'll email you a link to set up your account.
+        </Question>
+        <label className="cc-field">
+          <span>School email</span>
+          <span className="cc-input"><input autoFocus required type="email" autoComplete="email" value={f.email} onChange={set('email')} placeholder="you@school.edu" {...fieldProps('email')} /></span>
+          {bad('email') ? showErr('email') : <small>A school address helps us confirm the request comes from your program.</small>}
+        </label>
+        <label className="cc-field">
+          <span>Phone <small>(optional)</small></span>
+          <span className="cc-input"><input type="tel" autoComplete="tel" maxLength={40} value={f.phone} placeholder="(561) 555-1234"
+            onChange={(e) => setF((p) => ({ ...p, phone: formatPhone(e.target.value) }))} {...fieldProps('phone')} /></span>
+          {bad('phone') ? showErr('phone') : <small>Only if we need a quick call to confirm it's you.</small>}
+        </label>
+        <div className="cc-ask__nav">{back}{next()}</div>
+      </form>
+    );
+  } else {
+    body = (
+      <form className="cc-ask cc-form" onSubmit={submit} noValidate>
+        <Question n={index} heading="Anything we should know before we review it?" headingRef={headingRef}>
+          A start date, an old system you're moving from, other programs at your school. Or leave it blank.
+        </Question>
+        <label className="cc-field">
+          <span>Notes <small>(optional)</small></span>
+          <span className="cc-input"><textarea autoFocus maxLength={2000} value={f.message} onChange={set('message')} /></span>
+        </label>
+        <dl className="cc-ask__summary">
+          <div><dt>Program</dt><dd>{program}</dd></div>
+          <div><dt>School</dt><dd>{f.school_name}{f.city && `, ${f.city}`}{f.state && `, ${f.state}`}</dd></div>
+          <div><dt>You</dt><dd>{f.first_name} {f.last_name}{f.title && `, ${f.title}`}</dd></div>
+          <div><dt>Email</dt><dd>{f.email}</dd></div>
+        </dl>
+        <label className="cc-check">
+          <input type="checkbox" checked={f.agree} onChange={set('agree')} {...fieldProps('agree')} />
+          <span>
+            I'm an instructor or administrator for this JROTC program, and I agree to the{' '}
+            <Link to="/terms" className="cc-link">Terms</Link> and <Link to="/privacy" className="cc-link">Privacy Policy</Link>.
+          </span>
+        </label>
+        {showErr('agree')}
+        <div className="cc-ask__nav">{back}{next('Send request')}</div>
+      </form>
+    );
+  }
+
   return (
     <>
       <PageHero eyebrow="Request your school" title="Bring your unit to CadetCadre">
-        Instructors and program administrators can request a unit. We review each request before the unit goes live.
+        Six quick questions, no password. We review each request, then email you a link to set up your account.
       </PageHero>
       <section className="cc-band">
         <div className="cc-wrap cc-narrow">
-          <form ref={formRef} className="cc-card cc-form cc-reqform" onSubmit={submit} noValidate>
-            <h2 className="cc-h3">Your school</h2>
-            <label className="cc-field">
-              <span>School name</span>
-              <span className="cc-input"><input required minLength={3} maxLength={120} value={f.name} onChange={set('name')} placeholder="Lincoln High School" {...fieldProps('name')} /></span>
-              {showErr('name')}
-            </label>
-            <label className="cc-field">
-              <span>Unit address</span>
-              <span className="cc-input">
-                <input required value={f.slug} maxLength={63} autoCapitalize="none" spellCheck={false}
-                  onChange={(e) => { setSlugTouched(true); set('slug')(e); }} placeholder="lincoln"
-                  onBlur={touch('slug')} aria-invalid={slug && errors.slug ? true : undefined} />
-                <span className="cc-input__suffix">.cadetcadre.com</span>
-              </span>
-              {slug && localProblem && <small className="cc-hint cc-hint--bad">{localProblem}</small>}
-              {!localProblem && available === true && <small className="cc-hint cc-hint--ok">{slug}.cadetcadre.com is available.</small>}
-              {!localProblem && available === false && <small className="cc-hint cc-hint--bad">{slug}.cadetcadre.com is taken.</small>}
-              {!slug && <small>This becomes your unit's public site.</small>}
-            </label>
-            <div className="cc-row2">
-              <label className="cc-field">
-                <span>Program</span>
-                <span className="cc-input">
-                  <select value={f.branch} onChange={set('branch')}>
-                    <option value="army">Army JROTC</option>
-                    <option value="air_force">Air Force JROTC</option>
-                    <option value="navy">Navy JROTC</option>
-                    <option value="marine_corps">Marine Corps JROTC</option>
-                  </select>
-                </span>
-              </label>
-              <label className="cc-field">
-                <span>About how many cadets?</span>
-                <span className="cc-input"><input inputMode="numeric" pattern="[0-9]*" maxLength={5} value={f.cadets} onChange={set('cadets')} {...fieldProps('cadets')} /></span>
-                {showErr('cadets')}
-              </label>
+          <div className="cc-card cc-reqform">
+            <div className="cc-progress" role="progressbar" aria-label="Request progress"
+              aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1}>
+              <span style={{ width: `${((index + 1) / STEPS.length) * 100}%` }} />
             </div>
-            <div className="cc-row2">
-              <label className="cc-field">
-                <span>City</span>
-                <span className="cc-input"><input required maxLength={80} value={f.city} onChange={set('city')} {...fieldProps('city')} /></span>
-                {showErr('city')}
-              </label>
-              <label className="cc-field">
-                <span>State</span>
-                <span className="cc-input"><input required maxLength={40} value={f.state} onChange={set('state')} {...fieldProps('state')} /></span>
-                {showErr('state')}
-              </label>
-            </div>
-            <label className="cc-field">
-              <span>School district <small>(optional)</small></span>
-              <span className="cc-input"><input maxLength={120} value={f.district} onChange={set('district')} /></span>
-            </label>
-
-            <h2 className="cc-h3 cc-reqform__section">You</h2>
-            <div className="cc-row2">
-              <label className="cc-field">
-                <span>First name</span>
-                <span className="cc-input"><input required maxLength={60} autoComplete="given-name" value={f.firstName} onChange={set('firstName')} {...fieldProps('firstName')} /></span>
-                {showErr('firstName')}
-              </label>
-              <label className="cc-field">
-                <span>Last name</span>
-                <span className="cc-input"><input required maxLength={60} autoComplete="family-name" value={f.lastName} onChange={set('lastName')} {...fieldProps('lastName')} /></span>
-                {showErr('lastName')}
-              </label>
-            </div>
-            <label className="cc-field">
-              <span>Your role</span>
-              <span className="cc-input"><input required maxLength={80} value={f.title} onChange={set('title')} placeholder="Senior Army Instructor" {...fieldProps('title')} /></span>
-              {showErr('title')}
-            </label>
-            <div className="cc-row2">
-              <label className="cc-field">
-                <span>School email</span>
-                <span className="cc-input"><input required type="email" autoComplete="email" value={f.email} onChange={set('email')} {...fieldProps('email')} /></span>
-                {showErr('email')}
-              </label>
-              <label className="cc-field">
-                <span>Phone <small>(optional)</small></span>
-                <span className="cc-input"><input type="tel" autoComplete="tel" maxLength={40} value={f.phone} placeholder="(561) 555-1234"
-                  onChange={(e) => setF(p => ({ ...p, phone: formatPhone(e.target.value) }))} {...fieldProps('phone')} /></span>
-                {showErr('phone')}
-              </label>
-            </div>
-            <div className="cc-row2">
-              <label className="cc-field">
-                <span>Password</span>
-                <span className="cc-input"><input required type="password" minLength={12} autoComplete="new-password" value={f.password} onChange={set('password')} {...fieldProps('password')} /></span>
-                <PasswordChecklist password={f.password} confirm={f.confirm} showMatch={!!f.confirm || !!touched.confirm} leak={leak} />
-              </label>
-              <label className="cc-field">
-                <span>Confirm password</span>
-                <span className="cc-input"><input required type="password" minLength={12} autoComplete="new-password" value={f.confirm} onChange={set('confirm')} {...fieldProps('confirm')} /></span>
-                {f.confirm ? null : showErr('confirm')}
-              </label>
-            </div>
-            <label className="cc-field">
-              <span>Anything we should know? <small>(optional)</small></span>
-              <span className="cc-input"><textarea maxLength={2000} value={f.message} onChange={set('message')} /></span>
-            </label>
-
-            <label className="cc-check">
-              <input type="checkbox" checked={f.agree} onChange={set('agree')} {...fieldProps('agree')} />
-              <span>
-                I'm an instructor or administrator for this JROTC program, and I agree to the{' '}
-                <Link to="/terms" className="cc-link">Terms</Link> and <Link to="/privacy" className="cc-link">Privacy Policy</Link>.
-              </span>
-            </label>
-
-            {showErr('agree')}
-
+            {body}
+            {/* Bots fill this in; people never see it. */}
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website}
+              onChange={(e) => setWebsite(e.target.value)} className="cc-honeypot" aria-hidden="true" />
             <Turnstile ref={captchaRef} className="flex justify-center" />
-
-            {error && <div className="cc-alert" role="alert">{error}</div>}
-
-            <button type="submit" className="cc-btn cc-btn--primary cc-btn--block" disabled={busy}>
-              {busy ? <Loader2 className="animate-spin" size={18} /> : 'Send request'}
-            </button>
-            <p className="cc-body" style={{ textAlign: 'center' }}>
-              Already have an account? <Link to="/login" className="cc-link">Log in</Link>
+            {error && <div className="cc-alert" role="alert" style={{ marginTop: 16 }}>{error}</div>}
+            <p className="cc-ask__foot">
+              {lead ? 'Your answers are saved as you go.' : 'Already have an account?'}{' '}
+              {lead
+                ? <button type="button" className="cc-link cc-linkbtn" onClick={startOver}>Start over</button>
+                : <Link to="/login" className="cc-link">Log in</Link>}
             </p>
-          </form>
+          </div>
         </div>
       </section>
     </>
+  );
+}
+
+function Question({ n, heading, headingRef, children }) {
+  return (
+    <div className="cc-ask__q">
+      <p className="cc-eyebrow">Question {n + 1} of {STEPS.length}</p>
+      <h2 className="cc-h3" tabIndex={-1} ref={headingRef}>{heading}</h2>
+      <p className="cc-body">{children}</p>
+    </div>
   );
 }
