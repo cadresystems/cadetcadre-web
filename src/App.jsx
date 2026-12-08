@@ -98,6 +98,7 @@ const ForSchools     = lazy(() => import('./platform/pages/ForSchools'));
 const ForDistricts   = lazy(() => import('./platform/pages/ForDistricts'));
 const FindSchool     = lazy(() => import('./platform/pages/FindSchool'));
 const RequestSchool  = lazy(() => import('./platform/pages/RequestSchool'));
+const RequestAccept  = lazy(() => import('./platform/pages/RequestAccept'));
 const PlatformAdmin  = lazy(() => import('./platform/pages/PlatformAdmin'));
 const NetworkDashboard = lazy(() => import('./platform/pages/NetworkDashboard'));
 const Contact        = lazy(() => import('./platform/pages/Contact'));
@@ -281,6 +282,7 @@ const AppContent = () => {
             <Route path="/for-districts" element={<ForDistricts />} />
             <Route path="/find" element={<FindSchool />} />
             <Route path="/request" element={<RequestSchool />} />
+            <Route path="/request/accept" element={<RequestAccept />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />

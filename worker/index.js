@@ -24,6 +24,7 @@ import uniformFormWebhook from './api/uniform-form-webhook.js';
 import upload from './api/upload.js';
 import verifyCaptcha from './api/verify-captcha.js';
 import contact from './api/contact.js';
+import schoolRequest from './api/school-request.js';
 
 export const ROUTES = {
   'activity-digest': activityDigest,
@@ -35,6 +36,7 @@ export const ROUTES = {
   notify,
   'notify-security': notifySecurity,
   'push-key': pushKey,
+  'school-request': schoolRequest,
   'send-push': sendPush,
   'send-message-push': sendPush, // old name the iOS app still calls
   'storage-delete': storageDelete,
