@@ -165,15 +165,16 @@ const SCREENS = [
 const CYCLE_MS = 4000;
 
 // Tilts the preview card in 3D toward the cursor while it moves over the hero,
-// with a soft glare. Desktop pointers only (the card is flat under 980px) and
-// off for reduced motion. Only the card moves; the background stays put.
+// with a soft glare. Desktop pointers only (the card is flat under 980px). The
+// tilt follows the user's own hand, so it stays on with Reduce Motion, just
+// gentler and without the glare. Only the card moves; the background stays put.
 function useTilt(cardRef, areaRef) {
   useEffect(() => {
     const card = cardRef.current, area = areaRef?.current;
     if (!card || !area || !window.matchMedia) return undefined;
     const fine = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 980px)');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const MAX = 12, REST = { x: 2, y: -6 };
+    const REST = { x: 2, y: -6 };
     const cur = { x: REST.x, y: REST.y, g: 0, gx: 50, gy: 0 }, tgt = { ...cur };
     let raf = 0;
     const clamp = v => Math.max(-1, Math.min(1, v));
@@ -190,11 +191,12 @@ function useTilt(cardRef, areaRef) {
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
     const move = (e) => {
-      if (!fine.matches || still.matches || e.pointerType === 'touch') return;
+      if (!fine.matches || e.pointerType === 'touch') return;
+      const MAX = still.matches ? 6 : 12;
       const r = card.getBoundingClientRect();
       const nx = clamp((e.clientX - (r.left + r.width / 2)) / (r.width / 2));
       const ny = clamp((e.clientY - (r.top + r.height / 2)) / (r.height / 2));
-      Object.assign(tgt, { x: -ny * MAX, y: nx * MAX, g: 1, gx: 50 + nx * 50, gy: 50 + ny * 50 });
+      Object.assign(tgt, { x: -ny * MAX, y: nx * MAX, g: still.matches ? 0 : 1, gx: 50 + nx * 50, gy: 50 + ny * 50 });
       kick();
     };
     const leave = () => { Object.assign(tgt, { x: REST.x, y: REST.y, g: 0 }); kick(); };
