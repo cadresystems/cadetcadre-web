@@ -502,9 +502,9 @@ const MyProfile = () => {
         <div className="flex items-center gap-5 mb-8">
           <label className="relative w-16 h-16 shrink-0 rounded-full cursor-pointer group" title={userData?.portraitAssignedByStaff ? 'Request photo change' : 'Change portrait'}>
             {userData?.portraitPending ? (
-              <img src={userData.portraitPending} alt="" className="w-16 h-16 rounded-full object-cover opacity-70 ring-2 ring-yellow-500/50" />
+              <img src={userData.portraitPending} alt="Your new portrait, waiting for approval" className="w-16 h-16 rounded-full object-cover opacity-70 ring-2 ring-yellow-500/50" />
             ) : userData?.portrait ? (
-              <img src={userData.portrait} alt="" className="w-16 h-16 rounded-full object-cover" />
+              <img src={userData.portrait} alt="Your portrait" className="w-16 h-16 rounded-full object-cover" />
             ) : (
               <div className="w-16 h-16 rounded-full bg-yellow-500 text-slate-950 flex items-center justify-center text-xl font-black uppercase">
                 {getInitials(userData?.fullName) || '?'}
@@ -586,7 +586,7 @@ const MyProfile = () => {
             <div className="relative shrink-0">
               {userData?.portraitPending ? (
                 <div className="relative">
-                  <img src={userData.portraitPending} alt="Pending" className="w-28 h-28 rounded-2xl object-cover border-2 border-yellow-500/40 shadow-md opacity-80" />
+                  <img src={userData.portraitPending} alt="Your new portrait, waiting for approval" className="w-28 h-28 rounded-2xl object-cover border-2 border-yellow-500/40 shadow-md opacity-80" />
                   <div className="absolute inset-0 rounded-2xl bg-yellow-500/20 flex items-end justify-center pb-2">
                     <span className="text-[8px] font-black uppercase tracking-widest bg-yellow-500 text-slate-950 px-2 py-0.5 rounded-full">
                       Pending
@@ -594,7 +594,7 @@ const MyProfile = () => {
                   </div>
                 </div>
               ) : userData?.portrait ? (
-                <img src={userData.portrait} alt={userData?.fullName || ''} className="w-28 h-28 rounded-2xl object-cover border border-slate-200 dark:border-white/10 shadow-md" />
+                <img src={userData.portrait} alt="Your current portrait" className="w-28 h-28 rounded-2xl object-cover border border-slate-200 dark:border-white/10 shadow-md" />
               ) : (
                 <div className="w-28 h-28 rounded-2xl bg-yellow-500 text-slate-950 flex items-center justify-center text-4xl font-black uppercase shadow-md">
                   {getInitials(userData?.fullName) || '?'}

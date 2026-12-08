@@ -526,7 +526,7 @@ const ReviewTab = ({ user, userData, showToast, canManage }) => {
                 {viewing.photoUrl ? (
                   <div>
                     <p className={lc}>Inspection Photo</p>
-                    <img src={viewing.photoUrl} alt="Inspection" className="w-full rounded-xl object-cover max-h-64" />
+                    <img src={viewing.photoUrl} alt="Uniform inspection photo" className="w-full rounded-xl object-cover max-h-64" />
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 text-slate-400 text-xs font-bold">

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
+import { useComboKeys } from '../lib/a11y';
 import { supabase } from '../lib/supabase';
 import { live, fromRows, must } from '../lib/db';
 import { rowsToDocs, docToRow } from '../lib/rows';
@@ -325,6 +326,26 @@ const UniformRequests = () => {
         .filter(c => (c.fullName || '').toLowerCase().includes(cadetSearch.toLowerCase()))
         .slice(0, 10)
     : [];
+  const pickCadet = (c) => {
+    setFormData({
+      ...formData,
+      cadetName: c.fullName,
+      rosterDocId: c.id,
+      linkedUid: c.linkedUid || null,
+      company: c.company || formData.company,
+    });
+    setCadetSearch('');
+    setShowCadetResults(false);
+  };
+  const cadetListId = useId();
+  const cadetListOpen = showCadetResults && cadetSearch.length >= 1;
+  const cadetCombo = useComboKeys({
+    count: rosterResults.length,
+    open: cadetListOpen,
+    onPick: i => pickCadet(rosterResults[i]),
+    onClose: () => setShowCadetResults(false),
+    onOpen: () => setShowCadetResults(true),
+  });
 
   // Personal-view users: neither requesters nor approvers
   // ── Form request submissions (Google Form → webhook → Firestore) ─────────────
@@ -754,6 +775,7 @@ const UniformRequests = () => {
                         <button
                           type="button"
                           title="Back to search"
+                          aria-label="Back to search"
                           onClick={() => { setManualEntry(false); setFormData({ ...formData, cadetName: '', rosterDocId: null, linkedUid: null }); }}
                           className="p-3 text-slate-500 hover:text-white transition-colors"
                         >
@@ -767,6 +789,7 @@ const UniformRequests = () => {
                         <button
                           type="button"
                           title="Clear selection"
+                          aria-label="Clear selection"
                           onClick={() => setFormData({ ...formData, cadetName: '', rosterDocId: null, linkedUid: null })}
                           className="text-slate-500 hover:text-white transition-colors"
                         >
@@ -782,25 +805,26 @@ const UniformRequests = () => {
                           value={cadetSearch}
                           onChange={e => { setCadetSearch(e.target.value); setShowCadetResults(true); }}
                           onFocus={() => cadetSearch.length >= 1 && setShowCadetResults(true)}
+                          onKeyDown={cadetCombo.onKeyDown}
+                          role="combobox"
+                          aria-label="Search cadet by name"
+                          aria-autocomplete="list"
+                          aria-expanded={cadetListOpen}
+                          aria-controls={cadetListId}
+                          aria-activedescendant={cadetCombo.activeId(cadetListId)}
                         />
-                        {showCadetResults && cadetSearch.length >= 1 && (
-                          <div className="absolute top-full left-0 right-0 z-50 bg-slate-800 border border-white/10 rounded-xl mt-1 max-h-52 overflow-y-auto shadow-2xl">
-                            {rosterResults.map(c => (
+                        {cadetListOpen && (
+                          <div id={cadetListId} role="listbox" aria-label="Matching cadets" className="absolute top-full left-0 right-0 z-50 bg-slate-800 border border-white/10 rounded-xl mt-1 max-h-52 overflow-y-auto shadow-2xl">
+                            {rosterResults.map((c, i) => (
                               <button
                                 key={c.id}
+                                id={`${cadetListId}-${i}`}
                                 type="button"
-                                onClick={() => {
-                                  setFormData({
-                                    ...formData,
-                                    cadetName: c.fullName,
-                                    rosterDocId: c.id,
-                                    linkedUid: c.linkedUid || null,
-                                    company: c.company || formData.company,
-                                  });
-                                  setCadetSearch('');
-                                  setShowCadetResults(false);
-                                }}
-                                className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/10 transition-colors"
+                                role="option"
+                                tabIndex={-1}
+                                aria-selected={cadetCombo.active === i}
+                                onClick={() => pickCadet(c)}
+                                className={`w-full text-left px-4 py-2.5 text-sm hover:bg-white/10 transition-colors ${cadetCombo.active === i ? 'bg-white/10' : ''}`}
                               >
                                 <p className="font-bold text-white">{c.fullName}</p>
                                 <p className="text-[10px] text-slate-400">{normalizeCompany(c.company)} · {c.rank || 'Cadet'}</p>

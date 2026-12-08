@@ -67,6 +67,7 @@ const FeedbackWidget = () => {
       <button
         onClick={() => setOpen(true)}
         title="Submit feedback or report a bug"
+        aria-label="Submit feedback or report a bug"
         className="fixed bottom-6 right-6 z-40 w-12 h-12 bg-[#1B6CA8] hover:bg-[#165A8D] text-white rounded-full shadow-xl shadow-[#1B6CA8]/30 flex items-center justify-center transition-all hover:scale-110 active:scale-95"
       >
         <MessageSquare size={20} />
@@ -74,13 +75,13 @@ const FeedbackWidget = () => {
 
       {/* Modal */}
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 sm:p-6 bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-6 bg-black/50">
           <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 dark:border-white/5">
             <div className="flex items-center justify-between px-6 pt-6 pb-0 mb-4">
               <h2 className="text-base font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white flex items-center gap-2">
                 <MessageSquare size={18} className="text-yellow-500" /> Submit Feedback
               </h2>
-              <button onClick={() => setOpen(false)} aria-label="Close feedback panel" className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
+              <button onClick={() => setOpen(false)} aria-label="Close feedback panel" className="-m-2 p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
                 <X size={18} />
               </button>
             </div>
@@ -114,8 +115,9 @@ const FeedbackWidget = () => {
 
                 {/* Title */}
                 <div>
-                  <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 block mb-1.5">Title *</label>
+                  <label htmlFor="fb-title" className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 block mb-1.5">Title *</label>
                   <input
+                    id="fb-title"
                     value={form.title}
                     onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                     placeholder="Brief summary…"
@@ -125,8 +127,9 @@ const FeedbackWidget = () => {
 
                 {/* Description */}
                 <div>
-                  <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 block mb-1.5">Description *</label>
+                  <label htmlFor="fb-desc" className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 block mb-1.5">Description *</label>
                   <textarea
+                    id="fb-desc"
                     value={form.description}
                     onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                     rows={4}
@@ -244,11 +247,12 @@ const AdminLayout = () => {
       {/* Main content — offset by sidebar width on lg+; width adjusts when sidebar collapses */}
       <div className={`portal-main flex-1 ${sidebarCollapsed ? 'lg:ml-[60px] lg:pl-6' : 'lg:ml-60'} flex flex-col min-w-0 transition-all duration-300`}>
         {/* Mobile top bar with hamburger — hidden on desktop */}
-        <div className="lg:hidden flex items-center gap-2.5 px-3 py-2.5 bg-[#0D1B2A] border-b border-[#1F3247] sticky top-0 z-10 shadow-sm">
+        <div className="ring-offset-navy lg:hidden flex items-center gap-2.5 px-3 py-2.5 pt-[calc(0.625rem+env(safe-area-inset-top,0px))] bg-[#0D1B2A] border-b border-[#1F3247] sticky top-0 z-10 shadow-sm">
           <button
             onClick={() => setSidebarOpen(true)}
             aria-label="Open navigation menu"
-            className="p-2 rounded-xl text-[#B4C0CF] hover:bg-white/5 hover:text-white transition-colors"
+            aria-expanded={sidebarOpen}
+            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#B4C0CF] hover:bg-white/5 hover:text-white transition-colors"
           >
             <Menu size={20} />
           </button>
