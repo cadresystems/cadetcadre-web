@@ -49,7 +49,6 @@ describe('pages', () => {
     expect(club).toContain('class="orbs"');
     const cs = await (await get('https://cadresystems.org/', env)).text();
     expect(cs).toContain('class="orbs"');
-    expect(cs).toContain('grid-pan');
   });
   it('uses the page nonce in the CSP and on every script and style', async () => {
     const res = await get('https://x.workers.dev/?site=clubcadre');

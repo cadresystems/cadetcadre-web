@@ -7,8 +7,9 @@ import { esc, mark } from './brand.js';
 export const FULL_CSS = `
 body{overflow-x:hidden}
 /* Moving background: soft colour orbs that float behind a hero. Each page sets
-   --o1/--o2/--o3 (colours) and --oo (opacity). Off for reduced motion. */
-.orbs{position:absolute;inset:0;z-index:-1;overflow:hidden;overflow:clip;pointer-events:none;translate:var(--bx,0px) var(--by,0px)}
+   --o1/--o2/--o3 (colours) and --oo (opacity). Only the orbs move; the rest
+   of the background stays put. Off for reduced motion. */
+.orbs{position:absolute;inset:0;z-index:-1;overflow:hidden;overflow:clip;pointer-events:none}
 .orbs span{position:absolute;border-radius:50%;filter:blur(72px);opacity:var(--oo,.32);will-change:transform}
 .orbs .o1{width:540px;height:540px;background:var(--o1);top:-180px;right:-60px;animation:orb1 21s ease-in-out infinite alternate}
 .orbs .o2{width:480px;height:480px;background:var(--o2);bottom:-220px;left:-140px;animation:orb2 27s ease-in-out infinite alternate}
@@ -168,22 +169,3 @@ export const ICONS = {
 // Floating colour orbs behind a hero (styles in FULL_CSS).
 export const ORBS = '<div class="orbs" aria-hidden="true"><span class="o1"></span><span class="o2"></span><span class="o3"></span></div>';
 
-// Background follows the cursor a little (sets --bx/--by on .hero, which the
-// orbs use). Desktop pointers only, off for reduced motion.
-export function parallaxScript(nonce) {
-  return `<script nonce="${nonce}">
-(function(){
-  var hero=document.querySelector('.hero');if(!hero||!window.matchMedia)return;
-  var fine=matchMedia('(hover:hover) and (pointer:fine)'),still=matchMedia('(prefers-reduced-motion:reduce)');
-  var BG=36,cur={x:0,y:0},tgt={x:0,y:0},raf=0;
-  function step(){var dx=tgt.x-cur.x,dy=tgt.y-cur.y;cur.x+=dx*.08;cur.y+=dy*.08;
-    hero.style.setProperty('--bx',cur.x.toFixed(1)+'px');hero.style.setProperty('--by',cur.y.toFixed(1)+'px');
-    raf=(Math.abs(dx)+Math.abs(dy)>.05)?requestAnimationFrame(step):0}
-  function kick(){if(!raf)raf=requestAnimationFrame(step)}
-  hero.addEventListener('pointermove',function(e){if(!fine.matches||still.matches||e.pointerType==='touch')return;
-    var h=hero.getBoundingClientRect();
-    tgt.x=-((e.clientX-h.left)/h.width-.5)*2*BG;tgt.y=-((e.clientY-h.top)/h.height-.5)*2*BG;kick()});
-  hero.addEventListener('pointerleave',function(){tgt.x=0;tgt.y=0;kick()});
-})();
-</script>`;
-}
