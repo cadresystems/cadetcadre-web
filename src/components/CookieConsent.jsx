@@ -49,8 +49,8 @@ const CookieConsent = () => {
           <p className="cc-cookie__eyebrow" id="cc-cookie-title">Your privacy</p>
           <p>
             We use only what this site needs to work: keeping you signed in, remembering your settings and stopping bots.
-            With your OK we also use analytics to see how the site is used and fix problems. No ads, no tracking
-            across sites, and we never sell your data.{' '}
+            With your OK we also use analytics and screen recordings to see how the site is used and fix problems.
+            What you type is never recorded. No ads, no tracking across sites, and we never sell your data.{' '}
             <a href={platformUrl('/privacy')} className="cc-link">Privacy Policy</a>
           </p>
           {current && (

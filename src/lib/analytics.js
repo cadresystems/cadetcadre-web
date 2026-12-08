@@ -11,6 +11,11 @@
 // The choice is kept in localStorage (per site address: a school subdomain
 // asks once on its own) as { v, analytics, at }. Bump CONSENT_VERSION when
 // what we ask permission for changes, and everyone is asked again.
+//
+// The same choice starts and stops PostHog (usage analytics + session replay,
+// see lib/monitoring.js), which unlike the beacon also runs in the portal.
+
+import { startPosthog, stopPosthog } from './monitoring';
 
 export const CONSENT_KEY = 'cookie-consent';
 export const CONSENT_VERSION = 1;
@@ -59,12 +64,15 @@ function saveConsent(analytics) {
 export function enableAnalytics() {
   saveConsent(true);
   load();
+  startPosthog();
 }
 
-// Called by CookieConsent when the visitor clicks Essential only. Returns true
-// when the page must reload to take back a beacon that already loaded.
+// Called by CookieConsent when the visitor clicks Essential only. PostHog
+// stops at once; returns true when the page must reload to take back a
+// Cloudflare beacon that already loaded.
 export function disableAnalytics() {
   saveConsent(false);
+  stopPosthog();
   return loaded;
 }
 
