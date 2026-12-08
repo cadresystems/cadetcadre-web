@@ -25,6 +25,8 @@ import { CSS } from '@dnd-kit/utilities';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { usePerms } from '../lib/usePerms';
+import { CardGridSkeleton, ListSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 const CATEGORY_OPTIONS = [
   { value: '',            label: 'Uncategorized'  },
@@ -240,7 +242,8 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
     return ['All', ...Array.from(set).sort()];
   }, [roster]);
 
-  const sortedRibbonTypes = useMemo(() => {
+  const { visible: visibleTypes, removeLater: removeType } = useUndoableDelete('ribbon_types');
+  const sortedRibbonTypesAll = useMemo(() => {
     return [...ribbonTypes].sort((a, b) => {
       const pa = a.precedence ?? 99999;
       const pb = b.precedence ?? 99999;
@@ -248,6 +251,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
       return (a.name || '').localeCompare(b.name || '');
     });
   }, [ribbonTypes]);
+  const sortedRibbonTypes = useMemo(() => visibleTypes(sortedRibbonTypesAll), [visibleTypes, sortedRibbonTypesAll]);
 
   // ── Create ribbon type ────────────────────────────────────────────────────
   const handleCreate = async () => {
@@ -274,15 +278,13 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
   };
 
   // ── Delete ribbon type ────────────────────────────────────────────────────
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Delete ribbon type "${name}"?\n\nExisting awards of this type will remain but will show a missing type.`)) return;
-    try {
-      must(await supabase.from('ribbon_types').delete().eq('id', id));
-      showToast('Ribbon type deleted');
-    } catch {
-      showToast('Delete failed', 'err');
-    }
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds. Awards
+  // already given keep their record (they show a missing type).
+  const handleDelete = (id, name) => removeType(id, {
+    message: `Deleted "${name}"`,
+    commit: async () => must(await supabase.from('ribbon_types').delete().eq('id', id)),
+    onError: () => showToast('Delete failed', 'err'),
+  });
 
   // ── Edit ribbon type ──────────────────────────────────────────────────────
   const openEdit = rt => {
@@ -567,9 +569,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
         {/* ── Normal catalog grid ── */}
         {!reordering && (
           loading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="animate-spin text-yellow-500" size={32} />
-            </div>
+            <CardGridSkeleton count={8} cols={4} />
           ) : ribbonTypes.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
               <Award className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -668,7 +668,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
               </div>
 
               {rosterLoading ? (
-                <div className="flex justify-center py-10"><Loader2 className="animate-spin text-yellow-500" size={28} /></div>
+                <ListSkeleton rows={4} />
               ) : filteredRoster.length === 0 ? (
                 <div className="text-center py-10 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-2xl">
                   <p className="text-slate-400 text-xs font-bold">No cadets found</p>

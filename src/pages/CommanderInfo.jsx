@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 const CommanderInfo = () => {
   const { id } = useParams();
@@ -102,10 +103,7 @@ const CommanderInfo = () => {
   }, [id]);
 
   if (loading) return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center text-slate-900 dark:text-white p-6">
-      <Loader2 className="text-yellow-600 dark:text-yellow-500 animate-spin mb-4" size={40} />
-      <h2 className="text-xs font-black uppercase tracking-[0.3em]">Accessing Battalion Dossiers...</h2>
-    </div>
+    <AdminPageSkeleton variant="cards" />
   );
 
   return (

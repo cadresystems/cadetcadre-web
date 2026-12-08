@@ -18,6 +18,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import CadetTour from '../components/CadetTour';
 import { useMyOrganizations, hoursRules, hoursYearStart } from '../lib/orgs';
 import { isJrotc } from '../lib/orgSwitch';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 const _slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
 
@@ -257,9 +258,7 @@ const CadetPortal = () => {
 
   if (loading || !rosterLoaded) {
     return (
-      <div className="flex-1 flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-yellow-500" />
-      </div>
+      <AdminPageSkeleton variant="dashboard" />
     );
   }
 

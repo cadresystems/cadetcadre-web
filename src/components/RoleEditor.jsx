@@ -13,6 +13,7 @@ import {
   useRolesOf, saveRole, addRole, deleteRole,
 } from '../lib/permissions';
 import { useConfirm } from '../contexts/ConfirmContext';
+import { ListSkeleton } from './Skeleton';
 
 const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#1B6CA8] outline-none';
 const btn = 'inline-flex items-center justify-center gap-1.5 text-sm font-bold px-3.5 py-2 rounded-lg transition-colors disabled:opacity-50';
@@ -104,7 +105,7 @@ export default function RoleEditor({ org }) {
 
   if (!org) return null;
   if (loading) {
-    return <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div>;
+    return <ListSkeleton rows={4} avatar={false} />;
   }
 
   return (

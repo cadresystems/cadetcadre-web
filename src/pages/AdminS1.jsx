@@ -52,6 +52,7 @@ import S1PromotionBoard from '../components/S1PromotionBoard';
 import { groupByLet } from '../utils/groupByLet';
 import DatePicker from '../components/DatePicker';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton, RowsSkeleton } from '../components/Skeleton';
 
 // ── Role constants ─────────────────────────────────────────────────────────────
 // Only S1 adjutant and Company XO can create events / mark submissions.
@@ -848,9 +849,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
 
   // ── Guards ────────────────────────────────────────────────────────────────────
   if (authLoading) return (
-    <div className="flex-1 flex items-center justify-center min-h-[400px]">
-      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-yellow-500" />
-    </div>
+    <AdminPageSkeleton variant="stats" bare={!!hideHeader} />
   );
 
   if (permsLoading) return null;
@@ -1097,10 +1096,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
           {/* ── Cadet table ─────────────────────────────────────────────────────── */}
           <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-3xl overflow-hidden shadow-sm">
             {submissions.length === 0 ? (
-              <div className="text-center py-16">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-yellow-500 mx-auto" />
-                <p className="text-slate-400 text-xs font-bold mt-4 uppercase tracking-widest">Loading cadets…</p>
-              </div>
+              <RowsSkeleton rows={6} />
             ) : filteredSubs.length === 0 ? (
               <div className="text-center py-16">
                 <p className="text-slate-400 font-black uppercase tracking-widest text-sm">No cadets match your filters</p>

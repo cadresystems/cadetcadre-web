@@ -21,7 +21,7 @@ import {
 import { useCompanies } from '../hooks/useCompanies';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { useConfirm } from '../contexts/ConfirmContext';
-import { RosterRowSkeleton } from '../components/Skeleton';
+import { AdminPageSkeleton, RosterRowSkeleton } from '../components/Skeleton';
 import { usePerms } from '../lib/usePerms';
 import { ACCOUNT_PERMS } from '../lib/hubPerms';
 
@@ -683,9 +683,7 @@ const AdminUsers = ({ hideHeader = false }) => {
   };
 
   if (authLoading) return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-yellow-600">
-      <Loader2 className="animate-spin" />
-    </div>
+    <AdminPageSkeleton variant="list" bare={!!hideHeader} />
   );
   
   if (permsLoading) return null;  

@@ -14,6 +14,7 @@ import {
   Calendar, Users, Loader2, ChevronRight, Minus,
 } from 'lucide-react';
 import { usePerms } from '../lib/usePerms';
+import { ListSkeleton, RowsSkeleton } from '../components/Skeleton';
 
 const STAFF_REVIEW_LEVEL = 70;
 const COMMAND_L = 45;
@@ -150,9 +151,7 @@ const SessionCard = ({ session, canEdit }) => {
       {expanded && (
         <div className="border-t border-slate-100 dark:border-white/5">
           {roster.length === 0 ? (
-            <div className="flex justify-center py-6">
-              <Loader2 size={18} className="animate-spin text-yellow-500" />
-            </div>
+            <RowsSkeleton rows={4} />
           ) : (
             <>
               <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5">
@@ -280,9 +279,7 @@ export default function AdminAttendance({ hideHeader = false }) {
       {showForm && <CreateEventForm onDone={() => setShowForm(false)} />}
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 size={24} className="animate-spin text-yellow-500" />
-        </div>
+        <ListSkeleton rows={4} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <ClipboardList size={32} className="mx-auto mb-3 opacity-40" />

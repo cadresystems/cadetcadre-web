@@ -38,6 +38,7 @@ import { groupByLet } from '../utils/groupByLet';
 import { normalizeCompany } from '../utils/normalizeCompany';
 import { exportCSV } from '../utils/exportCSV';
 import { printRoster } from '../utils/printRoster';
+import { AdminPageSkeleton, TableSkeleton } from '../components/Skeleton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -1041,9 +1042,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
   // ── Loading / access check ────────────────────────────────────────────────────
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin text-yellow-500" size={40} />
-      </div>
+      <AdminPageSkeleton variant="table" bare={!!hideHeader} />
     );
   }
 
@@ -1056,9 +1055,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         {!hideHeader && <AdminPageHeader icon={Activity} title="Cadet Challenge" />}
 
           {myPersonalLoading ? (
-            <div className="flex items-center justify-center py-24">
-              <Loader2 className="animate-spin text-yellow-500" size={32} />
-            </div>
+            <TableSkeleton rows={6} />
           ) : myPersonalRecords.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
               <Activity className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -1833,7 +1830,7 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
 
   if (loading) return (
     <div className="space-y-2">
-      {[1,2,3,4].map(n => <div key={n} className="h-12 bg-slate-100 dark:bg-slate-900/60 rounded-xl animate-pulse" />)}
+      {[1,2,3,4].map(n => <div key={n} className="h-12 rounded-xl cc-skeleton" />)}
     </div>
   );
 

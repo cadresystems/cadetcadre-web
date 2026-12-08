@@ -45,6 +45,7 @@ import { printRoster } from '../utils/printRoster';
 import DatePicker from '../components/DatePicker';
 import { exportCSV } from '../utils/exportCSV';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton, ListSkeleton, StatCardsSkeleton } from '../components/Skeleton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -806,9 +807,7 @@ const AdminFundraiser = () => {
 
   // ── Loading gate ──────────────────────────────────────────────────────────────
   if (authLoading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <Loader2 className="animate-spin text-yellow-500" size={40} />
-    </div>
+    <AdminPageSkeleton variant="stats" />
   );
 
   const liveFlags = toFlags(parseFloat(form.amount) || 0);
@@ -821,9 +820,7 @@ const AdminFundraiser = () => {
         <AdminPageHeader icon={DollarSign} title="Fundraiser" />
 
           {myDataLoading ? (
-            <div className="flex items-center justify-center py-24">
-              <Loader2 className="animate-spin text-yellow-500" size={32} />
-            </div>
+            <div className="space-y-6"><StatCardsSkeleton count={3} /><ListSkeleton rows={3} /></div>
           ) : (
             <>
               {/* Summary cards */}
@@ -1156,7 +1153,7 @@ const AdminFundraiser = () => {
           return (
           dataLoading ? (
             <div className="space-y-2">
-              {[1,2,3,4].map(n => <div key={n} className="h-14 bg-slate-100 dark:bg-slate-900/60 rounded-xl animate-pulse" />)}
+              {[1,2,3,4].map(n => <div key={n} className="h-14 rounded-xl cc-skeleton" />)}
             </div>
           ) : visibleEntries.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
@@ -1301,7 +1298,7 @@ const AdminFundraiser = () => {
 
           return dataLoading ? (
             <div className="space-y-2">
-              {[1,2,3,4,5].map(n => <div key={n} className="h-14 bg-slate-100 dark:bg-slate-900/60 rounded-xl animate-pulse" />)}
+              {[1,2,3,4,5].map(n => <div key={n} className="h-14 rounded-xl cc-skeleton" />)}
             </div>
           ) : visibleRoster.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">

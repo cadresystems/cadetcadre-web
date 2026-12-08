@@ -59,6 +59,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import AdminPageHeader from '../components/AdminPageHeader';
 import CadetSearch from '../components/CadetSearch';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton, DetailSkeleton } from '../components/Skeleton';
 
 // ── Sizing constants ───────────────────────────────────────────────────────────
 
@@ -772,9 +773,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
 
   // ── Access check ──────────────────────────────────────────────────────────────
   if (authLoading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <Loader2 className="animate-spin text-yellow-500" size={40} />
-    </div>
+    <AdminPageSkeleton variant="table" bare={!!hideHeader} />
   );
 
   const hasFullAccess = canInput || canViewAll;
@@ -794,9 +793,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
         {!hideHeader && <AdminPageHeader icon={Shirt} title="Uniform Sizes" meta={`My Sizes · ${ROLE_LABELS[role] || 'Cadet'}`} />}
 
           {myPersonalLoading ? (
-            <div className="flex items-center justify-center py-24">
-              <Loader2 className="animate-spin text-yellow-500" size={32} />
-            </div>
+            <DetailSkeleton />
           ) : !rec ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
               <Shirt className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -1090,7 +1087,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
         {/* Main table */}
         {dataLoading ? (
           <div className="space-y-2">
-            {[1,2,3,4].map(n => <div key={n} className="h-12 bg-slate-100 dark:bg-slate-900/60 rounded-xl animate-pulse" />)}
+            {[1,2,3,4].map(n => <div key={n} className="h-12 rounded-xl cc-skeleton" />)}
           </div>
         ) : (!activeCompany && !(canViewAll && !filterCompany)) ? (
           <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">

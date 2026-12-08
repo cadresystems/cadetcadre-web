@@ -13,6 +13,8 @@ import {
   Eye, EyeOff, ChevronDown, ChevronUp,
 } from 'lucide-react';
 import { usePerms } from '../lib/usePerms';
+import { CardGridSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 const STAFF_LEVEL_L = 70;
 
@@ -114,6 +116,7 @@ const PostForm = ({ user, onDone }) => {
 
 // ── Achievement card ───────────────────────────────────────────────────────────
 const AchievementCard = ({ item, canEdit }) => {
+  const { removeLater } = useUndoableDelete('achievement_wall');
   const [loading, setLoading] = useState(false);
   const Icon = TYPE_ICONS[item.type] || Star;
 
@@ -125,10 +128,13 @@ const AchievementCard = ({ item, canEdit }) => {
     setLoading(false);
   };
 
-  const remove = async () => {
-    if (!confirm('Delete this achievement?')) return;
-    must(await supabase.from('achievement_wall').delete().eq('id', item.id));
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const remove = () => removeLater(item, {
+    message: `Deleted "${item.title}"`,
+    commit: async () => {
+      must(await supabase.from('achievement_wall').delete().eq('id', item.id));
+    },
+  });
 
   return (
     <div className={`bg-white dark:bg-slate-900 border rounded-xl p-4 flex gap-4 items-start ${!item.visible ? 'opacity-50 border-dashed border-slate-300 dark:border-white/10' : 'border-slate-200 dark:border-white/10'}`}>
@@ -184,6 +190,7 @@ export default function AdminAchievementWall() {
     );
   }, []);
 
+  const { visible: visibleAchievements } = useUndoableDelete('achievement_wall');
   const filtered = useMemo(() => {
     let list = achievements;
     if (!showHidden) list = list.filter(a => a.visible !== false);
@@ -228,7 +235,7 @@ export default function AdminAchievementWall() {
       {showForm && <PostForm user={user} onDone={() => setShowForm(false)} />}
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 size={24} className="animate-spin text-yellow-500" /></div>
+        <CardGridSkeleton count={6} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <Trophy size={32} className="mx-auto mb-3 opacity-40" />
@@ -236,7 +243,7 @@ export default function AdminAchievementWall() {
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map(a => (
+          {visibleAchievements(filtered).map(a => (
             <AchievementCard key={a.id} item={a} canEdit={canEdit} />
           ))}
         </div>

@@ -11,6 +11,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import CadetSearch from '../components/CadetSearch';
 import DatePicker from '../components/DatePicker';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 const ic = 'w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-3 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white';
 const lc = 'text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1 block mb-1';
@@ -301,9 +302,7 @@ const AdminParticipation = ({ hideHeader = false }) => {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-slate-950">
-        <Loader2 className="animate-spin text-yellow-500" size={32} />
-      </div>
+      <AdminPageSkeleton variant="table" bare={!!hideHeader} />
     );
   }
 

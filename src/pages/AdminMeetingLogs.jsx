@@ -49,11 +49,12 @@ import {
   Paperclip, FileText, Download,
 } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
-import { useConfirm } from '../contexts/ConfirmContext';
 import BulletListEditor, { normalizeBullets, flattenBullets } from '../components/BulletListEditor';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL } from '../constants';
 import DatePicker from '../components/DatePicker';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton, TableSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 // ── Role constants ─────────────────────────────────────────────────────────────
 // Who can edit ANYONE's log and delete:
@@ -207,7 +208,7 @@ const EMPTY_FORM = {
 // ── Main page ──────────────────────────────────────────────────────────────────
 const AdminMeetingLogs = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
-  const confirm = useConfirm();
+  const { visible: visibleLogs, removeLater: removeLog } = useUndoableDelete('meeting_logs');
   const userLevel = ROLE_HIERARCHY[role] || 0;
 
   // ── Access flags ─────────────────────────────────────────────────────────────
@@ -454,39 +455,39 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
     setClearAttach(false);
   };
 
-  const handleDelete = async (log) => {
-    const ok = await confirm(`Delete Meeting #${log.meetingNumber} — "${log.meetingName}"? This cannot be undone.`, { title: 'Delete Meeting Log', destructive: true });
-    if (!ok) return;
-    setDeleting(log.id);
-    try {
-      if (log.attachmentStoragePath) {
-        try {
-          const idToken = await user?.getIdToken();
-          if (idToken) await fetch('/api/storage-delete', { method: 'POST', headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ storagePath: log.attachmentStoragePath }) });
-        } catch { /* best-effort */ }
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const handleDelete = (log) => removeLog(log, {
+    message: `Deleted Meeting #${log.meetingNumber}`,
+    commit: async () => {
+      setDeleting(log.id);
+      try {
+        if (log.attachmentStoragePath) {
+          try {
+            const idToken = await user?.getIdToken();
+            if (idToken) await fetch('/api/storage-delete', { method: 'POST', headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ storagePath: log.attachmentStoragePath }) });
+          } catch { /* best-effort */ }
+        }
+        must(await supabase.from('meeting_logs').delete().eq('id', log.id));
+        const updatedLogs = logs.filter(l => l.id !== log.id);
+        syncToSheets(updatedLogs);
+        writeLog({
+          type: 'meeting_log', action: 'delete',
+          description: `Deleted Meeting Log #${log.meetingNumber} — "${log.meetingName}"`,
+          userId: user?.uid || '', userFullName: userData?.fullName || '',
+          userRole: role || '', targetId: log.id, targetName: log.meetingName,
+        });
+      } catch (err) {
+        console.error('Delete error:', err);
+        alert('Failed to delete meeting log.');
+      } finally {
+        setDeleting(null);
       }
-      must(await supabase.from('meeting_logs').delete().eq('id', log.id));
-      const updatedLogs = logs.filter(l => l.id !== log.id);
-      syncToSheets(updatedLogs);
-      writeLog({
-        type: 'meeting_log', action: 'delete',
-        description: `Deleted Meeting Log #${log.meetingNumber} — "${log.meetingName}"`,
-        userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: log.id, targetName: log.meetingName,
-      });
-    } catch (err) {
-      console.error('Delete error:', err);
-      alert('Failed to delete meeting log.');
-    } finally {
-      setDeleting(null);
-    }
-  };
+    },
+  });
 
   // ── Guards ────────────────────────────────────────────────────────────────────
   if (authLoading) return (
-    <div className="flex-1 flex items-center justify-center min-h-[400px]">
-      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-yellow-500" />
-    </div>
+    <AdminPageSkeleton variant="table" bare={!!hideHeader} />
   );
 
   if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
@@ -537,10 +538,7 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
 
         {/* ── Meeting logs table ────────────────────────────────────────────────────── */}
         {loadingLogs ? (
-          <div className="text-center py-24">
-            <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-yellow-500 mx-auto" />
-            <p className="text-slate-400 text-xs font-bold mt-4 uppercase tracking-widest">Loading logs…</p>
-          </div>
+          <TableSkeleton rows={6} />
         ) : logs.length === 0 ? (
           <div className="text-center py-24 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
             <NotepadText className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={40} />
@@ -583,7 +581,7 @@ const AdminMeetingLogs = ({ hideHeader = false }) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {logs.map(log => (
+                  {visibleLogs(logs).map(log => (
                     <tr
                       key={log.id}
                       className="border-b border-blue-50 dark:border-white/5 hover:bg-blue-50/20 dark:hover:bg-white/[0.02] transition-colors"

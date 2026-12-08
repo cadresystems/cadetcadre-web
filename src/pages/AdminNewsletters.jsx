@@ -16,6 +16,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { uploadPdfToStorage } from '../utils/storageUpload';
 import DatePicker from '../components/DatePicker';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 const EMPTY_FORM = {
   title: '', issue: '', date: '', summary: '', body: '',
@@ -151,10 +152,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
 
   if (authLoading || (dataLoading && newsletters.length === 0 && isAuthorized)) {
     return (
-      <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center">
-        <Loader2 className="animate-spin text-yellow-500 mb-4" size={40} />
-        <p className="font-black uppercase tracking-widest text-[10px] text-slate-500">Loading...</p>
-      </div>
+      <AdminPageSkeleton variant="list" bare={!!hideHeader} />
     );
   }
 

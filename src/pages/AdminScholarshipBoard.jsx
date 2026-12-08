@@ -12,6 +12,8 @@ import {
   Calendar, DollarSign, Loader2, ChevronDown, ChevronUp, Tag,
 } from 'lucide-react';
 import { usePerms } from '../lib/usePerms';
+import { CardGridSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 const STAFF_LEVEL_L = 70;
 
@@ -117,6 +119,7 @@ const PostForm = ({ user, onDone }) => {
 
 // ── Opportunity card ───────────────────────────────────────────────────────────
 const OpportunityCard = ({ opp, uid, canEdit }) => {
+  const { removeLater } = useUndoableDelete('scholarship_board');
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const bookmarked = opp.bookmarkedBy?.includes(uid);
@@ -132,11 +135,13 @@ const OpportunityCard = ({ opp, uid, canEdit }) => {
     } finally { setLoading(false); }
   };
 
-  const remove = async (e) => {
-    e.stopPropagation();
-    if (!confirm('Delete this opportunity?')) return;
-    must(await supabase.from('scholarship_board').delete().eq('id', opp.id));
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const remove = (e) => { e.stopPropagation(); removeLater(opp, {
+    message: `Deleted "${opp.title || 'opportunity'}"`,
+    commit: async () => {
+      must(await supabase.from('scholarship_board').delete().eq('id', opp.id));
+    },
+  }); };
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden">
@@ -208,6 +213,7 @@ export default function AdminScholarshipBoard() {
     );
   }, []);
 
+  const { visible: visibleOpps } = useUndoableDelete('scholarship_board');
   const filtered = useMemo(() => {
     let list = opps;
     if (cat !== 'All') list = list.filter(o => o.category === cat);
@@ -251,7 +257,7 @@ export default function AdminScholarshipBoard() {
       {showForm && <PostForm user={user} onDone={() => setShowForm(false)} />}
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 size={24} className="animate-spin text-yellow-500" /></div>
+        <CardGridSkeleton count={4} cols={2} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <GraduationCap size={32} className="mx-auto mb-3 opacity-40" />
@@ -259,7 +265,7 @@ export default function AdminScholarshipBoard() {
         </div>
       ) : (
         <div className="space-y-2">
-          {filtered.map(o => (
+          {visibleOpps(filtered).map(o => (
             <OpportunityCard key={o.id} opp={o} uid={user?.uid} canEdit={canPost} />
           ))}
         </div>

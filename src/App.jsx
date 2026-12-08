@@ -10,6 +10,7 @@ import { useActiveOrg } from './contexts/OrgContext';
 import { isJrotc, isSharedPath, orgHome } from './lib/orgSwitch';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ConfirmProvider } from './contexts/ConfirmContext';
+import { UndoProvider } from './contexts/UndoContext';
 import { setAnalyticsAdminMode } from './lib/analytics';
 import { getSite, platformUrl } from './lib/site';
 
@@ -591,11 +592,13 @@ export default function App() {
   return (
     <ThemeProvider>
       <ConfirmProvider>
+        <UndoProvider>
         <Router>
           <div className="bg-slate-50 dark:bg-slate-950 min-h-screen font-sans text-slate-900 dark:text-white">
             <AppContent />
           </div>
         </Router>
+        </UndoProvider>
       </ConfirmProvider>
     </ThemeProvider>
   );

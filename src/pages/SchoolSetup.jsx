@@ -24,6 +24,7 @@ import { featuresFor } from '../lib/permissions';
 import { useSetupStatus } from '../lib/setup';
 import RoleEditor, { Toggle } from '../components/RoleEditor';
 import { Lockup } from '../platform/Brand';
+import { PageSkeleton, RowsSkeleton } from '../components/Skeleton';
 
 const DISPLAY = { fontFamily: "'Rajdhani', 'Barlow Semi Condensed', system-ui, sans-serif" };
 const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl';
@@ -171,7 +172,7 @@ function Companies({ registerSave }) {
     await setSetting('companies', { names: clean }, { merge: false });
   }), [names]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!names) return <Loader2 className="animate-spin text-slate-400" />;
+  if (!names) return <div className={card}><RowsSkeleton rows={4} avatar={false} /></div>;
   const addOne = () => { if (add.trim()) { setNames([...names, add.trim()]); setAdd(''); } };
   return (
     <div className={`${card} p-4 space-y-3`}>
@@ -358,7 +359,11 @@ export default function SchoolSetup() {
   };
 
   if (loading || !school || orgs === null) {
-    return <div className="min-h-screen bg-slate-50 dark:bg-[#080F18] flex items-center justify-center"><Loader2 className="animate-spin text-[#C9A84C]" size={32} /></div>;
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-[#080F18]">
+        <div className="max-w-5xl mx-auto px-4 py-8"><PageSkeleton variant="detail" label="Loading school setup" /></div>
+      </div>
+    );
   }
   if (!status?.can_setup) {
     return (

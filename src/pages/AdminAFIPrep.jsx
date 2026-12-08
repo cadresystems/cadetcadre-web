@@ -12,6 +12,7 @@ import {
   ClipboardCheck, Plus, ChevronDown, ChevronUp, TrendingUp, Loader2,
   CheckCircle, XCircle, Minus, BarChart3,
 } from 'lucide-react';
+import { ListSkeleton } from '../components/Skeleton';
 
 const STAFF_LEVEL_L = 70;
 const COMMAND_L = 45;
@@ -364,7 +365,7 @@ export default function AdminAFIPrep({ hideHeader = false }) {
       {showForm && <CreateSessionForm user={user} onDone={() => setShowForm(false)} />}
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 size={24} className="animate-spin text-yellow-500" /></div>
+        <ListSkeleton rows={4} />
       ) : sessions.length === 0 ? (
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <ClipboardCheck size={32} className="mx-auto mb-3 opacity-40" />

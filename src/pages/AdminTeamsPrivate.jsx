@@ -14,6 +14,8 @@ import {
   Medal, Loader2, Edit3, CheckCircle, X,
 } from 'lucide-react';
 import { usePerms } from '../lib/usePerms';
+import { CardGridSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 const STAFF_LEVEL_L = 70;
 const COMMAND_L = 45;
@@ -80,6 +82,7 @@ const AddResultForm = ({ teamId, teamName, user, onDone }) => {
 
 // ── Team card ──────────────────────────────────────────────────────────────────
 const TeamCard = ({ team, canEdit }) => {
+  const { visible, removeLater } = useUndoableDelete('special_team_results');
   const [expanded, setExpanded] = useState(false);
   const [results, setResults] = useState([]);
   const [roster, setRoster] = useState([]);
@@ -116,10 +119,13 @@ const TeamCard = ({ team, canEdit }) => {
     }
   };
 
-  const removeResult = async (id) => {
-    if (!confirm('Delete this result?')) return;
-    must(await supabase.from('special_team_results').delete().eq('id', id));
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const removeResult = (r) => removeLater(r, {
+    message: `Deleted result "${r.event || 'result'}"`,
+    commit: async () => {
+      must(await supabase.from('special_team_results').delete().eq('id', r.id));
+    },
+  });
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden">
@@ -177,11 +183,11 @@ const TeamCard = ({ team, canEdit }) => {
             {showResultForm && (
               <AddResultForm teamId={team.rowId} teamName={team.name} user={user} onDone={() => setShowResultForm(false)} />
             )}
-            {results.length === 0 && !showResultForm ? (
+            {visible(results).length === 0 && !showResultForm ? (
               <p className="text-xs text-slate-400 italic">No competition results yet.</p>
             ) : (
               <div className="space-y-2">
-                {results.map(r => (
+                {visible(results).map(r => (
                   <div key={r.id} className="flex items-center gap-3 bg-slate-50 dark:bg-white/2.5 rounded-lg px-3 py-2">
                     <Medal size={13} className="text-yellow-500 shrink-0" />
                     <div className="flex-1 min-w-0">
@@ -192,7 +198,7 @@ const TeamCard = ({ team, canEdit }) => {
                       </div>
                     </div>
                     {canEdit && (
-                      <button onClick={() => removeResult(r.id)} aria-label="Delete result" className="text-slate-400 hover:text-red-500 transition-colors p-1">
+                      <button onClick={() => removeResult(r)} aria-label="Delete result" className="text-slate-400 hover:text-red-500 transition-colors p-1">
                         <Trash2 size={11} />
                       </button>
                     )}
@@ -257,7 +263,7 @@ export default function AdminTeamsPrivate() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 size={24} className="animate-spin text-yellow-500" /></div>
+        <CardGridSkeleton count={3} />
       ) : teams.length === 0 ? (
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <Shield size={32} className="mx-auto mb-3 opacity-40" />

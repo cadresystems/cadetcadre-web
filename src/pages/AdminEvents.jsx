@@ -12,7 +12,6 @@ import { schoolQuery, blankToNull } from '../lib/comms';
 import { useAuth } from '../contexts/AuthContext';
 import { useCompanies } from '../hooks/useCompanies';
 import { writeLog } from '../lib/writeLog';
-import { useConfirm } from '../contexts/ConfirmContext';
 import {
   Calendar, Plus, Edit3, Trash2, Save, X, Loader2,
   MapPin, Clock, Info, Tag, Check, Archive, ChevronDown, ChevronRight,
@@ -22,6 +21,8 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import DatePicker from '../components/DatePicker';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL, JROTC_POSITIONS } from '../constants';
 import { usePerms } from '../lib/usePerms';
+import { ListSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 const inputClass =
   'w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-3 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white transition-colors';
@@ -341,7 +342,8 @@ const EventRow = ({ ev, editingEvent, formProps, onEdit, onDelete, archived = fa
 
 const AdminEvents = ({ hideHeader = false }) => {
   const { user, userData, role } = useAuth();
-  const confirm = useConfirm();
+  const { visible: visiblePublic, removeLater: removePublic } = useUndoableDelete('events');
+  const { visible: visiblePrivate, removeLater: removePrivate } = useUndoableDelete('leadership_calendar');
   const { companies } = useCompanies();
   const userLevel     = ROLE_HIERARCHY[role] || 0;
   // Create and edit events (role permission) edits every event; others their own.
@@ -533,26 +535,23 @@ const AdminEvents = ({ hideHeader = false }) => {
   };
 
   // ── Delete ────────────────────────────────────────────────────────────────
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     const ev = events.find(e => e.id === id);
     const isPrivate = ev?._isPrivate ?? false;
     const targetCol = isPrivate ? 'leadership_calendar' : 'events';
-    const ok = await confirm(
-      `"${ev?.title || 'This event'}" will be removed from the ${isPrivate ? 'leadership calendar' : 'public calendar'}. This cannot be undone.`,
-      { title: 'Delete Event', destructive: true }
-    );
-    if (!ok) return;
-    try {
-      must(await supabase.from(targetCol).delete().eq('id', id));
-      writeLog({
-        type: isPrivate ? 'leadership_calendar' : 'event', action: 'delete',
-        description: `Deleted ${isPrivate ? 'private' : ''} event: "${ev?.title || id}"`,
-        userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: id, targetName: ev?.title,
-      });
-    } catch (err) {
-      console.error('Delete failed:', err);
-    }
+    // Hidden at once with an Undo toast; deleted after 5 seconds.
+    (isPrivate ? removePrivate : removePublic)(id, {
+      message: `Deleted "${ev?.title || 'event'}"`,
+      commit: async () => {
+        must(await supabase.from(targetCol).delete().eq('id', id));
+        writeLog({
+          type: isPrivate ? 'leadership_calendar' : 'event', action: 'delete',
+          description: `Deleted ${isPrivate ? 'private' : ''} event: "${ev?.title || id}"`,
+          userId: user?.uid || '', userFullName: userData?.fullName || '',
+          userRole: role || '', targetId: id, targetName: ev?.title,
+        });
+      },
+    });
   };
 
   // ── Form helper ───────────────────────────────────────────────────────────
@@ -561,8 +560,9 @@ const AdminEvents = ({ hideHeader = false }) => {
   const formProps = { editingEvent, setField, saving, handleSave, setEditingEvent, companies, canSetPrivate };
 
   // ── Split into upcoming / past ────────────────────────────────────────────
-  const upcoming = events.filter(ev => !isPast(ev));
-  const past     = events.filter(ev =>  isPast(ev));
+  const shownEvents = visiblePrivate(visiblePublic(events.filter(ev => !ev._isPrivate))).concat(visiblePrivate(events.filter(ev => ev._isPrivate)));
+  const upcoming = shownEvents.filter(ev => !isPast(ev));
+  const past     = shownEvents.filter(ev =>  isPast(ev));
 
   const makeEditHandler = (ev) => () =>
     setEditingEvent({
@@ -650,9 +650,7 @@ const AdminEvents = ({ hideHeader = false }) => {
       {/* ── Upcoming events ─────────────────────────────────────────────── */}
       <div className="space-y-3">
         {loading && (
-          <div className="text-center py-16 text-slate-400 dark:text-slate-600 text-xs font-black uppercase tracking-widest animate-pulse">
-            Loading events…
-          </div>
+          <ListSkeleton rows={3} />
         )}
 
         {!loading && upcoming.length === 0 && !editingEvent && (

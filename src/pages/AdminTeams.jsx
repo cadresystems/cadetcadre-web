@@ -14,6 +14,7 @@ import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 const AdminTeams = ({ hideHeader = false }) => {
   const { user, role, userData, loading: authLoading } = useAuth();
@@ -206,10 +207,7 @@ const AdminTeams = ({ hideHeader = false }) => {
 
   if (authLoading || (dataLoading && teams.length === 0)) {
     return (
-      <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center">
-        <Loader2 className="animate-spin text-yellow-600 dark:text-yellow-500 mb-4" size={40} />
-        <p className="font-black uppercase tracking-widest text-[10px] text-slate-500">Establishing Command Link...</p>
-      </div>
+      <AdminPageSkeleton variant="cards" bare={!!hideHeader} />
     );
   }
 

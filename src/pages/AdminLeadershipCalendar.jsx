@@ -20,6 +20,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import DatePicker from '../components/DatePicker';
 import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import { TYPE_COLORS } from './AdminEvents';
+import { CalendarSkeleton } from '../components/Skeleton';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1015,9 +1016,7 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-slate-400 dark:text-slate-600 text-xs font-black uppercase tracking-widest animate-pulse">
-          Loading calendar…
-        </div>
+        <CalendarSkeleton />
       ) : (
         <CalendarGrid
           year={year}

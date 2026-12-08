@@ -43,6 +43,8 @@ import { printRoster } from '../utils/printRoster';
 import { groupByLet } from '../utils/groupByLet';
 import { exportCSV } from '../utils/exportCSV';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton, ListSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 // Maps a secondary-position label to the team keyword used in /admin/teams?team=
 function teamKeyFromPosition(pos) {
@@ -394,7 +396,8 @@ const AdminRoster = ({ hideHeader = false }) => {
   const isAllCompanies = activeCompany === 'All';
   const isSearchingAll = canManageAll && !isAllCompanies && search.trim().length > 0;
 
-  const visibleEntries = useMemo(() => {
+  const { visible: notPendingDelete, removeLater: removeRosterEntry } = useUndoableDelete('roster');
+  const searchedEntries = useMemo(() => {
     const rawQ = search.trim();
     const q = normalize(rawQ.replace(/^#/, ''));
     if (isSearchingAll) {
@@ -424,6 +427,7 @@ const AdminRoster = ({ hideHeader = false }) => {
       String(e.cadetNumber ?? '').includes(rawQ.replace(/^#/, '')),
     );
   }, [rosterEntries, activeCompany, search, isSearchingAll, isAllCompanies]);
+  const visibleEntries = useMemo(() => notPendingDelete(searchedEntries), [notPendingDelete, searchedEntries]);
 
   // ── Period counts ─────────────────────────────────────────────────────────
   // isOnBattalionTab: viewing the HQ tab — battalion-in-period concept N/A.
@@ -788,6 +792,24 @@ const AdminRoster = ({ hideHeader = false }) => {
     }
   };
 
+  // Staff removing a cadet: the row disappears at once with an Undo toast and
+  // is deleted 5 seconds later. Others still get the request dialog below.
+  const removeCadet = (entry) => removeRosterEntry(entry, {
+    message: `Removed ${entry.fullName || 'cadet'} from the roster`,
+    commit: async () => {
+      await deleteSubmissionsForCadet(entry.id);
+      must(await supabase.from('roster').delete().eq('id', entry.id));
+      const lDocId = entry.position ? leadershipDocId(entry.position, entry.company, entry.platoon, entry.squad) : null;
+      if (lDocId) deleteLeadership(lDocId).catch(() => {});
+      writeLog({
+        type: 'roster', action: 'delete',
+        description: `Removed ${entry.fullName} from the roster`,
+        userId: user?.uid || '', userFullName: userData?.fullName || '',
+        userRole: role || '', targetId: entry.id, targetName: entry.fullName,
+      });
+    },
+  });
+
   // handleDelete: staff (70+) can delete immediately; everyone else submits a
   // pending action for Battalion S1 to approve. The actual Firestore delete is
   // gated by rules to level 70+ only.
@@ -963,9 +985,7 @@ const AdminRoster = ({ hideHeader = false }) => {
   // ── access guard ──────────────────────────────────────────────────────────
 
   if (authLoading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <Loader2 className="animate-spin text-yellow-500" size={40} />
-    </div>
+    <AdminPageSkeleton variant="table" bare={!!hideHeader} />
   );
 
   if (!canManageOwn && !canManageAll && !canViewOwn && !canS1Edit && !can('view_roster') && !canEditMembers) return (
@@ -1183,7 +1203,7 @@ const AdminRoster = ({ hideHeader = false }) => {
                   {selfEditBlocked ? <ShieldAlert size={14} /> : <Edit3 size={14} />}
                 </button>
                 <button
-                  onClick={() => setDeleteConf({ id: entry.id, fullName: entry.fullName, company: entry.company, rank: entry.rank, position: entry.position })}
+                  onClick={() => (canApproveDeletion ? removeCadet(entry) : setDeleteConf({ id: entry.id, fullName: entry.fullName, company: entry.company, rank: entry.rank, position: entry.position }))}
                   title={canApproveDeletion ? 'Remove from roster' : 'Request removal (requires S1 approval)'}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
                 >
@@ -1410,11 +1430,7 @@ const AdminRoster = ({ hideHeader = false }) => {
 
         {/* ── Roster table ── */}
         {dataLoading ? (
-          <div className="space-y-2">
-            {[1,2,3,4,5].map(n => (
-              <div key={n} className="h-14 bg-slate-100 dark:bg-slate-900/60 rounded-2xl animate-pulse" />
-            ))}
-          </div>
+          <ListSkeleton rows={6} />
         ) : visibleEntries.length === 0 ? (
           <div className="text-center py-24 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
             <UserCircle className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={40} />
@@ -2071,9 +2087,7 @@ const AdminRoster = ({ hideHeader = false }) => {
               {/* Body */}
               <div className="flex-1 overflow-y-auto p-6">
                 {historyLoading ? (
-                  <div className="flex items-center gap-3 text-slate-400 py-8">
-                    <Loader2 size={18} className="animate-spin" /> Loading history…
-                  </div>
+                  <ListSkeleton rows={3} avatar={false} />
                 ) : historyRecords.length === 0 ? (
                   <div className="text-center py-12">
                     <History size={32} className="mx-auto text-slate-200 dark:text-slate-700 mb-3" />

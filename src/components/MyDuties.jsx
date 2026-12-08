@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { CheckCircle2, Circle, Megaphone, ClipboardCheck, AlertTriangle, Clock, FileText, ExternalLink } from 'lucide-react';
 import { ROLE_HIERARCHY } from '../constants';
 import PollDisplay from './PollDisplay';
+import { ListSkeleton, SkeletonBlock, SkeletonRegion } from './Skeleton';
 
 const PRIORITY_COLOR = {
   high:   'text-rose-500',
@@ -108,12 +109,14 @@ const MyDuties = () => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 space-y-4">
-        <div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
-        <p className="text-slate-400 dark:text-slate-500 animate-pulse text-[10px] font-black uppercase tracking-[0.2em]">
-          Syncing HQ Transmissions...
-        </p>
-      </div>
+      <SkeletonRegion label="Loading your duties" className="space-y-10">
+        {[3, 2].map((rows, i) => (
+          <div key={i} className="space-y-4">
+            <SkeletonBlock className="h-3 w-40" />
+            <ListSkeleton rows={rows} />
+          </div>
+        ))}
+      </SkeletonRegion>
     );
   }
 

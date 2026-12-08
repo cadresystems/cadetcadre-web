@@ -13,8 +13,9 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import AdminPageHeader from '../components/AdminPageHeader';
-import { useConfirm } from '../contexts/ConfirmContext';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 const INSTRUCTOR_TYPES = ["SAI", "AI"];
 
@@ -42,7 +43,8 @@ const initialInstructorForm = { type: 'SAI', name: '' };
 
 const AdminLeadership = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
-  const confirm = useConfirm();
+  const { visible: visibleLeaders, removeLater: removeLeader } = useUndoableDelete('leadership');
+  const { visible: visibleInstructors, removeLater: removeInstructor } = useUndoableDelete('instructors');
   const { can, loading: permsLoading } = usePerms(); // role permissions (/admin/roles)
   const isAuthorized = can('edit_website');
 
@@ -160,22 +162,24 @@ const AdminLeadership = ({ hideHeader = false }) => {
   };
 
   // ── Leadership entry delete ────────────────────────────────────────────────
-  const handleDeleteLeader = async (item) => {
-    const ok = await confirm(`Remove ${item.name || 'this entry'} from the leadership display? The roster entry is not affected.`, { title: 'Remove Display Entry', destructive: true });
-    if (!ok) return;
-    try {
-      must(await supabase.from('leadership').delete().eq('id', item.id));
-      showStatus('Entry removed');
-      writeLog({
-        type: 'leadership', action: 'delete',
-        description: `Removed leadership display entry: ${item.name || item.id}`,
-        userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: item.id, targetName: item.name,
-      });
-    } catch {
-      showStatus('Error removing entry');
-    }
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const handleDeleteLeader = (item) => removeLeader(item, {
+    message: `Removed ${item.name || 'entry'} from the display`,
+    commit: async () => {
+      try {
+        must(await supabase.from('leadership').delete().eq('id', item.id));
+        showStatus('Entry removed');
+        writeLog({
+          type: 'leadership', action: 'delete',
+          description: `Removed leadership display entry: ${item.name || item.id}`,
+          userId: user?.uid || '', userFullName: userData?.fullName || '',
+          userRole: role || '', targetId: item.id, targetName: item.name,
+        });
+      } catch {
+        showStatus('Error removing entry');
+      }
+    },
+  });
 
   // ── Instructor CRUD ────────────────────────────────────────────────────────
   const openAddInstructor    = () => { setEditingInstructor(null); setInstructorForm(initialInstructorForm); setShowInstructorModal(true); };
@@ -214,29 +218,29 @@ const AdminLeadership = ({ hideHeader = false }) => {
     }
   };
 
-  const handleDeleteInstructor = async (id) => {
-    const record = instructors.find(i => i.id === id);
-    const ok = await confirm(`Remove ${record?.name || 'this instructor'}? This cannot be undone.`, { title: 'Remove Instructor', destructive: true });
-    if (!ok) return;
-    try {
-      must(await supabase.from('instructors').delete().eq('id', id));
-      showStatus('Instructor removed');
-      writeLog({
-        type: 'leadership', action: 'delete',
-        description: `Removed instructor: ${record?.name || id}`,
-        userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: id, targetName: record?.name,
-      });
-    } catch {
-      showStatus('Error removing instructor');
-    }
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const handleDeleteInstructor = (id) => removeInstructor(id, {
+    message: `Removed ${instructors.find(i => i.id === id)?.name || 'instructor'}`,
+    commit: async () => {
+      const record = instructors.find(i => i.id === id);
+      try {
+        must(await supabase.from('instructors').delete().eq('id', id));
+        showStatus('Instructor removed');
+        writeLog({
+          type: 'leadership', action: 'delete',
+          description: `Removed instructor: ${record?.name || id}`,
+          userId: user?.uid || '', userFullName: userData?.fullName || '',
+          userRole: role || '', targetId: id, targetName: record?.name,
+        });
+      } catch {
+        showStatus('Error removing instructor');
+      }
+    },
+  });
 
   if (authLoading || (dataLoading && isAuthorized)) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-yellow-600">
-        <Loader2 className="animate-spin" size={32} />
-      </div>
+      <AdminPageSkeleton variant="cards" bare={!!hideHeader} />
     );
   }
 
@@ -299,7 +303,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
 
             {/* Entry list */}
             <div className="grid gap-4">
-              {leadership.map(item => (
+              {visibleLeaders(leadership).map(item => (
                 <div key={item.id} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-5 rounded-2xl flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     {/* Portrait + upload overlay */}
@@ -370,7 +374,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
             </div>
 
             <div className="grid gap-4">
-              {instructors.map(item => (
+              {visibleInstructors(instructors).map(item => (
                 <div key={item.id} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-6 rounded-2xl flex items-center justify-between gap-6 hover:shadow-md transition-all">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-white/5 text-slate-400 dark:text-slate-500">

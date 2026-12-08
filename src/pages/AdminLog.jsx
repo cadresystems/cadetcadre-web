@@ -25,6 +25,7 @@ import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { Navigate } from 'react-router-dom';
 import ScrambleText from '../components/ScrambleText';
 import { usePerms } from '../lib/usePerms';
+import { ListSkeleton } from '../components/Skeleton';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -379,9 +380,7 @@ const AdminLog = ({ hideHeader = false }) => {
       {/* Feed */}
       <div className="space-y-2">
         {loading ? (
-          <div className="flex justify-center py-24">
-            <Clock size={28} className="text-yellow-500 animate-spin" />
-          </div>
+          <ListSkeleton rows={6} avatar={false} />
         ) : filtered.length === 0 ? (
           <div className="text-center py-20 border-2 border-dashed border-white/10 rounded-3xl">
             <ScrollText className="mx-auto text-slate-600 mb-4" size={36} />

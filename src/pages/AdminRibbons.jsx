@@ -22,6 +22,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton, CardGridSkeleton } from '../components/Skeleton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -152,9 +153,7 @@ const AdminRibbons = () => {
   // ── Access gate ───────────────────────────────────────────────────────────────
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin text-yellow-500" size={40} />
-      </div>
+      <AdminPageSkeleton variant="cards" />
     );
   }
 
@@ -242,9 +241,7 @@ const AdminRibbons = () => {
 
       {/* ── Content ── */}
       {loading ? (
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="animate-spin text-yellow-500" size={32} />
-        </div>
+        <CardGridSkeleton count={8} cols={4} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
           <Award className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />

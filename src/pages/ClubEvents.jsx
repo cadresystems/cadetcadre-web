@@ -26,6 +26,8 @@ import {
   ClipboardCheck, KeyRound, X, Download, CheckCircle,
 } from 'lucide-react';
 import { KINDS, KIND_LABEL, STATUSES, STATUS_STYLE, STATUS_LABEL, eventTimes, isLive, localDate, localTime } from '../lib/clubEvents';
+import { ListSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-yellow-500 focus:border-transparent outline-none';
 const label = 'block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1';
@@ -277,11 +279,13 @@ const EventCard = ({ ev, canManage, canEditEvents, members, records, myRecord, o
   const [err, setErr] = useState('');
   const liveNow = !ev.cancelled && ev.take_attendance && isLive(ev);
   const act = async (fn) => { setErr(''); try { must(await fn()); } catch (e) { setErr(e.message); } };
-  const remove = () => {
-    if (window.confirm(`Delete "${ev.title}" and its attendance?`)) {
-      act(() => supabase.from('org_events').delete().eq('id', ev.id));
-    }
-  };
+  // Hidden at once with an Undo toast; deleted (with its attendance) after 5 seconds.
+  const { removeLater } = useUndoableDelete('org_events');
+  const remove = () => removeLater(ev, {
+    message: `Deleted "${ev.title}"`,
+    commit: async () => must(await supabase.from('org_events').delete().eq('id', ev.id)),
+    onError: (e) => setErr(e.message),
+  });
 
   return (
     <div className={`${card} p-4 space-y-3 ${ev.cancelled ? 'opacity-60' : ''}`}>
@@ -453,9 +457,10 @@ export function ClubEventsPanel({ org }) {
   }, [att, orgId]);
 
   const now = Date.now();
+  const { visible: visibleEvents } = useUndoableDelete('org_events');
   const upcoming = evRows.filter(e => isLive(e, now) || new Date(e.starts_at).getTime() > now);
   const past = evRows.filter(e => !upcoming.includes(e)).reverse();
-  const shown = view === 'upcoming' ? upcoming : past;
+  const shown = visibleEvents(view === 'upcoming' ? upcoming : past);
 
   if (!org) return null;
 
@@ -485,7 +490,7 @@ export function ClubEventsPanel({ org }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div>
+        <ListSkeleton rows={4} />
       ) : view === 'totals' ? (
         <Totals org={org} rows={totalRows} canManage={canManage} />
       ) : shown.length === 0 ? (
@@ -524,7 +529,7 @@ export default function ClubEvents() {
         icon={CalendarDays}
       />
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div>
+        <ListSkeleton rows={4} />
       ) : org ? (
         <ClubEventsPanel key={org.id} org={org} />
       ) : (

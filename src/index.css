@@ -76,6 +76,44 @@
   }
 }
 
+/* ── Skeleton shimmer ────────────────────────────────────────────────────────
+   Loading placeholders (src/components/Skeleton.jsx) are navy blocks with a
+   soft highlight that sweeps left to right. One gradient, moved with
+   background-position, so it stays on the compositor. People who ask for
+   less motion get the still block. */
+@keyframes cc-shimmer {
+  from { background-position: 100% 0; }
+  to   { background-position: -100% 0; }
+}
+.cc-skeleton {
+  --sk-base: #E9ECF2;
+  --sk-shine: #F7F9FC;
+  background-color: var(--sk-base);
+  background-image: linear-gradient(90deg, var(--sk-base) 0%, var(--sk-base) 35%, var(--sk-shine) 50%, var(--sk-base) 65%, var(--sk-base) 100%);
+  background-size: 300% 100%;
+  animation: cc-shimmer 1.6s ease-in-out infinite;
+}
+.dark .cc-skeleton,
+.cc-skeleton.cc-skeleton--navy {
+  --sk-base: rgba(255, 255, 255, 0.06);
+  --sk-shine: rgba(255, 255, 255, 0.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-skeleton { animation: none; background-image: none; }
+}
+
+/* ── Undo toast countdown ────────────────────────────────────────────────────
+   The line under an undo toast (src/contexts/UndoContext.jsx) runs out over
+   the toast's lifetime; hovering pauses both the line and the timer. */
+@keyframes cc-countdown {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+@keyframes cc-toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* Tailwind v4: override the built-in dark variant to use class-based detection
    instead of @media (prefers-color-scheme: dark). This wires dark: utilities
    to activate when an ancestor element carries the "dark" class — matching the

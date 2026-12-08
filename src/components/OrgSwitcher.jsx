@@ -59,7 +59,7 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
   };
 
   if (loading && !activeOrg) {
-    return <div className={`${collapsed ? 'lg:w-9' : ''} h-11 mb-3 rounded-xl bg-white/5 animate-pulse`} />;
+    return <div className={`${collapsed ? 'lg:w-9' : ''} h-11 mb-3 rounded-xl cc-skeleton cc-skeleton--navy`} />;
   }
 
   return (

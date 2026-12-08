@@ -20,7 +20,8 @@ import {
   CheckCircle2, Clock, Loader2, ChevronDown, ChevronUp, Filter,
 } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
-import { useConfirm } from '../contexts/ConfirmContext';
+import { AdminPageSkeleton, ListSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 // ── Access ────────────────────────────────────────────────────────────────────
 const VIEW_ROLES = [
@@ -63,7 +64,7 @@ const Badge = ({ meta, label }) => meta ? (
 // ── Main page ─────────────────────────────────────────────────────────────────
 const AdminFeedback = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
-  const confirm = useConfirm();
+  const { visible: visibleFeedback, removeLater: removeFeedback } = useUndoableDelete('feedback');
   const userLevel = ROLE_HIERARCHY[role] || 0;
 
   const canView   = VIEW_ROLES.includes(role) || userLevel >= ADMIN_LEVEL;
@@ -120,26 +121,26 @@ const AdminFeedback = ({ hideHeader = false }) => {
     }
   };
 
-  const handleDelete = async (item) => {
-    const ok = await confirm(`Delete "${item.title}"? This cannot be undone.`, { title: 'Delete Feedback', destructive: true });
-    if (!ok) return;
-    setDeleting(item.id);
-    try {
-      must(await supabase.from('feedback').delete().eq('id', item.id));
-      writeLog({
-        type: 'feedback', action: 'delete',
-        description: `Deleted feedback: "${item.title}"`,
-        userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: item.id, targetName: item.title,
-      });
-    }
-    finally { setDeleting(null); }
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const handleDelete = (item) => removeFeedback(item, {
+    message: `Deleted "${item.title}"`,
+    commit: async () => {
+      setDeleting(item.id);
+      try {
+        must(await supabase.from('feedback').delete().eq('id', item.id));
+        writeLog({
+          type: 'feedback', action: 'delete',
+          description: `Deleted feedback: "${item.title}"`,
+          userId: user?.uid || '', userFullName: userData?.fullName || '',
+          userRole: role || '', targetId: item.id, targetName: item.title,
+        });
+      }
+      finally { setDeleting(null); }
+    },
+  });
 
   if (authLoading) return (
-    <div className="flex-1 flex items-center justify-center min-h-[400px]">
-      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-yellow-500" />
-    </div>
+    <AdminPageSkeleton variant="list" bare={!!hideHeader} />
   );
 
   if (!canView) return <Navigate to="/admin/dashboard" />;
@@ -189,9 +190,7 @@ const AdminFeedback = ({ hideHeader = false }) => {
 
         {/* List */}
         {loadingData ? (
-          <div className="text-center py-24">
-            <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-yellow-500 mx-auto" />
-          </div>
+          <ListSkeleton rows={4} />
         ) : filtered.length === 0 ? (
           <div className="text-center py-24 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
             <MessageSquare className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={40} />
@@ -199,7 +198,7 @@ const AdminFeedback = ({ hideHeader = false }) => {
           </div>
         ) : (
           <div className="space-y-3">
-            {filtered.map(item => (
+            {visibleFeedback(filtered).map(item => (
               <div
                 key={item.id}
                 className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-2xl overflow-hidden shadow-sm"

@@ -9,7 +9,7 @@
 // Using a lock overlay (instead of signOut) means re-authentication is
 // password-only — no SMS 2FA triggered, preserving Firebase's SMS quota.
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Menu, MessageSquare, Bug, Lightbulb, MessageCircle, X, Send, Loader2 } from 'lucide-react';
 import AdminSidebar from './AdminSidebar';
@@ -21,6 +21,7 @@ import PortalFooter from './PortalFooter';
 import { supabase } from '../lib/supabase';
 import { must, toRow } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
+import { AdminPageSkeleton } from './Skeleton';
 
 // ── Feedback widget (floating button + modal) ─────────────────────────────────
 const BLANK_FEEDBACK = { type: 'Bug', title: '', description: '', priority: 'Medium' };
@@ -256,7 +257,12 @@ const AdminLayout = () => {
           </span>
         </div>
 
-        <Outlet />
+        {/* A page still downloading (lazy route) shows a skeleton inside the
+            portal frame, so the sidebar stays put instead of the whole screen
+            flashing to the full-page loader. */}
+        <Suspense fallback={<AdminPageSkeleton />}>
+          <Outlet />
+        </Suspense>
         <PortalFooter />
       </div>
 

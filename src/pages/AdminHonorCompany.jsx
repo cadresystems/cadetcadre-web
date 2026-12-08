@@ -22,6 +22,8 @@ import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -211,6 +213,7 @@ const BLANK_NEW_EVENT  = { label: '', desc: '', higherBetter: true, inputType: '
 const AdminHonorCompany = ({ hideHeader = false }) => {
   const { user, role, userData, loading: authLoading } = useAuth();
   const confirm = useConfirm();
+  const { visible: visibleEntries, removeLater: removeEntry } = useUndoableDelete('honor_company_entries');
   // Battalion is not a company and does not compete for Honor Company.
   // (Safety net filter — Battalion should not appear in the companies list.)
   const { companies: allCompanies } = useCompanies();
@@ -514,18 +517,19 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
     }
   };
 
-  const deleteEntry = async id => {
-    if (!canAdmin) return;
-    const ok = await confirm('Delete this Honor Company entry? This cannot be undone.', { title: 'Delete Entry', destructive: true });
-    if (!ok) return;
-    must(await supabase.from('honor_company_entries').delete().eq('id', id));
-    writeLog({
-      type: 'honor_company', action: 'delete',
-      description: `Deleted HC entry`,
-      userId: user?.uid || '', userFullName: userData?.fullName || '',
-      userRole: role || '', targetId: id,
-    });
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const deleteEntry = id => canAdmin && removeEntry(id, {
+    message: 'Deleted Honor Company entry',
+    commit: async () => {
+      must(await supabase.from('honor_company_entries').delete().eq('id', id));
+      writeLog({
+        type: 'honor_company', action: 'delete',
+        description: `Deleted HC entry`,
+        userId: user?.uid || '', userFullName: userData?.fullName || '',
+        userRole: role || '', targetId: id,
+      });
+    },
+  });
 
   const addCategory = async () => {
     const val = catInput.trim();
@@ -684,7 +688,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
 
   // ── Guards ────────────────────────────────────────────────────────────────
   if (authLoading || (dataLoading && isAuth)) {
-    return <div className="min-h-screen flex items-center justify-center text-yellow-600"><Loader2 className="animate-spin" size={32} /></div>;
+    return <AdminPageSkeleton variant="stats" bare={!!hideHeader} />;
   }
   if (permsLoading) return null;  if (!isAuth) return <Navigate to="/admin/dashboard" />;
 
@@ -1037,7 +1041,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                         </tr>
                       </thead>
                       <tbody>
-                        {[...quarterEntries].sort((a,b) => (b.loggedAt?.seconds||0)-(a.loggedAt?.seconds||0)).map(e => (
+                        {visibleEntries([...quarterEntries]).sort((a,b) => (b.loggedAt?.seconds||0)-(a.loggedAt?.seconds||0)).map(e => (
                           <tr key={e.id} className="border-b border-slate-50 dark:border-white/[0.03] hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                             <td className="px-4 py-2.5 font-bold text-slate-900 dark:text-white">{normalizeCompany(e.company)}</td>
                             <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">{e.category}</td>

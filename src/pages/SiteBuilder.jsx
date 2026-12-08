@@ -38,6 +38,7 @@ import { accentVars, EditContext, Section, SiteContext } from '../site/Sections'
 import { SiteFooter, SiteNav } from '../site/SchoolSite';
 import '../site/site.css';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { AdminPageSkeleton, ListSkeleton } from '../components/Skeleton';
 
 const input = 'w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500';
 const label = 'block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1';
@@ -227,7 +228,7 @@ function EditorsTab({ editors, onSaved }) {
         <h3 className="font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">Who can edit the site</h3>
         <p className="text-xs text-slate-500 mt-1">Roles with &ldquo;Edit website&rdquo; ticked in Roles &amp; Permissions can always edit. Pick anyone else who should help.</p>
       </div>
-      {people === null ? <Loader2 size={18} className="animate-spin text-slate-400" /> : (
+      {people === null ? <ListSkeleton rows={3} avatar /> : (
         <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 dark:divide-white/5 border border-slate-200 dark:border-white/10 rounded-lg">
           {people.map(p => {
             const always = isDefault(p.role);
@@ -851,7 +852,7 @@ export default function SiteBuilder() {
 
   const siteCtx = useMemo(() => (site ? { info: site.info, base: PREVIEW_BASE, pages: site.pages } : null), [site]);
 
-  if (state.loading || permsLoading) return <div className="p-8"><Loader2 className="animate-spin text-slate-400" /></div>;
+  if (state.loading || permsLoading) return <AdminPageSkeleton variant="detail" label="Loading your site" />;
   if (state.error) return <div className="p-8 text-sm text-red-500">{state.error}</div>;
   if (!canEditSite(can('edit_website'), user?.uid, state.editors)) {
     return (

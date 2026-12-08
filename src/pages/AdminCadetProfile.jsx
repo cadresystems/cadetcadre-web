@@ -21,6 +21,7 @@ import {
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton, ListSkeleton } from '../components/Skeleton';
 
 const COMPANY_STAFF_LEVEL = 35;
 
@@ -456,9 +457,7 @@ const AdminCadetProfile = () => {
   // ── Render guards ─────────────────────────────────────────────────────────
   if (authLoading || loadingBase) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin text-yellow-500" size={40} />
-      </div>
+      <AdminPageSkeleton variant="detail" />
     );
   }
 
@@ -910,9 +909,7 @@ const AdminCadetProfile = () => {
       <div id="cadet-history-section">
         <Section icon={History} title="Cadet History" badge={historyRecs.length > 0 ? historyRecs.length : null} defaultOpen={false}>
           {historyLoading ? (
-            <div className="flex justify-center py-6">
-              <Loader2 className="animate-spin text-yellow-500" size={24} />
-            </div>
+            <ListSkeleton rows={2} avatar={false} />
           ) : historyRecs.length === 0 ? (
             <p className="text-xs text-slate-400 italic">No yearly history records found.</p>
           ) : (

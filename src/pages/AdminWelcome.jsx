@@ -13,6 +13,7 @@ import TermsAcceptance from '../components/TermsAcceptance';
 import { needsTermsAcceptance, termsAcceptedFields } from '../lib/terms';
 import { BRAND } from '../platform/brand';
 import { Lockup } from '../platform/Brand';
+import PageLoader from '../platform/Loading';
 
 const DISPLAY_FONT = { fontFamily: "'Rajdhani', 'Barlow Semi Condensed', system-ui, sans-serif" };
 
@@ -101,9 +102,7 @@ const AdminWelcome = () => {
   // ─────────────────────────────────────────────
   if (step === 'loading' || step === 'completing') {
     return (
-      <div className="min-h-screen bg-[#080F18] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-[#C9A84C]" />
-      </div>
+      <PageLoader />
     );
   }
 

@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -77,7 +78,7 @@ const AdminS2 = ({ hideHeader = false }) => {
   const [toast,       setToast]       = useState(null);
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3500); };
 
-  if (authLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-yellow-500" size={40} /></div>;
+  if (authLoading) return <AdminPageSkeleton variant="tabs" bare={!!hideHeader} />;
   if (!canManage && !isAssistant) {
     return (
       <div className="min-h-screen flex items-center justify-center text-center p-8">
@@ -226,7 +227,7 @@ const ItemsTab = ({ user, userData, showToast }) => {
       </div>
 
       {loading ? (
-        <div className="space-y-2">{[1,2,3].map(n => <div key={n} className="h-12 bg-slate-100 dark:bg-slate-900/60 rounded-xl animate-pulse" />)}</div>
+        <div className="space-y-2">{[1,2,3].map(n => <div key={n} className="h-12 rounded-xl cc-skeleton" />)}</div>
       ) : Object.entries(grouped).map(([area, areaItems]) => (
         <div key={area}>
           <p className="text-[10px] font-black uppercase tracking-[0.25em] text-yellow-500 mb-2">{area}</p>
@@ -481,7 +482,7 @@ const ReviewTab = ({ user, userData, showToast, canManage }) => {
   return (
     <div className="space-y-4">
       {loading ? (
-        [1,2,3].map(n => <div key={n} className="h-16 bg-slate-100 dark:bg-slate-900/60 rounded-2xl animate-pulse" />)
+        [1,2,3].map(n => <div key={n} className="h-16 rounded-2xl cc-skeleton" />)
       ) : inspections.length === 0 ? (
         <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
           <ClipboardList className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -651,7 +652,7 @@ const MyInspectionsTab = ({ user, showToast }) => {
   return (
     <div className="space-y-4">
       {loading ? (
-        [1,2].map(n => <div key={n} className="h-20 bg-slate-100 dark:bg-slate-900/60 rounded-2xl animate-pulse" />)
+        [1,2].map(n => <div key={n} className="h-20 rounded-2xl cc-skeleton" />)
       ) : inspections.length === 0 ? (
         <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
           <ClipboardList className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />

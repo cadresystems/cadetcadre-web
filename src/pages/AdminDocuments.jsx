@@ -14,6 +14,8 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { motion, AnimatePresence } from 'framer-motion';
 import { uploadPdfSigned } from '../utils/cloudinarySignedUpload';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 // Same unsigned-upload pattern as AdminLeadership.jsx's portrait uploads -
 // this app hosts all uploaded files on Cloudinary rather than Firebase
@@ -56,7 +58,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
   const [form, setForm] = useState(initialForm);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const { visible: visibleDocs, removeLater: removeDoc } = useUndoableDelete('documents');
   const [editDoc,       setEditDoc]       = useState(null);
   const [editForm,      setEditForm]      = useState({ title: '', description: '', category: '' });
   const [editSaving,    setEditSaving]    = useState(false);
@@ -230,31 +232,30 @@ const AdminDocuments = ({ hideHeader = false }) => {
     }
   };
 
-  const confirmDelete = async () => {
-    if (!deleteConfirm) return;
-    const { id, title } = deleteConfirm;
-    try {
-      must(await supabase.from('documents').delete().eq('id', id));
-      showStatus("Document Removed");
-      writeLog({
-        type: 'document', action: 'delete',
-        description: `Removed document: "${title || id}"`,
-        userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: id, targetName: title,
-      });
-    } catch (err) {
-      console.error("Delete failed:", err);
-      showStatus("Delete Failed");
-    } finally {
-      setDeleteConfirm(null);
-    }
-  };
+  // Hidden at once with an Undo toast; removed after 5 seconds.
+  const removeDocument = (d) => removeDoc(d, {
+    message: `Removed "${d.title || 'document'}"`,
+    commit: async () => {
+      const { id, title } = d;
+      try {
+        must(await supabase.from('documents').delete().eq('id', id));
+        showStatus("Document Removed");
+        writeLog({
+          type: 'document', action: 'delete',
+          description: `Removed document: "${title || id}"`,
+          userId: user?.uid || '', userFullName: userData?.fullName || '',
+          userRole: role || '', targetId: id, targetName: title,
+        });
+      } catch (err) {
+        console.error("Delete failed:", err);
+        showStatus("Delete Failed");
+      }
+    },
+  });
 
   if (authLoading || (dataLoading && isAuthorized)) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-yellow-600">
-        <Loader2 className="animate-spin" size={32} />
-      </div>
+      <AdminPageSkeleton variant="list" bare={!!hideHeader} />
     );
   }
 
@@ -289,7 +290,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
               No documents published yet
             </div>
           )}
-          {localDocs.map((d, idx) => {
+          {visibleDocs(localDocs).map((d, idx) => {
             const isWebp = d.fileName?.toLowerCase().endsWith('.webp') || d.fileUrl?.includes('/image/upload/');
             const isDragging = dragIdx === idx;
             const isDragOver = dragOverIdx === idx && dragIdx !== idx;
@@ -334,7 +335,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
                 <button title="Edit document" onClick={() => openEdit(d)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-blue-500 hover:text-white transition-all text-slate-500">
                   <Pencil size={18} />
                 </button>
-                <button title="Remove document" onClick={() => setDeleteConfirm(d)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-red-500 hover:text-white transition-all text-slate-500">
+                <button title="Remove document" onClick={() => removeDocument(d)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-red-500 hover:text-white transition-all text-slate-500">
                   <Trash2 size={18} />
                 </button>
               </div>
@@ -389,23 +390,6 @@ const AdminDocuments = ({ hideHeader = false }) => {
                 {saving ? <Loader2 className="animate-spin" size={18} /> : 'Publish Document'}
               </button>
             </motion.form>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* DELETE CONFIRM */}
-      <AnimatePresence>
-        {deleteConfirm && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => setDeleteConfirm(null)} />
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center space-y-6">
-              <p className="font-display font-bold uppercase text-lg">Remove "{deleteConfirm.title}"?</p>
-              <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">This takes it off the public page immediately</p>
-              <div className="flex gap-3">
-                <button onClick={() => setDeleteConfirm(null)} className="flex-1 bg-slate-100 dark:bg-white/5 py-3 rounded-xl font-black uppercase text-xs">Cancel</button>
-                <button onClick={confirmDelete} className="flex-1 bg-red-500 text-white py-3 rounded-xl font-black uppercase text-xs">Remove</button>
-              </div>
-            </motion.div>
           </div>
         )}
       </AnimatePresence>

@@ -22,6 +22,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY } from '../constants';
 import { usePerms } from '../lib/usePerms';
+import { ListSkeleton } from '../components/Skeleton';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -581,9 +582,7 @@ export default function AdminCadetHistory({ hideHeader = false }) {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-3 py-16 text-slate-400">
-          <Loader2 size={18} className="animate-spin" /> Loading archives…
-        </div>
+        <ListSkeleton rows={4} avatar={false} />
       ) : years.length === 0 ? (
         <div className="flex flex-col items-center py-24 text-center">
           <History size={40} className="text-slate-300 dark:text-slate-600 mb-4" />

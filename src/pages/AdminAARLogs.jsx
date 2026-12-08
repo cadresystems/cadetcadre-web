@@ -46,11 +46,12 @@ import {
   Eye, Loader2, Users,
 } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
-import { useConfirm } from '../contexts/ConfirmContext';
 import BulletListEditor, { normalizeBullets } from '../components/BulletListEditor';
 import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import DatePicker from '../components/DatePicker';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton, ListSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 // ── Role constants ─────────────────────────────────────────────────────────────
 // Who can edit ANYONE's AAR and delete:
@@ -142,7 +143,7 @@ const mkEmpty = (defaultCompany = '') => ({
 // ── Main page ──────────────────────────────────────────────────────────────────
 const AdminAARLogs = ({ hideHeader = false }) => {
   const { user, userData, role, loading: authLoading } = useAuth();
-  const confirm = useConfirm();
+  const { visible: visibleAars, removeLater: removeAar } = useUndoableDelete('aar_logs');
   const userLevel  = ROLE_HIERARCHY[role] || 0;
   const myCompany  = userData?.company || '';
 
@@ -268,31 +269,31 @@ const AdminAARLogs = ({ hideHeader = false }) => {
     }
   };
 
-  const handleDelete = async (aar) => {
-    const ok = await confirm(`Delete the AAR for "${aar.eventName}"? This cannot be undone.`, { title: 'Delete AAR', destructive: true });
-    if (!ok) return;
-    setDeleting(aar.id);
-    try {
-      must(await supabase.from('aar_logs').delete().eq('id', aar.id));
-      writeLog({
-        type: 'aar_log', action: 'delete',
-        description: `Deleted AAR: "${aar.eventName}"`,
-        userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: aar.id, targetName: aar.eventName,
-      });
-    } catch (err) {
-      console.error('AAR delete error:', err);
-      alert('Failed to delete AAR.');
-    } finally {
-      setDeleting(null);
-    }
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const handleDelete = (aar) => removeAar(aar, {
+    message: `Deleted AAR for "${aar.eventName}"`,
+    commit: async () => {
+      setDeleting(aar.id);
+      try {
+        must(await supabase.from('aar_logs').delete().eq('id', aar.id));
+        writeLog({
+          type: 'aar_log', action: 'delete',
+          description: `Deleted AAR: "${aar.eventName}"`,
+          userId: user?.uid || '', userFullName: userData?.fullName || '',
+          userRole: role || '', targetId: aar.id, targetName: aar.eventName,
+        });
+      } catch (err) {
+        console.error('AAR delete error:', err);
+        alert('Failed to delete AAR.');
+      } finally {
+        setDeleting(null);
+      }
+    },
+  });
 
   // ── Guards ─────────────────────────────────────────────────────────────────────
   if (authLoading) return (
-    <div className="flex-1 flex items-center justify-center min-h-[400px]">
-      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-yellow-500" />
-    </div>
+    <AdminPageSkeleton variant="list" bare={!!hideHeader} />
   );
 
   if (!isAuthorized) return <Navigate to="/admin/dashboard" />;
@@ -328,10 +329,7 @@ const AdminAARLogs = ({ hideHeader = false }) => {
 
       {/* ── AAR cards ─────────────────────────────────────────────────────────── */}
       {loadingAars ? (
-        <div className="text-center py-24">
-          <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-yellow-500 mx-auto" />
-          <p className="text-slate-400 text-xs font-bold mt-4 uppercase tracking-widest">Loading AARs…</p>
-        </div>
+        <ListSkeleton rows={4} />
       ) : aarsError ? (
         <div className="text-center py-16 border-2 border-dashed border-red-200 dark:border-red-500/20 rounded-3xl">
           <p className="text-red-500 dark:text-red-400 font-black uppercase tracking-widest text-sm">Unable to load AARs</p>
@@ -365,7 +363,7 @@ const AdminAARLogs = ({ hideHeader = false }) => {
                 </tr>
               </thead>
               <tbody>
-                {aars.map(aar => {
+                {visibleAars(aars).map(aar => {
                   const logCanEdit = canElevatedEdit || aar.createdBy === uid;
                   return (
                     <tr key={aar.id} className="border-b border-blue-50 dark:border-white/5 hover:bg-blue-50/20 dark:hover:bg-white/[0.02] transition-colors">

@@ -45,6 +45,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import { groupByLet } from '../utils/groupByLet';
 import DatePicker from './DatePicker';
 import { usePerms } from '../lib/usePerms';
+import { RowsSkeleton } from './Skeleton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -2768,10 +2769,7 @@ ${nomHtml}
         {/* Score table */}
         <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-3xl shadow-sm overflow-hidden">
           {scores.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-yellow-500 mx-auto" />
-              <p className="text-slate-400 text-xs font-bold mt-4 uppercase tracking-widest">Loading cadets…</p>
-            </div>
+            <RowsSkeleton rows={6} />
           ) : displayScores.length === 0 ? (
             <div className="text-center py-16">
               <p className="text-slate-400 font-black uppercase tracking-widest text-sm">No cadets match the current filters</p>

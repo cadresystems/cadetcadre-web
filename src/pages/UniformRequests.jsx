@@ -20,6 +20,7 @@ import { useCompanies } from '../hooks/useCompanies';
 import { normalizeCompany } from '../utils/normalizeCompany';
 import ScrambleText from '../components/ScrambleText';
 import { usePerms } from '../lib/usePerms';
+import { ListSkeleton } from '../components/Skeleton';
 
 const UniformRequests = () => {
   const { companiesWithBattalion: COMPANIES } = useCompanies();
@@ -388,9 +389,7 @@ const UniformRequests = () => {
           </div>
 
           {!userProfile ? (
-            <div className="flex items-center justify-center py-24">
-              <Clock size={32} className="text-yellow-500 animate-spin" />
-            </div>
+            <ListSkeleton rows={3} />
           ) : requests.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
               <Shirt className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />

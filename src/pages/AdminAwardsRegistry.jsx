@@ -26,6 +26,8 @@ import { CSS } from '@dnd-kit/utilities';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { usePerms } from '../lib/usePerms';
+import { CardGridSkeleton, ListSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 // ── Item type definitions ──────────────────────────────────────────────────────
 const ITEM_TYPES = {
@@ -347,7 +349,8 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
     return ['All', ...Array.from(set).sort()];
   }, [roster]);
 
-  const sortedItems = useMemo(() => {
+  const { visible: visibleTypes, removeLater: removeType } = useUndoableDelete(cfg.collection);
+  const sortedItemsAll = useMemo(() => {
     return [...items].sort((a, b) => {
       const pa = a.precedence ?? 99999;
       const pb = b.precedence ?? 99999;
@@ -355,6 +358,7 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
       return (a.name || '').localeCompare(b.name || '');
     });
   }, [items]);
+  const sortedItems = useMemo(() => visibleTypes(sortedItemsAll), [visibleTypes, sortedItemsAll]);
 
   // ── CRUD ───────────────────────────────────────────────────────────────────
   const handleCreate = async () => {
@@ -380,15 +384,13 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
     }
   };
 
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Delete "${name}"?\n\nExisting awards of this type will remain but will show a missing type.`)) return;
-    try {
-      must(await supabase.from(cfg.collection).delete().eq('id', id));
-      showToast(`${cfg.label} type deleted`);
-    } catch {
-      showToast('Delete failed', 'err');
-    }
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds. Awards
+  // already given keep their record (they show a missing type).
+  const handleDelete = (id, name) => removeType(id, {
+    message: `Deleted "${name}"`,
+    commit: async () => must(await supabase.from(cfg.collection).delete().eq('id', id)),
+    onError: () => showToast('Delete failed', 'err'),
+  });
 
   const openEdit = item => {
     setEditForm({ name: item.name || '', code: item.code || '', description: item.description || '', category: item.category || '' });
@@ -667,9 +669,7 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
         {/* Normal catalog grid */}
         {!reordering && (
           loading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="animate-spin text-yellow-500" size={32} />
-            </div>
+            <CardGridSkeleton count={8} cols={4} />
           ) : items.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
               <cfg.Icon className={`mx-auto mb-4 ${cfg.color}`} size={36} />
@@ -762,7 +762,7 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
               </div>
 
               {rosterLoading ? (
-                <div className="flex justify-center py-10"><Loader2 className="animate-spin text-yellow-500" size={28} /></div>
+                <ListSkeleton rows={4} />
               ) : filteredRoster.length === 0 ? (
                 <div className="text-center py-10 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-2xl">
                   <p className="text-slate-400 text-xs font-bold">No cadets found</p>

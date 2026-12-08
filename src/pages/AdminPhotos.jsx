@@ -22,6 +22,7 @@ import { DEFAULT_PHOTOS } from '../data/defaultPageContent';
 import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 const emptyAlbum = () => ({
   id: Date.now(),
@@ -137,9 +138,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
 
   if (authLoading || (dataLoading && isAuthorized)) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-yellow-600">
-        <Loader2 className="animate-spin" size={32} />
-      </div>
+      <AdminPageSkeleton variant="cards" bare={!!hideHeader} />
     );
   }
 
@@ -178,7 +177,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
         {/* Album list */}
         <div className="space-y-3 mb-8">
           {dataLoading ? (
-            [1,2,3].map(i => <div key={i} className="h-24 bg-white dark:bg-slate-900/40 rounded-3xl animate-pulse" />)
+            [1,2,3].map(i => <div key={i} className="h-24 rounded-3xl cc-skeleton" />)
           ) : albums.length === 0 ? (
             <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-10 rounded-3xl text-center text-slate-400 dark:text-slate-500 text-sm font-bold uppercase tracking-widest">
               No albums yet — click Add Album to get started

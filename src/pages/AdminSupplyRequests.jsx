@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY } from '../constants';
 import { usePerms } from '../lib/usePerms';
+import { ListSkeleton } from '../components/Skeleton';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -752,9 +753,7 @@ export default function AdminSupplyRequests({ hideHeader = false }) {
           )}
 
           {loading ? (
-            <div className="flex items-center gap-3 py-12 text-slate-400">
-              <Loader2 size={18} className="animate-spin" /> Loading requests…
-            </div>
+            <ListSkeleton rows={4} />
           ) : filteredRequests.length === 0 ? (
             <div className="flex flex-col items-center py-16 text-center">
               <ShoppingCart size={36} className="text-slate-300 dark:text-slate-600 mb-3" />

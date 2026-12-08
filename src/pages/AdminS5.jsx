@@ -42,6 +42,8 @@ import {
 import AdminPageHeader from '../components/AdminPageHeader';
 import { normalizeCompany } from '../utils/normalizeCompany';
 import DatePicker from '../components/DatePicker';
+import { AdminPageSkeleton, ListSkeleton, RowsSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -108,21 +110,23 @@ const AdminS5 = ({ hideHeader = false }) => {
 
   // ── Tasks ─────────────────────────────────────────────────────────────────
   const [tasks, setTasks] = useState([]);
+  const { visible: visibleTasks, removeLater: removeTask } = useUndoableDelete('s5_shop');
+  const [tasksLoaded, setTasksLoaded] = useState(false);
 
   useEffect(() => {
     return live(
       () => supabase.from('s5_shop').select('*').order('created_at', { ascending: false }),
       ['s5_shop'],
-      rows => setTasks(rowsToDocs(rows, ['createdAt'])),
-      () => setTasks([]),
+      rows => { setTasks(rowsToDocs(rows, ['createdAt'])); setTasksLoaded(true); },
+      () => { setTasks([]); setTasksLoaded(true); },
     );
   }, []);
 
   const tasksByType = useMemo(() => {
     const map = { assignment: [], post: [], specialProject: [] };
-    tasks.forEach(t => { if (map[t.type]) map[t.type].push(t); });
+    visibleTasks(tasks).forEach(t => { if (map[t.type]) map[t.type].push(t); });
     return map;
-  }, [tasks]);
+  }, [tasks, visibleTasks]);
 
   // ── Create form ───────────────────────────────────────────────────────────
   const [showCreate, setShowCreate]   = useState(false);
@@ -307,25 +311,19 @@ const AdminS5 = ({ hideHeader = false }) => {
   };
 
   // ── Delete ────────────────────────────────────────────────────────────────
-  const [deleteConf, setDeleteConf] = useState(null);
-  const [deleting,   setDeleting]   = useState(null);
-
-  const handleDelete = async (taskId) => {
-    setDeleting(taskId);
-    try {
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const handleDelete = (task) => removeTask(task, {
+    message: `Deleted "${task.title || 'item'}"`,
+    commit: async () => {
+      const taskId = task.id;
       must(await supabase.from('s5_shop').delete().eq('id', taskId));
       writeLog({
         type: 's5_shop', action: 'delete',
         description: `Deleted S5 Shop item ${taskId}`,
         userId: user?.uid || '', userFullName: userData?.fullName || '', userRole: role || '',
       });
-    } catch (err) {
-      console.error('S5 delete error:', err);
-    } finally {
-      setDeleting(null);
-      setDeleteConf(null);
-    }
-  };
+    },
+  });
 
   // ── Expanded ──────────────────────────────────────────────────────────────
   const [expanded, setExpanded] = useState({});
@@ -335,9 +333,7 @@ const AdminS5 = ({ hideHeader = false }) => {
 
   // ─────────────────────────────────────────────────────────────────────────
   if (authLoading) return (
-    <div className="flex-1 p-6 flex items-center justify-center">
-      <Loader2 size={24} className="animate-spin text-yellow-500" />
-    </div>
+    <AdminPageSkeleton variant="shop" bare={!!hideHeader} />
   );
 
   // ── Assistant self-service view ───────────────────────────────────────────
@@ -373,7 +369,7 @@ const AdminS5 = ({ hideHeader = false }) => {
                   )}
                 </div>
 
-                {tabTasks.length === 0 ? (
+                {!tasksLoaded ? <RowsSkeleton rows={2} /> : tabTasks.length === 0 ? (
                   <p className="px-6 py-5 text-xs text-slate-400 italic">No {tab.label.toLowerCase()} assigned yet.</p>
                 ) : (
                   <div className="divide-y divide-slate-100 dark:divide-white/5">
@@ -703,7 +699,7 @@ const AdminS5 = ({ hideHeader = false }) => {
       )}
 
       {/* Empty state */}
-      {currentTasks.length === 0 ? (
+      {!tasksLoaded ? <ListSkeleton rows={4} /> : currentTasks.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-2xl p-10 text-center">
           <TabIcon size={28} className="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
           <p className="text-sm font-bold text-slate-400">No {tab?.label.toLowerCase()} yet.</p>
@@ -836,7 +832,7 @@ const AdminS5 = ({ hideHeader = false }) => {
                     {/* Delete */}
                     {canManage && (
                       <button
-                        onClick={() => setDeleteConf(task.id)}
+                        onClick={() => handleDelete(task)}
                         className="p-1.5 text-slate-300 hover:text-red-500 dark:hover:text-red-400 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10"
                       >
                         <Trash2 size={13} />
@@ -1127,29 +1123,6 @@ const AdminS5 = ({ hideHeader = false }) => {
         </div>
       )}
 
-      {/* Delete confirm modal */}
-      {deleteConf && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => e.target === e.currentTarget && setDeleteConf(null)}>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
-            <h3 className="text-sm font-black text-slate-900 dark:text-white mb-2">Delete permanently?</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
-              This will delete the {isProjectTab ? 'project, all its tasks,' : 'item'} and all completion records. Cannot be undone.
-            </p>
-            <div className="flex gap-3">
-              <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-xl text-xs font-black uppercase text-slate-500 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 transition-colors">
-                Cancel
-              </button>
-              <button
-                onClick={() => handleDelete(deleteConf)}
-                disabled={!!deleting}
-                className="flex-1 py-3 rounded-xl text-xs font-black uppercase text-white bg-red-500 hover:bg-red-600 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
-              >
-                {deleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />} Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Toast */}
       {toast && (

@@ -20,6 +20,7 @@ import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
 import { PUBLISHING_TABS } from '../lib/hubPerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 // "Battalion" is a fixed designation for HQ staff — it is NOT a company and
 // must never appear in this list or be added by an admin.
@@ -212,9 +213,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
   };
 
   if (authLoading) return (
-    <div className="min-h-screen bg-blue-50 dark:bg-slate-950 flex items-center justify-center">
-      <Loader2 className="animate-spin text-yellow-500" size={32} />
-    </div>
+    <AdminPageSkeleton variant="cards" bare={!!hideHeader} />
   );
 
   if (!user) return <Navigate to="/admin" />;
@@ -252,7 +251,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
           {dataLoading ? (
             <div className="space-y-3">
               {[1,2,3,4,5].map(i => (
-                <div key={i} className="h-11 bg-blue-50 dark:bg-white/5 animate-pulse rounded-xl" />
+                <div key={i} className="h-11 cc-skeleton rounded-xl" />
               ))}
             </div>
           ) : (
@@ -356,7 +355,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
             {dataLoading ? (
               <div className="space-y-3">
                 {[1,2,3,4,5].map(i => (
-                  <div key={i} className="h-11 bg-blue-50 dark:bg-white/5 animate-pulse rounded-xl" />
+                  <div key={i} className="h-11 cc-skeleton rounded-xl" />
                 ))}
               </div>
             ) : (
@@ -453,7 +452,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
             {dataLoading ? (
               <div className="space-y-3">
                 {[1,2,3,4,5].map(i => (
-                  <div key={i} className="h-12 bg-blue-50 dark:bg-white/5 animate-pulse rounded-xl" />
+                  <div key={i} className="h-12 cc-skeleton rounded-xl" />
                 ))}
               </div>
             ) : (

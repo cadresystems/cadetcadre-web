@@ -17,6 +17,7 @@ import {
   Clock, CheckCircle, XCircle, Plus, User, Calendar,
   Phone, ChevronDown, ChevronUp, Loader2, Award, Download, FileText,
 } from 'lucide-react';
+import { TableSkeleton } from '../components/Skeleton';
 
 const STATUS_STYLES = {
   pending:  'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
@@ -443,9 +444,7 @@ export default function AdminServiceHours({ hideHeader = false }) {
       {view === 'members' && canReview ? (
         <MemberTotals rows={summary} />
       ) : loading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 size={24} className="animate-spin text-yellow-500" />
-        </div>
+        <TableSkeleton rows={6} cols={4} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <Award size={32} className="mx-auto mb-3 opacity-40" />
