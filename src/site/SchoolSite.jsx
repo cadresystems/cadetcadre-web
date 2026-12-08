@@ -10,6 +10,7 @@ import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { ChevronDown, LogIn, Menu, X as Close } from 'lucide-react';
 import { platformUrl } from '../lib/site';
+import { openCookieSettings } from '../lib/analytics';
 import { usePublishedSite } from '../lib/schoolSite';
 import { BRANCHES, fillText } from './schema';
 import { accentVars, PageSections, SiteContext, SiteLink, LIVE_PAGES, SOCIAL_LINKS, socialUrl } from './Sections';
@@ -148,6 +149,7 @@ export function SiteFooter({ site, base }) {
           <span style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
             <a href={platformUrl('/privacy')}>Privacy</a>
             <a href={platformUrl('/terms')}>Terms</a>
+            <button type="button" onClick={openCookieSettings} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}>Cookie settings</button>
             <a href={platformUrl('/')} className="ss-powered">Powered by <b>CADET<span>CADRE</span></b></a>
           </span>
         </div>

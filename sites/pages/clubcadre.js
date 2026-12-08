@@ -305,10 +305,11 @@ ${topbar({ lower: '#3FB68B', wordmark, sub: 'A Cadre Systems product', links: [[
     <div class="row"><div class="field"><label for="f-school">School</label><input id="f-school" name="school" autocomplete="organization" maxlength="160"></div>
     <div class="field"><label for="f-role">I am a</label><select id="f-role" name="role"><option value="Club advisor">Club advisor</option><option value="Activities director">Activities director</option><option value="School administrator">School administrator</option><option value="District staff">District staff</option><option value="Student leader">Student leader</option><option value="Other">Other</option></select></div></div>
     <div class="field"><label for="f-msg">Which clubs? <span class="opt">(optional)</span></label><textarea id="f-msg" name="message" maxlength="2000" placeholder="NHS, Key Club, Robotics…" style="min-height:80px"></textarea></div>`,
+    updates: 'ClubCadre',
     button: 'Get early access',
     doneTitle: "You're on the list",
     doneText: 'We will email you when ClubCadre opens for founding schools.',
-    note: 'We only use your email for ClubCadre updates.',
+    note: 'We use your email to reply about early access, and for updates only if you tick the box.',
   })}
 </div></section>
 </main>

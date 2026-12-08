@@ -18,6 +18,7 @@ import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import { useThemeContext } from '../contexts/ThemeContext';
 import ScrambleText from '../components/ScrambleText';
 import { useConfirm } from '../contexts/ConfirmContext';
+import AccountDeletionRequest from '../components/AccountDeletionRequest';
 
 const formatCooldown = (seconds) => {
   if (seconds < 60) return `${seconds}s`;
@@ -45,7 +46,6 @@ const MyProfile = () => {
   const [loginEmailStatus, setLoginEmailStatus] = useState(null);
   const [resetCooldownUntil, setResetCooldownUntil] = useState(0);
   const [now, setNow] = useState(Date.now());
-  const [deleteAccountStatus, setDeleteAccountStatus] = useState(null);
   const [uploadingPortrait, setUploadingPortrait] = useState(false);
   const [portraitError, setPortraitError] = useState(null);
   const [removingPortrait, setRemovingPortrait] = useState(false);
@@ -380,30 +380,6 @@ const MyProfile = () => {
         return;
       }
       setResetStatus(err.message || 'error');
-    }
-  };
-
-  // Permanently deletes your own account (Firebase Auth user + Firestore
-  // record) via the same server endpoint used for admin actions - typed
-  // confirmation since this is irreversible, then sign out and leave.
-  const handleDeleteAccount = async () => {
-    if (!user) return;
-    const typed = window.prompt('This permanently deletes your account and cannot be undone. Type DELETE to confirm.');
-    if (typed !== 'DELETE') return;
-    setDeleteAccountStatus('working');
-    try {
-      const idToken = await user.getIdToken();
-      const res = await fetch('/api/admin-update-account', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({ type: 'delete-account', targetUid: user.uid })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to delete account');
-      await supabase.auth.signOut().catch(() => {});
-      navigate('/');
-    } catch (err) {
-      setDeleteAccountStatus(err.message || 'error');
     }
   };
 
@@ -1313,22 +1289,7 @@ const MyProfile = () => {
         {/* DANGER ZONE */}
         <div className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-500/20 rounded-3xl p-8 shadow-sm dark:shadow-none mt-6">
           <h2 className="text-[10px] font-black uppercase tracking-widest text-red-500 mb-6">Danger Zone</h2>
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <p className="text-sm font-bold">Delete Account</p>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">Permanently removes your login and personnel record. Cannot be undone.</p>
-            </div>
-            <button
-              onClick={handleDeleteAccount}
-              disabled={deleteAccountStatus === 'working'}
-              className="px-6 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white"
-            >
-              <Trash2 size={16} /> {deleteAccountStatus === 'working' ? 'Deleting...' : 'Delete My Account'}
-            </button>
-          </div>
-          {deleteAccountStatus && deleteAccountStatus !== 'working' && (
-            <p className="text-[10px] text-red-500 font-bold mt-4">{deleteAccountStatus}</p>
-          )}
+          <AccountDeletionRequest uid={user?.uid} />
         </div>
       </div>
     </div>

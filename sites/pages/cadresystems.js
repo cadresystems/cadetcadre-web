@@ -121,6 +121,7 @@ ${topbar({ lower: '#4A90D9', wordmark, links: [['#products', 'Products'], ['#abo
     <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required maxlength="254"></div></div>
     <div class="field"><label for="f-org">Organization <span class="opt">(optional)</span></label><input id="f-org" name="school" autocomplete="organization" maxlength="160"></div>
     <div class="field"><label for="f-msg">Message</label><textarea id="f-msg" name="message" required maxlength="5000"></textarea></div>`,
+    updates: 'Cadre Systems',
     button: 'Send message',
     doneTitle: 'Message sent',
     doneText: 'Thanks for reaching out. We will reply by email.',

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { Lockup } from './Brand';
 import { BRAND, SISTER } from './brand';
+import { openCookieSettings } from '../lib/analytics';
 import './platform.css';
 
 const NAV = [
@@ -79,6 +80,7 @@ function Footer() {
               <li><Link to="/contact">Contact</Link></li>
               <li><Link to="/privacy">Privacy</Link></li>
               <li><Link to="/terms">Terms</Link></li>
+              <li><button type="button" className="cc-linkbtn" onClick={openCookieSettings}>Cookie settings</button></li>
             </ul>
           </div>
         </div>

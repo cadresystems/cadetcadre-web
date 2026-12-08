@@ -106,6 +106,18 @@ describe('/api/interest', () => {
   it('maps the company form to the general topic', () => {
     expect(toContact({ name: 'A', email: 'a@b.co', message: 'Hi there' }, 'cadresystems')).toMatchObject({ topic: 'general', message: '[cadresystems.org] Hi there' });
   });
+  it('passes the "Keep me updated" box only when ticked', () => {
+    expect(toContact({ name: 'A', email: 'a@b.co' }, 'clubcadre')).toMatchObject({ updatesOptIn: false });
+    expect(toContact({ name: 'A', email: 'a@b.co', updates: 'yes' }, 'clubcadre')).toMatchObject({ updatesOptIn: true, updatesProduct: 'clubcadre' });
+    expect(toContact({ name: 'A', email: 'a@b.co', message: 'Hi', updates: 'yes' }, 'cadresystems')).toMatchObject({ updatesOptIn: true, updatesProduct: 'cadresystems' });
+  });
+  it('shows the "Keep me updated" box unticked on both full sites', async () => {
+    for (const [url, product] of [['https://cadresystems.org/', 'Cadre Systems'], ['https://clubcadre.com/', 'ClubCadre']]) {
+      const text = await (await get(url, { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' })).text();
+      expect(text).toMatch(/<input type="checkbox" name="updates" value="yes"(?![^>]*checked)/);
+      expect(text).toContain(`Keep me updated about ${product}`);
+    }
+  });
 });
 
 describe('holding page with animations off', () => {

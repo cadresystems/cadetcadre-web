@@ -7,7 +7,9 @@
 //
 // On agree: writes { tosAccepted, tosAcceptedAt, tosVersion } to
 //   profiles.extra. useAuth's realtime profile subscription refreshes
-//   userData, so the wall disappears by itself.
+//   userData, so the wall disappears by itself. The database then stamps
+//   profiles.tos_accepted_at / tos_version with its own clock and adds a row
+//   to public.terms_acceptances (migration 20261208014000_terms_acceptance).
 
 import React, { useState, useEffect } from 'react';
 import { updateProfile } from '../lib/profiles';
