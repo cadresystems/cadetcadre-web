@@ -33,7 +33,9 @@ We collect only what is reasonably needed to run the Service.
 | Content | Announcements, messages, photos, uploaded files | Users and the school |
 | School and district details | School name, address, district, staff contacts | The school or district when it requests an account |
 | Technical data | IP address, device and browser type, sign-in times, security logs, push notification tokens | Collected automatically when the Service is used |
-| Cookies | Sign-in session cookies and security checks (such as Cloudflare Turnstile). We do not use advertising or cross-site tracking cookies. | Automatically |
+| Error reports | When something breaks: the error, the page address (without anything after a "?" or "#"), browser and device type, and an anonymous account ID. No names, emails, or anything typed into forms. | Automatically |
+| Usage analytics and screen recordings | Only if you click **Accept** on the cookie notice: pages visited, buttons clicked, and recordings of how pages were used. What you type is never recorded, and inside the portal every word on screen and every photo is hidden from recordings. Linked to an anonymous account ID only. | Only with your consent |
+| Cookies | Sign-in session cookies and security checks (such as Cloudflare Turnstile), and usage analytics cookies only if you accept them. We do not use advertising or cross-site tracking cookies. | Automatically, analytics only with consent |
 
 **When you request your school.** The "Request your school" form on cadetcadre.com saves your answers as you go, one question at a time, even before you press **Send request**. That can include your school's name and location, about how many students are in the program, your name and role, your email and phone number, and any notes, depending on how far you got. We save partial answers so you can pick up where you left off and so we can follow up with you if you don't finish. Your browser also keeps a small code so it can return you to your unfinished request on a later visit. If you would rather we not keep a request you started, email us at [CONTACT EMAIL] and we will delete it.
 
@@ -83,6 +85,8 @@ We use a small number of vendors to host and run the Service. Each may process d
 | Cloudflare, Inc. | Website hosting, file storage (R2), security and CAPTCHA (Turnstile), DNS | All Service data in transit and stored files |
 | Supabase, Inc. | Database and sign-in | Account, membership, and activity records |
 | Resend | Sending service emails | Email addresses and message content |
+| Functional Software, Inc. (Sentry) | Error reports, so we can fix problems | Error details, page addresses, browser type, anonymous account ID |
+| PostHog, Inc. | Usage analytics and screen recordings, only after cookie consent | Page views, clicks, masked screen recordings, anonymous account ID |
 
 Data is stored in the United States. We will update this list and notify school administrators before adding a provider that handles student data.
 
@@ -106,6 +110,7 @@ We use encryption in transit (HTTPS) and at rest, role-based access controls enf
 - **Staff and advisors:** you can update your profile in the Service or contact us.
 - **School requests:** if you started a school request, finished or not, you can email [CONTACT EMAIL] to have it deleted.
 - **Notifications:** you can turn off push notifications in your device or account settings.
+- **Analytics:** usage analytics and screen recordings run only if you click **Accept** on the cookie notice. To change your choice, clear this site's data in your browser and choose again.
 - Residents of some states have additional privacy rights. We will honor them as required by law.
 
 ## 9. Changes to this policy

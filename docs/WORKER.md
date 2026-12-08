@@ -46,11 +46,15 @@ Subscriptions are in `public.push_subscriptions`. Send from the Worker with
    - `CRON_SECRET`: any random string (only for starting the digest by hand)
    - `GOOGLE_SERVICE_ACCOUNT` (optional): service-account JSON for the
      meeting-log Google Sheets sync
+   - `SENTRY_DSN` (optional): Sentry → Settings → Projects → cadetcadre-web →
+     Client Keys (DSN). Reports Worker errors; see `docs/MONITORING.md`.
    - Plain variable (optional) `APP_URL`, e.g. `https://cadetcadre.com`, so
      links in emails and file URLs use the public domain.
 2. **GitHub repository variables** (Settings → Secrets and variables → Actions
    → Variables): `VAPID_PUBLIC_KEY` (public key from the same command),
-   `VITE_TURNSTILE_SITE_KEY` (Turnstile site key).
+   `VITE_TURNSTILE_SITE_KEY` (Turnstile site key). Monitoring (optional):
+   `VITE_SENTRY_DSN`, `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`, `SENTRY_ORG`,
+   `SENTRY_PROJECT`, and the secret `SENTRY_AUTH_TOKEN`; see `docs/MONITORING.md`.
 3. **Supabase**: Authentication → Attack Protection → Enable CAPTCHA
    protection, provider Cloudflare Turnstile, with the Turnstile secret key.
    Do this after `VITE_TURNSTILE_SITE_KEY` is deployed, or sign-in will fail.

@@ -7,7 +7,9 @@
 //
 // The cron trigger in wrangler.jsonc runs the daily activity digest.
 
+import * as Sentry from '@sentry/cloudflare';
 import { fail } from './lib/http.js';
+import { sentryOptions } from './lib/sentry.js';
 import { serveFile } from './lib/files.js';
 import activityDigest, { runActivityDigest } from './api/activity-digest.js';
 import adminUpdateAccount from './api/admin-update-account.js';
@@ -58,6 +60,10 @@ async function handleApi(request, env, ctx, name) {
   } catch (err) {
     if (err instanceof Response) return err;
     console.error(`/api/${name} failed:`, err?.stack || err);
+    Sentry.withScope((scope) => {
+      scope.setTag('api', name);
+      Sentry.captureException(err);
+    });
     return fail(500, err?.message || 'Unexpected server error');
   }
 }
@@ -70,7 +76,7 @@ function withApiHeaders(res) {
   return out;
 }
 
-export default {
+export const handler = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
@@ -84,7 +90,14 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runActivityDigest(env, { now: new Date(event.scheduledTime) }).then(
       (r) => console.log('activity digest:', JSON.stringify(r)),
-      (err) => console.error('activity digest failed:', err?.stack || err),
+      (err) => {
+        console.error('activity digest failed:', err?.stack || err);
+        Sentry.captureException(err, { tags: { cron: 'activity-digest' } });
+      },
     ));
   },
 };
+
+// Sentry reports uncaught errors and /api failures when the SENTRY_DSN
+// secret is set; without it this is the plain handler. See docs/MONITORING.md.
+export default Sentry.withSentry(sentryOptions, handler);
