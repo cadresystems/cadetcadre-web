@@ -43,7 +43,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { normalizeCompany } from '../utils/normalizeCompany';
 import DatePicker from '../components/DatePicker';
 import { AdminPageSkeleton, ListSkeleton, RowsSkeleton } from '../components/Skeleton';
-import { useUndoableDelete } from '../contexts/UndoContext';
+import { useUndo, useUndoableDelete } from '../contexts/UndoContext';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -215,11 +215,20 @@ const AdminS5 = ({ hideHeader = false }) => {
 
   // ── Completion toggles ────────────────────────────────────────────────────
   const [toggling, setToggling] = useState({});
+  const undoCtx = useUndo();
 
-  const withToggle = async (key, fn) => {
+  // Optimistic: the check mark flips the moment it's tapped, the save runs in
+  // the background, and a failed save puts the old state back with an error.
+  const withToggle = async (key, fn, taskId, patch) => {
     if (toggling[key]) return;
+    let before = null;
+    setTasks(ts => ts.map(t => (t.id === taskId ? ((before = t), patch(t)) : t)));
     setToggling(p => ({ ...p, [key]: true }));
-    try { await fn(); } catch (err) { console.error('Toggle error:', err); }
+    try { await fn(); } catch (err) {
+      console.error('Toggle error:', err);
+      if (before) setTasks(ts => ts.map(t => (t.id === taskId ? before : t)));
+      undoCtx?.showError('Couldn\'t save that check mark. Please try again.');
+    }
     finally { setToggling(p => { const n = { ...p }; delete n[key]; return n; }); }
   };
 
@@ -227,12 +236,10 @@ const AdminS5 = ({ hideHeader = false }) => {
   const handleToggle = (task, rosterId, name, company) => {
     if (isAsst && !canManage && rosterId !== myRosterId) return;
     const current = task.completions?.[rosterId]?.completed || false;
+    const entry = { completed: !current, completedAt: !current ? new Date().toISOString() : null, name, company };
     withToggle(`${task.id}_${rosterId}`, () =>
-      setCompletion(task.id, 'completions', rosterId, null, {
-        completed: !current,
-        completedAt: !current ? new Date().toISOString() : null,
-        name, company,
-      })
+      setCompletion(task.id, 'completions', rosterId, null, entry),
+      task.id, t => ({ ...t, completions: { ...(t.completions || {}), [rosterId]: { ...(t.completions?.[rosterId] || {}), ...entry } } }),
     );
   };
 
@@ -240,11 +247,10 @@ const AdminS5 = ({ hideHeader = false }) => {
   const handleToggleTask = (task, taskId, rosterId) => {
     if (isAsst && !canManage && rosterId !== myRosterId) return;
     const current = task.taskCompletions?.[taskId]?.[rosterId]?.completed || false;
+    const entry = { completed: !current, completedAt: !current ? new Date().toISOString() : null };
     withToggle(`${task.id}_t_${taskId}_${rosterId}`, () =>
-      setCompletion(task.id, 'task_completions', taskId, rosterId, {
-        completed: !current,
-        completedAt: !current ? new Date().toISOString() : null,
-      })
+      setCompletion(task.id, 'task_completions', taskId, rosterId, entry),
+      task.id, t => ({ ...t, taskCompletions: { ...(t.taskCompletions || {}), [taskId]: { ...(t.taskCompletions?.[taskId] || {}), [rosterId]: entry } } }),
     );
   };
 
@@ -252,11 +258,10 @@ const AdminS5 = ({ hideHeader = false }) => {
   const handleToggleSubtask = (task, subtaskId, rosterId) => {
     if (isAsst && !canManage && rosterId !== myRosterId) return;
     const current = task.subtaskCompletions?.[subtaskId]?.[rosterId]?.completed || false;
+    const entry = { completed: !current, completedAt: !current ? new Date().toISOString() : null };
     withToggle(`${task.id}_s_${subtaskId}_${rosterId}`, () =>
-      setCompletion(task.id, 'subtask_completions', subtaskId, rosterId, {
-        completed: !current,
-        completedAt: !current ? new Date().toISOString() : null,
-      })
+      setCompletion(task.id, 'subtask_completions', subtaskId, rosterId, entry),
+      task.id, t => ({ ...t, subtaskCompletions: { ...(t.subtaskCompletions || {}), [subtaskId]: { ...(t.subtaskCompletions?.[subtaskId] || {}), [rosterId]: entry } } }),
     );
   };
 
@@ -439,12 +444,10 @@ const AdminS5 = ({ hideHeader = false }) => {
                                           <div className="flex items-center gap-3 px-4 py-3">
                                             <button
                                               onClick={() => myRosterId && handleToggleTask(task, t.id, myRosterId)}
-                                              disabled={!myRosterId || !!toggling[`${task.id}_t_${t.id}_${myRosterId}`]}
+                                              disabled={!myRosterId}
                                               className="flex-shrink-0 transition-transform hover:scale-110"
                                             >
-                                              {toggling[`${task.id}_t_${t.id}_${myRosterId}`]
-                                                ? <Loader2 size={18} className="animate-spin text-yellow-500" />
-                                                : taskDone
+                                              {taskDone
                                                   ? <CheckCircle2 size={18} className="text-emerald-500" />
                                                   : <Circle size={18} className="text-slate-300 dark:text-slate-600" />
                                               }
@@ -469,12 +472,10 @@ const AdminS5 = ({ hideHeader = false }) => {
                                                   <div key={s.id} className="flex items-center gap-3 pl-10 pr-4 py-2.5">
                                                     <button
                                                       onClick={() => myRosterId && handleToggleSubtask(task, s.id, myRosterId)}
-                                                      disabled={!myRosterId || !!toggling[`${task.id}_s_${s.id}_${myRosterId}`]}
+                                                      disabled={!myRosterId}
                                                       className="flex-shrink-0 transition-transform hover:scale-110"
                                                     >
-                                                      {toggling[`${task.id}_s_${s.id}_${myRosterId}`]
-                                                        ? <Loader2 size={15} className="animate-spin text-yellow-500" />
-                                                        : subDone
+                                                      {subDone
                                                           ? <CheckCircle2 size={15} className="text-emerald-500" />
                                                           : <Circle size={15} className="text-slate-300 dark:text-slate-600" />
                                                       }
@@ -504,12 +505,10 @@ const AdminS5 = ({ hideHeader = false }) => {
                         <div key={task.id} className="flex items-start gap-4 px-6 py-4">
                           <button
                             onClick={() => myRosterId && handleToggle(task, myRosterId, myName, myCompany)}
-                            disabled={!myRosterId || !!toggling[`${task.id}_${myRosterId}`]}
+                            disabled={!myRosterId}
                             className="mt-0.5 flex-shrink-0 transition-transform hover:scale-110"
                           >
-                            {toggling[`${task.id}_${myRosterId}`]
-                              ? <Loader2 size={20} className="animate-spin text-yellow-500" />
-                              : done
+                            {done
                                 ? <CheckCircle2 size={20} className="text-emerald-500" />
                                 : <Circle size={20} className="text-slate-300 dark:text-slate-600" />
                             }
@@ -962,13 +961,12 @@ const AdminS5 = ({ hideHeader = false }) => {
                                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                         {assistants.map(asst => {
                                           const done = task.taskCompletions?.[t.id]?.[asst.id]?.completed || false;
-                                          const tKey = `${task.id}_t_${t.id}_${asst.id}`;
                                           const canToggle = canManage || (isAsst && asst.id === myRosterId);
                                           return (
                                             <button
                                               key={asst.id}
                                               onClick={() => canToggle && handleToggleTask(task, t.id, asst.id)}
-                                              disabled={!canToggle || !!toggling[tKey]}
+                                              disabled={!canToggle}
                                               className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
                                                 done
                                                   ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20'
@@ -976,9 +974,7 @@ const AdminS5 = ({ hideHeader = false }) => {
                                               } ${canToggle ? 'cursor-pointer' : 'cursor-default'}`}
                                             >
                                               <span className="flex-shrink-0">
-                                                {toggling[tKey]
-                                                  ? <Loader2 size={16} className="animate-spin text-yellow-500" />
-                                                  : done ? <CheckCircle2 size={16} className="text-emerald-500" /> : <Circle size={16} className="text-slate-300 dark:text-slate-600" />
+                                                {done ? <CheckCircle2 size={16} className="text-emerald-500" /> : <Circle size={16} className="text-slate-300 dark:text-slate-600" />
                                                 }
                                               </span>
                                               <div className="flex-1 min-w-0">
@@ -1009,13 +1005,12 @@ const AdminS5 = ({ hideHeader = false }) => {
                                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                             {assistants.map(asst => {
                                               const done = task.subtaskCompletions?.[s.id]?.[asst.id]?.completed || false;
-                                              const sKey = `${task.id}_s_${s.id}_${asst.id}`;
                                               const canToggle = canManage || (isAsst && asst.id === myRosterId);
                                               return (
                                                 <button
                                                   key={asst.id}
                                                   onClick={() => canToggle && handleToggleSubtask(task, s.id, asst.id)}
-                                                  disabled={!canToggle || !!toggling[sKey]}
+                                                  disabled={!canToggle}
                                                   className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-left transition-all ${
                                                     done
                                                       ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20'
@@ -1023,9 +1018,7 @@ const AdminS5 = ({ hideHeader = false }) => {
                                                   } ${canToggle ? 'cursor-pointer' : 'cursor-default'}`}
                                                 >
                                                   <span className="flex-shrink-0">
-                                                    {toggling[sKey]
-                                                      ? <Loader2 size={13} className="animate-spin text-yellow-500" />
-                                                      : done ? <CheckCircle2 size={13} className="text-emerald-500" /> : <Circle size={13} className="text-slate-300 dark:text-slate-600" />
+                                                    {done ? <CheckCircle2 size={13} className="text-emerald-500" /> : <Circle size={13} className="text-slate-300 dark:text-slate-600" />
                                                     }
                                                   </span>
                                                   <span className={`text-xs font-bold truncate ${done ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}`}>
@@ -1076,13 +1069,12 @@ const AdminS5 = ({ hideHeader = false }) => {
                           {assistants.map(asst => {
                             const comp = task.completions?.[asst.id] || {};
                             const done = comp.completed || false;
-                            const tKey = `${task.id}_${asst.id}`;
                             const canToggle = canManage || (isAsst && asst.id === myRosterId);
                             return (
                               <button
                                 key={asst.id}
                                 onClick={() => canToggle && handleToggle(task, asst.id, asst.fullName, asst.company)}
-                                disabled={!canToggle || !!toggling[tKey]}
+                                disabled={!canToggle}
                                 className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
                                   done
                                     ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20'
@@ -1090,9 +1082,7 @@ const AdminS5 = ({ hideHeader = false }) => {
                                 } ${canToggle ? 'cursor-pointer' : 'cursor-default'}`}
                               >
                                 <span className="flex-shrink-0">
-                                  {toggling[tKey]
-                                    ? <Loader2 size={18} className="animate-spin text-yellow-500" />
-                                    : done ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Circle size={18} className="text-slate-300 dark:text-slate-600" />
+                                  {done ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Circle size={18} className="text-slate-300 dark:text-slate-600" />
                                   }
                                 </span>
                                 <div className="flex-1 min-w-0">

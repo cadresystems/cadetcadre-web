@@ -21,6 +21,7 @@ import DatePicker from '../components/DatePicker';
 import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import { TYPE_COLORS } from './AdminEvents';
 import { CalendarSkeleton } from '../components/Skeleton';
+import { useOptimistic } from '../hooks/useOptimistic';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -859,22 +860,26 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
     })));
   };
 
-  const isCompletedByMe = (t) => t.isAssigned
-    ? (t.completedByCompany?.[myCompany] === true)
-    : t.completed;
+  // Optimistic: ticking a task shows at once; a failed save un-ticks it.
+  const opt = useOptimistic();
+  const serverDone = (t) => (t.isAssigned ? t.completedByCompany?.[myCompany] === true : !!t.completed);
+  const isCompletedByMe = (t) => opt.read(`${t.id}:${t.isAssigned ? myCompany : 'self'}`, serverDone(t));
 
-  const toggleTask = async (task) => {
-    if (!task.isAssigned) {
-      must(await supabase.from('leadership_tasks').update({
-        completed:    !task.completed,
-        completed_at: !task.completed ? new Date().toISOString() : null,
-      }).eq('id', task.id));
-    } else if (myCompany && !isBattalion) {
-      const done = task.completedByCompany?.[myCompany] === true;
-      must(await supabase.rpc('set_leadership_task_company_done', {
-        task_id: task.id, company: myCompany, done: !done,
-      }));
-    }
+  const toggleTask = (task) => {
+    if (task.isAssigned && !(myCompany && !isBattalion)) return;
+    const done = isCompletedByMe(task);
+    opt.set(`${task.id}:${task.isAssigned ? myCompany : 'self'}`, serverDone(task), !done, async () => {
+      if (!task.isAssigned) {
+        must(await supabase.from('leadership_tasks').update({
+          completed:    !done,
+          completed_at: !done ? new Date().toISOString() : null,
+        }).eq('id', task.id));
+      } else {
+        must(await supabase.rpc('set_leadership_task_company_done', {
+          task_id: task.id, company: myCompany, done: !done,
+        }));
+      }
+    });
   };
 
   const toggleCompanyTask = async (task, company) => {

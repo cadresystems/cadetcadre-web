@@ -20,6 +20,7 @@ import { platformUrl } from '../lib/site';
 import { Users2, Plus, Loader2, Check, X, LogOut, Settings, Clock, ChevronDown, ChevronUp, ArrowRight, CalendarDays } from 'lucide-react';
 import { ListSkeleton } from '../components/Skeleton';
 import { useUndoableDelete } from '../contexts/UndoContext';
+import AsyncButton from '../components/AsyncButton';
 
 const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl';
 const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-yellow-500 outline-none';
@@ -246,7 +247,7 @@ export function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }
                     <div key={m.membership_id} className="flex items-center gap-2 text-sm">
                       <span className="flex-1 text-slate-700 dark:text-slate-300">{m.full_name}</span>
                       {canApprove && (<>
-                        <button className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-white`} onClick={() => setMember(m.membership_id, { status: 'active' })}><Check size={12} /> Approve</button>
+                        <AsyncButton className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-white`} spinnerSize={12} icon={<Check size={12} />} onClick={() => setMember(m.membership_id, { status: 'active' })}>Approve</AsyncButton>
                         <button className={`${btn} bg-red-500 hover:bg-red-400 text-white`} onClick={() => remove(m, 'Declined')}><X size={12} /> Decline</button>
                       </>)}
                     </div>
