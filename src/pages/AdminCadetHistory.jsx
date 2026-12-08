@@ -782,7 +782,7 @@ export default function AdminCadetHistory({ hideHeader = false }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 dark:border-slate-700 p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-md flex items-center justify-center">
                 <Trash2 size={16} className="text-red-600 dark:text-red-400" />
               </div>
               <div>
@@ -803,7 +803,7 @@ export default function AdminCadetHistory({ hideHeader = false }) {
               <button
                 onClick={() => deleteConf.type === 'year' ? deleteYear(deleteConf.year) : deleteRecord(deleteConf.id)}
                 disabled={deleting}
-                className="flex items-center gap-2 px-5 py-2 bg-red-500 hover:bg-red-600 text-white font-bold text-sm rounded-xl disabled:opacity-60"
+                className="flex items-center gap-2 px-5 py-2 bg-red-500 hover:bg-red-600 text-white font-bold text-sm rounded-md disabled:opacity-60"
               >
                 {deleting && <Loader2 size={13} className="animate-spin" />} Delete
               </button>

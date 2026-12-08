@@ -610,17 +610,17 @@ const MyProfile = () => {
             <div className="relative shrink-0">
               {userData?.portraitPending ? (
                 <div className="relative">
-                  <img src={userData.portraitPending} alt="Pending" className="w-28 h-28 rounded-2xl object-cover border-2 border-yellow-500/40 shadow-md opacity-80" />
-                  <div className="absolute inset-0 rounded-2xl bg-yellow-500/20 flex items-end justify-center pb-2">
+                  <img src={userData.portraitPending} alt="Pending" className="w-28 h-28 rounded-md object-cover border-2 border-yellow-500/40 shadow-md opacity-80" />
+                  <div className="absolute inset-0 rounded-md bg-yellow-500/20 flex items-end justify-center pb-2">
                     <span className="text-[8px] font-black uppercase tracking-widest bg-yellow-500 text-slate-950 px-2 py-0.5 rounded-full">
                       Pending
                     </span>
                   </div>
                 </div>
               ) : userData?.portrait ? (
-                <img src={userData.portrait} alt={userData?.fullName || ''} className="w-28 h-28 rounded-2xl object-cover border border-slate-200 dark:border-white/10 shadow-md" />
+                <img src={userData.portrait} alt={userData?.fullName || ''} className="w-28 h-28 rounded-md object-cover border border-slate-200 dark:border-white/10 shadow-md" />
               ) : (
-                <div className="w-28 h-28 rounded-2xl bg-yellow-500 text-slate-950 flex items-center justify-center text-4xl font-black uppercase shadow-md">
+                <div className="w-28 h-28 rounded-md bg-yellow-500 text-slate-950 flex items-center justify-center text-4xl font-black uppercase shadow-md">
                   {getInitials(userData?.fullName) || '?'}
                 </div>
               )}
@@ -633,7 +633,7 @@ const MyProfile = () => {
               </p>
 
               {userData?.portraitPending ? (
-                <div className="rounded-xl border border-yellow-500/20 bg-yellow-500/5 px-4 py-3 space-y-2">
+                <div className="rounded-md border border-yellow-500/20 bg-yellow-500/5 px-4 py-3 space-y-2">
                   <p className="text-[10px] font-black text-yellow-600 dark:text-yellow-400 uppercase tracking-widest">
                     Photo Pending Staff Approval
                   </p>
@@ -651,7 +651,7 @@ const MyProfile = () => {
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-3">
-                  <label className={`flex items-center gap-2 px-5 py-3 rounded-xl font-black uppercase text-xs cursor-pointer transition-all shadow-md shadow-yellow-500/20 ${uploadingPortrait ? 'bg-yellow-500/50 text-slate-950 cursor-not-allowed' : 'bg-yellow-500 hover:bg-yellow-400 text-slate-950'}`}>
+                  <label className={`flex items-center gap-2 px-5 py-3 rounded-md font-black uppercase text-xs cursor-pointer transition-all shadow-md shadow-yellow-500/20 ${uploadingPortrait ? 'bg-yellow-500/50 text-slate-950 cursor-not-allowed' : 'bg-yellow-500 hover:bg-yellow-400 text-slate-950'}`}>
                     {uploadingPortrait
                       ? <Loader2 size={14} className="animate-spin" />
                       : <UploadCloud size={14} />
@@ -674,7 +674,7 @@ const MyProfile = () => {
                     <button
                       onClick={handleRemovePortrait}
                       disabled={removingPortrait || uploadingPortrait}
-                      className="flex items-center gap-2 px-5 py-3 rounded-xl font-black uppercase text-xs transition-all bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50"
+                      className="flex items-center gap-2 px-5 py-3 rounded-md font-black uppercase text-xs transition-all bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50"
                     >
                       {removingPortrait ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
                       {removingPortrait ? 'Removing…' : 'Remove'}
@@ -747,7 +747,7 @@ const MyProfile = () => {
                     {Object.entries(myRecords.fitnessByCycle)
                       .sort(([a], [b]) => Number(a) - Number(b))
                       .map(([cycle, r]) => (
-                        <div key={cycle} className="bg-slate-50 dark:bg-black/30 rounded-2xl p-4">
+                        <div key={cycle} className="bg-slate-50 dark:bg-black/30 rounded-md p-4">
                           <p className="text-[9px] font-black uppercase text-yellow-500 tracking-widest mb-3">Cycle {cycle}</p>
                           {r.medicalExempt ? (
                             <p className="text-xs text-slate-400 font-bold">Medical exemption on file.</p>
@@ -790,7 +790,7 @@ const MyProfile = () => {
                         : null;
                       const cats = board?.categories || [];
                       return (
-                        <div key={score.id} className="bg-slate-50 dark:bg-black/30 rounded-2xl p-4">
+                        <div key={score.id} className="bg-slate-50 dark:bg-black/30 rounded-md p-4">
                           <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                             <div>
                               <p className="text-xs font-black text-slate-700 dark:text-slate-200">{board?.title || 'Board'}</p>
@@ -812,7 +812,7 @@ const MyProfile = () => {
                               {cats.map(cat => {
                                 const val = score.scores?.[cat.id];
                                 return (
-                                  <div key={cat.id} className="flex items-center justify-between bg-white dark:bg-slate-900/60 rounded-xl px-3 py-1.5">
+                                  <div key={cat.id} className="flex items-center justify-between bg-white dark:bg-slate-900/60 rounded-md px-3 py-1.5">
                                     <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mr-2">{cat.label}</p>
                                     <p className={`text-[10px] font-black tabular-nums shrink-0 ${
                                       val === 100 ? 'text-emerald-600 dark:text-emerald-400'
@@ -848,7 +848,7 @@ const MyProfile = () => {
                     {myRecords.ribbons.map(r => {
                       const isAth = r.ribbon === 'athletic';
                       return (
-                        <div key={r.id} className={`flex items-center justify-between rounded-2xl border px-4 py-3 ${isAth ? 'bg-amber-50 dark:bg-amber-500/5 border-amber-200 dark:border-amber-500/20' : 'bg-slate-50 dark:bg-white/[0.02] border-slate-200 dark:border-white/10'}`}>
+                        <div key={r.id} className={`flex items-center justify-between rounded-md border px-4 py-3 ${isAth ? 'bg-amber-50 dark:bg-amber-500/5 border-amber-200 dark:border-amber-500/20' : 'bg-slate-50 dark:bg-white/[0.02] border-slate-200 dark:border-white/10'}`}>
                           <div>
                             <p className={`text-xs font-black ${isAth ? 'text-amber-700 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300'}`}>
                               {isAth ? 'JROTC Athletic Ribbon' : r.ribbon === 'physical_fitness' ? 'JROTC Physical Fitness Ribbon' : (r.ribbon || 'Ribbon')}
@@ -913,7 +913,7 @@ const MyProfile = () => {
               onChange={(e) => setDossier({ ...dossier, bio: e.target.value })}
               rows={5}
               placeholder="Document your leadership history, achievements, and goals..."
-              className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-2xl py-3 px-4 text-sm font-medium resize-none focus:border-yellow-500 outline-none transition-all placeholder:text-slate-300 dark:placeholder:text-slate-700"
+              className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-md py-3 px-4 text-sm font-medium resize-none focus:border-yellow-500 outline-none transition-all placeholder:text-slate-300 dark:placeholder:text-slate-700"
             />
           </div>
           <div className="space-y-3">
@@ -925,13 +925,13 @@ const MyProfile = () => {
               value={dossier.practiceDays}
               onChange={(e) => setDossier({ ...dossier, practiceDays: e.target.value })}
               placeholder="e.g. Mon–Fri 1500–1630"
-              className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-xl py-3 px-4 text-sm font-bold focus:border-yellow-500 outline-none transition-all"
+              className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-md py-3 px-4 text-sm font-bold focus:border-yellow-500 outline-none transition-all"
             />
           </div>
           <button
             type="submit"
             disabled={dossierSaving}
-            className={`w-full py-3 rounded-xl font-black uppercase text-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 ${
+            className={`w-full py-3 rounded-md font-black uppercase text-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 ${
               dossierSaved ? 'bg-green-500 text-white' : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400'
             }`}
           >
@@ -954,10 +954,10 @@ const MyProfile = () => {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Phone number"
-                  className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-xl py-3 pl-11 pr-4 text-sm font-bold focus:border-yellow-500 outline-none transition-all"
+                  className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-md py-3 pl-11 pr-4 text-sm font-bold focus:border-yellow-500 outline-none transition-all"
                 />
               </div>
-              <button type="submit" disabled={saving} className={`px-6 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all ${saved ? 'bg-green-500 text-white' : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50'}`}>
+              <button type="submit" disabled={saving} className={`px-6 rounded-md font-black uppercase text-xs flex items-center gap-2 transition-all ${saved ? 'bg-green-500 text-white' : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50'}`}>
                 {saved ? <CheckCircle size={16} /> : <Save size={16} />} {saved ? 'Saved' : 'Save'}
               </button>
             </div>
@@ -974,10 +974,10 @@ const MyProfile = () => {
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="you@email.com"
-                  className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-xl py-3 pl-11 pr-4 text-sm font-bold focus:border-yellow-500 outline-none transition-all"
+                  className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-md py-3 pl-11 pr-4 text-sm font-bold focus:border-yellow-500 outline-none transition-all"
                 />
               </div>
-              <button type="submit" disabled={loginEmailStatus === 'saving'} className={`px-6 rounded-xl font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all ${loginEmailStatus === 'success' ? 'bg-green-500 text-white' : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50'}`}>
+              <button type="submit" disabled={loginEmailStatus === 'saving'} className={`px-6 rounded-md font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all ${loginEmailStatus === 'success' ? 'bg-green-500 text-white' : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50'}`}>
                 {loginEmailStatus === 'saving' ? 'Saving...' : loginEmailStatus === 'success' ? <><CheckCircle size={16} /> Updated</> : 'Update'}
               </button>
             </div>
@@ -991,7 +991,7 @@ const MyProfile = () => {
               <p className="text-sm font-bold">Password</p>
               <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">Reset link sent to {user?.email}</p>
             </div>
-            <button onClick={handlePasswordReset} disabled={resetStatus === 'sending' || resetCooldownSeconds > 0} className={`px-6 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 ${resetStatus === 'success' ? 'bg-green-500 text-white' : 'bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10'}`}>
+            <button onClick={handlePasswordReset} disabled={resetStatus === 'sending' || resetCooldownSeconds > 0} className={`px-6 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 ${resetStatus === 'success' ? 'bg-green-500 text-white' : 'bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10'}`}>
               {resetStatus === 'success' ? <CheckCircle size={16} /> : <KeyRound size={16} />}
               {resetStatus === 'sending' ? 'Sending...' : resetStatus === 'success' ? 'Email Sent' : resetCooldownSeconds > 0 ? `Wait ${formatCooldown(resetCooldownSeconds)}` : 'Reset Password'}
             </button>
@@ -1006,7 +1006,7 @@ const MyProfile = () => {
 
           {/* Required banner — shown when redirected here by the MFA gate */}
           {mfaRequired && !hasTwoStep && (
-            <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/20 rounded-2xl p-4 mb-6">
+            <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/20 rounded-md p-4 mb-6">
               <ShieldOff size={16} className="text-red-500 shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-red-500">Action Required</p>
@@ -1056,7 +1056,7 @@ const MyProfile = () => {
                   <button
                     onClick={handleSmsRemove}
                     disabled={smsStatus === 'working'}
-                    className="px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-red-500/10 hover:text-red-500"
+                    className="px-5 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-red-500/10 hover:text-red-500"
                   >
                     <ShieldOff size={14} />
                     {smsStatus === 'working' ? 'Removing…' : 'Remove Phone'}
@@ -1065,7 +1065,7 @@ const MyProfile = () => {
               ) : SMS_2FA_ON && (
                 <button
                   onClick={() => { setSmsStatus(null); setSmsStep('enrolling'); }}
-                  className="px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20"
+                  className="px-5 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 transition-all bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20"
                 >
                   <MessageSquare size={14} /> Add Phone
                 </button>
@@ -1074,7 +1074,7 @@ const MyProfile = () => {
           )}
 
           {smsStep === 'enrolling' && (
-            <div className="mb-5 bg-slate-900 rounded-2xl p-5">
+            <div className="mb-5 bg-slate-900 rounded-md p-5">
               <SmsEnroll
                 defaultPhone={userData?.phone || ''}
                 onDone={handleSmsEnrolled}
@@ -1108,7 +1108,7 @@ const MyProfile = () => {
                 <button
                   onClick={handleUnenroll}
                   disabled={mfaStatus === 'working'}
-                  className="px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-red-500/10 hover:text-red-500"
+                  className="px-5 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-red-500/10 hover:text-red-500"
                 >
                   <ShieldOff size={14} />
                   {mfaStatus === 'working' ? 'Removing…' : 'Remove 2FA'}
@@ -1131,7 +1131,7 @@ const MyProfile = () => {
               </div>
               <button
                 onClick={() => { setMfaStatus(null); setMfaStep('enrolling'); }}
-                className={`px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all ${mfaMandatory && !smsShown && !hasTwoStep ? 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-yellow-500/10 hover:text-yellow-600 dark:hover:text-yellow-500'}`}
+                className={`px-5 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 transition-all ${mfaMandatory && !smsShown && !hasTwoStep ? 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-yellow-500/10 hover:text-yellow-600 dark:hover:text-yellow-500'}`}
               >
                 <Smartphone size={14} /> {smsShown || hasTwoStep ? 'Add App' : mfaMandatory ? 'Enroll Now' : 'Enable 2FA'}
               </button>
@@ -1183,7 +1183,7 @@ const MyProfile = () => {
               <button
                 key={value}
                 onClick={() => setTheme(value)}
-                className={`flex flex-col items-center gap-2 py-4 rounded-2xl border text-xs font-black uppercase tracking-widest transition-all ${
+                className={`flex flex-col items-center gap-2 py-4 rounded-md border text-xs font-black uppercase tracking-widest transition-all ${
                   theme === value
                     ? 'bg-yellow-500 border-yellow-500 text-slate-950 shadow-lg shadow-yellow-500/20'
                     : 'bg-slate-50 dark:bg-black/20 border-slate-200 dark:border-white/10 text-slate-500 hover:border-yellow-500/40'
@@ -1242,7 +1242,7 @@ const MyProfile = () => {
                 <button
                   onClick={handleDisableNotifications}
                   disabled={notifLoading}
-                  className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-50"
+                  className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-all bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-50"
                 >
                   {notifLoading ? <Loader2 size={12} className="animate-spin" /> : <BellOff size={13} />}
                   Disable
@@ -1252,7 +1252,7 @@ const MyProfile = () => {
                 <button
                   onClick={handleEnableNotifications}
                   disabled={notifLoading}
-                  className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20 disabled:opacity-50"
+                  className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-all bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20 disabled:opacity-50"
                 >
                   {notifLoading ? <Loader2 size={12} className="animate-spin" /> : <Bell size={13} />}
                   Enable
@@ -1298,7 +1298,7 @@ const MyProfile = () => {
                 } catch (err) { console.error('Email pref update failed:', err); }
                 finally { setEmailAnnouncementsLoading(false); }
               }}
-              className={`shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 ${
+              className={`shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 ${
                 emailAnnouncements
                   ? 'bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-slate-200 dark:hover:bg-white/10'
                   : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20'
@@ -1321,7 +1321,7 @@ const MyProfile = () => {
             <button
               onClick={handleDeleteAccount}
               disabled={deleteAccountStatus === 'working'}
-              className="px-6 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white"
+              className="px-6 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white"
             >
               <Trash2 size={16} /> {deleteAccountStatus === 'working' ? 'Deleting...' : 'Delete My Account'}
             </button>

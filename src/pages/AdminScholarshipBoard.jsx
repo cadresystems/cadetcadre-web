@@ -79,37 +79,37 @@ const PostForm = ({ user, onDone }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Title <span className="text-red-500">*</span></label>
-          <input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="e.g. ROTC Scholarship" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="e.g. ROTC Scholarship" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Category</label>
-          <select value={form.category} onChange={e=>set('category',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500">
+          <select value={form.category} onChange={e=>set('category',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500">
             {CATEGORIES.filter(c=>c!=='All').map(c => <option key={c}>{c}</option>)}
           </select>
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Deadline</label>
-          <input type="date" value={form.deadline} onChange={e=>set('deadline',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input type="date" value={form.deadline} onChange={e=>set('deadline',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Amount / Value</label>
-          <input value={form.amount} onChange={e=>set('amount',e.target.value)} placeholder="e.g. $5,000 / year" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.amount} onChange={e=>set('amount',e.target.value)} placeholder="e.g. $5,000 / year" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Application URL</label>
-          <input value={form.url} onChange={e=>set('url',e.target.value)} placeholder="https://..." className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.url} onChange={e=>set('url',e.target.value)} placeholder="https://..." className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div className="sm:col-span-2">
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Eligibility</label>
-          <input value={form.eligibility} onChange={e=>set('eligibility',e.target.value)} placeholder="e.g. Junior/Senior, GPA 3.0+" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.eligibility} onChange={e=>set('eligibility',e.target.value)} placeholder="e.g. Junior/Senior, GPA 3.0+" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div className="sm:col-span-2">
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Description <span className="text-red-500">*</span></label>
-          <textarea value={form.description} onChange={e=>set('description',e.target.value)} rows={3} placeholder="Details about the opportunity..." className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500 resize-none" />
+          <textarea value={form.description} onChange={e=>set('description',e.target.value)} rows={3} placeholder="Details about the opportunity..." className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500 resize-none" />
         </div>
       </div>
       {err && <p className="text-xs text-red-500">{err}</p>}
-      <button onClick={submit} disabled={saving} className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50">
+      <button onClick={submit} disabled={saving} className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-md transition-colors disabled:opacity-50">
         {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
         Post Opportunity
       </button>

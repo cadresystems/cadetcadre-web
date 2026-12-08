@@ -240,8 +240,8 @@ const ItemsTab = ({ user, userData, showToast }) => {
                   {item.serialNumber && <p className="text-[10px] text-slate-400 font-mono">S/N: {item.serialNumber}</p>}
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => openEdit(item)} className="p-2 rounded-lg text-slate-400 hover:text-yellow-500 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-all"><Edit3 size={14} /></button>
-                  <button onClick={() => setDeleteConf(item)} className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"><Trash2 size={14} /></button>
+                  <button onClick={() => openEdit(item)} className="p-2 rounded-md text-slate-400 hover:text-yellow-500 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-all"><Edit3 size={14} /></button>
+                  <button onClick={() => setDeleteConf(item)} className="p-2 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"><Trash2 size={14} /></button>
                 </div>
               </div>
             ))}
@@ -297,8 +297,8 @@ const ItemsTab = ({ user, userData, showToast }) => {
               <h3 className="font-black uppercase text-sm tracking-widest mb-2">Remove Item?</h3>
               <p className="text-sm text-slate-500 mb-6">Remove <strong>{deleteConf.name}</strong> from the inspection list?</p>
               <div className="flex gap-3">
-                <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">Cancel</button>
-                <button onClick={handleDelete} className="flex-1 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">Remove</button>
+                <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">Cancel</button>
+                <button onClick={handleDelete} className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">Remove</button>
               </div>
             </motion.div>
           </motion.div>
@@ -711,7 +711,7 @@ const MyInspectionsTab = ({ user, showToast }) => {
                           value={item.notes}
                           onChange={e => setItemNote(idx, e.target.value)}
                           placeholder="Notes (optional)…"
-                          className="mt-2 w-full text-xs bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg p-2 resize-none outline-none focus:border-yellow-500 text-slate-700 dark:text-slate-300" />
+                          className="mt-2 w-full text-xs bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-md p-2 resize-none outline-none focus:border-yellow-500 text-slate-700 dark:text-slate-300" />
                       </div>
                     ))}
                   </div>
@@ -775,12 +775,12 @@ const InspectionCard = ({ ins, onView, actionLabel = 'View' }) => {
           {ins.status === 'submitted' && ` · ${checkedCount}/${totalCount} checked`}
         </p>
       </div>
-      <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-lg ${statusColor(ins.status)}`}>
+      <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md ${statusColor(ins.status)}`}>
         {ins.status}
       </span>
       {onView && (
         <button onClick={onView}
-          className="flex items-center gap-1.5 text-xs font-black uppercase px-3 py-2 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 transition-all">
+          className="flex items-center gap-1.5 text-xs font-black uppercase px-3 py-2 rounded-md bg-yellow-500 hover:bg-yellow-400 text-slate-950 transition-all">
           <Eye size={13} /> {actionLabel}
         </button>
       )}

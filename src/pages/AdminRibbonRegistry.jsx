@@ -589,7 +589,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
                       {canManage && (
                         <button
                           onClick={() => openEdit(rt)}
-                          className="p-1.5 rounded-lg text-slate-300 dark:text-slate-600 hover:text-yellow-500 hover:bg-yellow-500/10 transition-colors"
+                          className="p-1.5 rounded-md text-slate-300 dark:text-slate-600 hover:text-yellow-500 hover:bg-yellow-500/10 transition-colors"
                         >
                           <Pencil size={13} />
                         </button>
@@ -597,7 +597,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
                       {canDelete && (
                         <button
                           onClick={() => handleDelete(rt.id, rt.name)}
-                          className="p-1.5 rounded-lg text-slate-300 dark:text-slate-600 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                          className="p-1.5 rounded-md text-slate-300 dark:text-slate-600 hover:text-red-500 hover:bg-red-500/10 transition-colors"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -815,7 +815,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
 
             <div className="flex items-center justify-between">
               <h2 className="text-base font-black text-slate-800 dark:text-white">Edit Ribbon Type</h2>
-              <button onClick={() => setEditingRibbon(null)} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+              <button onClick={() => setEditingRibbon(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
                 <X size={16} />
               </button>
             </div>
@@ -826,20 +826,20 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
               </label>
               <input value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
                 placeholder="e.g. JROTC Athletic Ribbon"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
             </div>
 
             <div>
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Code / Abbreviation</label>
               <input value={editForm.code} onChange={e => setEditForm(f => ({ ...f, code: e.target.value }))}
                 placeholder="e.g. N-2-3"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
             </div>
 
             <div>
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Category</label>
               <select value={editForm.category} onChange={e => setEditForm(f => ({ ...f, category: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40">
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40">
                 {CATEGORY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
@@ -848,7 +848,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Description</label>
               <textarea value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))}
                 rows={2} placeholder="Optional — criteria or notes"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none" />
             </div>
 
             <p className="text-[10px] text-slate-400 flex items-center gap-1.5">
@@ -858,11 +858,11 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
 
             <div className="flex gap-3 pt-1">
               <button onClick={() => setEditingRibbon(null)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+                className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
                 Cancel
               </button>
               <button onClick={handleSaveEdit} disabled={editSaving || !editForm.name.trim()}
-                className="flex-1 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-slate-950 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2">
+                className="flex-1 py-2.5 rounded-md bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-slate-950 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2">
                 {editSaving ? <Loader2 size={14} className="animate-spin" /> : <Pencil size={14} />}
                 {editSaving ? 'Saving…' : 'Save Changes'}
               </button>
@@ -878,7 +878,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
 
             <div className="flex items-center justify-between">
               <h2 className="text-base font-black text-slate-800 dark:text-white">New Ribbon Type</h2>
-              <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+              <button onClick={() => setShowModal(false)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
                 <X size={16} />
               </button>
             </div>
@@ -889,20 +889,20 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
               </label>
               <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                 placeholder="e.g. JROTC Athletic Ribbon"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
             </div>
 
             <div>
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Code / Abbreviation</label>
               <input value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value }))}
                 placeholder="e.g. N-2-3"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
             </div>
 
             <div>
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Category</label>
               <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40">
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40">
                 {CATEGORY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
@@ -911,16 +911,16 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Description</label>
               <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                 rows={2} placeholder="Optional — criteria or notes"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none" />
             </div>
 
             <div className="flex gap-3 pt-1">
               <button onClick={() => setShowModal(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+                className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
                 Cancel
               </button>
               <button onClick={handleCreate} disabled={saving || !form.name.trim()}
-                className="flex-1 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-slate-950 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2">
+                className="flex-1 py-2.5 rounded-md bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-slate-950 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2">
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                 {saving ? 'Saving…' : 'Create'}
               </button>

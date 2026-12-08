@@ -251,7 +251,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
           {dataLoading ? (
             <div className="space-y-3">
               {[1,2,3,4,5].map(i => (
-                <div key={i} className="h-11 cc-skeleton rounded-xl" />
+                <div key={i} className="h-11 cc-skeleton rounded-md" />
               ))}
             </div>
           ) : (
@@ -263,7 +263,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
                   onDragStart={() => handleDragStart(idx)}
                   onDragOver={(e) => handleDragOver(e, idx)}
                   onDragEnd={handleDragEnd}
-                  className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-grab active:cursor-grabbing ${
+                  className={`flex items-center gap-3 p-3 rounded-md border transition-all cursor-grab active:cursor-grabbing ${
                     dragIdx === idx
                       ? 'border-yellow-500/40 bg-yellow-500/5 shadow-lg'
                       : 'border-blue-100 dark:border-white/10 bg-blue-50/50 dark:bg-white/5 hover:border-blue-200 dark:hover:border-white/20'
@@ -280,7 +280,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
                   <button
                     onClick={() => handleDelete(idx)}
                     disabled={companies.length <= 1}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="p-1.5 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     title="Remove company"
                   >
                     <Trash2 size={14} />
@@ -289,7 +289,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
               ))}
 
               {/* Always-present Battalion row (non-removable) */}
-              <div className="flex items-center gap-3 p-3 rounded-xl border border-dashed border-slate-200 dark:border-white/10 opacity-50">
+              <div className="flex items-center gap-3 p-3 rounded-md border border-dashed border-slate-200 dark:border-white/10 opacity-50">
                 <GripVertical size={16} className="text-slate-300" />
                 <span className="flex-1 text-sm font-bold text-slate-500 dark:text-slate-400">Battalion</span>
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Fixed</span>
@@ -311,12 +311,12 @@ const AdminCompanies = ({ hideHeader = false }) => {
               onKeyDown={e => e.key === 'Enter' && handleAdd()}
               placeholder="e.g. Echo"
               maxLength={30}
-              className="flex-1 bg-blue-50 dark:bg-black/50 border border-blue-200 dark:border-white/10 p-3 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white transition-colors"
+              className="flex-1 bg-blue-50 dark:bg-black/50 border border-blue-200 dark:border-white/10 p-3 rounded-md outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white transition-colors"
             />
             <button
               onClick={handleAdd}
               disabled={!newName.trim()}
-              className="flex items-center gap-2 px-4 py-3 rounded-xl bg-yellow-500 text-slate-950 font-black text-sm uppercase tracking-widest hover:bg-yellow-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-4 py-3 rounded-md bg-yellow-500 text-slate-950 font-black text-sm uppercase tracking-widest hover:bg-yellow-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus size={16} /> Add
             </button>
@@ -355,7 +355,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
             {dataLoading ? (
               <div className="space-y-3">
                 {[1,2,3,4,5].map(i => (
-                  <div key={i} className="h-11 cc-skeleton rounded-xl" />
+                  <div key={i} className="h-11 cc-skeleton rounded-md" />
                 ))}
               </div>
             ) : (
@@ -367,7 +367,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
                     onDragStart={() => handleCatDragStart(idx)}
                     onDragOver={(e) => handleCatDragOver(e, idx)}
                     onDragEnd={handleCatDragEnd}
-                    className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-grab active:cursor-grabbing ${
+                    className={`flex items-center gap-3 p-3 rounded-md border transition-all cursor-grab active:cursor-grabbing ${
                       catDragIdx === idx
                         ? 'border-yellow-500/40 bg-yellow-500/5 shadow-lg'
                         : 'border-blue-100 dark:border-white/10 bg-blue-50/50 dark:bg-white/5 hover:border-blue-200 dark:hover:border-white/20'
@@ -384,7 +384,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
                     <button
                       onClick={() => handleDeleteCategory(idx)}
                       disabled={categories.length <= 1}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="p-1.5 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                       title="Remove category"
                     >
                       <Trash2 size={14} />
@@ -408,12 +408,12 @@ const AdminCompanies = ({ hideHeader = false }) => {
                 onKeyDown={e => e.key === 'Enter' && handleAddCategory()}
                 placeholder="e.g. Safety Plans"
                 maxLength={40}
-                className="flex-1 bg-blue-50 dark:bg-black/50 border border-blue-200 dark:border-white/10 p-3 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white transition-colors"
+                className="flex-1 bg-blue-50 dark:bg-black/50 border border-blue-200 dark:border-white/10 p-3 rounded-md outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white transition-colors"
               />
               <button
                 onClick={handleAddCategory}
                 disabled={!newCategory.trim()}
-                className="flex items-center gap-2 px-4 py-3 rounded-xl bg-yellow-500 text-slate-950 font-black text-sm uppercase tracking-widest hover:bg-yellow-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-4 py-3 rounded-md bg-yellow-500 text-slate-950 font-black text-sm uppercase tracking-widest hover:bg-yellow-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Plus size={16} /> Add
               </button>
@@ -452,7 +452,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
             {dataLoading ? (
               <div className="space-y-3">
                 {[1,2,3,4,5].map(i => (
-                  <div key={i} className="h-12 cc-skeleton rounded-xl" />
+                  <div key={i} className="h-12 cc-skeleton rounded-md" />
                 ))}
               </div>
             ) : (
@@ -474,7 +474,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
                     <button
                       key={key}
                       onClick={() => handleToggleVisibility(key)}
-                      className={`w-full flex items-center justify-between p-3 rounded-xl border transition-all text-left ${
+                      className={`w-full flex items-center justify-between p-3 rounded-md border transition-all text-left ${
                         isOn
                           ? 'border-yellow-500/30 bg-yellow-500/5 hover:border-yellow-500/50'
                           : 'border-blue-100 dark:border-white/10 bg-blue-50/50 dark:bg-white/5 hover:border-blue-200 dark:hover:border-white/20'

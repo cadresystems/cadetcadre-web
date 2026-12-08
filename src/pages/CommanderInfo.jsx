@@ -141,7 +141,7 @@ const CommanderInfo = () => {
                   </div>
 
                   <div className="flex items-center gap-4 mb-4 relative z-10">
-                    <div className="w-14 h-14 rounded-2xl bg-yellow-500/10 flex items-center justify-center border border-yellow-500/20 shadow-inner overflow-hidden">
+                    <div className="w-14 h-14 rounded-md bg-yellow-500/10 flex items-center justify-center border border-yellow-500/20 shadow-inner overflow-hidden">
                       {officer.profileImg ? (
                         <img 
                           src={officer.profileImg} 
@@ -162,7 +162,7 @@ const CommanderInfo = () => {
                   </div>
 
                   <div className="space-y-4 relative z-10">
-                    <div className="bg-slate-50 dark:bg-black/20 p-4 rounded-xl border border-slate-100 dark:border-white/5">
+                    <div className="bg-slate-50 dark:bg-black/20 p-4 rounded-md border border-slate-100 dark:border-white/5">
                       <div className="flex items-center gap-2 mb-1">
                         <BookOpen size={10} className="text-yellow-600 dark:text-yellow-500" />
                         <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Leadership Bio</span>
@@ -173,14 +173,14 @@ const CommanderInfo = () => {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-lg border border-slate-100 dark:border-white/5">
+                      <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-md border border-slate-100 dark:border-white/5">
                         <div className="flex items-center gap-1 mb-1">
                           <Star size={10} className="text-yellow-600 dark:text-yellow-500" />
                           <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase">Training</span>
                         </div>
                         <p className="text-[10px] font-bold text-slate-900 dark:text-white uppercase">{officer.letLevel || 'N/A'}</p>
                       </div>
-                      <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-lg border border-slate-100 dark:border-white/5">
+                      <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-md border border-slate-100 dark:border-white/5">
                         <div className="flex items-center gap-1 mb-1">
                           <Clock size={10} className="text-yellow-600 dark:text-yellow-500" />
                           <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase">Available</span>
@@ -220,11 +220,11 @@ const CommanderInfo = () => {
                       <CalendarDays size={18} className="text-yellow-600 dark:text-yellow-500" />
                       <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-900 dark:text-slate-200">Logistics</h5>
                     </div>
-                    <div className="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-white/5 p-5 rounded-2xl mb-4">
+                    <div className="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-white/5 p-5 rounded-md mb-4">
                       <p className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase mb-1">Practice Schedule</p>
                       <p className="text-sm font-bold text-slate-900 dark:text-white uppercase">{team?.practice}</p>
                     </div>
-                    <div className="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-white/5 p-5 rounded-2xl">
+                    <div className="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-white/5 p-5 rounded-md">
                       <p className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase mb-1">Operational Area</p>
                       <p className="text-sm font-bold text-slate-900 dark:text-white uppercase">{team?.location}</p>
                     </div>
@@ -235,7 +235,7 @@ const CommanderInfo = () => {
                       <Shield size={18} className="text-yellow-600 dark:text-yellow-500" />
                       <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-900 dark:text-slate-200">Team Status</h5>
                     </div>
-                    <div className="bg-yellow-500/5 dark:bg-yellow-500/5 border border-yellow-500/20 p-8 rounded-3xl border-l-4 border-l-yellow-600 dark:border-l-yellow-500 shadow-inner">
+                    <div className="bg-yellow-500/5 dark:bg-yellow-500/5 border border-yellow-500/20 p-8 rounded-md border-l-4 border-l-yellow-600 dark:border-l-yellow-500 shadow-inner">
                       <p className="text-2xl font-display font-bold text-yellow-700 dark:text-white uppercase tracking-wide leading-none">
                         {team?.status}
                       </p>

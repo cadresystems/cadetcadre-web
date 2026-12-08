@@ -131,7 +131,7 @@ const PasskeyManager = ({ mandatory = false, otherMethods = 0, onCount }) => {
           type="button"
           onClick={add}
           disabled={!!busy}
-          className="px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-yellow-500 text-slate-950 hover:bg-yellow-400"
+          className="px-5 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-yellow-500 text-slate-950 hover:bg-yellow-400"
         >
           {busy === 'add' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
           {addLabel()}
@@ -165,7 +165,7 @@ const PasskeyManager = ({ mandatory = false, otherMethods = 0, onCount }) => {
               {canRemove ? (
                 <button type="button" disabled={!!busy} aria-label={`Remove ${f.friendly_name || 'Face ID'}`}
                   onClick={() => remove(f)}
-                  className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 disabled:opacity-50">
+                  className="p-2 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-500/10 disabled:opacity-50">
                   {busy === f.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                 </button>
               ) : (

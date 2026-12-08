@@ -279,7 +279,7 @@ const AdminOrders = () => {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
                   {ORDER_TARGETS.map(t => (
                     <button key={t} type="button" onClick={() => toggleTarget(t)}
-                      className={`px-3 py-3.5 rounded-2xl text-[9px] font-bold uppercase transition-all border-2 flex items-center justify-between ${
+                      className={`px-3 py-3.5 rounded-md text-[9px] font-bold uppercase transition-all border-2 flex items-center justify-between ${
                         selectedTargets.includes(t)
                           ? 'bg-blue-50/50 border-yellow-500 text-yellow-500 dark:bg-yellow-500/10'
                           : 'bg-white dark:bg-slate-950 border-blue-50 dark:border-white/5 text-slate-400 hover:border-blue-100'
@@ -295,12 +295,12 @@ const AdminOrders = () => {
               <textarea
                 value={orderText}
                 onChange={e => setOrderText(e.target.value)}
-                className="w-full bg-blue-50/30 dark:bg-black/40 border-2 border-blue-50 dark:border-white/5 rounded-3xl p-6 text-slate-900 dark:text-white text-sm focus:border-yellow-500 focus:bg-white dark:focus:bg-black/60 outline-none transition-all min-h-[140px] placeholder:text-blue-200 dark:placeholder:text-slate-600 font-medium shadow-inner"
+                className="w-full bg-blue-50/30 dark:bg-black/40 border-2 border-blue-50 dark:border-white/5 rounded-md p-6 text-slate-900 dark:text-white text-sm focus:border-yellow-500 focus:bg-white dark:focus:bg-black/60 outline-none transition-all min-h-[140px] placeholder:text-blue-200 dark:placeholder:text-slate-600 font-medium shadow-inner"
                 placeholder="Enter battalion orders for broadcast…"
               />
 
               <button disabled={orderStatus.loading}
-                className={`w-full font-black uppercase py-5 rounded-2xl transition-all flex items-center justify-center gap-3 shadow-xl ${
+                className={`w-full font-black uppercase py-5 rounded-md transition-all flex items-center justify-center gap-3 shadow-xl ${
                   orderStatus.success
                     ? 'bg-green-500 text-white shadow-green-500/20'
                     : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-yellow-500/30 disabled:opacity-50'
@@ -333,7 +333,7 @@ const AdminOrders = () => {
                   </div>
                   {(canDeleteAny || item.issuedByUid === user?.uid) && (
                     <button onClick={() => requestOrderDelete(item)} title="Delete"
-                      className="p-3.5 text-slate-300 dark:text-slate-700 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-2xl transition-all">
+                      className="p-3.5 text-slate-300 dark:text-slate-700 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-md transition-all">
                       <Trash2 size={18} />
                     </button>
                   )}
@@ -367,7 +367,7 @@ const AdminOrders = () => {
                 <select
                   value={taskTarget}
                   onChange={e => setTaskTarget(e.target.value)}
-                  className="w-full bg-blue-50/30 dark:bg-black/40 border-2 border-blue-50 dark:border-white/5 p-4 rounded-2xl text-slate-900 dark:text-white focus:border-yellow-500 outline-none transition-all font-bold text-sm"
+                  className="w-full bg-blue-50/30 dark:bg-black/40 border-2 border-blue-50 dark:border-white/5 p-4 rounded-md text-slate-900 dark:text-white focus:border-yellow-500 outline-none transition-all font-bold text-sm"
                 >
                   {TASK_TARGETS.map(opt => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -381,12 +381,12 @@ const AdminOrders = () => {
                   value={taskText}
                   onChange={e => setTaskText(e.target.value)}
                   placeholder="Ex: Ensure all Alpha Company merit logs are updated by 1500 Friday."
-                  className="w-full bg-blue-50/30 dark:bg-black/40 border-2 border-blue-50 dark:border-white/5 p-5 rounded-2xl text-slate-900 dark:text-white h-36 focus:border-yellow-500 outline-none transition-all text-sm resize-none"
+                  className="w-full bg-blue-50/30 dark:bg-black/40 border-2 border-blue-50 dark:border-white/5 p-5 rounded-md text-slate-900 dark:text-white h-36 focus:border-yellow-500 outline-none transition-all text-sm resize-none"
                 />
               </div>
 
               <button type="submit" disabled={isSending}
-                className={`w-full font-black py-5 rounded-2xl transition-all flex items-center justify-center gap-3 uppercase tracking-widest shadow-xl ${
+                className={`w-full font-black py-5 rounded-md transition-all flex items-center justify-center gap-3 uppercase tracking-widest shadow-xl ${
                   isSending ? 'bg-slate-200 dark:bg-slate-800 text-slate-500' : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-yellow-500/30'
                 }`}>
                 <Send size={18} /> {isSending ? 'Deploying…' : 'Deploy Task'}
@@ -424,7 +424,7 @@ const AdminOrders = () => {
                       </div>
                       {canDeleteThisTask && (
                         <button onClick={() => setTaskDeleteConf(t.id)} title="Delete task"
-                          className="text-slate-300 dark:text-slate-700 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 p-2 rounded-xl transition-all flex-shrink-0">
+                          className="text-slate-300 dark:text-slate-700 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 p-2 rounded-md transition-all flex-shrink-0">
                           <Trash2 size={16} />
                         </button>
                       )}
@@ -443,14 +443,14 @@ const AdminOrders = () => {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-blue-100/20 dark:bg-slate-950/80 animate-in fade-in duration-300">
           <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 p-8 rounded-3xl max-w-sm w-full shadow-2xl relative overflow-hidden text-center">
             <div className="absolute top-0 left-0 w-full h-1 bg-red-500" />
-            <div className="w-16 h-16 bg-red-50 dark:bg-red-500/10 rounded-2xl flex items-center justify-center text-red-500 mb-6 mx-auto">
+            <div className="w-16 h-16 bg-red-50 dark:bg-red-500/10 rounded-md flex items-center justify-center text-red-500 mb-6 mx-auto">
               <AlertTriangle size={32} />
             </div>
             <h3 className="text-xl font-display font-bold text-slate-900 dark:text-white uppercase tracking-wide mb-2">Confirm <span className="text-red-500">Destruction</span></h3>
             <p className="text-blue-600 dark:text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] mb-8 leading-relaxed px-4">This transmission will be permanently scrubbed.</p>
             <div className="flex flex-col gap-3">
-              <button onClick={confirmOrderDelete} className="w-full py-4 bg-red-600 hover:bg-red-500 text-white font-black uppercase text-[10px] tracking-[0.2em] rounded-xl transition-all shadow-xl shadow-red-600/20">Confirm Destruction</button>
-              <button onClick={() => setDeleteConfirm({ show: false, id: null })} className="w-full py-4 bg-blue-50 dark:bg-slate-800 text-blue-400 dark:text-slate-500 font-black uppercase text-[10px] tracking-[0.2em] rounded-xl transition-all">Abort Mission</button>
+              <button onClick={confirmOrderDelete} className="w-full py-4 bg-red-600 hover:bg-red-500 text-white font-black uppercase text-[10px] tracking-[0.2em] rounded-md transition-all shadow-xl shadow-red-600/20">Confirm Destruction</button>
+              <button onClick={() => setDeleteConfirm({ show: false, id: null })} className="w-full py-4 bg-blue-50 dark:bg-slate-800 text-blue-400 dark:text-slate-500 font-black uppercase text-[10px] tracking-[0.2em] rounded-md transition-all">Abort Mission</button>
             </div>
           </div>
         </div>
@@ -464,8 +464,8 @@ const AdminOrders = () => {
             <h3 className="text-xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Delete Task?</h3>
             <p className="text-slate-400 text-xs mb-8 leading-relaxed">This task assignment will be permanently removed.</p>
             <div className="flex flex-col gap-3">
-              <button onClick={handleDeleteTask} className="w-full bg-red-600 py-4 rounded-xl font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
-              <button onClick={() => setTaskDeleteConf(null)} className="w-full py-4 rounded-xl font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-blue-50 dark:bg-white/5">Cancel</button>
+              <button onClick={handleDeleteTask} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
+              <button onClick={() => setTaskDeleteConf(null)} className="w-full py-4 rounded-md font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-blue-50 dark:bg-white/5">Cancel</button>
             </div>
           </div>
         </div>

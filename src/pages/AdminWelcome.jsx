@@ -142,7 +142,7 @@ const AdminWelcome = () => {
             </div>
 
             {mfaMandatory && (
-              <div className="bg-[#C9A84C]/10 border border-[#C9A84C]/25 rounded-xl px-3 py-2">
+              <div className="bg-[#C9A84C]/10 border border-[#C9A84C]/25 rounded-md px-3 py-2">
                 <p className="text-[10px] font-black uppercase tracking-widest text-[#C9A84C]">Required for your role</p>
               </div>
             )}

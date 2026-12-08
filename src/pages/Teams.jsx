@@ -125,10 +125,10 @@ const Teams = () => {
                       <img
                         src={currentTeam.photo}
                         alt={`${activeTeam} team photo`}
-                        className="w-20 h-20 rounded-2xl object-cover border border-slate-200 dark:border-white/10 shrink-0"
+                        className="w-20 h-20 rounded-md object-cover border border-slate-200 dark:border-white/10 shrink-0"
                       />
                     ) : (
-                      <div className="p-4 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-2xl w-fit">
+                      <div className="p-4 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-md w-fit">
                         {currentTeam.icon}
                       </div>
                     )}
@@ -165,7 +165,7 @@ const Teams = () => {
                       </div>
                     </div>
 
-                    <div className="bg-slate-100 dark:bg-slate-950/50 rounded-2xl p-6 border border-slate-200 dark:border-white/5">
+                    <div className="bg-slate-100 dark:bg-slate-950/50 rounded-md p-6 border border-slate-200 dark:border-white/5">
                       <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-[0.2em] mb-4">Joining Requirements</h4>
                       <ul className="space-y-3">
                         {currentTeam.requirements?.map((req, i) => (

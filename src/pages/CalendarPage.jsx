@@ -315,13 +315,13 @@ const CalendarPage = () => {
             <div className="flex items-center gap-2 flex-wrap">
               {/* Month nav */}
               <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-2xl p-1 shadow-sm">
-                <button onClick={prevMonth} className="p-2 rounded-xl text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-all">
+                <button onClick={prevMonth} className="p-2 rounded-md text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-all">
                   <ChevronLeft size={16} />
                 </button>
                 <h2 className="text-sm font-display font-bold uppercase min-w-[140px] text-center tracking-wide text-slate-900 dark:text-white px-1">
                   {MONTHS[month]} {year}
                 </h2>
-                <button onClick={nextMonth} className="p-2 rounded-xl text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-all">
+                <button onClick={nextMonth} className="p-2 rounded-md text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-all">
                   <ChevronRight size={16} />
                 </button>
               </div>

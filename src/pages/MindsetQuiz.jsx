@@ -401,7 +401,7 @@ const ResultsScreen = ({ scores, onRetake }) => {
           Send this link to your cadets or post the QR code in your classroom.
         </p>
         <div className="flex gap-2 items-center">
-          <div className="flex-1 min-w-0 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-lg px-3 py-2.5 text-[0.75rem] text-slate-500 font-mono truncate">
+          <div className="flex-1 min-w-0 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-md px-3 py-2.5 text-[0.75rem] text-slate-500 font-mono truncate">
             {pageUrl}
           </div>
           <CopyButton url={pageUrl} />

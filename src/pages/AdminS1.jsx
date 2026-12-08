@@ -981,13 +981,13 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
                       <div className="flex gap-2">
                         <button
                           onClick={handlePrintFormRoster}
-                          className="flex-1 flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 px-3 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all"
+                          className="flex-1 flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 px-3 py-2 rounded-md font-black text-[10px] uppercase tracking-widest transition-all"
                         >
                           <Printer size={11} /> Print PDF
                         </button>
                         <button
                           onClick={() => setShowPrintOptions(false)}
-                          className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-[10px] font-black uppercase transition-all"
+                          className="px-3 py-2 rounded-md bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-[10px] font-black uppercase transition-all"
                         >
                           <X size={11} />
                         </button>
@@ -1363,7 +1363,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
                   value={createForm.title}
                   onChange={e => setCreateForm(f => ({ ...f, title: e.target.value }))}
                   placeholder="e.g., DODAJ 3320, Field Trip Permission Slip…"
-                  className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-yellow-500/40 transition-colors"
+                  className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-yellow-500/40 transition-colors"
                 />
               </div>
 
@@ -1387,7 +1387,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => setCreateForm(f => ({ ...f, scope: 'battalion', company: '' }))}
-                      className={`py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                      className={`py-2.5 rounded-md text-xs font-black uppercase tracking-wider transition-all ${
                         createForm.scope === 'battalion'
                           ? 'bg-yellow-500 text-slate-950'
                           : 'bg-blue-50/50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-blue-100 dark:border-white/5 hover:border-yellow-500/30'
@@ -1397,7 +1397,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
                     </button>
                     <button
                       onClick={() => setCreateForm(f => ({ ...f, scope: 'company', company: companies[0] || '' }))}
-                      className={`py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                      className={`py-2.5 rounded-md text-xs font-black uppercase tracking-wider transition-all ${
                         createForm.scope === 'company'
                           ? 'bg-yellow-500 text-slate-950'
                           : 'bg-blue-50/50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-blue-100 dark:border-white/5 hover:border-yellow-500/30'
@@ -1410,7 +1410,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
                     <select
                       value={createForm.company || companies[0] || ''}
                       onChange={e => setCreateForm(f => ({ ...f, company: e.target.value }))}
-                      className="mt-2 w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
+                      className="mt-2 w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-4 py-3 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
                     >
                       {companies.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
@@ -1418,7 +1418,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
                 </div>
               ) : (
                 // Company-role users: company is locked
-                <div className="bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-xl px-4 py-3">
+                <div className="bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-4 py-3">
                   <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">
                     Company
                   </p>
@@ -1430,14 +1430,14 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
             <div className="flex gap-3 mt-8">
               <button
                 onClick={() => { setShowCreateModal(false); setCreateForm({ title: '', dueDate: '', scope: 'battalion', company: '' }); }}
-                className="flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-blue-50/50 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors border border-blue-100 dark:border-white/5"
+                className="flex-1 py-3 rounded-md text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-blue-50/50 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors border border-blue-100 dark:border-white/5"
               >
                 Cancel
               </button>
               <button
                 onClick={handleCreateEvent}
                 disabled={!createForm.title.trim() || !createForm.dueDate || creating}
-                className="flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider bg-yellow-500 hover:bg-yellow-400 text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="flex-1 py-3 rounded-md text-xs font-black uppercase tracking-wider bg-yellow-500 hover:bg-yellow-400 text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {creating ? 'Creating…' : 'Create Event'}
               </button>

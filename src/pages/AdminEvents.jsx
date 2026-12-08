@@ -174,7 +174,7 @@ const EventForm = ({ editingEvent, setField, saving, handleSave, setEditingEvent
 
     {/* Private event toggle — only for L45+ staff */}
     {canSetPrivate && (
-      <div className={`rounded-xl border p-3 transition-colors ${editingEvent.isPrivate ? 'border-yellow-500/30 bg-yellow-500/5' : 'border-slate-200 dark:border-white/5'}`}>
+      <div className={`rounded-md border p-3 transition-colors ${editingEvent.isPrivate ? 'border-yellow-500/30 bg-yellow-500/5' : 'border-slate-200 dark:border-white/5'}`}>
         <label className="flex items-center gap-3 cursor-pointer select-none">
           <div
             onClick={() => setField('isPrivate', !editingEvent.isPrivate)}
@@ -230,7 +230,7 @@ const EventForm = ({ editingEvent, setField, saving, handleSave, setEditingEvent
       <button
         disabled={saving || !editingEvent.title || !editingEvent.date || (editingEvent.isPrivate && editingEvent.scope === 'company' && !editingEvent.company)}
         onClick={handleSave}
-        className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-slate-950 font-black text-xs uppercase rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all shadow-lg shadow-yellow-500/20"
+        className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-slate-950 font-black text-xs uppercase rounded-md hover:bg-yellow-400 disabled:opacity-50 transition-all shadow-lg shadow-yellow-500/20"
       >
         {saving
           ? <Loader2 size={14} className="animate-spin" />
@@ -239,7 +239,7 @@ const EventForm = ({ editingEvent, setField, saving, handleSave, setEditingEvent
       </button>
       <button
         onClick={() => setEditingEvent(null)}
-        className="flex items-center gap-2 px-5 py-2.5 bg-slate-200 dark:bg-white/5 text-slate-600 dark:text-slate-400 font-black text-xs uppercase rounded-xl hover:opacity-70 transition-all"
+        className="flex items-center gap-2 px-5 py-2.5 bg-slate-200 dark:bg-white/5 text-slate-600 dark:text-slate-400 font-black text-xs uppercase rounded-md hover:opacity-70 transition-all"
       >
         <X size={14} /> Cancel
       </button>
@@ -622,7 +622,7 @@ const AdminEvents = ({ hideHeader = false }) => {
           <button
             onClick={saveAnchorDate}
             disabled={anchorSaving}
-            className={`flex items-center gap-2 px-5 py-3 font-black text-xs uppercase rounded-xl transition-all shadow-lg disabled:opacity-50 whitespace-nowrap ${
+            className={`flex items-center gap-2 px-5 py-3 font-black text-xs uppercase rounded-md transition-all shadow-lg disabled:opacity-50 whitespace-nowrap ${
               anchorSaved
                 ? 'bg-green-500 text-white shadow-green-500/20'
                 : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-yellow-500/20'
@@ -783,7 +783,7 @@ const AdminEvents = ({ hideHeader = false }) => {
                               const cur = t.assignedCompanies || [];
                               return { ...t, assignedCompanies: sel ? cur.filter(x => x !== co) : [...cur, co] };
                             })}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+                            className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all border ${
                               sel
                                 ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-400/40'
                                 : 'bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/10 hover:border-violet-400/40 hover:text-violet-600 dark:hover:text-violet-400'
@@ -805,7 +805,7 @@ const AdminEvents = ({ hideHeader = false }) => {
                         : <span className="ml-2 normal-case font-normal text-slate-400 dark:text-slate-500">— blank = all positions</span>
                       }
                     </label>
-                    <div className="max-h-44 overflow-y-auto border border-slate-200 dark:border-white/10 rounded-xl bg-slate-50 dark:bg-black/30 p-1">
+                    <div className="max-h-44 overflow-y-auto border border-slate-200 dark:border-white/10 rounded-md bg-slate-50 dark:bg-black/30 p-1">
                       {[...JROTC_POSITIONS].reverse().map(p => {
                         const checked = (editingTask.assignedPositions || []).includes(p);
                         return (
@@ -816,7 +816,7 @@ const AdminEvents = ({ hideHeader = false }) => {
                               const cur = t.assignedPositions || [];
                               return { ...t, assignedPositions: checked ? cur.filter(x => x !== p) : [...cur, p] };
                             })}
-                            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] text-left transition-all ${
+                            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[11px] text-left transition-all ${
                               checked
                                 ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
                                 : 'hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400'
@@ -840,11 +840,11 @@ const AdminEvents = ({ hideHeader = false }) => {
                 </div>
 
                 <div className="flex gap-2 pt-1">
-                  <button onClick={() => setEditingTask(null)} className="flex-1 py-2 rounded-xl text-xs font-black uppercase bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition-colors">Cancel</button>
+                  <button onClick={() => setEditingTask(null)} className="flex-1 py-2 rounded-md text-xs font-black uppercase bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition-colors">Cancel</button>
                   <button
                     onClick={saveTask}
                     disabled={taskSaving || !editingTask.title?.trim() || !editingTask.dueDate}
-                    className="flex-1 py-2 rounded-xl text-xs font-black uppercase bg-violet-500 text-white hover:bg-violet-400 transition-colors disabled:opacity-40"
+                    className="flex-1 py-2 rounded-md text-xs font-black uppercase bg-violet-500 text-white hover:bg-violet-400 transition-colors disabled:opacity-40"
                   >
                     {taskSaving ? 'Saving…' : editingTask.id ? 'Save Changes' : 'Create Task'}
                   </button>

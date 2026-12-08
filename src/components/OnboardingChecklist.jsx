@@ -93,7 +93,7 @@ const OnboardingChecklist = ({ storageKey, title, items }) => {
             {remaining.map(item => (
               <div
                 key={item.id}
-                className="flex items-center gap-4 p-4 rounded-2xl border bg-slate-50 dark:bg-transparent border-slate-200 dark:border-white/5 transition-opacity duration-200"
+                className="flex items-center gap-4 p-4 rounded-md border bg-slate-50 dark:bg-transparent border-slate-200 dark:border-white/5 transition-opacity duration-200"
                 style={{ opacity: leaving.includes(item.id) ? 0 : 1 }}
               >
                 <button

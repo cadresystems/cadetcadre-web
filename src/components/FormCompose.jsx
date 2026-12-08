@@ -82,7 +82,7 @@ const FormCompose = ({ value, onChange }) => {
 
       <div className="space-y-3">
         {value.questions.map((q, qi) => (
-          <div key={q.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-3 space-y-2">
+          <div key={q.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-md p-3 space-y-2">
             <div className="flex items-start gap-2">
               <span className="text-[9px] font-black text-slate-400 mt-2.5 w-4 shrink-0 text-center">{qi + 1}.</span>
               <div className="flex-1 space-y-2">
@@ -91,13 +91,13 @@ const FormCompose = ({ value, onChange }) => {
                   value={q.text}
                   onChange={e => updateQ(q.id, { text: e.target.value })}
                   placeholder="Question…"
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-slate-900 dark:text-white text-sm outline-none focus:border-yellow-500 transition-all"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-slate-900 dark:text-white text-sm outline-none focus:border-yellow-500 transition-all"
                 />
                 <div className="flex items-center gap-2">
                   <select
                     value={q.type}
                     onChange={e => setType(q.id, e.target.value)}
-                    className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-slate-900 dark:text-white text-xs outline-none focus:border-yellow-500"
+                    className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-slate-900 dark:text-white text-xs outline-none focus:border-yellow-500"
                   >
                     {TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                   </select>
@@ -122,7 +122,7 @@ const FormCompose = ({ value, onChange }) => {
                           value={opt.text}
                           onChange={e => setOptText(q.id, opt.id, e.target.value)}
                           placeholder={`Option ${String.fromCharCode(65 + oi)}…`}
-                          className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-slate-900 dark:text-white text-xs outline-none focus:border-yellow-500 transition-all"
+                          className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-2 py-1.5 text-slate-900 dark:text-white text-xs outline-none focus:border-yellow-500 transition-all"
                         />
                         {(q.options || []).length > 2 && (
                           <button type="button" onClick={() => removeOpt(q.id, opt.id)} className="text-slate-300 hover:text-red-500 transition-colors">

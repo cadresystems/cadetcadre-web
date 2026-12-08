@@ -513,10 +513,10 @@ const AdminCadetProfile = () => {
                 <img
                   src={portrait}
                   alt={fullName}
-                  className="w-20 h-20 rounded-2xl object-cover border-2 border-yellow-500/20"
+                  className="w-20 h-20 rounded-md object-cover border-2 border-yellow-500/20"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-2xl bg-yellow-500/10 border-2 border-yellow-500/20 flex items-center justify-center">
+                <div className="w-20 h-20 rounded-md bg-yellow-500/10 border-2 border-yellow-500/20 flex items-center justify-center">
                   <span className="text-2xl font-black text-yellow-500">{initials}</span>
                 </div>
               )}
@@ -531,21 +531,21 @@ const AdminCadetProfile = () => {
             {canManageRibbons && rosterDoc.linkedUid && (
               <div className="space-y-1.5 w-20">
                 {linkedUserData?.portraitPending && (
-                  <div className="rounded-xl border border-yellow-500/30 bg-yellow-500/5 p-1.5 space-y-1.5">
+                  <div className="rounded-md border border-yellow-500/30 bg-yellow-500/5 p-1.5 space-y-1.5">
                     <p className="text-[8px] font-black text-yellow-500 uppercase tracking-widest text-center leading-tight">Pending Photo</p>
-                    <img src={linkedUserData.portraitPending} alt="Pending" className="w-full aspect-square rounded-lg object-cover opacity-80" />
+                    <img src={linkedUserData.portraitPending} alt="Pending" className="w-full aspect-square rounded-md object-cover opacity-80" />
                     <div className="flex gap-1">
                       <button
                         onClick={handleApprovePortrait}
                         disabled={approvingPortrait}
-                        className="flex-1 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-[8px] font-black uppercase transition-colors disabled:opacity-50 flex items-center justify-center"
+                        className="flex-1 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-white text-[8px] font-black uppercase transition-colors disabled:opacity-50 flex items-center justify-center"
                         title="Approve this photo"
                       >
                         {approvingPortrait ? <Loader2 size={9} className="animate-spin" /> : <Check size={9} />}
                       </button>
                       <button
                         onClick={handleRejectPortrait}
-                        className="flex-1 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-500 text-[8px] font-black uppercase transition-colors flex items-center justify-center"
+                        className="flex-1 py-1 rounded-md bg-red-500/10 hover:bg-red-500/20 text-red-500 text-[8px] font-black uppercase transition-colors flex items-center justify-center"
                         title="Reject this photo"
                       >
                         <X size={9} />
@@ -553,7 +553,7 @@ const AdminCadetProfile = () => {
                     </div>
                   </div>
                 )}
-                <label className={`flex items-center justify-center gap-1 w-full py-1.5 rounded-xl border border-dashed text-[8px] font-black uppercase tracking-widest transition-colors cursor-pointer ${assigningPortrait ? 'border-yellow-500/30 text-yellow-500' : 'border-slate-200 dark:border-white/10 text-slate-400 hover:text-yellow-500 hover:border-yellow-500/30'}`}>
+                <label className={`flex items-center justify-center gap-1 w-full py-1.5 rounded-md border border-dashed text-[8px] font-black uppercase tracking-widest transition-colors cursor-pointer ${assigningPortrait ? 'border-yellow-500/30 text-yellow-500' : 'border-slate-200 dark:border-white/10 text-slate-400 hover:text-yellow-500 hover:border-yellow-500/30'}`}>
                   {assigningPortrait ? <Loader2 size={9} className="animate-spin" /> : <Camera size={9} />}
                   {assigningPortrait ? '…' : 'Assign'}
                   <input type="file" accept="image/*" className="hidden" onChange={handleAssignPortrait} disabled={assigningPortrait} />
@@ -618,14 +618,14 @@ const AdminCadetProfile = () => {
                 <button
                   onClick={() => navigate(`/admin/personnel?tab=roster&editId=${rosterDocId}`)}
                   title="Edit roster entry"
-                  className="p-2 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-colors"
+                  className="p-2 rounded-md bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-colors"
                 >
                   <Edit3 size={14} />
                 </button>
                 <button
                   onClick={() => document.getElementById('cadet-history-section')?.scrollIntoView({ behavior: 'smooth' })}
                   title="View cadet history"
-                  className="p-2 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors"
+                  className="p-2 rounded-md bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors"
                 >
                   <History size={14} />
                 </button>
@@ -633,7 +633,7 @@ const AdminCadetProfile = () => {
                   <button
                     onClick={() => setShowDeleteConf(true)}
                     title="Remove from roster"
-                    className="p-2 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                    className="p-2 rounded-md bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -642,7 +642,7 @@ const AdminCadetProfile = () => {
                   <button
                     onClick={() => setShowGradConf(true)}
                     title="Mark as graduated"
-                    className="p-2 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors"
+                    className="p-2 rounded-md bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors"
                   >
                     <GraduationCap size={14} />
                   </button>
@@ -782,13 +782,13 @@ const AdminCadetProfile = () => {
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         onClick={() => handleConvertRecommendation(rec)}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-[9px] font-black uppercase tracking-widest transition-colors"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-white text-[9px] font-black uppercase tracking-widest transition-colors"
                       >
                         <Award size={9} /> Award
                       </button>
                       <button
                         onClick={() => handleRejectRecommendation(rec.id)}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-500 text-[9px] font-black uppercase tracking-widest transition-colors"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-500/10 hover:bg-red-500/20 text-red-500 text-[9px] font-black uppercase tracking-widest transition-colors"
                       >
                         <X size={9} /> Reject
                       </button>
@@ -970,7 +970,7 @@ const AdminCadetProfile = () => {
 
             <div className="flex items-center justify-between">
               <h2 className="text-base font-black text-slate-800 dark:text-white">Award Ribbon</h2>
-              <button onClick={() => { setShowAwardModal(false); setFromRecommendationId(null); }} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+              <button onClick={() => { setShowAwardModal(false); setFromRecommendationId(null); }} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
                 <X size={16} />
               </button>
             </div>
@@ -986,7 +986,7 @@ const AdminCadetProfile = () => {
                 <select
                   value={awardForm.ribbonTypeId}
                   onChange={e => setAwardForm(f => ({ ...f, ribbonTypeId: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
+                  className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
                 >
                   <option value="">— Select a ribbon type —</option>
                   {ribbonTypes.map(rt => (
@@ -1004,7 +1004,7 @@ const AdminCadetProfile = () => {
                   type="date"
                   value={awardForm.awardedDate}
                   onChange={e => setAwardForm(f => ({ ...f, awardedDate: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
+                  className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
                 />
               </div>
               <div>
@@ -1015,7 +1015,7 @@ const AdminCadetProfile = () => {
                   value={awardForm.cycleNumber}
                   onChange={e => setAwardForm(f => ({ ...f, cycleNumber: e.target.value }))}
                   placeholder="Optional"
-                  className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
+                  className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
                 />
               </div>
             </div>
@@ -1027,7 +1027,7 @@ const AdminCadetProfile = () => {
                 value={awardForm.recommendedBy}
                 onChange={e => setAwardForm(f => ({ ...f, recommendedBy: e.target.value }))}
                 placeholder="Name or role (optional)"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
               />
             </div>
 
@@ -1039,7 +1039,7 @@ const AdminCadetProfile = () => {
                 onChange={e => setAwardForm(f => ({ ...f, citation: e.target.value }))}
                 rows={2}
                 placeholder="Optional justification or citation text"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none"
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none"
               />
             </div>
 
@@ -1051,7 +1051,7 @@ const AdminCadetProfile = () => {
                   <button
                     key={s}
                     onClick={() => setAwardForm(f => ({ ...f, status: s }))}
-                    className={`flex-1 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-colors ${
+                    className={`flex-1 py-2.5 rounded-md text-[10px] font-black uppercase tracking-widest border transition-colors ${
                       awardForm.status === s
                         ? s === 'issued'
                           ? 'bg-emerald-500 text-white border-emerald-500'
@@ -1073,14 +1073,14 @@ const AdminCadetProfile = () => {
             <div className="flex gap-3 pt-1">
               <button
                 onClick={() => { setShowAwardModal(false); setFromRecommendationId(null); }}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
+                className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleAwardRibbon}
                 disabled={awardSaving || !awardForm.ribbonTypeId}
-                className="flex-1 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-slate-950 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2"
+                className="flex-1 py-2.5 rounded-md bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-slate-950 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2"
               >
                 {awardSaving ? <Loader2 size={14} className="animate-spin" /> : <Award size={14} />}
                 {awardSaving ? 'Saving…' : 'Award Ribbon'}
@@ -1099,13 +1099,13 @@ const AdminCadetProfile = () => {
               Remove {fullName} from the roster permanently? This cannot be undone.
             </p>
             <div className="flex gap-3">
-              <button onClick={() => setShowDeleteConf(false)} className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+              <button onClick={() => setShowDeleteConf(false)} className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
                 Cancel
               </button>
               <button
                 onClick={handleDeleteCadet}
                 disabled={deleting}
-                className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2"
+                className="flex-1 py-2.5 rounded-md bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2"
               >
                 {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                 {deleting ? 'Removing…' : 'Remove'}
@@ -1124,13 +1124,13 @@ const AdminCadetProfile = () => {
               Mark {fullName} as graduated? This removes them from the active roster and deletes all associated records permanently.
             </p>
             <div className="flex gap-3">
-              <button onClick={() => setShowGradConf(false)} className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+              <button onClick={() => setShowGradConf(false)} className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
                 Cancel
               </button>
               <button
                 onClick={handleGraduateCadet}
                 disabled={graduating}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2"
+                className="flex-1 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2"
               >
                 {graduating ? <Loader2 size={14} className="animate-spin" /> : <GraduationCap size={14} />}
                 {graduating ? 'Processing…' : 'Graduate'}

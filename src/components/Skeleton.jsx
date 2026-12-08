@@ -75,7 +75,7 @@ export const ToolbarSkeleton = ({ chips = 3 }) => (
 // One list row: avatar/icon, two lines, a status pill, an action.
 export const ListRowSkeleton = ({ avatar = true }) => (
   <div className={`${CARD} rounded-2xl p-4 flex items-center gap-4`}>
-    {avatar && <SkeletonBlock className="h-11 w-11 rounded-lg flex-shrink-0" />}
+    {avatar && <SkeletonBlock className="h-11 w-11 rounded-md flex-shrink-0" />}
     <div className="flex-1 min-w-0 space-y-2">
       <SkeletonBlock className="h-4 w-1/3" />
       <SkeletonBlock className="h-3 w-1/4" />
@@ -251,7 +251,7 @@ export const AnnouncementListSkeleton = ({ count = 4 }) => (
 // Teams.jsx / roster-style card grid
 export const TeamCardSkeleton = () => (
   <div className="bg-slate-900 border border-white/5 rounded-3xl p-8">
-    <SkeletonBlock className="h-12 w-12 rounded-lg mb-6" />
+    <SkeletonBlock className="h-12 w-12 rounded-md mb-6" />
     <SkeletonBlock className="h-5 w-2/3 mb-3" />
     <SkeletonBlock className="h-3 w-1/2 mb-6" />
     <SkeletonBlock className="h-3 w-full mb-2" />
@@ -282,7 +282,7 @@ export const TeamsPageSkeleton = () => (
     <div className="lg:col-span-3">
       <div className="bg-slate-900 border border-white/5 p-8 rounded-3xl">
         <div className="flex flex-col md:flex-row md:items-center gap-6 mb-8">
-          <SkeletonBlock className="h-16 w-16 rounded-lg flex-shrink-0" />
+          <SkeletonBlock className="h-16 w-16 rounded-md flex-shrink-0" />
           <div className="flex-1 space-y-3">
             <SkeletonBlock className="h-6 w-1/3" />
             <SkeletonBlock className="h-3 w-1/4" />
@@ -295,7 +295,7 @@ export const TeamsPageSkeleton = () => (
             <SkeletonBlock className="h-3 w-2/3" />
             <SkeletonBlock className="h-3 w-1/2" />
           </div>
-          <SkeletonBlock className="h-40 w-full rounded-lg" />
+          <SkeletonBlock className="h-40 w-full rounded-md" />
         </div>
       </div>
     </div>

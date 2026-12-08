@@ -52,7 +52,7 @@ function useMembers(orgId) {
 
 const Shortcut = ({ to, icon: Icon, label, hint }) => (
   <Link to={to} className={`${card} p-4 flex items-center gap-3 hover:border-yellow-500/40 transition-colors`}>
-    <span className="w-9 h-9 rounded-lg bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 flex items-center justify-center shrink-0">
+    <span className="w-9 h-9 rounded-md bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 flex items-center justify-center shrink-0">
       <Icon size={18} />
     </span>
     <span className="min-w-0">

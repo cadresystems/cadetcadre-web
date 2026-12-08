@@ -223,14 +223,14 @@ const AdminNewsletters = ({ hideHeader = false }) => {
               <div className="flex gap-2 shrink-0">
                 <button
                   onClick={() => openEdit(item)}
-                  className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-yellow-500/10 hover:text-yellow-500 text-slate-400 transition-all flex items-center justify-center"
+                  className="w-9 h-9 rounded-md bg-slate-100 dark:bg-white/5 hover:bg-yellow-500/10 hover:text-yellow-500 text-slate-400 transition-all flex items-center justify-center"
                   title="Edit"
                 >
                   <Edit3 size={15} />
                 </button>
                 <button
                   onClick={() => setDeleteConfirm(item)}
-                  className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-red-500/10 hover:text-red-500 text-slate-400 transition-all flex items-center justify-center"
+                  className="w-9 h-9 rounded-md bg-slate-100 dark:bg-white/5 hover:bg-red-500/10 hover:text-red-500 text-slate-400 transition-all flex items-center justify-center"
                   title="Delete"
                 >
                   <Trash2 size={15} />
@@ -363,7 +363,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
               initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.96 }}
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 rounded-3xl max-w-sm w-full shadow-2xl text-center"
             >
-              <div className="w-12 h-12 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+              <div className="w-12 h-12 rounded-md bg-red-500/10 flex items-center justify-center mx-auto mb-4">
                 <Trash2 className="text-red-500" size={22} />
               </div>
               <h3 className="text-lg font-display font-bold uppercase mb-2">Delete Issue?</h3>
@@ -371,10 +371,10 @@ const AdminNewsletters = ({ hideHeader = false }) => {
                 "<span className="font-bold text-slate-700 dark:text-slate-300">{deleteConfirm.title}</span>" will be permanently removed.
               </p>
               <div className="flex gap-3">
-                <button onClick={() => setDeleteConfirm(null)} className="flex-1 py-3 rounded-xl font-black uppercase text-xs bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-slate-200 dark:hover:bg-white/10 transition-all">
+                <button onClick={() => setDeleteConfirm(null)} className="flex-1 py-3 rounded-md font-black uppercase text-xs bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-slate-200 dark:hover:bg-white/10 transition-all">
                   Cancel
                 </button>
-                <button onClick={() => handleDelete(deleteConfirm.id)} className="flex-1 py-3 rounded-xl font-black uppercase text-xs bg-red-500 text-white hover:bg-red-600 transition-all">
+                <button onClick={() => handleDelete(deleteConfirm.id)} className="flex-1 py-3 rounded-md font-black uppercase text-xs bg-red-500 text-white hover:bg-red-600 transition-all">
                   Delete
                 </button>
               </div>

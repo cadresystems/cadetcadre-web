@@ -51,28 +51,28 @@ const AddResultForm = ({ teamId, teamName, user, onDone }) => {
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Event <span className="text-red-500">*</span></label>
-          <input value={form.event} onChange={e=>set('event',e.target.value)} placeholder="Competition name" className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.event} onChange={e=>set('event',e.target.value)} placeholder="Competition name" className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Date</label>
-          <input type="date" value={form.date} onChange={e=>set('date',e.target.value)} className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input type="date" value={form.date} onChange={e=>set('date',e.target.value)} className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Placement</label>
-          <input value={form.placement} onChange={e=>set('placement',e.target.value)} placeholder="e.g. 1st Place" className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.placement} onChange={e=>set('placement',e.target.value)} placeholder="e.g. 1st Place" className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div className="col-span-2">
           <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Notes</label>
-          <input value={form.notes} onChange={e=>set('notes',e.target.value)} className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.notes} onChange={e=>set('notes',e.target.value)} className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
       </div>
       {err && <p className="text-xs text-red-500">{err}</p>}
       <div className="flex gap-2">
-        <button onClick={submit} disabled={saving} className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50">
+        <button onClick={submit} disabled={saving} className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-xs px-3 py-1.5 rounded-md transition-colors disabled:opacity-50">
           {saving ? <Loader2 size={11} className="animate-spin" /> : <CheckCircle size={11} />}
           Add Result
         </button>
-        <button onClick={onDone} className="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10">
+        <button onClick={onDone} className="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 px-3 py-1.5 rounded-md border border-slate-200 dark:border-white/10">
           Cancel
         </button>
       </div>

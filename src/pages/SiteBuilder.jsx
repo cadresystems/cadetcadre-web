@@ -184,7 +184,7 @@ function AddPageDialog({ site, onAdd, onClose }) {
             const added = t.fixedSlug && has(k);
             return (
               <button key={k} type="button" disabled={added} onClick={() => onAdd(k)}
-                className="text-left p-3 rounded-lg border border-slate-200 dark:border-white/10 hover:border-blue-500 disabled:opacity-50 disabled:hover:border-slate-200">
+                className="text-left p-3 rounded-md border border-slate-200 dark:border-white/10 hover:border-blue-500 disabled:opacity-50 disabled:hover:border-slate-200">
                 <span className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                   {t.label}
                   {t.live && <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Fills itself</span>}
@@ -229,7 +229,7 @@ function EditorsTab({ editors, onSaved }) {
         <p className="text-xs text-slate-500 mt-1">Roles with &ldquo;Edit website&rdquo; ticked in Roles &amp; Permissions can always edit. Pick anyone else who should help.</p>
       </div>
       {people === null ? <ListSkeleton rows={3} avatar /> : (
-        <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 dark:divide-white/5 border border-slate-200 dark:border-white/10 rounded-lg">
+        <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 dark:divide-white/5 border border-slate-200 dark:border-white/10 rounded-md">
           {people.map(p => {
             const always = isDefault(p.role);
             return (

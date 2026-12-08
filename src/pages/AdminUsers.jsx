@@ -739,7 +739,7 @@ const AdminUsers = ({ hideHeader = false }) => {
           ) : personnel.filter(p => (p.fullName || '').toLowerCase().includes(searchTerm.toLowerCase())).map(p => (
              <div key={p.id} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-6 rounded-3xl flex flex-wrap items-center justify-between gap-6 hover:shadow-md transition-all">
                 <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-white/5 text-slate-400 dark:text-slate-500">
+                    <div className="w-12 h-12 rounded-md bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-white/5 text-slate-400 dark:text-slate-500">
                         <User size={20}/>
                     </div>
                     <div>
@@ -774,7 +774,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                 </div>
 
                 <div className="flex gap-2">
-                    <button title="Edit personnel record" onClick={() => { setEditingRecord(p); setFormData(p); setLoginEmail(p.email || ''); setLoginEmailStatus(null); setResetPasswordStatus(null); setResetMfaStatus(null); setSuspendStatus(null); setDeleteAccountStatus(null); }} className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-yellow-500 hover:text-slate-950 transition-all text-slate-500">
+                    <button title="Edit personnel record" onClick={() => { setEditingRecord(p); setFormData(p); setLoginEmail(p.email || ''); setLoginEmailStatus(null); setResetPasswordStatus(null); setResetMfaStatus(null); setSuspendStatus(null); setDeleteAccountStatus(null); }} className="p-3 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-yellow-500 hover:text-slate-950 transition-all text-slate-500">
                       <Edit3 size={18} />
                     </button>
                 </div>
@@ -790,7 +790,7 @@ const AdminUsers = ({ hideHeader = false }) => {
             <h3 className="text-xs font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest">Battalion Access Code</h3>
           </div>
 
-          <div className="flex items-start gap-2 bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-4 text-[11px] text-yellow-700 dark:text-yellow-300">
+          <div className="flex items-start gap-2 bg-yellow-500/10 border border-yellow-500/20 rounded-md p-4 text-[11px] text-yellow-700 dark:text-yellow-300">
             <ShieldAlert size={14} className="flex-shrink-0 mt-0.5" />
             This code gates who can create an account. Changing it is a security event — leadership will be notified via push notification and the activity log will be flagged. Store the new code somewhere safe (e.g. a secure note shared with the SAI) before applying it.
           </div>
@@ -809,7 +809,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                 placeholder="Type new code…"
                 value={codeInput}
                 onChange={e => { setCodeInput(e.target.value); setCodeStatus(null); }}
-                className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-3 pl-10 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white"
+                className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-3 pl-10 rounded-md outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white"
               />
             </div>
             {codeStatus === 'saved' && <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-1">✓ Code updated — leadership has been notified</p>}
@@ -866,7 +866,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                 setCodeSaving(false);
               }
             }}
-            className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-2xl hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-md hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {codeSaving ? <Loader2 size={18} className="animate-spin" /> : <ShieldAlert size={18} />}
             {codeSaving ? 'Saving…' : 'Update Access Code'}
@@ -887,18 +887,18 @@ const AdminUsers = ({ hideHeader = false }) => {
               <form onSubmit={handleAction} className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2 space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Full Legal Name</label>
-                  <input required className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white" placeholder="LASTNAME, FIRSTNAME" value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value.toUpperCase()})} />
+                  <input required className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white" placeholder="LASTNAME, FIRSTNAME" value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value.toUpperCase()})} />
                 </div>
 
                 <div className="md:col-span-2 space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Contact Email (matches signups to this record - not their login)</label>
-                  <input required className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white" placeholder="cadet@email.com" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value.toLowerCase()})} />
+                  <input required className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white" placeholder="cadet@email.com" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value.toLowerCase()})} />
                 </div>
 
                 {/* ── Company / LET / Platoon / Squad — hidden for instructor roles ── */}
                 {!isInstructorRecord && <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Company</label>
-                  <select disabled={!isBattalionStaff} className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white disabled:opacity-50 appearance-none" value={formData.company} onChange={e => {
+                  <select disabled={!isBattalionStaff} className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none text-sm font-bold text-slate-900 dark:text-white disabled:opacity-50 appearance-none" value={formData.company} onChange={e => {
                     const nextCompany = e.target.value;
                     const isNextBn = BATTALION_COMPANIES.includes(nextCompany);
                     const isPrevBn = BATTALION_COMPANIES.includes(formData.company);
@@ -919,7 +919,7 @@ const AdminUsers = ({ hideHeader = false }) => {
 
                 {!isInstructorRecord && <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">LET Level</label>
-                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.letLevel} onChange={e => setFormData({...formData, letLevel: e.target.value})}>
+                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.letLevel} onChange={e => setFormData({...formData, letLevel: e.target.value})}>
                     {LET_LEVELS.map(l => <option key={l} value={l} className="bg-white dark:bg-slate-900">{l}</option>)}
                   </select>
                 </div>}
@@ -935,7 +935,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                     </label>
                     {/* Auto-locked when position forces Company HQ (Commander, XO, 1SG, MSG). */}
                     <select
-                      className={`w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none ${platoonAutoLocked ? 'opacity-60 cursor-not-allowed' : ''}`}
+                      className={`w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none ${platoonAutoLocked ? 'opacity-60 cursor-not-allowed' : ''}`}
                       value={formData.platoon}
                       disabled={platoonAutoLocked}
                       onChange={platoonAutoLocked ? undefined : e => {
@@ -955,7 +955,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                 {!isInstructorRecord && !BATTALION_COMPANIES.includes(formData.company) && formData.platoon !== 'Company HQ' && !NO_SQUAD_POSITIONS.includes(formData.position) && (
                   <div className="space-y-1">
                     <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Squad</label>
-                    <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.squad} onChange={e => setFormData({...formData, squad: e.target.value})}>
+                    <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.squad} onChange={e => setFormData({...formData, squad: e.target.value})}>
                       {SQUADS.map(s => <option key={s} value={s} className="bg-white dark:bg-slate-900">{s}</option>)}
                     </select>
                   </div>
@@ -968,7 +968,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                       Class Period Company (Secondary)
                     </label>
                     <select
-                      className="w-full bg-slate-50 dark:bg-black/50 border border-yellow-500/30 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none focus:border-yellow-500"
+                      className="w-full bg-slate-50 dark:bg-black/50 border border-yellow-500/30 p-4 rounded-md outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none focus:border-yellow-500"
                       value={formData.secondaryCompany || ''}
                       onChange={e => setFormData({...formData, secondaryCompany: e.target.value})}
                     >
@@ -985,7 +985,7 @@ const AdminUsers = ({ hideHeader = false }) => {
 
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Rank</label>
-                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.rank} onChange={e => setFormData({...formData, rank: e.target.value})}>
+                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.rank} onChange={e => setFormData({...formData, rank: e.target.value})}>
                     {isInstructorRecord
                       ? MILITARY_RANKS.map(r => <option key={r} value={r} className="bg-white dark:bg-slate-900">{r}</option>)
                       : (<>
@@ -1023,7 +1023,7 @@ const AdminUsers = ({ hideHeader = false }) => {
 
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Gender</label>
-                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.gender} onChange={e => setFormData({...formData, gender: e.target.value})}>
+                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.gender} onChange={e => setFormData({...formData, gender: e.target.value})}>
                     <option value="">— Select —</option>
                     {['Male', 'Female', 'Other'].map(g => <option key={g} value={g} className="bg-white dark:bg-slate-900">{g}</option>)}
                   </select>
@@ -1032,7 +1032,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Position</label>
                   <select
-                    className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none"
+                    className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none"
                     value={formData.position}
                     onChange={e => {
                       const newPos = e.target.value;
@@ -1061,7 +1061,7 @@ const AdminUsers = ({ hideHeader = false }) => {
 
                 <div className="md:col-span-2 space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Access Role (Determines Permission Level)</label>
-                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.role} disabled={!canAssignRoles && !!editingRecord} title={!canAssignRoles && editingRecord ? 'Your role needs the "Assign roles and ranks" permission' : undefined} onChange={e => setFormData({...formData, role: e.target.value})}>
+                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={formData.role} disabled={!canAssignRoles && !!editingRecord} title={!canAssignRoles && editingRecord ? 'Your role needs the "Assign roles and ranks" permission' : undefined} onChange={e => setFormData({...formData, role: e.target.value})}>
                     {ROLE_OPTIONS.map(([slug, label]) => (
                       <option key={slug} value={slug} className="bg-white dark:bg-slate-900">
                         {label} (Level {ROLE_HIERARCHY[slug]})
@@ -1090,7 +1090,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                       type="submit"
                       disabled={isSaving || !canApprove}
                       title={canApprove ? undefined : 'Your role needs the "Approve new members" permission'}
-                      className="flex-1 bg-green-600 hover:bg-green-500 text-white font-black uppercase py-5 rounded-2xl transition-all text-sm shadow-lg shadow-green-600/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="flex-1 bg-green-600 hover:bg-green-500 text-white font-black uppercase py-5 rounded-md transition-all text-sm shadow-lg shadow-green-600/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       {isSaving ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle2 size={17} />}
                       {isSaving ? 'Saving…' : 'Approve Account'}
@@ -1099,13 +1099,13 @@ const AdminUsers = ({ hideHeader = false }) => {
                       type="button"
                       onClick={handleDenyAccount}
                       disabled={isSaving || !canApprove}
-                      className="flex-1 bg-red-600 hover:bg-red-500 text-white font-black uppercase py-5 rounded-2xl transition-all text-sm shadow-lg shadow-red-600/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="flex-1 bg-red-600 hover:bg-red-500 text-white font-black uppercase py-5 rounded-md transition-all text-sm shadow-lg shadow-red-600/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       <X size={17} /> Deny Account
                     </button>
                   </div>
                 ) : (
-                  <button type="submit" disabled={isSaving || (editingRecord ? !canEditMembers : !canApprove)} className="md:col-span-2 w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-2xl hover:bg-yellow-400 transition-all mt-4 text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                  <button type="submit" disabled={isSaving || (editingRecord ? !canEditMembers : !canApprove)} className="md:col-span-2 w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-md hover:bg-yellow-400 transition-all mt-4 text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
                     {isSaving ? <Loader2 size={18} className="animate-spin" /> : null}
                     {isSaving ? 'Saving…' : editingRecord ? 'Update Record' : 'Authorize & Add to Roster'}
                   </button>
@@ -1130,7 +1130,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                     <input
                       type="email"
                       required
-                      className="flex-1 bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white"
+                      className="flex-1 bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white"
                       placeholder="new-login@email.com"
                       value={loginEmail}
                       onChange={e => setLoginEmail(e.target.value)}
@@ -1138,7 +1138,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                     <button
                       type="submit"
                       disabled={loginEmailStatus === 'saving'}
-                      className={`px-6 rounded-2xl font-black uppercase text-xs whitespace-nowrap transition-all ${loginEmailStatus === 'success' ? 'bg-green-500 text-white' : 'bg-slate-900 dark:bg-white/10 text-white hover:bg-slate-800 dark:hover:bg-white/20 disabled:opacity-50'}`}
+                      className={`px-6 rounded-md font-black uppercase text-xs whitespace-nowrap transition-all ${loginEmailStatus === 'success' ? 'bg-green-500 text-white' : 'bg-slate-900 dark:bg-white/10 text-white hover:bg-slate-800 dark:hover:bg-white/20 disabled:opacity-50'}`}
                     >
                       {loginEmailStatus === 'saving' ? 'Saving...' : loginEmailStatus === 'success' ? 'Updated' : 'Update Login Email'}
                     </button>
@@ -1155,7 +1155,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                       type="button"
                       onClick={handleResetPassword}
                       disabled={resetPasswordStatus === 'sending' || resetCooldownSeconds > 0}
-                      className={`px-6 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all ${resetPasswordStatus === 'success' ? 'bg-green-500 text-white' : 'bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-50'}`}
+                      className={`px-6 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all ${resetPasswordStatus === 'success' ? 'bg-green-500 text-white' : 'bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-50'}`}
                     >
                       <KeyRound size={14} />
                       {resetPasswordStatus === 'sending' ? 'Sending...' : resetPasswordStatus === 'success' ? 'Email Sent' : resetCooldownSeconds > 0 ? `Wait ${formatCooldown(resetCooldownSeconds)}` : 'Reset Password'}
@@ -1173,7 +1173,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                       type="button"
                       onClick={handleResetMfa}
                       disabled={resetMfaStatus === 'working'}
-                      className={`px-6 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all ${resetMfaStatus === 'success' ? 'bg-green-500 text-white' : 'bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-50'}`}
+                      className={`px-6 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all ${resetMfaStatus === 'success' ? 'bg-green-500 text-white' : 'bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-50'}`}
                     >
                       <ShieldOff size={14} />
                       {resetMfaStatus === 'working' ? 'Removing...' : resetMfaStatus === 'success' ? '2FA Removed' : 'Reset 2FA'}
@@ -1195,7 +1195,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                         type="button"
                         onClick={handleToggleSuspend}
                         disabled={suspendStatus === 'working'}
-                        className="px-6 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all bg-orange-500/10 text-orange-500 hover:bg-orange-500/20 disabled:opacity-50"
+                        className="px-6 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all bg-orange-500/10 text-orange-500 hover:bg-orange-500/20 disabled:opacity-50"
                       >
                         <Ban size={14} />
                         {suspendStatus === 'working' ? 'Working...' : editingRecord.suspended ? 'Reactivate Account' : 'Suspend Account'}
@@ -1213,7 +1213,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                         type="button"
                         onClick={handleDeleteAccount}
                         disabled={deleteAccountStatus === 'working'}
-                        className="px-6 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all bg-red-500/10 text-red-500 hover:bg-red-500/20 disabled:opacity-50"
+                        className="px-6 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all bg-red-500/10 text-red-500 hover:bg-red-500/20 disabled:opacity-50"
                       >
                         <Trash2 size={14} />
                         {deleteAccountStatus === 'working' ? 'Deleting...' : 'Delete Account'}

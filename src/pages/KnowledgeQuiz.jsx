@@ -600,7 +600,7 @@ function QuizMode({ items, onFinish, onQuit }) {
             return (
               <button key={i} onClick={() => handleChoice(i)} disabled={revealed}
                 className={`w-full flex items-start gap-4 p-5 rounded-2xl border-2 text-left font-medium text-sm transition-all disabled:cursor-default ${cls}`}>
-                <span className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-black ${
+                <span className={`shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-[10px] font-black ${
                   revealed && isCorrect ? 'bg-emerald-500 text-white' :
                   revealed && isSelected ? 'bg-red-500 text-white' :
                   'bg-slate-100 dark:bg-white/5 text-slate-500'}`}>
@@ -804,7 +804,7 @@ function FillMode({ items, onFinish, onQuit }) {
               disabled={checked}
               placeholder="Type your answer…"
               autoFocus
-              className={`flex-1 px-5 py-3 rounded-xl border-2 text-sm font-bold bg-slate-50 dark:bg-slate-800 placeholder-slate-400 dark:placeholder-slate-600 text-slate-800 dark:text-white outline-none transition-all ${
+              className={`flex-1 px-5 py-3 rounded-md border-2 text-sm font-bold bg-slate-50 dark:bg-slate-800 placeholder-slate-400 dark:placeholder-slate-600 text-slate-800 dark:text-white outline-none transition-all ${
                 checked
                   ? isCorrect
                     ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
@@ -814,7 +814,7 @@ function FillMode({ items, onFinish, onQuit }) {
             />
             {!checked && (
               <button onClick={handleCheck} disabled={!input.trim()}
-                className="px-6 py-3 rounded-xl bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-900 font-black uppercase text-xs tracking-wider transition-colors">
+                className="px-6 py-3 rounded-md bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-900 font-black uppercase text-xs tracking-wider transition-colors">
                 Check
               </button>
             )}

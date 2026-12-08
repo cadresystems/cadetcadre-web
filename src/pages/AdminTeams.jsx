@@ -247,11 +247,11 @@ const AdminTeams = ({ hideHeader = false }) => {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Unit Designation</label>
-                    <input required readOnly={!isPowerUser} value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 p-4 rounded-xl text-sm text-slate-900 dark:text-white focus:ring-2 ring-yellow-500/20 outline-none transition-all" />
+                    <input required readOnly={!isPowerUser} value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 p-4 rounded-md text-sm text-slate-900 dark:text-white focus:ring-2 ring-yellow-500/20 outline-none transition-all" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Operational Status</label>
-                    <select value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 p-4 rounded-xl text-sm text-slate-900 dark:text-white outline-none">
+                    <select value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 p-4 rounded-md text-sm text-slate-900 dark:text-white outline-none">
                       <option>Open Practice</option>
                       <option>Conditioning Only</option>
                       <option>Out of Season</option>
@@ -262,20 +262,20 @@ const AdminTeams = ({ hideHeader = false }) => {
 
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Mission Directives</label>
-                  <textarea required value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 p-4 rounded-xl text-sm h-32 text-slate-900 dark:text-white outline-none" />
+                  <textarea required value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 p-4 rounded-md text-sm h-32 text-slate-900 dark:text-white outline-none" />
                 </div>
 
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Team Photo</label>
                   <div className="flex items-center gap-4">
                     {formData.photo ? (
-                      <img src={formData.photo} alt="" className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-white/10" />
+                      <img src={formData.photo} alt="" className="w-16 h-16 rounded-md object-cover border border-slate-200 dark:border-white/10" />
                     ) : (
-                      <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 flex items-center justify-center text-slate-300 dark:text-slate-700">
+                      <div className="w-16 h-16 rounded-md bg-slate-100 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 flex items-center justify-center text-slate-300 dark:text-slate-700">
                         <ImageOff size={20} />
                       </div>
                     )}
-                    <label className="flex-1 flex items-center justify-center gap-3 border-2 border-dashed border-slate-200 dark:border-white/10 rounded-xl p-4 cursor-pointer hover:border-yellow-500 transition-all text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                    <label className="flex-1 flex items-center justify-center gap-3 border-2 border-dashed border-slate-200 dark:border-white/10 rounded-md p-4 cursor-pointer hover:border-yellow-500 transition-all text-xs font-black uppercase text-slate-500 dark:text-slate-400">
                       {uploadingPhoto ? <Loader2 className="animate-spin" size={16} /> : <UploadCloud size={16} />}
                       {uploadingPhoto ? 'Uploading...' : formData.photo ? 'Replace Photo' : 'Upload Photo'}
                       <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} disabled={uploadingPhoto} />
@@ -295,7 +295,7 @@ const AdminTeams = ({ hideHeader = false }) => {
                 </div>
 
                 {formData.leadership.map((leader, index) => (
-                  <div key={index} className="bg-slate-50 dark:bg-slate-950/60 p-6 rounded-3xl border border-slate-200 dark:border-white/5 relative group transition-all">
+                  <div key={index} className="bg-slate-50 dark:bg-slate-950/60 p-6 rounded-md border border-slate-200 dark:border-white/5 relative group transition-all">
                     {isPowerUser && (
                       <button type="button" title="Remove officer" onClick={() => setFormData({...formData, leadership: formData.leadership.filter((_, i) => i !== index)})} className="absolute top-4 right-4 text-slate-400 hover:text-red-500"><Trash2 size={16}/></button>
                     )}
@@ -303,14 +303,14 @@ const AdminTeams = ({ hideHeader = false }) => {
                       <select
                         value={leader.email || ''}
                         onChange={(e) => selectLeaderPerson(index, e.target.value)}
-                        className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 p-3 rounded-xl text-xs"
+                        className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 p-3 rounded-md text-xs"
                       >
                         <option value="" disabled>Select Cadet...</option>
                         {personnel.map(p => (
                           <option key={p.id} value={p.email}>{p.fullName}{p.rank ? ` (${p.rank})` : ''}</option>
                         ))}
                       </select>
-                      <select value={leader.teamRole || 'Team Member'} onChange={(e) => updateLeader(index, 'teamRole', e.target.value)} className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 p-3 rounded-xl text-xs text-yellow-600 font-bold uppercase outline-none">
+                      <select value={leader.teamRole || 'Team Member'} onChange={(e) => updateLeader(index, 'teamRole', e.target.value)} className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 p-3 rounded-md text-xs text-yellow-600 font-bold uppercase outline-none">
                         <option value="Commander">Commander</option>
                         <option value="Co-Commander">Co-Commander</option>
                         <option value="Team Member">Team Member</option>
@@ -325,7 +325,7 @@ const AdminTeams = ({ hideHeader = false }) => {
                   </div>
                 ))}
 
-                <button type="submit" disabled={!canEditMainFields} className={`w-full py-5 rounded-2xl font-black uppercase text-xs tracking-[0.25em] transition-all flex items-center justify-center gap-3 shadow-2xl ${
+                <button type="submit" disabled={!canEditMainFields} className={`w-full py-5 rounded-md font-black uppercase text-xs tracking-[0.25em] transition-all flex items-center justify-center gap-3 shadow-2xl ${
                   canEditMainFields ? 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 hover:-translate-y-1 shadow-yellow-500/20' : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed opacity-50'
                 }`}>
                   <Save size={18} /> Synchronize Operational Data
@@ -345,9 +345,9 @@ const AdminTeams = ({ hideHeader = false }) => {
                       <span className="text-[9px] font-black px-2 py-1 rounded-md uppercase bg-slate-100 dark:bg-white/5 text-slate-400">{team.status}</span>
                     </div>
                     <div className="flex gap-2">
-                      <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-400 group-hover:text-yellow-600 dark:group-hover:text-white transition-all"><Edit3 size={16}/></div>
+                      <div className="w-10 h-10 rounded-md bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-400 group-hover:text-yellow-600 dark:group-hover:text-white transition-all"><Edit3 size={16}/></div>
                       {isPowerUser && (
-                        <button title="Delete team" onClick={(e) => { e.stopPropagation(); setDeleteConfirm({ open: true, id: team.id, name: team.name }); }} className="w-10 h-10 rounded-xl hover:bg-red-500/10 text-slate-400 hover:text-red-500 transition-all"><Trash2 size={16}/></button>
+                        <button title="Delete team" onClick={(e) => { e.stopPropagation(); setDeleteConfirm({ open: true, id: team.id, name: team.name }); }} className="w-10 h-10 rounded-md hover:bg-red-500/10 text-slate-400 hover:text-red-500 transition-all"><Trash2 size={16}/></button>
                       )}
                     </div>
                   </div>
@@ -378,8 +378,8 @@ const AdminTeams = ({ hideHeader = false }) => {
                       userRole: role || '', targetId: deleteConfirm.id, targetName: deleteConfirm.name,
                     });
                   } catch { triggerStatus('error'); }
-                }} className="w-full bg-red-600 py-4 rounded-xl font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Purge</button>
-              <button onClick={() => setDeleteConfirm({ open: false, id: null, name: '' })} className="w-full py-4 rounded-xl font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-slate-100 dark:bg-white/5">Abort Mission</button>
+                }} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Purge</button>
+              <button onClick={() => setDeleteConfirm({ open: false, id: null, name: '' })} className="w-full py-4 rounded-md font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-slate-100 dark:bg-white/5">Abort Mission</button>
             </div>
           </div>
         </div>

@@ -655,7 +655,7 @@ const AdminS5 = ({ hideHeader = false }) => {
               <label className={lc}>Attach PDF (optional)</label>
               <input ref={fileInputRef} type="file" accept=".pdf,application/pdf" className="hidden" onChange={e => setPdfFile(e.target.files?.[0] || null)} />
               {pdfFile ? (
-                <div className="flex items-center gap-3 p-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-xl">
+                <div className="flex items-center gap-3 p-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-md">
                   <FileText size={16} className="text-blue-500 flex-shrink-0" />
                   <span className="flex-1 text-xs font-bold text-blue-700 dark:text-blue-400 truncate">{pdfFile.name}</span>
                   <button onClick={() => { setPdfFile(null); if (fileInputRef.current) fileInputRef.current.value = ''; }} className="text-blue-400 hover:text-red-500 transition-colors">
@@ -665,7 +665,7 @@ const AdminS5 = ({ hideHeader = false }) => {
               ) : (
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full flex items-center justify-center gap-2 p-3 border-2 border-dashed border-slate-200 dark:border-white/10 rounded-xl text-xs font-bold text-slate-400 hover:border-yellow-500/50 hover:text-yellow-600 dark:hover:text-yellow-500 transition-all"
+                  className="w-full flex items-center justify-center gap-2 p-3 border-2 border-dashed border-slate-200 dark:border-white/10 rounded-md text-xs font-bold text-slate-400 hover:border-yellow-500/50 hover:text-yellow-600 dark:hover:text-yellow-500 transition-all"
                 >
                   <Upload size={14} /> Upload PDF
                 </button>
@@ -682,13 +682,13 @@ const AdminS5 = ({ hideHeader = false }) => {
               </p>
             )}
             <div className="flex gap-3 pt-1">
-              <button onClick={resetCreate} className="flex-1 py-3 rounded-xl text-xs font-black uppercase text-slate-500 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors">
+              <button onClick={resetCreate} className="flex-1 py-3 rounded-md text-xs font-black uppercase text-slate-500 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors">
                 Cancel
               </button>
               <button
                 onClick={handleCreate}
                 disabled={saving || !form.title.trim()}
-                className="flex-1 py-3 rounded-xl text-xs font-black uppercase text-slate-950 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                className="flex-1 py-3 rounded-md text-xs font-black uppercase text-slate-950 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
               >
                 {saving ? <><Loader2 size={13} className="animate-spin" /> {pdfFile && uploadPct < 100 ? `Uploading ${uploadPct}%…` : 'Saving…'}</> : 'Save as Draft'}
               </button>

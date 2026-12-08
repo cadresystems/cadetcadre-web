@@ -118,7 +118,7 @@ const SubmitForm = ({ userData, user, org, onDone }) => {
             min="0.1"
             step="0.5"
             placeholder="0.5"
-            className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-yellow-500 focus:border-transparent outline-none"
+            className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-yellow-500 focus:border-transparent outline-none"
           />
         </div>
         {field('Contact Person Name', 'contactName', 'text', true)}
@@ -129,7 +129,7 @@ const SubmitForm = ({ userData, user, org, onDone }) => {
       <button
         onClick={submit}
         disabled={saving}
-        className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+        className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-md transition-colors disabled:opacity-50"
       >
         {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
         Submit Hours

@@ -140,7 +140,7 @@ const TaskManagement = () => {
               <select
                 value={targetPos}
                 onChange={(e) => setTargetPos(e.target.value)}
-                className="w-full bg-slate-950 border border-white/10 p-4 rounded-xl text-white focus:border-yellow-500 outline-none transition-all font-bold text-sm"
+                className="w-full bg-slate-950 border border-white/10 p-4 rounded-md text-white focus:border-yellow-500 outline-none transition-all font-bold text-sm"
               >
                 {TARGET_OPTIONS.map(opt => (
                   <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -154,14 +154,14 @@ const TaskManagement = () => {
                 value={task}
                 onChange={(e) => setTask(e.target.value)}
                 placeholder="Ex: Ensure all Alpha Company merit logs are updated by 1500 Friday."
-                className="w-full bg-slate-950 border border-white/10 p-4 rounded-xl text-white h-40 focus:border-yellow-500 outline-none transition-all text-sm resize-none"
+                className="w-full bg-slate-950 border border-white/10 p-4 rounded-md text-white h-40 focus:border-yellow-500 outline-none transition-all text-sm resize-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSending}
-              className={`w-full font-black py-4 rounded-xl transition-all flex items-center justify-center gap-2 uppercase tracking-widest ${
+              className={`w-full font-black py-4 rounded-md transition-all flex items-center justify-center gap-2 uppercase tracking-widest ${
                 isSending ? 'bg-slate-800 text-slate-500' : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400'
               }`}
             >
@@ -206,8 +206,8 @@ const TaskManagement = () => {
             <h3 className="text-xl font-display font-bold uppercase mb-3 text-white">Delete Task?</h3>
             <p className="text-slate-400 text-xs mb-8 leading-relaxed">This task will be permanently removed.</p>
             <div className="flex flex-col gap-3">
-              <button onClick={handleDeleteTask} className="w-full bg-red-600 py-4 rounded-xl font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
-              <button onClick={() => setDeleteConfirm(null)} className="w-full py-4 rounded-xl font-bold text-slate-400 hover:text-white transition-all uppercase text-[10px] tracking-widest bg-white/5">Cancel</button>
+              <button onClick={handleDeleteTask} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
+              <button onClick={() => setDeleteConfirm(null)} className="w-full py-4 rounded-md font-bold text-slate-400 hover:text-white transition-all uppercase text-[10px] tracking-widest bg-white/5">Cancel</button>
             </div>
           </div>
         </div>

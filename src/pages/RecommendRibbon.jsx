@@ -178,7 +178,7 @@ const RecommendRibbon = () => {
         {!user && !loadingData ? (
           /* ── Sign-in gate ── */
           <div className="bg-slate-900 border border-white/10 rounded-3xl p-10 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center mx-auto mb-6">
+            <div className="w-16 h-16 rounded-md bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center mx-auto mb-6">
               <LogIn className="text-yellow-400" size={28} />
             </div>
             <h2 className="text-xl font-display font-bold uppercase tracking-wide text-white mb-3">
@@ -189,7 +189,7 @@ const RecommendRibbon = () => {
             </p>
             <Link
               to="/login"
-              className="inline-block px-8 py-3 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase text-xs tracking-widest transition-all"
+              className="inline-block px-8 py-3 rounded-md bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase text-xs tracking-widest transition-all"
             >
               Sign In
             </Link>
@@ -197,7 +197,7 @@ const RecommendRibbon = () => {
         ) : submitted ? (
           /* ── Success state ── */
           <div className="bg-slate-900 border border-white/10 rounded-3xl p-10 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-6">
+            <div className="w-16 h-16 rounded-md bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-6">
               <CheckCircle className="text-emerald-400" size={32} />
             </div>
             <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-white mb-3">
@@ -212,7 +212,7 @@ const RecommendRibbon = () => {
             </p>
             <button
               onClick={resetForm}
-              className="px-8 py-3 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase text-xs tracking-widest transition-all"
+              className="px-8 py-3 rounded-md bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase text-xs tracking-widest transition-all"
             >
               Submit Another
             </button>
@@ -234,14 +234,14 @@ const RecommendRibbon = () => {
                   <Loader2 size={14} className="animate-spin" /> Loading cadet roster…
                 </div>
               ) : selectedCadet ? (
-                <div className="flex items-center justify-between bg-yellow-500/10 border border-yellow-500/20 rounded-2xl px-4 py-3">
+                <div className="flex items-center justify-between bg-yellow-500/10 border border-yellow-500/20 rounded-md px-4 py-3">
                   <div>
                     <p className="text-sm font-black text-white">{selectedCadet.fullName}</p>
                     <p className="text-[10px] text-yellow-500 uppercase tracking-widest">
                       {selectedCadet.rank}{selectedCadet.rank && selectedCadet.company ? ' · ' : ''}{selectedCadet.company ? `${selectedCadet.company} Co.` : ''}
                     </p>
                   </div>
-                  <button type="button" onClick={() => setSelectedCadet(null)} className="p-1.5 rounded-lg text-slate-400 hover:text-white transition-colors">
+                  <button type="button" onClick={() => setSelectedCadet(null)} className="p-1.5 rounded-md text-slate-400 hover:text-white transition-colors">
                     <X size={14} />
                   </button>
                 </div>
@@ -252,7 +252,7 @@ const RecommendRibbon = () => {
                   placeholder="Cadet's full name…"
                   value={manualCadetName}
                   onChange={e => setManualCadetName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-white/10 bg-slate-800/50 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
+                  className="w-full px-4 py-3 rounded-md border border-white/10 bg-slate-800/50 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
                 />
               ) : (
                 <div className="space-y-3">
@@ -263,10 +263,10 @@ const RecommendRibbon = () => {
                       placeholder="Search by name or company…"
                       value={search}
                       onChange={e => setSearch(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 rounded-xl border border-white/10 bg-slate-800/50 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
+                      className="w-full pl-10 pr-4 py-3 rounded-md border border-white/10 bg-slate-800/50 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
                     />
                   </div>
-                  <div className="max-h-52 overflow-y-auto rounded-xl border border-white/10 divide-y divide-white/5">
+                  <div className="max-h-52 overflow-y-auto rounded-md border border-white/10 divide-y divide-white/5">
                     {filteredCadets.length === 0 ? (
                       <p className="text-slate-500 text-xs p-4 text-center italic">No cadets found</p>
                     ) : filteredCadets.map(c => (
@@ -303,7 +303,7 @@ const RecommendRibbon = () => {
                   <Loader2 size={14} className="animate-spin" /> Loading ribbons…
                 </div>
               ) : selectedRibbon ? (
-                <div className="flex items-center justify-between bg-yellow-500/10 border border-yellow-500/20 rounded-2xl px-4 py-3">
+                <div className="flex items-center justify-between bg-yellow-500/10 border border-yellow-500/20 rounded-md px-4 py-3">
                   <div>
                     <p className="text-sm font-black text-white">{selectedRibbon.name}</p>
                     {selectedRibbon.code && (
@@ -313,7 +313,7 @@ const RecommendRibbon = () => {
                       <p className="text-[10px] text-slate-500 mt-0.5">{selectedRibbon.description}</p>
                     )}
                   </div>
-                  <button type="button" onClick={() => setSelectedRibbon(null)} className="p-1.5 rounded-lg text-slate-400 hover:text-white transition-colors">
+                  <button type="button" onClick={() => setSelectedRibbon(null)} className="p-1.5 rounded-md text-slate-400 hover:text-white transition-colors">
                     <X size={14} />
                   </button>
                 </div>
@@ -326,7 +326,7 @@ const RecommendRibbon = () => {
                       key={rt.id}
                       type="button"
                       onClick={() => setSelectedRibbon(rt)}
-                      className="w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-white/5 hover:border-yellow-500/30 hover:bg-yellow-500/5 transition-all text-left"
+                      className="w-full flex items-center justify-between px-4 py-3 rounded-md border border-white/5 hover:border-yellow-500/30 hover:bg-yellow-500/5 transition-all text-left"
                     >
                       <div>
                         <p className="text-sm font-bold text-white">{rt.name}</p>
@@ -349,7 +349,7 @@ const RecommendRibbon = () => {
                 onChange={e => setReason(e.target.value)}
                 rows={4}
                 placeholder="Describe the specific actions, character, or achievements that merit this recognition…"
-                className="w-full rounded-xl border border-white/10 bg-slate-800/50 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none"
+                className="w-full rounded-md border border-white/10 bg-slate-800/50 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none"
               />
               <p className="text-[10px] text-slate-600 mt-2">Minimum detail helps staff make an informed decision.</p>
             </div>
@@ -378,7 +378,7 @@ const RecommendRibbon = () => {
                     value={recommenderName}
                     onChange={e => setRecommenderName(e.target.value)}
                     placeholder="Full name"
-                    className="w-full rounded-xl border border-white/10 bg-slate-800/50 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
+                    className="w-full rounded-md border border-white/10 bg-slate-800/50 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
                   />
                 </div>
 
@@ -391,7 +391,7 @@ const RecommendRibbon = () => {
                     value={recommenderEmail}
                     onChange={e => setRecommenderEmail(e.target.value)}
                     placeholder="your@email.com"
-                    className="w-full rounded-xl border border-white/10 bg-slate-800/50 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
+                    className="w-full rounded-md border border-white/10 bg-slate-800/50 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
                   />
                 </div>
 
@@ -405,7 +405,7 @@ const RecommendRibbon = () => {
                         key={r.value}
                         type="button"
                         onClick={() => setRelation(r.value)}
-                        className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+                        className={`px-3 py-2 rounded-md text-[10px] font-black uppercase tracking-widest border transition-all ${
                           relation === r.value
                             ? 'bg-yellow-500 text-slate-950 border-yellow-500'
                             : 'border-white/10 text-slate-400 hover:text-white hover:border-white/20'

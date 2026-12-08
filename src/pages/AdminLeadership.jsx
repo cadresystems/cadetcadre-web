@@ -262,7 +262,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab.id ? 'bg-yellow-500 text-slate-950 shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
+              className={`flex items-center gap-2 px-6 py-3 rounded-md text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab.id ? 'bg-yellow-500 text-slate-950 shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
             >
               <tab.icon size={14} /> {tab.label}
             </button>
@@ -307,7 +307,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
                 <div key={item.id} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-5 rounded-2xl flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     {/* Portrait + upload overlay */}
-                    <label className="relative w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200 dark:border-white/5 flex-shrink-0 cursor-pointer group"
+                    <label className="relative w-12 h-12 rounded-md bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200 dark:border-white/5 flex-shrink-0 cursor-pointer group"
                       title="Click to upload portrait">
                       {item.portrait
                         ? <img src={item.portrait} alt={item.name} className="w-full h-full object-cover" />
@@ -348,7 +348,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
                   <button
                     title="Remove from leadership display"
                     onClick={() => handleDeleteLeader(item)}
-                    className="p-2.5 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-red-500 hover:text-white transition-all text-slate-400"
+                    className="p-2.5 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-red-500 hover:text-white transition-all text-slate-400"
                   >
                     <Trash2 size={15} />
                   </button>
@@ -377,7 +377,7 @@ const AdminLeadership = ({ hideHeader = false }) => {
               {visibleInstructors(instructors).map(item => (
                 <div key={item.id} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-6 rounded-2xl flex items-center justify-between gap-6 hover:shadow-md transition-all">
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-white/5 text-slate-400 dark:text-slate-500">
+                    <div className="w-12 h-12 rounded-md bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-white/5 text-slate-400 dark:text-slate-500">
                       <GraduationCap size={20} />
                     </div>
                     <div>
@@ -386,10 +386,10 @@ const AdminLeadership = ({ hideHeader = false }) => {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <button title="Edit instructor" onClick={() => openEditInstructor(item)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-yellow-500 hover:text-slate-950 transition-all text-slate-500">
+                    <button title="Edit instructor" onClick={() => openEditInstructor(item)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-yellow-500 hover:text-slate-950 transition-all text-slate-500">
                       <GraduationCap size={16} />
                     </button>
-                    <button title="Delete instructor" onClick={() => handleDeleteInstructor(item.id)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-red-500 hover:text-white transition-all text-slate-500">
+                    <button title="Delete instructor" onClick={() => handleDeleteInstructor(item.id)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-red-500 hover:text-white transition-all text-slate-500">
                       <Trash2 size={18} />
                     </button>
                   </div>
@@ -419,15 +419,15 @@ const AdminLeadership = ({ hideHeader = false }) => {
               <form onSubmit={handleSaveInstructor} className="space-y-6">
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Instructor Type</label>
-                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={instructorForm.type} onChange={e => setInstructorForm({ ...instructorForm, type: e.target.value })}>
+                  <select className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none text-sm font-bold text-slate-900 dark:text-white appearance-none" value={instructorForm.type} onChange={e => setInstructorForm({ ...instructorForm, type: e.target.value })}>
                     {INSTRUCTOR_TYPES.map(t => <option key={t} value={t} className="bg-white dark:bg-slate-900">{t}</option>)}
                   </select>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Rank and Last Name</label>
-                  <input required placeholder="e.g. LTC Johnson" className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-2xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white" value={instructorForm.name} onChange={e => setInstructorForm({ ...instructorForm, name: e.target.value })} />
+                  <input required placeholder="e.g. LTC Johnson" className="w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-4 rounded-md outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white" value={instructorForm.name} onChange={e => setInstructorForm({ ...instructorForm, name: e.target.value })} />
                 </div>
-                <button type="submit" className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-2xl hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20">
+                <button type="submit" className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-md hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20">
                   {editingInstructor ? 'Update Instructor' : 'Add Instructor'}
                 </button>
               </form>

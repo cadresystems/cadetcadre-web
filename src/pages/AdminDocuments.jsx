@@ -313,9 +313,9 @@ const AdminDocuments = ({ hideHeader = false }) => {
               <div className="flex items-center gap-3 min-w-0">
                 <GripVertical size={16} className="text-slate-300 dark:text-slate-700 flex-shrink-0" />
                 {isWebp ? (
-                  <img src={d.fileUrl} alt={d.title} className="w-14 h-14 object-cover rounded-xl flex-shrink-0 border border-slate-200 dark:border-white/10" />
+                  <img src={d.fileUrl} alt={d.title} className="w-14 h-14 object-cover rounded-md flex-shrink-0 border border-slate-200 dark:border-white/10" />
                 ) : (
-                <div className="bg-yellow-500/10 text-yellow-600 dark:text-yellow-500 p-3 rounded-xl flex-shrink-0">
+                <div className="bg-yellow-500/10 text-yellow-600 dark:text-yellow-500 p-3 rounded-md flex-shrink-0">
                   <File size={22} />
                 </div>
                 )}
@@ -329,13 +329,13 @@ const AdminDocuments = ({ hideHeader = false }) => {
                 </div>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                <a href={docHref(d.fileUrl)} target="_blank" rel="noopener noreferrer" title="Download" className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-yellow-500 hover:text-slate-950 transition-all text-slate-500">
+                <a href={docHref(d.fileUrl)} target="_blank" rel="noopener noreferrer" title="Download" className="p-3 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-yellow-500 hover:text-slate-950 transition-all text-slate-500">
                   <Download size={18} />
                 </a>
-                <button title="Edit document" onClick={() => openEdit(d)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-blue-500 hover:text-white transition-all text-slate-500">
+                <button title="Edit document" onClick={() => openEdit(d)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-blue-500 hover:text-white transition-all text-slate-500">
                   <Pencil size={18} />
                 </button>
-                <button title="Remove document" onClick={() => removeDocument(d)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-red-500 hover:text-white transition-all text-slate-500">
+                <button title="Remove document" onClick={() => removeDocument(d)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-red-500 hover:text-white transition-all text-slate-500">
                   <Trash2 size={18} />
                 </button>
               </div>
@@ -362,7 +362,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
 
               <div>
                 <label className={labelClass}>File</label>
-                <label className="flex items-center justify-center gap-2 border-2 border-dashed border-slate-200 dark:border-white/10 rounded-xl p-6 cursor-pointer hover:border-yellow-500 transition-all text-xs font-black uppercase text-slate-500">
+                <label className="flex items-center justify-center gap-2 border-2 border-dashed border-slate-200 dark:border-white/10 rounded-md p-6 cursor-pointer hover:border-yellow-500 transition-all text-xs font-black uppercase text-slate-500">
                   {uploading ? <Loader2 className="animate-spin" size={16} /> : <UploadCloud size={16} />}
                   {uploading ? 'Uploading...' : form.fileName || 'Choose PDF or WebP'}
                   <input type="file" accept="application/pdf,image/webp" className="hidden" onChange={handleFileSelect} disabled={uploading} />
@@ -386,7 +386,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
                 <textarea className={`${inputClass} h-20 resize-none`} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
               </div>
 
-              <button type="submit" disabled={saving || uploading || !form.fileUrl} className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-2xl hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-50 flex items-center justify-center gap-2">
+              <button type="submit" disabled={saving || uploading || !form.fileUrl} className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-md hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-50 flex items-center justify-center gap-2">
                 {saving ? <Loader2 className="animate-spin" size={18} /> : 'Publish Document'}
               </button>
             </motion.form>
@@ -427,8 +427,8 @@ const AdminDocuments = ({ hideHeader = false }) => {
               </div>
 
               <div className="flex gap-3 pt-1">
-                <button type="button" onClick={() => setEditDoc(null)} className="flex-1 bg-slate-100 dark:bg-white/5 py-3 rounded-xl font-black uppercase text-xs">Cancel</button>
-                <button type="submit" disabled={editSaving} className="flex-1 bg-yellow-500 text-slate-950 py-3 rounded-xl font-black uppercase text-xs disabled:opacity-50 flex items-center justify-center gap-2">
+                <button type="button" onClick={() => setEditDoc(null)} className="flex-1 bg-slate-100 dark:bg-white/5 py-3 rounded-md font-black uppercase text-xs">Cancel</button>
+                <button type="submit" disabled={editSaving} className="flex-1 bg-yellow-500 text-slate-950 py-3 rounded-md font-black uppercase text-xs disabled:opacity-50 flex items-center justify-center gap-2">
                   {editSaving ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : 'Save Changes'}
                 </button>
               </div>

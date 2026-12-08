@@ -350,7 +350,7 @@ const AdminParticipation = ({ hideHeader = false }) => {
               <button
                 key={q}
                 onClick={() => { setActiveQuarter(q); setSelectedEvent(null); }}
-                className={`flex-1 py-2 rounded-lg text-xs font-black uppercase tracking-wide transition-colors ${
+                className={`flex-1 py-2 rounded-md text-xs font-black uppercase tracking-wide transition-colors ${
                   activeQuarter === q
                     ? 'bg-yellow-500 text-slate-950 shadow-sm'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white'
@@ -533,7 +533,7 @@ const AdminParticipation = ({ hideHeader = false }) => {
                     <button
                       onClick={handleAddCadet}
                       disabled={!addCadetId || addingCadet}
-                      className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black text-sm px-4 py-3 rounded-xl transition-colors shrink-0"
+                      className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black text-sm px-4 py-3 rounded-md transition-colors shrink-0"
                     >
                       {addingCadet ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
                       Add
@@ -674,11 +674,11 @@ const AdminParticipation = ({ hideHeader = false }) => {
 
                 <div className="flex gap-2 pt-1">
                   <button type="button" onClick={() => setShowEventModal(false)}
-                    className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                    className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                     Cancel
                   </button>
                   <button type="submit" disabled={savingEvent}
-                    className="flex-1 py-3 rounded-xl bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 font-black text-sm text-slate-950 flex items-center justify-center gap-2 transition-colors">
+                    className="flex-1 py-3 rounded-md bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 font-black text-sm text-slate-950 flex items-center justify-center gap-2 transition-colors">
                     {savingEvent ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
                     Create Event
                   </button>

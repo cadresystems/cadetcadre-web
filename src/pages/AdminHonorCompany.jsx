@@ -1174,7 +1174,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                   { key: 'settings', label: 'Settings', icon: Settings },
                 ].map(({ key, label, icon: Icon }) => (
                   <button key={key} onClick={() => setActiveOrgTab(key)}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[10px] font-black uppercase tracking-widest transition-all ${
                       activeOrgTab === key
                         ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
                         : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
@@ -1462,7 +1462,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                         value={newEventForm.label}
                         onChange={e => setNewEventForm(f => ({ ...f, label: e.target.value }))}
                         placeholder="e.g. Bean Bag Toss"
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
                       />
                     </div>
                     <div>
@@ -1471,7 +1471,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                         value={newEventForm.desc}
                         onChange={e => setNewEventForm(f => ({ ...f, desc: e.target.value }))}
                         placeholder="e.g. Bags landed (max 10)"
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
                       />
                     </div>
                     <div>
@@ -1479,7 +1479,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                       <select
                         value={newEventForm.inputType}
                         onChange={e => setNewEventForm(f => ({ ...f, inputType: e.target.value }))}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
                       >
                         <option value="number">Number Score (points, reps, etc.)</option>
                         <option value="time">Time (mm:ss)</option>
@@ -1491,7 +1491,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                       <div className="flex gap-2">
                         {[{ v: true, l: '↑ Higher' }, { v: false, l: '↓ Lower' }].map(({ v, l }) => (
                           <button key={String(v)} onClick={() => setNewEventForm(f => ({ ...f, higherBetter: v }))}
-                            className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase border transition-all ${
+                            className={`flex-1 py-2 rounded-md text-[10px] font-black uppercase border transition-all ${
                               newEventForm.higherBetter === v
                                 ? 'bg-yellow-500 text-slate-950 border-yellow-500'
                                 : 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-white/5 hover:border-yellow-500/30'
@@ -1514,7 +1514,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                               const s = [...newEventForm.pointScale]; s[i] = Number(e.target.value) || 0;
                               setNewEventForm(f => ({ ...f, pointScale: s }));
                             }}
-                            className="w-10 text-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-lg text-sm font-black text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 py-1.5"
+                            className="w-10 text-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-md text-sm font-black text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 py-1.5"
                           />
                         </div>
                       ))}
@@ -1524,7 +1524,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                   <button
                     onClick={addCustomEvent}
                     disabled={!newEventForm.label.trim()}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-[10px] font-black uppercase tracking-widest disabled:opacity-40 transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 rounded-md bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-[10px] font-black uppercase tracking-widest disabled:opacity-40 transition-colors"
                   >
                     <Plus size={11} /> Add Event
                   </button>

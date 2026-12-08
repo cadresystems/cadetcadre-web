@@ -77,21 +77,21 @@ const PostForm = ({ user, onDone }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Cadet Name <span className="text-red-500">*</span></label>
-          <input value={form.cadetName} onChange={e=>set('cadetName',e.target.value)} placeholder="Full name" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.cadetName} onChange={e=>set('cadetName',e.target.value)} placeholder="Full name" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Type</label>
-          <select value={form.type} onChange={e=>set('type',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500">
+          <select value={form.type} onChange={e=>set('type',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500">
             {ACHIEVEMENT_TYPES.map(t => <option key={t}>{t}</option>)}
           </select>
         </div>
         <div className="sm:col-span-2">
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Title <span className="text-red-500">*</span></label>
-          <input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="e.g. National JROTC Award" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="e.g. National JROTC Award" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Date</label>
-          <input type="date" value={form.date} onChange={e=>set('date',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input type="date" value={form.date} onChange={e=>set('date',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div className="flex items-center gap-3 pt-5">
           <label className="relative inline-flex items-center cursor-pointer">
@@ -102,11 +102,11 @@ const PostForm = ({ user, onDone }) => {
         </div>
         <div className="sm:col-span-2">
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Description</label>
-          <textarea value={form.description} onChange={e=>set('description',e.target.value)} rows={2} placeholder="Optional details..." className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500 resize-none" />
+          <textarea value={form.description} onChange={e=>set('description',e.target.value)} rows={2} placeholder="Optional details..." className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500 resize-none" />
         </div>
       </div>
       {err && <p className="text-xs text-red-500">{err}</p>}
-      <button onClick={submit} disabled={saving} className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50">
+      <button onClick={submit} disabled={saving} className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-md transition-colors disabled:opacity-50">
         {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
         Post Achievement
       </button>
@@ -138,7 +138,7 @@ const AchievementCard = ({ item, canEdit }) => {
 
   return (
     <div className={`bg-white dark:bg-slate-900 border rounded-xl p-4 flex gap-4 items-start ${!item.visible ? 'opacity-50 border-dashed border-slate-300 dark:border-white/10' : 'border-slate-200 dark:border-white/10'}`}>
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${TYPE_COLORS[item.type] || TYPE_COLORS.Other}`}>
+      <div className={`w-10 h-10 rounded-md flex items-center justify-center shrink-0 ${TYPE_COLORS[item.type] || TYPE_COLORS.Other}`}>
         <Icon size={18} />
       </div>
       <div className="flex-1 min-w-0">
@@ -152,10 +152,10 @@ const AchievementCard = ({ item, canEdit }) => {
           </div>
           {canEdit && (
             <div className="flex items-center gap-1 shrink-0">
-              <button onClick={toggleVisibility} disabled={loading} aria-label={item.visible ? 'Hide achievement' : 'Show achievement'} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 transition-colors text-slate-400">
+              <button onClick={toggleVisibility} disabled={loading} aria-label={item.visible ? 'Hide achievement' : 'Show achievement'} className="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-white/5 transition-colors text-slate-400">
                 {item.visible ? <Eye size={13} /> : <EyeOff size={13} />}
               </button>
-              <button onClick={remove} aria-label="Delete achievement" className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 text-slate-400 hover:text-red-500 transition-colors">
+              <button onClick={remove} aria-label="Delete achievement" className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-500/10 text-slate-400 hover:text-red-500 transition-colors">
                 <Trash2 size={13} />
               </button>
             </div>

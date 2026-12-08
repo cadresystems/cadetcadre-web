@@ -72,7 +72,7 @@ const RankSymbol = ({ type, count, hasWreath, hasStar, hasDiamond }) => {
 const Section = ({ title, icon: Icon, children, color = "yellow" }) => (
   <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/5 p-8 rounded-3xl hover:border-yellow-500/20 transition-all shadow-sm dark:shadow-xl">
     <div className="flex items-center gap-4 mb-6">
-      <div className={`p-3 bg-${color}-500/10 rounded-2xl text-${color}-500`}>
+      <div className={`p-3 bg-${color}-500/10 rounded-md text-${color}-500`}>
         <Icon size={28} />
       </div>
       <h2 className="text-2xl font-display font-bold uppercase tracking-wide">{title}</h2>
@@ -85,7 +85,7 @@ const Section = ({ title, icon: Icon, children, color = "yellow" }) => (
 // it's representing a physical insignia board, which is always black.
 const RankItem = ({ name, abbr, description, symbolProps }) => (
   <div className="flex flex-col items-center bg-slate-800/20 dark:bg-black/40 p-4 rounded-xl border border-slate-200 dark:border-white/5 group hover:border-yellow-500/50 transition-colors">
-    <div className="w-full h-44 mb-3 bg-slate-200 dark:bg-white/5 rounded-lg flex items-center justify-center p-2 text-center overflow-hidden">
+    <div className="w-full h-44 mb-3 bg-slate-200 dark:bg-white/5 rounded-md flex items-center justify-center p-2 text-center overflow-hidden">
       <RankSymbol {...symbolProps} />
     </div>
     <span className="text-[10px] font-black uppercase text-center leading-tight tracking-tighter mb-1 text-slate-500">{description}</span>
@@ -326,8 +326,8 @@ const CadetInfo = () => {
         <Reveal delay={0.12} className="mt-8">
           <div className="relative overflow-hidden bg-slate-800 dark:bg-slate-900/80 border border-white/5 rounded-3xl p-8 md:p-12 flex flex-col md:flex-row md:items-center gap-8">
             {/* Decorative */}
-            <div className="absolute -top-8 -left-8 w-40 h-40 bg-yellow-500/5 rotate-45 rounded-xl pointer-events-none" />
-            <div className="absolute -bottom-10 left-24 w-24 h-24 bg-yellow-500/5 rotate-45 rounded-lg pointer-events-none" />
+            <div className="absolute -top-8 -left-8 w-40 h-40 bg-yellow-500/5 rotate-45 rounded-md pointer-events-none" />
+            <div className="absolute -bottom-10 left-24 w-24 h-24 bg-yellow-500/5 rotate-45 rounded-md pointer-events-none" />
 
             {/* Text */}
             <div className="flex-1 min-w-0 relative z-10">
@@ -356,7 +356,7 @@ const CadetInfo = () => {
               </div>
               <Link
                 to="/knowledge-quiz"
-                className="inline-flex items-center gap-2.5 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-600 text-slate-900 text-sm font-bold tracking-[0.06em] uppercase px-7 py-3.5 rounded-xl transition-colors self-start"
+                className="inline-flex items-center gap-2.5 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-600 text-slate-900 text-sm font-bold tracking-[0.06em] uppercase px-7 py-3.5 rounded-md transition-colors self-start"
               >
                 Start Quiz
                 <ChevronRight size={15} />
@@ -369,8 +369,8 @@ const CadetInfo = () => {
         <Reveal delay={0.15} className="mt-4">
           <div className="relative overflow-hidden bg-slate-900 dark:bg-black/40 border border-white/5 rounded-3xl p-8 md:p-12 flex flex-col md:flex-row md:items-center gap-8">
             {/* Decorative diamond */}
-            <div className="absolute -top-8 -right-8 w-40 h-40 bg-yellow-500/5 rotate-45 rounded-xl pointer-events-none" />
-            <div className="absolute -bottom-10 right-24 w-24 h-24 bg-yellow-500/5 rotate-45 rounded-lg pointer-events-none" />
+            <div className="absolute -top-8 -right-8 w-40 h-40 bg-yellow-500/5 rotate-45 rounded-md pointer-events-none" />
+            <div className="absolute -bottom-10 right-24 w-24 h-24 bg-yellow-500/5 rotate-45 rounded-md pointer-events-none" />
 
             {/* Text */}
             <div className="flex-1 min-w-0 relative z-10">
@@ -399,7 +399,7 @@ const CadetInfo = () => {
               </div>
               <Link
                 to="/mindset-quiz"
-                className="inline-flex items-center gap-2.5 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-600 text-slate-900 text-sm font-bold tracking-[0.06em] uppercase px-7 py-3.5 rounded-xl transition-colors self-start"
+                className="inline-flex items-center gap-2.5 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-600 text-slate-900 text-sm font-bold tracking-[0.06em] uppercase px-7 py-3.5 rounded-md transition-colors self-start"
               >
                 Begin Assessment
                 <ChevronRight size={15} />

@@ -377,12 +377,12 @@ const AdminAnnouncements = () => {
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   placeholder="Announcement title…"
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-all text-sm"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-all text-sm"
                 />
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Details</label>
-                <textarea required value={text} onChange={(e) => setText(e.target.value)} className="w-full h-32 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl p-4 text-slate-900 dark:text-white resize-none outline-none focus:border-yellow-500 transition-all" placeholder="Enter broadcast details..." />
+                <textarea required value={text} onChange={(e) => setText(e.target.value)} className="w-full h-32 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md p-4 text-slate-900 dark:text-white resize-none outline-none focus:border-yellow-500 transition-all" placeholder="Enter broadcast details..." />
               </div>
 
               {/* Expiry date — optional */}
@@ -408,9 +408,9 @@ const AdminAnnouncements = () => {
                   <Paperclip size={10} /> Attach PDF or Image (optional)
                 </label>
                 {pdfFile ? (
-                  <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3">
+                  <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3">
                     {pdfFile.type.startsWith('image/') ? (
-                      <img src={pdfPreviewUrl || ''} alt="preview" className="h-10 w-10 object-cover rounded-lg shrink-0" />
+                      <img src={pdfPreviewUrl || ''} alt="preview" className="h-10 w-10 object-cover rounded-md shrink-0" />
                     ) : (
                       <FileText size={16} className="text-yellow-500 shrink-0" />
                     )}
@@ -420,7 +420,7 @@ const AdminAnnouncements = () => {
                     </button>
                   </div>
                 ) : (
-                  <label className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 rounded-2xl px-4 py-4 cursor-pointer hover:border-yellow-500/50 transition-all">
+                  <label className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 rounded-md px-4 py-4 cursor-pointer hover:border-yellow-500/50 transition-all">
                     <Paperclip size={16} className="text-slate-400 shrink-0" />
                     <span className="text-sm text-slate-400">Click to attach a PDF or image</span>
                     <input
@@ -443,13 +443,13 @@ const AdminAnnouncements = () => {
               <PollCompose value={poll} onChange={setPoll} />
               <FormCompose value={form} onChange={setForm} />
 
-              <button type="submit" disabled={sent || uploadProgress !== null} className={`w-full font-black py-4 rounded-xl uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all ${sent ? "bg-green-600 text-white" : "bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20 disabled:opacity-60"}`}>
+              <button type="submit" disabled={sent || uploadProgress !== null} className={`w-full font-black py-4 rounded-md uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all ${sent ? "bg-green-600 text-white" : "bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20 disabled:opacity-60"}`}>
                 {sent ? "SENT" : uploadProgress !== null ? `Uploading… ${uploadProgress}%` : "SEND BROADCAST"}
               </button>
 
               {/* Email recipient breakdown — shown after a broadcast is sent */}
               {emailStats && (
-                <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950 px-4 py-3 space-y-1.5">
+                <div className="rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950 px-4 py-3 space-y-1.5">
                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-2">Email Delivery Breakdown</p>
                   <div className="flex justify-between text-xs">
                     <span className="text-slate-500 dark:text-slate-400">Approved users</span>
@@ -479,7 +479,7 @@ const AdminAnnouncements = () => {
               {visibleAnnouncements(existingAnnouncements).map(item => {
                 const isExpired = (item.expiresAt && item.expiresAt <= Date.now()) || item.active === false;
                 return (
-                <div key={item.id} className={`bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border flex justify-between items-start hover:border-yellow-500/30 transition-all shadow-sm dark:shadow-none ${isExpired ? 'border-slate-300 dark:border-white/10 opacity-60' : 'border-slate-200 dark:border-white/5'}`}>
+                <div key={item.id} className={`bg-slate-50 dark:bg-slate-950 p-5 rounded-md border flex justify-between items-start hover:border-yellow-500/30 transition-all shadow-sm dark:shadow-none ${isExpired ? 'border-slate-300 dark:border-white/10 opacity-60' : 'border-slate-200 dark:border-white/5'}`}>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
                       <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded border border-yellow-500/50 text-yellow-500 bg-white dark:bg-slate-900">{item.eventType}</span>
@@ -552,7 +552,7 @@ const AdminAnnouncements = () => {
                         required
                         value={selectedCompany}
                         onChange={e => setSelectedCompany(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3 text-slate-900 dark:text-white text-sm outline-none focus:border-yellow-500 transition-all"
+                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3 text-slate-900 dark:text-white text-sm outline-none focus:border-yellow-500 transition-all"
                       >
                         <option value="">Select a company…</option>
                         {(companies || []).map(co => (
@@ -568,7 +568,7 @@ const AdminAnnouncements = () => {
                       value={companyTitle}
                       onChange={e => setCompanyTitle(e.target.value)}
                       placeholder="Announcement title…"
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-all text-sm"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-all text-sm"
                     />
                   </div>
                   <textarea
@@ -578,7 +578,7 @@ const AdminAnnouncements = () => {
                     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleCompanyPost(e); }}
                     rows={4}
                     placeholder={canManageCompany ? `Message to selected company…` : `Message ${userData?.company} Company…`}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl p-4 text-slate-900 dark:text-white resize-none outline-none focus:border-yellow-500 transition-all"
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md p-4 text-slate-900 dark:text-white resize-none outline-none focus:border-yellow-500 transition-all"
                   />
 
                   {/* Attachment — PDF or image, optional */}
@@ -587,9 +587,9 @@ const AdminAnnouncements = () => {
                       <Paperclip size={10} /> Attach PDF or Image (optional)
                     </label>
                     {companyPdfFile ? (
-                      <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3">
+                      <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3">
                         {companyPdfFile.type.startsWith('image/') ? (
-                          <img src={companyPdfPreviewUrl || ''} alt="preview" className="h-10 w-10 object-cover rounded-lg shrink-0" />
+                          <img src={companyPdfPreviewUrl || ''} alt="preview" className="h-10 w-10 object-cover rounded-md shrink-0" />
                         ) : (
                           <FileText size={16} className="text-yellow-500 shrink-0" />
                         )}
@@ -599,7 +599,7 @@ const AdminAnnouncements = () => {
                         </button>
                       </div>
                     ) : (
-                      <label className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 rounded-2xl px-4 py-4 cursor-pointer hover:border-yellow-500/50 transition-all">
+                      <label className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 rounded-md px-4 py-4 cursor-pointer hover:border-yellow-500/50 transition-all">
                         <Paperclip size={16} className="text-slate-400 shrink-0" />
                         <span className="text-sm text-slate-400">Click to attach a PDF or image</span>
                         <input
@@ -625,7 +625,7 @@ const AdminAnnouncements = () => {
                   <button
                     type="submit"
                     disabled={!companyPostText.trim() || postingCompany || companyPdfProgress !== null || (canManageCompany && !selectedCompany)}
-                    className="w-full bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black py-4 rounded-xl uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2"
+                    className="w-full bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black py-4 rounded-md uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2"
                   >
                     <Send size={14} />
                     {companyPdfProgress !== null ? `Uploading… ${companyPdfProgress}%` : postingCompany ? 'Posting…' : 'Post Announcement'}
@@ -652,7 +652,7 @@ const AdminAnnouncements = () => {
                       : '';
                     const isExpired = post.expiresAt && post.expiresAt <= Date.now();
                     return (
-                      <div key={post.id} className={`bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border flex justify-between items-start hover:border-yellow-500/30 transition-all ${isExpired ? 'border-slate-300 dark:border-white/10 opacity-60' : 'border-slate-200 dark:border-white/5'}`}>
+                      <div key={post.id} className={`bg-slate-50 dark:bg-slate-950 p-5 rounded-md border flex justify-between items-start hover:border-yellow-500/30 transition-all ${isExpired ? 'border-slate-300 dark:border-white/10 opacity-60' : 'border-slate-200 dark:border-white/5'}`}>
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-2">
                             <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded border border-yellow-500/50 text-yellow-500 bg-white dark:bg-slate-900">{post.company}</span>

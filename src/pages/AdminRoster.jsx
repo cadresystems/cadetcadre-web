@@ -2043,12 +2043,12 @@ const AdminRoster = ({ hideHeader = false }) => {
                 </p>
               )}
               <div className="flex gap-3 mt-4">
-                <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
+                <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
                   Cancel
                 </button>
                 <button
                   onClick={handleDelete}
-                  className={`flex-1 py-3 rounded-xl text-white font-black text-xs uppercase transition-all ${
+                  className={`flex-1 py-3 rounded-md text-white font-black text-xs uppercase transition-all ${
                     canApproveDeletion
                       ? 'bg-red-500 hover:bg-red-600'
                       : 'bg-amber-500 hover:bg-amber-600'
@@ -2198,10 +2198,10 @@ const AdminRoster = ({ hideHeader = false }) => {
                 <strong>{graduateConf.fullName}</strong> will be permanently removed from the roster and all associated records will be deleted. <span className="text-rose-500 font-bold">This cannot be undone.</span>
               </p>
               <div className="flex gap-3">
-                <button onClick={() => setGraduateConf(null)} className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
+                <button onClick={() => setGraduateConf(null)} className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
                   Cancel
                 </button>
-                <button onClick={handleGraduate} disabled={graduating} className="flex-1 py-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs uppercase transition-all flex items-center justify-center gap-2 disabled:opacity-60">
+                <button onClick={handleGraduate} disabled={graduating} className="flex-1 py-3 rounded-md bg-rose-500 hover:bg-rose-600 text-white font-black text-xs uppercase transition-all flex items-center justify-center gap-2 disabled:opacity-60">
                   {graduating && <Loader2 size={12} className="animate-spin" />} Remove
                 </button>
               </div>
