@@ -253,11 +253,11 @@ const WinningColors = () => {
                             <h5 className="text-2xl font-display font-bold uppercase tracking-wide mt-2">{card.title}</h5>
                             <p className="text-xs font-bold text-white/80 mt-0.5">Color Base: {card.color}</p>
                           </div>
-                          <span className="text-3xl font-display font-bold bg-white/20 px-3 py-1 rounded-2xl">
+                          <span className="text-3xl font-display font-bold bg-white/20 px-3 py-1 rounded-md">
                             {card.score}
                           </span>
                         </div>
-                        <p className="text-xs font-medium leading-relaxed bg-black/10 p-3 rounded-xl border border-white/5 italic">
+                        <p className="text-xs font-medium leading-relaxed bg-black/10 p-3 rounded-md border border-white/5 italic">
                           "{card.description}"
                         </p>
                       </div>
@@ -265,12 +265,12 @@ const WinningColors = () => {
                       {/* Power badging based on lowest calculated total logic */}
                       <div className="mt-6 pt-4 border-t border-white/10">
                         {isPrimary && (
-                          <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider bg-yellow-500 text-slate-950 py-1.5 px-3 rounded-xl w-full justify-center shadow-lg">
+                          <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider bg-yellow-500 text-slate-950 py-1.5 px-3 rounded-md w-full justify-center shadow-lg">
                             <Star size={12} fill="currentColor" /> Present Color
                           </span>
                         )}
                         {isSecondary && (
-                          <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider bg-slate-300 text-slate-950 py-1.5 px-3 rounded-xl w-full justify-center">
+                          <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider bg-slate-300 text-slate-950 py-1.5 px-3 rounded-md w-full justify-center">
                             Backup Color
                           </span>
                         )}

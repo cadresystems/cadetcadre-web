@@ -21,6 +21,7 @@ import { useCompanies } from '../hooks/useCompanies';
 import { normalizeCompany } from '../utils/normalizeCompany';
 import ScrambleText from '../components/ScrambleText';
 import { usePerms } from '../lib/usePerms';
+import { ListSkeleton } from '../components/Skeleton';
 
 const UniformRequests = () => {
   const { companiesWithBattalion: COMPANIES } = useCompanies();
@@ -409,9 +410,7 @@ const UniformRequests = () => {
           </div>
 
           {!userProfile ? (
-            <div className="flex items-center justify-center py-24">
-              <Clock size={32} className="text-yellow-500 animate-spin" />
-            </div>
+            <ListSkeleton rows={3} />
           ) : requests.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
               <Shirt className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -435,7 +434,7 @@ const UniformRequests = () => {
                       </p>
                       {req.notes && <p className="text-xs text-slate-500 mt-1 italic">{req.notes}</p>}
                     </div>
-                    <span className={`text-[10px] font-black uppercase px-3 py-1.5 rounded-xl shrink-0 ${STATUS_COLORS[req.status] || STATUS_COLORS.Pending}`}>
+                    <span className={`text-[10px] font-black uppercase px-3 py-1.5 rounded-md shrink-0 ${STATUS_COLORS[req.status] || STATUS_COLORS.Pending}`}>
                       {req.status}
                     </span>
                   </div>
@@ -471,8 +470,8 @@ const UniformRequests = () => {
               <h3 className="text-xl font-display font-bold uppercase mb-2">Delete Record?</h3>
               <p className="text-slate-400 text-xs font-bold mb-6 uppercase tracking-tight">This action will permanently remove this logistics record.</p>
               <div className="flex gap-3">
-                <button onClick={() => setDeleteConfirm(null)} className="flex-1 py-3 rounded-xl bg-white/5 font-black uppercase text-[10px]">Cancel</button>
-                <button onClick={() => handleDelete(deleteConfirm)} className="flex-1 py-3 rounded-xl bg-red-600 font-black uppercase text-[10px]">Delete</button>
+                <button onClick={() => setDeleteConfirm(null)} className="flex-1 py-3 rounded-md bg-white/5 font-black uppercase text-[10px]">Cancel</button>
+                <button onClick={() => handleDelete(deleteConfirm)} className="flex-1 py-3 rounded-md bg-red-600 font-black uppercase text-[10px]">Delete</button>
               </div>
             </motion.div>
           </div>
@@ -514,7 +513,7 @@ const UniformRequests = () => {
           <button
             key={s}
             onClick={() => { setFilter(s); setFormRequestsTab(false); }}
-            className={`px-6 py-2 rounded-lg text-[10px] font-black uppercase transition-all ${!formRequestsTab && filter === s ? 'bg-yellow-500 text-slate-950' : 'text-slate-500 hover:text-slate-300'}`}
+            className={`px-6 py-2 rounded-md text-[10px] font-black uppercase transition-all ${!formRequestsTab && filter === s ? 'bg-yellow-500 text-slate-950' : 'text-slate-500 hover:text-slate-300'}`}
           >
             {s}
           </button>
@@ -600,7 +599,7 @@ const UniformRequests = () => {
                           <button
                             onClick={() => handleFormAction(req.id, 'approved')}
                             disabled={isBusy}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-500/10 text-green-400 hover:bg-green-500/20 text-[10px] font-black uppercase transition-all disabled:opacity-50"
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-green-500/10 text-green-400 hover:bg-green-500/20 text-[10px] font-black uppercase transition-all disabled:opacity-50"
                           >
                             {isBusy && actingOnForm?.action === 'approved'
                               ? <Clock size={11} className="animate-spin" />
@@ -610,7 +609,7 @@ const UniformRequests = () => {
                           <button
                             onClick={() => handleFormAction(req.id, 'declined')}
                             disabled={isBusy}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 text-slate-400 hover:bg-red-500/10 hover:text-red-400 text-[10px] font-black uppercase transition-all disabled:opacity-50"
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-white/5 text-slate-400 hover:bg-red-500/10 hover:text-red-400 text-[10px] font-black uppercase transition-all disabled:opacity-50"
                           >
                             {isBusy && actingOnForm?.action === 'declined'
                               ? <Clock size={11} className="animate-spin" />
@@ -624,7 +623,7 @@ const UniformRequests = () => {
                     {/* Roster linkage chip */}
                     <div className="pl-2 mb-3">
                       {req.rosterDocId ? (
-                        <div className="inline-flex items-center gap-1.5 bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-3 py-1.5">
+                        <div className="inline-flex items-center gap-1.5 bg-yellow-500/10 border border-yellow-500/20 rounded-md px-3 py-1.5">
                           <UserCheck size={11} className="text-yellow-500" />
                           <span className="text-[10px] font-black uppercase tracking-wider text-yellow-500">
                             {req.rosterName}
@@ -652,7 +651,7 @@ const UniformRequests = () => {
                         const displayAnswer = Array.isArray(answer) ? answer.join(', ') : (answer || '—');
                         if (!displayAnswer || displayAnswer === '—') return null;
                         return (
-                          <div key={question} className="bg-black/20 rounded-xl px-4 py-3 border border-white/5">
+                          <div key={question} className="bg-black/20 rounded-md px-4 py-3 border border-white/5">
                             <p className="text-[9px] font-black uppercase tracking-wider text-yellow-500 mb-1 truncate">{question}</p>
                             <p className="text-sm font-bold text-white leading-snug">{displayAnswer}</p>
                           </div>
@@ -682,7 +681,7 @@ const UniformRequests = () => {
               )}
             </div>
             
-            <div className="bg-black/20 rounded-xl p-4 mb-6 border border-white/5">
+            <div className="bg-black/20 rounded-md p-4 mb-6 border border-white/5">
               <p className="text-[10px] font-black uppercase text-yellow-500 mb-1">Item Info</p>
               <p className="text-sm font-bold text-slate-200">{req.item}</p>
               <div className="flex justify-between mt-3 pt-3 border-t border-white/5">
@@ -749,7 +748,7 @@ const UniformRequests = () => {
                   </label>
                   <input 
                     readOnly
-                    className="w-full bg-black/30 border border-white/5 p-3 rounded-xl text-sm outline-none text-slate-400 cursor-not-allowed"
+                    className="w-full bg-black/30 border border-white/5 p-3 rounded-md text-sm outline-none text-slate-400 cursor-not-allowed"
                     value={userProfile?.fullName || ''}
                     onChange={e => setFormData({...formData, issuedBy: e.target.value})}
                   />
@@ -768,7 +767,7 @@ const UniformRequests = () => {
                         <input
                           placeholder="Type full name..."
                           autoFocus
-                          className="flex-1 bg-black/50 border border-yellow-500/40 p-3 rounded-xl text-sm text-white outline-none focus:border-yellow-500"
+                          className="flex-1 bg-black/50 border border-yellow-500/40 p-3 rounded-md text-sm text-white outline-none focus:border-yellow-500"
                           value={formData.cadetName}
                           onChange={e => setFormData({ ...formData, cadetName: e.target.value, rosterDocId: null, linkedUid: null })}
                         />
@@ -784,7 +783,7 @@ const UniformRequests = () => {
                       </div>
                     ) : formData.rosterDocId ? (
                       /* Cadet selected from roster — show chip */
-                      <div className="flex items-center gap-2 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-xl">
+                      <div className="flex items-center gap-2 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-md">
                         <span className="flex-1 text-sm font-bold text-white">{formData.cadetName}</span>
                         <button
                           type="button"
@@ -801,7 +800,7 @@ const UniformRequests = () => {
                       <>
                         <input
                           placeholder="Search by name..."
-                          className="w-full bg-black/50 border border-white/10 p-3 rounded-xl text-sm text-white outline-none focus:border-yellow-500"
+                          className="w-full bg-black/50 border border-white/10 p-3 rounded-md text-sm text-white outline-none focus:border-yellow-500"
                           value={cadetSearch}
                           onChange={e => { setCadetSearch(e.target.value); setShowCadetResults(true); }}
                           onFocus={() => cadetSearch.length >= 1 && setShowCadetResults(true)}
@@ -814,7 +813,7 @@ const UniformRequests = () => {
                           aria-activedescendant={cadetCombo.activeId(cadetListId)}
                         />
                         {cadetListOpen && (
-                          <div id={cadetListId} role="listbox" aria-label="Matching cadets" className="absolute top-full left-0 right-0 z-50 bg-slate-800 border border-white/10 rounded-xl mt-1 max-h-52 overflow-y-auto shadow-2xl">
+                          <div id={cadetListId} role="listbox" aria-label="Matching cadets" className="absolute top-full left-0 right-0 z-50 bg-slate-800 border border-white/10 rounded-md mt-1 max-h-52 overflow-y-auto shadow-2xl">
                             {rosterResults.map((c, i) => (
                               <button
                                 key={c.id}
@@ -860,12 +859,12 @@ const UniformRequests = () => {
                       /* S4 assistants are locked to their own company */
                       <input
                         readOnly
-                        className="w-full bg-black/30 border border-white/5 p-3 rounded-xl text-sm text-slate-400 cursor-not-allowed"
+                        className="w-full bg-black/30 border border-white/5 p-3 rounded-md text-sm text-slate-400 cursor-not-allowed"
                         value={userProfile?.company || formData.company}
                       />
                     ) : (
                       <select
-                        className="w-full bg-black/50 border border-white/10 p-3 rounded-xl text-sm text-white"
+                        className="w-full bg-black/50 border border-white/10 p-3 rounded-md text-sm text-white"
                         value={formData.company}
                         onChange={e => setFormData({ ...formData, company: e.target.value || COMPANIES[0] || 'Alpha' })}
                       >
@@ -877,7 +876,7 @@ const UniformRequests = () => {
 
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-500 ml-1">Select Item</label>
-                  <select className="w-full bg-black/50 border border-white/10 p-3 rounded-xl text-sm text-white" value={formData.item || ''} onChange={e => setFormData({...formData, item: e.target.value || '', detail: ''})}>
+                  <select className="w-full bg-black/50 border border-white/10 p-3 rounded-md text-sm text-white" value={formData.item || ''} onChange={e => setFormData({...formData, item: e.target.value || '', detail: ''})}>
                     <option value="">Choose Supply...</option>
                     {Object.entries(supplyOptions).map(([cat, items]) => (
                       <optgroup key={cat} label={cat}>
@@ -890,7 +889,7 @@ const UniformRequests = () => {
                 {formData.item && formData.item !== "Unit Crest" && (
                   <motion.div initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="space-y-1">
                     <label className="text-[10px] font-black uppercase text-yellow-500 ml-1 flex items-center gap-1"><Target size={10}/> {getDetailLabel()}</label>
-                    <select className="w-full bg-black/50 border border-yellow-500/20 p-3 rounded-xl text-sm text-white focus:border-yellow-500" value={formData.detail || ''} onChange={e => setFormData({...formData, detail: e.target.value || ''})}>
+                    <select className="w-full bg-black/50 border border-yellow-500/20 p-3 rounded-md text-sm text-white focus:border-yellow-500" value={formData.detail || ''} onChange={e => setFormData({...formData, detail: e.target.value || ''})}>
                       <option value="">Select Option...</option>
                       {(detailOptions[formData.item] || detailOptions[Object.keys(supplyOptions).find(cat => supplyOptions[cat].includes(formData.item))])?.map(opt => (
                         <option key={opt} value={opt}>{opt}</option>
@@ -901,10 +900,10 @@ const UniformRequests = () => {
 
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-slate-500 ml-1">Logistics Notes</label>
-                  <textarea placeholder="Reason for issuance or size requests..." className="w-full h-24 bg-black/50 border border-white/10 p-3 rounded-xl text-sm outline-none" value={formData.notes || ''} onChange={e => setFormData({...formData, notes: e.target.value || ''})} />
+                  <textarea placeholder="Reason for issuance or size requests..." className="w-full h-24 bg-black/50 border border-white/10 p-3 rounded-md text-sm outline-none" value={formData.notes || ''} onChange={e => setFormData({...formData, notes: e.target.value || ''})} />
                 </div>
 
-                <button type="submit" className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-2xl hover:bg-yellow-400 transition-all shadow-xl shadow-yellow-500/10">
+                <button type="submit" className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-md hover:bg-yellow-400 transition-all shadow-xl shadow-yellow-500/10">
                   {canApprove ? "Log Request" : "Submit Request to S-4"}
                 </button>
               </form>

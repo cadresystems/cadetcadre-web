@@ -17,6 +17,7 @@ import {
   Clock, CheckCircle, XCircle, Plus, User, Calendar,
   Phone, ChevronDown, ChevronUp, Loader2, Award, Download, FileText,
 } from 'lucide-react';
+import { TableSkeleton } from '../components/Skeleton';
 
 const STATUS_STYLES = {
   pending:  'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
@@ -117,7 +118,7 @@ const SubmitForm = ({ userData, user, org, onDone }) => {
             min="0.1"
             step="0.5"
             placeholder="0.5"
-            className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-yellow-500 focus:border-transparent outline-none"
+            className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-yellow-500 focus:border-transparent outline-none"
           />
         </div>
         {field('Contact Person Name', 'contactName', 'text', true)}
@@ -128,7 +129,7 @@ const SubmitForm = ({ userData, user, org, onDone }) => {
       <button
         onClick={submit}
         disabled={saving}
-        className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+        className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-md transition-colors disabled:opacity-50"
       >
         {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
         Submit Hours
@@ -443,9 +444,7 @@ export default function AdminServiceHours({ hideHeader = false }) {
       {view === 'members' && canReview ? (
         <MemberTotals rows={summary} />
       ) : loading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 size={24} className="animate-spin text-yellow-500" />
-        </div>
+        <TableSkeleton rows={6} cols={4} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <Award size={32} className="mx-auto mb-3 opacity-40" />

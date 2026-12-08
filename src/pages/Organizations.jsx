@@ -18,10 +18,13 @@ import { useMyOrganizations, useIsSchoolAdmin, useOrgRoles, managesOrg, hoursRul
 import AdminPageHeader from '../components/AdminPageHeader';
 import { platformUrl } from '../lib/site';
 import { Users2, Plus, Loader2, Check, X, LogOut, Settings, Clock, ChevronDown, ChevronUp, ArrowRight, CalendarDays } from 'lucide-react';
+import { ListSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
+import AsyncButton from '../components/AsyncButton';
 
 const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl';
-const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-yellow-500 outline-none';
-const btn = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50';
+const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-yellow-500 outline-none';
+const btn = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-md transition-colors disabled:opacity-50';
 const JOIN_LABEL = { open: 'Anyone can join', request: 'Join by request', invite: 'Invite only' };
 
 function useSchoolOrganizations() {
@@ -89,7 +92,7 @@ export default function Organizations() {
 
       <section className="space-y-2">
         <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">My organizations</h2>
-        {loading ? <Loader2 className="animate-spin text-yellow-500" size={20} /> : (
+        {loading ? <ListSkeleton rows={2} /> : (
           mine.filter(o => o.membershipStatus !== 'left').length === 0
             ? <p className="text-sm text-slate-400">You haven't joined any yet.</p>
             : (
@@ -209,10 +212,19 @@ export function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }
     try { must(await fn()); } catch (e) { setErr(e.message); }
   };
   const setMember = (id, patch) => act(() => supabase.from('memberships').update(patch).eq('id', id));
-  const remove = (id) => act(() => supabase.from('memberships').delete().eq('id', id));
+  // Removing (or declining) a member hides them at once with an Undo toast;
+  // the membership is deleted 5 seconds later.
+  const { visible: visibleMembers, removeLater } = useUndoableDelete('memberships');
+  const remove = (m, verb = 'Removed') => removeLater(m, {
+    idField: 'membership_id',
+    message: `${verb} ${m.full_name || 'member'}`,
+    commit: async () => must(await supabase.from('memberships').delete().eq('id', m.membership_id)),
+    onError: (e) => setErr(e.message),
+  });
 
-  const pending = members.filter(m => m.status === 'pending');
-  const active = members.filter(m => m.status !== 'pending');
+  const shownMembers = visibleMembers(members, 'membership_id');
+  const pending = shownMembers.filter(m => m.status === 'pending');
+  const active = shownMembers.filter(m => m.status !== 'pending');
   const canTouch = (m) => isSchoolAdmin || (m.user_id !== user?.uid && levelOf(m.role) < myLevel);
 
   return (
@@ -235,8 +247,8 @@ export function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }
                     <div key={m.membership_id} className="flex items-center gap-2 text-sm">
                       <span className="flex-1 text-slate-700 dark:text-slate-300">{m.full_name}</span>
                       {canApprove && (<>
-                        <button className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-white`} onClick={() => setMember(m.membership_id, { status: 'active' })}><Check size={12} /> Approve</button>
-                        <button className={`${btn} bg-red-500 hover:bg-red-400 text-white`} onClick={() => remove(m.membership_id)}><X size={12} /> Decline</button>
+                        <AsyncButton className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-white`} spinnerSize={12} icon={<Check size={12} />} onClick={() => setMember(m.membership_id, { status: 'active' })}>Approve</AsyncButton>
+                        <button className={`${btn} bg-red-500 hover:bg-red-400 text-white`} onClick={() => remove(m, 'Declined')}><X size={12} /> Decline</button>
                       </>)}
                     </div>
                   ))}
@@ -256,7 +268,7 @@ export function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }
                             {myRoles.map(r => <option key={r.role} value={r.role}>{r.label}</option>)}
                           </select>
                         ) : <span className="text-xs text-slate-500">{m.role_label}</span>}
-                        {canRemove && <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => remove(m.membership_id)}>Remove</button>}
+                        {canRemove && <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => remove(m)}>Remove</button>}
                       </>
                     ) : <span className="text-xs text-slate-500">{m.role_label}</span>}
                   </div>

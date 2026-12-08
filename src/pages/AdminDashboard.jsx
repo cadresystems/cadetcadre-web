@@ -243,7 +243,7 @@ const AdminDashboard = () => {
                         ts.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
                       : '';
                     return (
-                      <div key={post.id} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-white/5">
+                      <div key={post.id} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-md border border-slate-100 dark:border-white/5">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           {isStaffOrS4 && (
                             <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded border border-yellow-500/50 text-yellow-500 bg-white dark:bg-slate-900 shrink-0">{post.company}</span>
@@ -276,23 +276,23 @@ const AdminDashboard = () => {
               <div className="space-y-3">
                 {/* Top stat tile — context-aware by role */}
                 {isStaffOrS4 ? (
-                  <div className="bg-white/20 backdrop-blur-md p-4 rounded-2xl border border-white/10 flex justify-between items-center">
+                  <div className="bg-white/20 backdrop-blur-md p-4 rounded-md border border-white/10 flex justify-between items-center">
                     <p className="text-[10px] font-black uppercase leading-none">Pending Uniform Requests</p>
                     <AnimatedNumber value={requestCount} className="text-2xl font-black tracking-tighter leading-none" />
                   </div>
                 ) : isCommander ? (
-                  <div className="bg-white/20 backdrop-blur-md p-4 rounded-2xl border border-white/10 flex justify-between items-center">
+                  <div className="bg-white/20 backdrop-blur-md p-4 rounded-md border border-white/10 flex justify-between items-center">
                     <p className="text-[10px] font-black uppercase leading-none">Cadets Pending Turn-In</p>
                     <AnimatedNumber value={s1PendingCount} className="text-2xl font-black tracking-tighter leading-none" />
                   </div>
                 ) : null}
-                <div className="bg-white/20 backdrop-blur-md p-4 rounded-2xl border border-white/10 flex justify-between items-center">
+                <div className="bg-white/20 backdrop-blur-md p-4 rounded-md border border-white/10 flex justify-between items-center">
                   <p className="text-[10px] font-black uppercase leading-none">Upcoming Events</p>
                   <AnimatedNumber value={events.length} className="text-2xl font-black tracking-tighter leading-none" />
                 </div>
               </div>
 
-              <Link to="/admin/stats" className="mt-4 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest bg-slate-950/10 hover:bg-slate-950/20 rounded-xl py-3 transition-all">
+              <Link to="/admin/stats" className="mt-4 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest bg-slate-950/10 hover:bg-slate-950/20 rounded-md py-3 transition-all">
                 View Full Stats <ChevronRight size={14} />
               </Link>
             </div>
@@ -302,7 +302,7 @@ const AdminDashboard = () => {
                 <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
                    <Calendar size={14} /> Upcoming Events
                 </h3>
-                <Link to="/events" className="text-yellow-500 p-1 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg transition-all">
+                <Link to="/events" className="text-yellow-500 p-1 hover:bg-slate-100 dark:hover:bg-white/5 rounded-md transition-all">
                   <ChevronRight size={16} />
                 </Link>
               </div>

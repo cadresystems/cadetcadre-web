@@ -8,7 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import { hasPermission } from '../lib/permissions';
 import { Link, Navigate } from 'react-router-dom';
-import { CalendarDays, Clock, Loader2, Users2 } from 'lucide-react';
+import { CalendarDays, Clock, Users2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { live } from '../lib/db';
 import { useActiveOrg } from '../contexts/OrgContext';
@@ -17,6 +17,7 @@ import { isJrotc } from '../lib/orgSwitch';
 import AdminPageHeader from '../components/AdminPageHeader';
 import PageLoader from '../platform/Loading';
 import { ManageOrg } from './Organizations';
+import { ListSkeleton } from '../components/Skeleton';
 
 const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl';
 
@@ -51,7 +52,7 @@ function useMembers(orgId) {
 
 const Shortcut = ({ to, icon: Icon, label, hint }) => (
   <Link to={to} className={`${card} p-4 flex items-center gap-3 hover:border-yellow-500/40 transition-colors`}>
-    <span className="w-9 h-9 rounded-lg bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 flex items-center justify-center shrink-0">
+    <span className="w-9 h-9 rounded-md bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 flex items-center justify-center shrink-0">
       <Icon size={18} />
     </span>
     <span className="min-w-0">
@@ -110,14 +111,14 @@ export default function ClubHome() {
           <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">Manage</h2>
           {row
             ? <ManageOrg key={row.id} org={row} me={club} roles={roles} isSchoolAdmin={isSchoolAdmin} defaultOpen />
-            : <Loader2 className="animate-spin text-yellow-500" size={20} />}
+            : <ListSkeleton rows={2} avatar={false} />}
         </section>
       ) : (
         <section className="space-y-2">
           <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">
             {memberWord} {members && `(${active.length})`}
           </h2>
-          {members === null ? <Loader2 className="animate-spin text-yellow-500" size={20} /> : (
+          {members === null ? <ListSkeleton rows={4} /> : (
             <div className={`${card} divide-y divide-slate-100 dark:divide-white/5`}>
               {active.map(m => (
                 <div key={m.membership_id} className="flex items-center gap-2 px-4 py-2 text-sm">

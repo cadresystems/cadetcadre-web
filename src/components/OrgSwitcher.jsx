@@ -58,7 +58,7 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
   };
 
   if (loading && !activeOrg) {
-    return <div className={`${collapsed ? 'lg:w-9' : ''} h-11 mb-3 rounded-xl bg-white/5 animate-pulse`} />;
+    return <div className={`${collapsed ? 'lg:w-9' : ''} h-11 mb-3 rounded-xl cc-skeleton cc-skeleton--navy`} />;
   }
 
   return (
@@ -122,7 +122,7 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
                 aria-selected={selected}
                 disabled={!usable}
                 onClick={() => pick(o)}
-                className={`w-full flex items-center gap-2.5 px-2 py-1.5 min-h-[44px] lg:min-h-0 rounded-lg text-left transition-colors ${
+                className={`w-full flex items-center gap-2.5 px-2 py-1.5 min-h-[44px] lg:min-h-0 rounded-md text-left transition-colors ${
                   selected ? 'bg-[#1B6CA8]/10' : usable ? 'hover:bg-slate-100 dark:hover:bg-white/5' : 'opacity-50 cursor-not-allowed'
                 }`}
               >
@@ -141,9 +141,9 @@ export default function OrgSwitcher({ collapsed = false, onNavigate = () => {} }
             <Link
               to="/admin/organizations"
               onClick={() => { setOpen(false); onNavigate(); }}
-              className="flex items-center gap-2.5 px-2 py-1.5 min-h-[44px] lg:min-h-0 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
+              className="flex items-center gap-2.5 px-2 py-1.5 min-h-[44px] lg:min-h-0 rounded-md text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
             >
-              <span className="w-7 h-7 rounded-lg border border-dashed border-slate-300 dark:border-white/20 flex items-center justify-center">
+              <span className="w-7 h-7 rounded-md border border-dashed border-slate-300 dark:border-white/20 flex items-center justify-center">
                 <Plus size={14} />
               </span>
               Join or browse clubs

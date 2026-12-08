@@ -119,13 +119,13 @@ const DatePicker = ({ value, onChange, placeholder = 'Pick a date', className })
           className="absolute top-full mt-2 left-0 z-[300] bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl p-4 w-72">
           {/* Month navigation */}
           <div className="flex items-center justify-between mb-3">
-            <button type="button" onClick={prevMonth} aria-label="Previous month" className="p-1.5 rounded-lg text-slate-400 hover:text-yellow-500 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
+            <button type="button" onClick={prevMonth} aria-label="Previous month" className="p-1.5 rounded-md text-slate-400 hover:text-yellow-500 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
               <ChevronLeft size={14} />
             </button>
             <span className="text-sm font-black uppercase tracking-wide text-slate-900 dark:text-white">
               {MONTHS[viewMonth]} {viewYear}
             </span>
-            <button type="button" onClick={nextMonth} aria-label="Next month" className="p-1.5 rounded-lg text-slate-400 hover:text-yellow-500 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
+            <button type="button" onClick={nextMonth} aria-label="Next month" className="p-1.5 rounded-md text-slate-400 hover:text-yellow-500 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
               <ChevronRight size={14} />
             </button>
           </div>
@@ -155,7 +155,7 @@ const DatePicker = ({ value, onChange, placeholder = 'Pick a date', className })
                   aria-current={isToday ? 'date' : undefined}
                   onFocus={() => ds && ds !== focusDate && setFocusDate(ds)}
                   onClick={() => day && selectDay(day)}
-                  className={`h-8 w-full rounded-lg text-[11px] font-bold transition-all
+                  className={`h-8 w-full rounded-md text-[11px] font-bold transition-all
                     ${!day ? 'invisible pointer-events-none' : ''}
                     ${isSel
                       ? 'bg-yellow-500 text-slate-950 font-black shadow-sm'

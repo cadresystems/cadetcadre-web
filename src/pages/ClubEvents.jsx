@@ -26,11 +26,15 @@ import {
   ClipboardCheck, KeyRound, X, Download, CheckCircle,
 } from 'lucide-react';
 import { KINDS, KIND_LABEL, STATUSES, STATUS_STYLE, STATUS_LABEL, eventTimes, isLive, localDate, localTime } from '../lib/clubEvents';
+import { ListSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
+import { useOptimistic } from '../hooks/useOptimistic';
+import AsyncButton from '../components/AsyncButton';
 
-const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-yellow-500 focus:border-transparent outline-none';
+const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-yellow-500 focus:border-transparent outline-none';
 const label = 'block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1';
 const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl';
-const btn = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50';
+const btn = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-md transition-colors disabled:opacity-50';
 
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -217,16 +221,22 @@ const MemberCheckin = ({ ev, myStatus }) => {
 const AttendanceSheet = ({ ev, members, records }) => {
   const [err, setErr] = useState('');
   const byUser = useMemo(() => Object.fromEntries(records.map(r => [r.user_id, r])), [records]);
-  const mark = async (userId, status) => {
+  // Optimistic: the status button lights up on tap; the save follows and a
+  // failure puts the old status back.
+  const opt = useOptimistic();
+  const statusOf = (userId) => opt.read(`${ev.id}:${userId}`, byUser[userId]?.status ?? null);
+  const mark = (userId, status) => {
     setErr('');
-    try {
-      const current = byUser[userId]?.status;
+    const current = byUser[userId]?.status ?? null;
+    const shown = statusOf(userId);
+    const next = shown === status ? null : status;
+    opt.set(`${ev.id}:${userId}`, current, next, async () => {
       const q = supabase.from('org_attendance');
       // Tap the marked status again to clear it. Only status can be updated.
-      if (current === status) must(await q.delete().eq('event_id', ev.id).eq('user_id', userId));
-      else if (current) must(await q.update({ status }).eq('event_id', ev.id).eq('user_id', userId));
-      else must(await q.insert({ event_id: ev.id, user_id: userId, status }));
-    } catch (e) { setErr(e.message); }
+      if (!next) { if (current) must(await q.delete().eq('event_id', ev.id).eq('user_id', userId)); }
+      else if (current) must(await q.update({ status: next }).eq('event_id', ev.id).eq('user_id', userId));
+      else must(await q.insert({ event_id: ev.id, user_id: userId, status: next }));
+    }, { errorMessage: 'Couldn\'t save attendance. Please try again.' });
   };
   const markRest = async (status) => {
     setErr('');
@@ -240,9 +250,9 @@ const AttendanceSheet = ({ ev, members, records }) => {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
         <span>{counts} · {members.length - records.filter(r => members.some(m => m.user_id === r.user_id)).length} not marked</span>
-        <button onClick={() => markRest('absent')} className="ml-auto underline hover:text-slate-700 dark:hover:text-slate-300">
+        <AsyncButton onClick={() => markRest('absent')} spinnerSize={12} className="ml-auto inline-flex items-center gap-1.5 underline hover:text-slate-700 dark:hover:text-slate-300 disabled:opacity-60">
           Mark the rest absent
-        </button>
+        </AsyncButton>
       </div>
       {err && <p className="text-xs text-red-500">{err}</p>}
       <ul className="divide-y divide-slate-100 dark:divide-white/5">
@@ -256,8 +266,8 @@ const AttendanceSheet = ({ ev, members, records }) => {
               </span>
               <div className="flex gap-1">
                 {STATUSES.map(([k, l, c]) => (
-                  <button key={k} onClick={() => mark(m.user_id, k)} title={l} aria-pressed={r?.status === k}
-                    className={`w-8 h-7 text-[11px] font-black rounded-md ${r?.status === k ? c : 'bg-slate-100 dark:bg-white/5 text-slate-500'}`}>
+                  <button key={k} onClick={() => mark(m.user_id, k)} title={l} aria-pressed={statusOf(m.user_id) === k}
+                    className={`w-8 h-7 text-[11px] font-black rounded-md transition-colors ${statusOf(m.user_id) === k ? c : 'bg-slate-100 dark:bg-white/5 text-slate-500'}`}>
                     {l[0]}
                   </button>
                 ))}
@@ -277,11 +287,13 @@ const EventCard = ({ ev, canManage, canEditEvents, members, records, myRecord, o
   const [err, setErr] = useState('');
   const liveNow = !ev.cancelled && ev.take_attendance && isLive(ev);
   const act = async (fn) => { setErr(''); try { must(await fn()); } catch (e) { setErr(e.message); } };
-  const remove = () => {
-    if (window.confirm(`Delete "${ev.title}" and its attendance?`)) {
-      act(() => supabase.from('org_events').delete().eq('id', ev.id));
-    }
-  };
+  // Hidden at once with an Undo toast; deleted (with its attendance) after 5 seconds.
+  const { removeLater } = useUndoableDelete('org_events');
+  const remove = () => removeLater(ev, {
+    message: `Deleted "${ev.title}"`,
+    commit: async () => must(await supabase.from('org_events').delete().eq('id', ev.id)),
+    onError: (e) => setErr(e.message),
+  });
 
   return (
     <div className={`${card} p-4 space-y-3 ${ev.cancelled ? 'opacity-60' : ''}`}>
@@ -317,10 +329,11 @@ const EventCard = ({ ev, canManage, canEditEvents, members, records, myRecord, o
           )}
           {canEditEvents && (<>
             <button onClick={onEdit} className={`${btn} bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300`}><Pencil size={12} /> Edit</button>
-            <button onClick={() => act(() => supabase.from('org_events').update({ cancelled: !ev.cancelled }).eq('id', ev.id))}
+            <AsyncButton onClick={() => act(() => supabase.from('org_events').update({ cancelled: !ev.cancelled }).eq('id', ev.id))}
+              spinnerSize={12} icon={ev.cancelled ? <RotateCcw size={12} /> : <Ban size={12} />}
               className={`${btn} bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300`}>
-              {ev.cancelled ? <><RotateCcw size={12} /> Restore</> : <><Ban size={12} /> Cancel</>}
-            </button>
+              {ev.cancelled ? 'Restore' : 'Cancel'}
+            </AsyncButton>
             <button onClick={remove} className={`${btn} text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10`}><Trash2 size={12} /> Delete</button>
           </>)}
           {err && <span className="text-xs text-red-500">{err}</span>}
@@ -453,9 +466,10 @@ export function ClubEventsPanel({ org }) {
   }, [att, orgId]);
 
   const now = Date.now();
+  const { visible: visibleEvents } = useUndoableDelete('org_events');
   const upcoming = evRows.filter(e => isLive(e, now) || new Date(e.starts_at).getTime() > now);
   const past = evRows.filter(e => !upcoming.includes(e)).reverse();
-  const shown = view === 'upcoming' ? upcoming : past;
+  const shown = visibleEvents(view === 'upcoming' ? upcoming : past);
 
   if (!org) return null;
 
@@ -485,7 +499,7 @@ export function ClubEventsPanel({ org }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div>
+        <ListSkeleton rows={4} />
       ) : view === 'totals' ? (
         <Totals org={org} rows={totalRows} canManage={canManage} />
       ) : shown.length === 0 ? (
@@ -524,7 +538,7 @@ export default function ClubEvents() {
         icon={CalendarDays}
       />
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div>
+        <ListSkeleton rows={4} />
       ) : org ? (
         <ClubEventsPanel key={org.id} org={org} />
       ) : (

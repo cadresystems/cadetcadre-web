@@ -6,6 +6,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { CheckCircle2, Circle, Megaphone, ClipboardCheck, AlertTriangle, Clock, FileText, ExternalLink } from 'lucide-react';
 import { ROLE_HIERARCHY } from '../constants';
 import PollDisplay from './PollDisplay';
+import { ListSkeleton, SkeletonBlock, SkeletonRegion } from './Skeleton';
+import { useOptimistic } from '../hooks/useOptimistic';
 
 const PRIORITY_COLOR = {
   high:   'text-rose-500',
@@ -37,7 +39,9 @@ const MyDuties = () => {
   const isBattalion = userLevel >= 70;
   const canToggle   = !!myCompany && !isBattalion;
 
-  const isCompletedByMe = (t) => t.completedByCompany?.[myCompany] === true;
+  // Optimistic: the check flips on tap; a failed save flips it back.
+  const opt = useOptimistic();
+  const isCompletedByMe = (t) => opt.read(`${t.id}:${myCompany}`, t.completedByCompany?.[myCompany] === true);
 
   // Filter to tasks assigned to this user's company + position
   const visibleTasks = leadershipTasks.filter(t => {
@@ -92,28 +96,27 @@ const MyDuties = () => {
     return () => { unsubTasks(); unsubAnnouncements(); };
   }, [role, myCompany, myPosition]);
 
-  const toggleTask = async (task) => {
+  const toggleTask = (task) => {
     if (!canToggle) return;
-    const done = task.completedByCompany?.[myCompany] === true;
-    try {
-      must(await supabase.rpc('set_leadership_task_company_done', {
-        task_id: task.id, company: myCompany, done: !done,
-      }));
-    } catch (err) {
-      console.error('Toggle failed:', err);
-    }
+    const server = task.completedByCompany?.[myCompany] === true;
+    const done = isCompletedByMe(task);
+    opt.set(`${task.id}:${myCompany}`, server, !done, async () => must(await supabase.rpc('set_leadership_task_company_done', {
+      task_id: task.id, company: myCompany, done: !done,
+    })));
   };
 
   const loading = loadingOrders || loadingTasks;
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 space-y-4">
-        <div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
-        <p className="text-slate-400 dark:text-slate-500 animate-pulse text-[10px] font-black uppercase tracking-[0.2em]">
-          Syncing HQ Transmissions...
-        </p>
-      </div>
+      <SkeletonRegion label="Loading your duties" className="space-y-10">
+        {[3, 2].map((rows, i) => (
+          <div key={i} className="space-y-4">
+            <SkeletonBlock className="h-3 w-40" />
+            <ListSkeleton rows={rows} />
+          </div>
+        ))}
+      </SkeletonRegion>
     );
   }
 

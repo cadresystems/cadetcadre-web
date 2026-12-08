@@ -139,14 +139,14 @@ const Announcements = () => {
                   <div className="mt-6 pt-5 border-t border-slate-100 dark:border-white/5">
                     {post.attachmentType === 'image' ? (
                       <a href={post.pdfUrl} target="_blank" rel="noopener noreferrer" className="block">
-                        <img src={post.pdfUrl} alt={post.title ? `Image attached to "${post.title}"` : 'Image attached to this announcement'} className="max-h-64 rounded-2xl object-cover" />
+                        <img src={post.pdfUrl} alt={post.title ? `Image attached to "${post.title}"` : 'Image attached to this announcement'} className="max-h-64 rounded-md object-cover" />
                       </a>
                     ) : (
                       <a
                         href={post.pdfUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2.5 bg-yellow-500/10 hover:bg-yellow-500/20 border border-yellow-500/20 text-yellow-600 dark:text-yellow-400 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all"
+                        className="inline-flex items-center gap-2.5 bg-yellow-500/10 hover:bg-yellow-500/20 border border-yellow-500/20 text-yellow-600 dark:text-yellow-400 px-4 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-all"
                       >
                         <FileText size={14} />
                         {post.pdfFileName || 'View Attachment'}

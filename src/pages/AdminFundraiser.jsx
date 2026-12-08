@@ -45,6 +45,7 @@ import { printRoster } from '../utils/printRoster';
 import DatePicker from '../components/DatePicker';
 import { exportCSV } from '../utils/exportCSV';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton, ListSkeleton, StatCardsSkeleton } from '../components/Skeleton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -806,9 +807,7 @@ const AdminFundraiser = () => {
 
   // ── Loading gate ──────────────────────────────────────────────────────────────
   if (authLoading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <Loader2 className="animate-spin text-yellow-500" size={40} />
-    </div>
+    <AdminPageSkeleton variant="stats" />
   );
 
   const liveFlags = toFlags(parseFloat(form.amount) || 0);
@@ -821,9 +820,7 @@ const AdminFundraiser = () => {
         <AdminPageHeader icon={DollarSign} title="Fundraiser" />
 
           {myDataLoading ? (
-            <div className="flex items-center justify-center py-24">
-              <Loader2 className="animate-spin text-yellow-500" size={32} />
-            </div>
+            <div className="space-y-6"><StatCardsSkeleton count={3} /><ListSkeleton rows={3} /></div>
           ) : (
             <>
               {/* Summary cards */}
@@ -1156,7 +1153,7 @@ const AdminFundraiser = () => {
           return (
           dataLoading ? (
             <div className="space-y-2">
-              {[1,2,3,4].map(n => <div key={n} className="h-14 bg-slate-100 dark:bg-slate-900/60 rounded-xl animate-pulse" />)}
+              {[1,2,3,4].map(n => <div key={n} className="h-14 rounded-xl cc-skeleton" />)}
             </div>
           ) : visibleEntries.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
@@ -1301,7 +1298,7 @@ const AdminFundraiser = () => {
 
           return dataLoading ? (
             <div className="space-y-2">
-              {[1,2,3,4,5].map(n => <div key={n} className="h-14 bg-slate-100 dark:bg-slate-900/60 rounded-xl animate-pulse" />)}
+              {[1,2,3,4,5].map(n => <div key={n} className="h-14 rounded-xl cc-skeleton" />)}
             </div>
           ) : visibleRoster.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
@@ -1369,13 +1366,13 @@ const AdminFundraiser = () => {
                       <div className="flex gap-2">
                         <button
                           onClick={handlePrintFundRoster}
-                          className="flex-1 flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 px-3 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all"
+                          className="flex-1 flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 px-3 py-2 rounded-md font-black text-[10px] uppercase tracking-widest transition-all"
                         >
                           <Printer size={11} /> Print PDF
                         </button>
                         <button
                           onClick={() => setShowPrintOptions(false)}
-                          className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-[10px] font-black uppercase transition-all"
+                          className="px-3 py-2 rounded-md bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-[10px] font-black uppercase transition-all"
                         >
                           <X size={11} />
                         </button>
@@ -1621,7 +1618,7 @@ const AdminFundraiser = () => {
                           </div>
                           {/* Bar: the container represents the full weekly goal */}
                           <div className="relative h-8">
-                            <div className="absolute inset-0 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden">
+                            <div className="absolute inset-0 bg-slate-100 dark:bg-slate-800 rounded-md overflow-hidden">
                               <div
                                 className="h-full bg-emerald-500 rounded-lg transition-all duration-500"
                                 style={{ width: `${fillPct}%` }}
@@ -1649,7 +1646,7 @@ const AdminFundraiser = () => {
                         </span>
                       </div>
                       {/* Bar: container = total goal; fill = raised; yellow marker = expected pace */}
-                      <div className="w-full h-10 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden relative">
+                      <div className="w-full h-10 bg-slate-100 dark:bg-slate-800 rounded-md overflow-hidden relative">
                         {myTotalGoalDollars > 0 && (
                           <div
                             className="h-full bg-emerald-500 rounded-lg transition-all duration-500"
@@ -1928,7 +1925,7 @@ const AdminFundraiser = () => {
                       min="0"
                       value={val}
                       onChange={e => setEditReqs(r => ({ ...r, [pos]: e.target.value }))}
-                      className="w-20 text-right bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-xs font-black text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-colors tabular-nums"
+                      className="w-20 text-right bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-md px-2 py-1.5 text-xs font-black text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-colors tabular-nums"
                     />
                     <span className="text-[9px] text-slate-400 w-10">flags</span>
                     <span className="text-[9px] text-slate-400 w-12 text-right">${(Number(val)||0)*2}</span>
@@ -1946,7 +1943,7 @@ const AdminFundraiser = () => {
                     min="0"
                     value={editDefaultReq}
                     onChange={e => setEditDefaultReq(e.target.value)}
-                    className="w-20 text-right bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-xs font-black text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-colors tabular-nums"
+                    className="w-20 text-right bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-md px-2 py-1.5 text-xs font-black text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-colors tabular-nums"
                   />
                   <span className="text-[9px] text-slate-400 w-10">flags</span>
                   <span className="text-[9px] text-slate-400 w-12 text-right">${(Number(editDefaultReq)||0)*2}</span>
@@ -1967,7 +1964,7 @@ const AdminFundraiser = () => {
               <button
                 onClick={handleMigrateOrderNumbers}
                 disabled={migrating || !!migrateResult}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-md text-xs font-black uppercase tracking-widest bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-50 transition-colors"
               >
                 {migrating ? <><Loader2 size={12} className="animate-spin" /> Migrating…</> : 'Run Migration'}
               </button>
@@ -2271,11 +2268,11 @@ const AdminFundraiser = () => {
               </p>
               <div className="flex gap-3">
                 <button onClick={() => setDeleteConf(null)}
-                  className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5">
+                  className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5">
                   Cancel
                 </button>
                 <button onClick={handleDelete}
-                  className="flex-1 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2">
+                  className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2">
                   <Ban size={13} /> Void
                 </button>
               </div>
@@ -2301,7 +2298,7 @@ const AdminFundraiser = () => {
 
 const SummaryCard = ({ icon, label, value }) => (
   <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-2xl p-4 flex items-center gap-3 shadow-sm">
-    <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-black/30 flex items-center justify-center shrink-0">{icon}</div>
+    <div className="w-10 h-10 rounded-md bg-slate-50 dark:bg-black/30 flex items-center justify-center shrink-0">{icon}</div>
     <div>
       <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">{label}</p>
       <p className="text-lg font-black text-slate-900 dark:text-white leading-tight">{value}</p>

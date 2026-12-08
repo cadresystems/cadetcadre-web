@@ -428,13 +428,13 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
               onClick={startBlank}
-              className="flex items-center gap-2 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-black uppercase text-xs tracking-widest px-6 py-3 rounded-xl transition-all border border-slate-200 dark:border-white/10"
+              className="flex items-center gap-2 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-black uppercase text-xs tracking-widest px-6 py-3 rounded-md transition-all border border-slate-200 dark:border-white/10"
             >
               <PenLine size={14} /> Create from Scratch
             </button>
             <button
               onClick={() => setPickerOpen(true)}
-              className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase text-xs tracking-widest px-6 py-3 rounded-xl transition-all shadow-lg shadow-yellow-500/20"
+              className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase text-xs tracking-widest px-6 py-3 rounded-md transition-all shadow-lg shadow-yellow-500/20"
             >
               <History size={14} /> Announce an Update
             </button>
@@ -465,7 +465,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
         {live && (
           <button
             onClick={handleToggle}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest transition-all ${
               isEnabled
                 ? 'bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-red-500'
                 : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
@@ -506,7 +506,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
                   value={form.version}
                   onChange={e => setField('version', e.target.value)}
                   placeholder="v1.8.2"
-                  className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
+                  className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
                 />
               </div>
               <div>
@@ -515,7 +515,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
                   value={form.date}
                   onChange={e => setField('date', e.target.value)}
                   placeholder="Oct 8"
-                  className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
+                  className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
                 />
               </div>
             </div>
@@ -525,7 +525,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
                 value={form.title}
                 onChange={e => setField('title', e.target.value)}
                 placeholder="What's New"
-                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
+                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
               />
             </div>
             <div>
@@ -534,7 +534,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
                 value={form.subtitle}
                 onChange={e => setField('subtitle', e.target.value)}
                 placeholder={`${BRAND.name} Portal`}
-                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
+                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
               />
             </div>
             <div>
@@ -543,7 +543,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
                 value={form.buttonLabel}
                 onChange={e => setField('buttonLabel', e.target.value)}
                 placeholder="Got It — Continue to Dashboard"
-                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
+                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-yellow-500"
               />
             </div>
           </div>

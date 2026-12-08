@@ -14,6 +14,7 @@ import {
   Calendar, Users, Loader2, ChevronRight, Minus,
 } from 'lucide-react';
 import { usePerms } from '../lib/usePerms';
+import { ListSkeleton, RowsSkeleton } from '../components/Skeleton';
 
 const STAFF_REVIEW_LEVEL = 70;
 const COMMAND_L = 45;
@@ -72,25 +73,25 @@ const CreateEventForm = ({ onDone }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Title <span className="text-red-500">*</span></label>
-          <input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="e.g. Drill Practice" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="e.g. Drill Practice" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Type</label>
-          <select value={form.type} onChange={e=>set('type',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500">
+          <select value={form.type} onChange={e=>set('type',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500">
             {EVENT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Date <span className="text-red-500">*</span></label>
-          <input type="date" value={form.date} onChange={e=>set('date',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input type="date" value={form.date} onChange={e=>set('date',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Notes</label>
-          <input value={form.notes} onChange={e=>set('notes',e.target.value)} placeholder="Optional" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.notes} onChange={e=>set('notes',e.target.value)} placeholder="Optional" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
       </div>
       {err && <p className="text-xs text-red-500">{err}</p>}
-      <button onClick={submit} disabled={saving} className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50">
+      <button onClick={submit} disabled={saving} className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-md transition-colors disabled:opacity-50">
         {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
         Create Session
       </button>
@@ -150,9 +151,7 @@ const SessionCard = ({ session, canEdit }) => {
       {expanded && (
         <div className="border-t border-slate-100 dark:border-white/5">
           {roster.length === 0 ? (
-            <div className="flex justify-center py-6">
-              <Loader2 size={18} className="animate-spin text-yellow-500" />
-            </div>
+            <RowsSkeleton rows={4} />
           ) : (
             <>
               <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5">
@@ -280,9 +279,7 @@ export default function AdminAttendance({ hideHeader = false }) {
       {showForm && <CreateEventForm onDone={() => setShowForm(false)} />}
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 size={24} className="animate-spin text-yellow-500" />
-        </div>
+        <ListSkeleton rows={4} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <ClipboardList size={32} className="mx-auto mb-3 opacity-40" />

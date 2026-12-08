@@ -45,6 +45,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import { groupByLet } from '../utils/groupByLet';
 import DatePicker from './DatePicker';
 import { usePerms } from '../lib/usePerms';
+import { RowsSkeleton } from './Skeleton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -364,20 +365,20 @@ function ECOtherForm({ disabled, remaining, onAdd }) {
         onChange={e => setReason(e.target.value)}
         onKeyDown={e => e.key === 'Enter' && handleAdd()}
         placeholder="Reason / description…"
-        className="w-full bg-slate-800 border border-white/10 focus:border-yellow-500/40 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-600 outline-none transition-colors"
+        className="w-full bg-slate-800 border border-white/10 focus:border-yellow-500/40 rounded-md px-3 py-2 text-sm text-white placeholder-slate-600 outline-none transition-colors"
       />
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setPts(p => Math.max(1, p - 1))} className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-white font-black flex items-center justify-center transition-all">−</button>
+          <button type="button" onClick={() => setPts(p => Math.max(1, p - 1))} className="w-7 h-7 rounded-md bg-white/5 hover:bg-white/10 text-white font-black flex items-center justify-center transition-all">−</button>
           <span className="w-8 text-center font-black text-white tabular-nums">{pts}</span>
-          <button type="button" onClick={() => setPts(p => Math.min(remaining, p + 1))} className="w-7 h-7 rounded-lg bg-yellow-500/20 hover:bg-yellow-500/40 text-yellow-400 font-black flex items-center justify-center transition-all">+</button>
+          <button type="button" onClick={() => setPts(p => Math.min(remaining, p + 1))} className="w-7 h-7 rounded-md bg-yellow-500/20 hover:bg-yellow-500/40 text-yellow-400 font-black flex items-center justify-center transition-all">+</button>
           <span className="text-[10px] text-slate-500">pt{pts !== 1 ? 's' : ''}</span>
         </div>
         <button
           type="button"
           disabled={!canAdd}
           onClick={handleAdd}
-          className="ml-auto px-4 py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-30 text-slate-950 text-xs font-black rounded-xl transition-colors"
+          className="ml-auto px-4 py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-30 text-slate-950 text-xs font-black rounded-md transition-colors"
         >Add</button>
       </div>
     </div>
@@ -1694,12 +1695,12 @@ ${nomHtml}
                     value={cat.label}
                     onChange={e => handleRenameCat(cat.id, e.target.value)}
                     onBlur={() => saveDraft()}
-                    className="flex-1 bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
+                    className="flex-1 bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-3 py-1.5 text-xs text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
                   />
                   <button
                     onClick={() => handleRemoveCat(cat.id)}
                     title="Remove category"
-                    className="shrink-0 p-1.5 rounded-lg text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
+                    className="shrink-0 p-1.5 rounded-md text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
                   >
                     <X size={12} />
                   </button>
@@ -1714,12 +1715,12 @@ ${nomHtml}
                 onChange={e => setDraftCatInput(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleAddCat()}
                 placeholder="New category name…"
-                className="flex-1 bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
+                className="flex-1 bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
               />
               <button
                 onClick={handleAddCat}
                 disabled={!draftCatInput.trim()}
-                className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-lg transition-colors"
+                className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-md transition-colors"
               >
                 Add
               </button>
@@ -1771,7 +1772,7 @@ ${nomHtml}
                   Custom — confirmed manually at promotion time
                 </p>
                 {(draftEligReqs.custom || []).map(req => (
-                  <div key={req.id} className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-white/5">
+                  <div key={req.id} className="flex items-start gap-2 p-2.5 rounded-md bg-slate-50 dark:bg-white/5">
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight">{req.label}</p>
                       {req.description && <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">{req.description}</p>}
@@ -1799,13 +1800,13 @@ ${nomHtml}
                 value={draftCustomReqForm.label}
                 onChange={e => setDraftCustomReqForm(f => ({ ...f, label: e.target.value }))}
                 placeholder="Requirement label…"
-                className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
+                className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
               />
               <input
                 value={draftCustomReqForm.description}
                 onChange={e => setDraftCustomReqForm(f => ({ ...f, description: e.target.value }))}
                 placeholder="Optional description…"
-                className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
+                className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
               />
               <button
                 type="button"
@@ -1817,7 +1818,7 @@ ${nomHtml}
                   setDraftCustomReqForm({ label: '', description: '' });
                   saveDraft(undefined, next);
                 }}
-                className="w-full py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-lg transition-colors"
+                className="w-full py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-md transition-colors"
               >
                 Add
               </button>
@@ -1848,7 +1849,7 @@ ${nomHtml}
                     <button
                       key={pos}
                       onClick={() => { setDraftPosReqPos(pos); setDraftPosReqInput(''); }}
-                      className={`w-full text-left px-3 py-2 rounded-xl text-xs transition-all flex items-center justify-between gap-2 ${
+                      className={`w-full text-left px-3 py-2 rounded-md text-xs transition-all flex items-center justify-between gap-2 ${
                         active
                           ? 'bg-yellow-500 text-slate-950 font-black'
                           : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5'
@@ -1917,11 +1918,11 @@ ${nomHtml}
                               const next = updatePosReqItem(draftPosReqPos, i, e.target.value);
                               handleSaveDraft(undefined, undefined, next);
                             }}
-                            className="flex-1 text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border border-transparent focus:border-yellow-500/40 px-3 py-1.5 rounded-lg outline-none transition-colors"
+                            className="flex-1 text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border border-transparent focus:border-yellow-500/40 px-3 py-1.5 rounded-md outline-none transition-colors"
                           />
                           <button
                             onClick={() => removePosReqItem(draftPosReqPos, i)}
-                            className="shrink-0 p-1.5 rounded-lg text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
+                            className="shrink-0 p-1.5 rounded-md text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
                             title="Remove"
                           >
                             <X size={11} />
@@ -1938,12 +1939,12 @@ ${nomHtml}
                       onChange={e => setDraftPosReqInput(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && addPosReqItem()}
                       placeholder="Add a requirement…"
-                      className="flex-1 bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
+                      className="flex-1 bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
                     />
                     <button
                       onClick={addPosReqItem}
                       disabled={!draftPosReqInput.trim()}
-                      className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-lg transition-colors"
+                      className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-md transition-colors"
                     >
                       Add
                     </button>
@@ -1958,7 +1959,7 @@ ${nomHtml}
                       onBlur={() => handleSaveDraft(undefined, undefined, draftPosReqs)}
                       rows={2}
                       placeholder="Any special notes for this position…"
-                      className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors resize-none leading-relaxed"
+                      className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors resize-none leading-relaxed"
                     />
                   </div>
                 </>
@@ -2177,7 +2178,7 @@ ${nomHtml}
                   min={0} max={TOTAL_MAX}
                   value={minScore}
                   onChange={e => setMinScore(Math.max(0, parseInt(e.target.value) || 0))}
-                  className="w-20 bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-colors text-center"
+                  className="w-20 bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-md px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-colors text-center"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -2187,13 +2188,13 @@ ${nomHtml}
                   min={0} max={TOTAL_MAX}
                   value={maxScore}
                   onChange={e => setMaxScore(Math.min(TOTAL_MAX, parseInt(e.target.value) || TOTAL_MAX))}
-                  className="w-20 bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-colors text-center"
+                  className="w-20 bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-md px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-colors text-center"
                 />
               </div>
               <select
                 value={companyFil}
                 onChange={e => setCompanyFil(e.target.value)}
-                className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 outline-none"
+                className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-md px-2 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 outline-none"
               >
                 <option value="all">All Companies</option>
                 {companies.map(c => <option key={c} value={c}>{c}</option>)}
@@ -2204,7 +2205,7 @@ ${nomHtml}
           {/* Group by LET — available to all users */}
           <button
             onClick={() => setGroupLet(g => !g)}
-            className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg border transition-all ${
+            className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-md border transition-all ${
               groupLet
                 ? 'bg-yellow-500 border-yellow-500 text-slate-950'
                 : 'border-blue-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-white/20'
@@ -2589,14 +2590,14 @@ ${nomHtml}
                             <button
                               onClick={() => testDecrEC(opt.id)}
                               disabled={count === 0}
-                              className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-30 text-white font-black text-lg flex items-center justify-center transition-all"
+                              className="w-8 h-8 rounded-md bg-white/5 hover:bg-white/10 disabled:opacity-30 text-white font-black text-lg flex items-center justify-center transition-all"
                             >−</button>
                             <span className="w-6 text-center font-black text-white tabular-nums text-sm">{count}</span>
                             <button
                               onClick={() => testIncrEC(opt.id)}
                               disabled={atCap || atTotal}
                               title={atCap ? `Max ${opt.cap} for this item` : atTotal ? 'EC cap reached' : ''}
-                              className="w-8 h-8 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/40 disabled:opacity-30 text-yellow-400 font-black text-lg flex items-center justify-center transition-all"
+                              className="w-8 h-8 rounded-md bg-yellow-500/20 hover:bg-yellow-500/40 disabled:opacity-30 text-yellow-400 font-black text-lg flex items-center justify-center transition-all"
                             >+</button>
                           </div>
                         </div>
@@ -2686,7 +2687,7 @@ ${nomHtml}
                     {/* Reveal toggle */}
                     <button
                       onClick={testToggleReveal}
-                      className="absolute top-3 right-3 text-slate-500 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-white/5"
+                      className="absolute top-3 right-3 text-slate-500 hover:text-white transition-colors p-1.5 rounded-md hover:bg-white/5"
                       title={testMode.revealed ? 'Hide score' : 'Reveal score'}
                     >
                       {testMode.revealed ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -2768,10 +2769,7 @@ ${nomHtml}
         {/* Score table */}
         <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-3xl shadow-sm overflow-hidden">
           {scores.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-yellow-500 mx-auto" />
-              <p className="text-slate-400 text-xs font-bold mt-4 uppercase tracking-widest">Loading cadets…</p>
-            </div>
+            <RowsSkeleton rows={6} />
           ) : displayScores.length === 0 ? (
             <div className="text-center py-16">
               <p className="text-slate-400 font-black uppercase tracking-widest text-sm">No cadets match the current filters</p>
@@ -3362,7 +3360,7 @@ ${nomHtml}
                       <button
                         key={pos}
                         onClick={() => { setPosReqPos(pos); setPosReqInput(''); setPosReqDutiesInput(''); setPosReqEditorTab('requirements'); }}
-                        className={`w-full text-left px-3 py-2 rounded-xl text-xs transition-all flex items-center justify-between gap-2 ${
+                        className={`w-full text-left px-3 py-2 rounded-md text-xs transition-all flex items-center justify-between gap-2 ${
                           active ? 'bg-yellow-500 text-slate-950 font-black' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5'
                         }`}
                       >
@@ -3382,13 +3380,13 @@ ${nomHtml}
               <div className="md:col-span-2 md:pl-5 space-y-5">
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-black text-slate-900 dark:text-white">{posReqPos}</p>
-                  <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 rounded-xl p-1">
+                  <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 rounded-md p-1">
                     {[{ id: 'requirements', label: 'Requirements' }, { id: 'knowledge', label: 'Knowledge' }].map(tab => (
                       <button
                         key={tab.id}
                         type="button"
                         onClick={() => setPosReqEditorTab(tab.id)}
-                        className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
+                        className={`px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider transition-all ${
                           posReqEditorTab === tab.id
                             ? 'bg-yellow-500 text-slate-950'
                             : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
@@ -3474,7 +3472,7 @@ ${nomHtml}
                                       placeholder="—"
                                       value={counts[cat.id] ?? ''}
                                       onChange={e => setReq(cat.id, e.target.value)}
-                                      className="w-10 bg-slate-800 border border-white/10 focus:border-yellow-500/50 rounded-lg px-1.5 py-1 text-xs text-white placeholder-slate-600 outline-none text-center tabular-nums transition-colors"
+                                      className="w-10 bg-slate-800 border border-white/10 focus:border-yellow-500/50 rounded-md px-1.5 py-1 text-xs text-white placeholder-slate-600 outline-none text-center tabular-nums transition-colors"
                                     />
                                     <span className="text-[9px] text-slate-500 font-bold">/</span>
                                     <input
@@ -3483,7 +3481,7 @@ ${nomHtml}
                                       placeholder="—"
                                       value={totals[cat.id] ?? ''}
                                       onChange={e => setTotal(cat.id, e.target.value)}
-                                      className="w-10 bg-slate-800 border border-white/10 focus:border-yellow-500/50 rounded-lg px-1.5 py-1 text-xs text-white placeholder-slate-600 outline-none text-center tabular-nums transition-colors"
+                                      className="w-10 bg-slate-800 border border-white/10 focus:border-yellow-500/50 rounded-md px-1.5 py-1 text-xs text-white placeholder-slate-600 outline-none text-center tabular-nums transition-colors"
                                     />
                                   </div>
                                 )}
@@ -3555,9 +3553,9 @@ ${nomHtml}
                             value={item}
                             onChange={e => updateItem(i, e.target.value)}
                             onBlur={e => saveReqs(updateItem(i, e.target.value))}
-                            className="flex-1 text-xs bg-slate-50 dark:bg-slate-800 border border-transparent focus:border-yellow-500/40 px-3 py-1.5 rounded-lg outline-none transition-colors text-slate-700 dark:text-slate-300"
+                            className="flex-1 text-xs bg-slate-50 dark:bg-slate-800 border border-transparent focus:border-yellow-500/40 px-3 py-1.5 rounded-md outline-none transition-colors text-slate-700 dark:text-slate-300"
                           />
-                          <button onClick={() => removeItem(i)} className="shrink-0 p-1.5 rounded-lg text-slate-300 dark:text-slate-600 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all">
+                          <button onClick={() => removeItem(i)} className="shrink-0 p-1.5 rounded-md text-slate-300 dark:text-slate-600 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all">
                             <X size={11} />
                           </button>
                         </div>
@@ -3570,9 +3568,9 @@ ${nomHtml}
                       onChange={e => setPosReqInput(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && addItem()}
                       placeholder="Add a requirement…"
-                      className="flex-1 bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
+                      className="flex-1 bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
                     />
-                    <button onClick={addItem} disabled={!posReqInput.trim()} className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-lg transition-colors">Add</button>
+                    <button onClick={addItem} disabled={!posReqInput.trim()} className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-md transition-colors">Add</button>
                   </div>
                 </div>
 
@@ -3596,9 +3594,9 @@ ${nomHtml}
                             value={duty}
                             onChange={e => updateDuty(i, e.target.value)}
                             onBlur={e => saveReqs(updateDuty(i, e.target.value))}
-                            className="flex-1 text-xs bg-slate-50 dark:bg-slate-800 border border-transparent focus:border-yellow-500/40 px-3 py-1.5 rounded-lg outline-none transition-colors text-slate-700 dark:text-slate-300"
+                            className="flex-1 text-xs bg-slate-50 dark:bg-slate-800 border border-transparent focus:border-yellow-500/40 px-3 py-1.5 rounded-md outline-none transition-colors text-slate-700 dark:text-slate-300"
                           />
-                          <button onClick={() => removeDuty(i)} className="shrink-0 p-1.5 rounded-lg text-slate-300 dark:text-slate-600 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all">
+                          <button onClick={() => removeDuty(i)} className="shrink-0 p-1.5 rounded-md text-slate-300 dark:text-slate-600 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all">
                             <X size={11} />
                           </button>
                         </div>
@@ -3611,9 +3609,9 @@ ${nomHtml}
                       onChange={e => setPosReqDutiesInput(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && addDuty()}
                       placeholder="Add a duty…"
-                      className="flex-1 bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
+                      className="flex-1 bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
                     />
-                    <button onClick={addDuty} disabled={!posReqDutiesInput.trim()} className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-lg transition-colors">Add</button>
+                    <button onClick={addDuty} disabled={!posReqDutiesInput.trim()} className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-md transition-colors">Add</button>
                   </div>
                 </div>
 
@@ -3626,7 +3624,7 @@ ${nomHtml}
                     onBlur={() => saveReqs(posReqs)}
                     rows={2}
                     placeholder="Any proctor notes for this position…"
-                    className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors resize-none leading-relaxed"
+                    className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors resize-none leading-relaxed"
                   />
                 </div>
               </>}
@@ -3671,7 +3669,7 @@ ${nomHtml}
 
             <div className="space-y-4 mb-6">
               {/* Categories preview */}
-              <div className="bg-blue-50/50 dark:bg-slate-800 rounded-2xl p-4">
+              <div className="bg-blue-50/50 dark:bg-slate-800 rounded-md p-4">
                 <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-2">
                   11 Scoring Categories (100 pts each) = 1100 base + Up to 100 Extra Credit
                 </p>
@@ -3690,7 +3688,7 @@ ${nomHtml}
                   value={createForm.title}
                   onChange={e => setCreateForm(f => ({ ...f, title: e.target.value }))}
                   placeholder="e.g., Fall 2026 Promotion Board"
-                  className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-yellow-500/40 transition-colors"
+                  className="w-full bg-blue-50/50 dark:bg-slate-800 border border-blue-100 dark:border-white/5 rounded-md px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-yellow-500/40 transition-colors"
                 />
               </div>
 
@@ -3702,7 +3700,7 @@ ${nomHtml}
                 />
               </div>
 
-              <div className="p-3 bg-amber-50 dark:bg-amber-500/5 border border-amber-200 dark:border-amber-500/20 rounded-xl">
+              <div className="p-3 bg-amber-50 dark:bg-amber-500/5 border border-amber-200 dark:border-amber-500/20 rounded-md">
                 <p className="text-[10px] font-bold text-amber-700 dark:text-amber-400">
                   This creates a <strong>draft</strong> — companies won't see it yet. After creating, you can rename the board, change the date, and edit categories. Click <em>Open to Companies</em> when it's ready.
                 </p>
@@ -3712,14 +3710,14 @@ ${nomHtml}
             <div className="flex gap-3">
               <button
                 onClick={() => setShowCreate(false)}
-                className="flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-blue-50/50 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors border border-blue-100 dark:border-white/5"
+                className="flex-1 py-3 rounded-md text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-blue-50/50 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors border border-blue-100 dark:border-white/5"
               >
                 Cancel
               </button>
               <button
                 onClick={handleCreateBoard}
                 disabled={!createForm.title.trim() || !createForm.boardDate || creating}
-                className="flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider bg-yellow-500 hover:bg-yellow-400 text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="flex-1 py-3 rounded-md text-xs font-black uppercase tracking-wider bg-yellow-500 hover:bg-yellow-400 text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {creating ? 'Creating…' : 'Create Draft →'}
               </button>

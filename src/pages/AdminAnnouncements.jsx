@@ -17,6 +17,8 @@ import PollDisplay from '../components/PollDisplay';
 import FormCompose from '../components/FormCompose';
 import FormDisplay from '../components/FormDisplay';
 import { usePerms } from '../lib/usePerms';
+import { RowsSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 const AdminAnnouncements = () => {
   const { user, userData, role } = useAuth();
@@ -31,10 +33,12 @@ const AdminAnnouncements = () => {
   const [sent, setSent]           = useState(false);
   const [emailStats, setEmailStats] = useState(null);
   const [existingAnnouncements, setExistingAnnouncements] = useState([]);
+  const [announcementsLoaded, setAnnouncementsLoaded] = useState(false);
   const fileInputRef = useRef(null);
 
   const userPower = ROLE_HIERARCHY[role] || 1;
-  const [deleteConfirm, setDeleteConfirm] = useState(null); // { id, issuerLevel }
+  const { visible: visibleAnnouncements, removeLater: removeAnnouncement } = useUndoableDelete('announcements');
+  const { visible: visibleCompanyPosts, removeLater: removeCompanyPost } = useUndoableDelete('company_announcements');
   const [toast, setToast] = useState(null);
   const [poll, setPoll]               = useState(null); // global broadcast poll
   const [companyPoll, setCompanyPoll] = useState(null); // company post poll
@@ -43,6 +47,7 @@ const AdminAnnouncements = () => {
 
   // Company announcements
   const [companyPosts,       setCompanyPosts]       = useState([]);
+  const [companyLoaded,      setCompanyLoaded]      = useState(false);
   const [companyPostText,    setCompanyPostText]    = useState('');
   const [companyTitle,       setCompanyTitle]       = useState('');
   const [postingCompany,     setPostingCompany]     = useState(false);
@@ -70,7 +75,8 @@ const AdminAnnouncements = () => {
       () => schoolQuery(sid => supabase.from('announcements').select('*')
         .eq('school_id', sid).order('timestamp', { ascending: false })),
       ['announcements'],
-      rows => setExistingAnnouncements(announcementsFromRows(rows)),
+      rows => { setExistingAnnouncements(announcementsFromRows(rows)); setAnnouncementsLoaded(true); },
+      () => setAnnouncementsLoaded(true),
     );
   }, []);
 
@@ -87,7 +93,8 @@ const AdminAnnouncements = () => {
         .filter(p => userPower >= STAFF_LEVEL || (!p.expiresAt || p.expiresAt > now))
         .filter(p => userPower >= STAFF_LEVEL || p.company === userData.company);
       setCompanyPosts(filtered);
-    }, () => {});
+      setCompanyLoaded(true);
+    }, () => setCompanyLoaded(true));
   }, [userData, userPower]);
 
   useEffect(() => {
@@ -203,9 +210,12 @@ const AdminAnnouncements = () => {
     finally { setPostingCompany(false); }
   };
 
-  const handleDeleteCompanyPost = async (postId, postIssuerLevel) => {
-    if (userPower < postIssuerLevel && userPower < STAFF_LEVEL) return;
-    try { must(await supabase.from('company_announcements').delete().eq('id', postId)); } catch (err) { console.error(err); }
+  const handleDeleteCompanyPost = (post) => {
+    if (userPower < post.issuerLevel && userPower < STAFF_LEVEL) return;
+    removeCompanyPost(post, {
+      message: `Deleted ${post.company} post`,
+      commit: async () => must(await supabase.from('company_announcements').delete().eq('id', post.id)),
+    });
   };
 
   const handleBroadcast = async (e) => {
@@ -323,31 +333,25 @@ const AdminAnnouncements = () => {
     }
   };
 
-  const requestDelete = (id, issuerLevel) => {
-    if (userPower < issuerLevel) {
+  // Deleting hides the broadcast at once and shows an Undo toast; it is
+  // removed from the server 5 seconds later unless undone.
+  const requestDelete = (item) => {
+    if (userPower < item.issuerLevel) {
       showToast('error', 'Priority Restriction: Cannot delete a broadcast from a superior officer.');
       return;
     }
-    setDeleteConfirm({ id, issuerLevel });
-  };
-
-  const handleDelete = async () => {
-    if (!deleteConfirm) return;
-    try {
-      must(await supabase.from('announcements').delete().eq('id', deleteConfirm.id));
-      setDeleteConfirm(null);
-      showToast('success', 'Broadcast removed.');
-      writeLog({
-        type: 'announcement', action: 'delete',
-        description: `Deleted broadcast`,
-        userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId: deleteConfirm.id,
-      });
-    } catch (err) {
-      console.error("Delete error:", err);
-      setDeleteConfirm(null);
-      showToast('error', 'Delete failed — you may not have permission.');
-    }
+    removeAnnouncement(item, {
+      message: `Deleted "${item.title || 'broadcast'}"`,
+      commit: async () => {
+        must(await supabase.from('announcements').delete().eq('id', item.id));
+        writeLog({
+          type: 'announcement', action: 'delete',
+          description: `Deleted broadcast`,
+          userId: user?.uid || '', userFullName: userData?.fullName || '',
+          userRole: role || '', targetId: item.id,
+        });
+      },
+    });
   };
 
   const canGlobalBroadcast = canPost && userPower >= STAFF_LEVEL;
@@ -373,12 +377,12 @@ const AdminAnnouncements = () => {
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   placeholder="Announcement title…"
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-all text-sm"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-all text-sm"
                 />
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Details</label>
-                <textarea required value={text} onChange={(e) => setText(e.target.value)} className="w-full h-32 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl p-4 text-slate-900 dark:text-white resize-none outline-none focus:border-yellow-500 transition-all" placeholder="Enter broadcast details..." />
+                <textarea required value={text} onChange={(e) => setText(e.target.value)} className="w-full h-32 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md p-4 text-slate-900 dark:text-white resize-none outline-none focus:border-yellow-500 transition-all" placeholder="Enter broadcast details..." />
               </div>
 
               {/* Expiry date — optional */}
@@ -404,9 +408,9 @@ const AdminAnnouncements = () => {
                   <Paperclip size={10} /> Attach PDF or Image (optional)
                 </label>
                 {pdfFile ? (
-                  <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3">
+                  <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3">
                     {pdfFile.type.startsWith('image/') ? (
-                      <img src={pdfPreviewUrl || ''} alt="Attachment preview" className="h-10 w-10 object-cover rounded-lg shrink-0" />
+                      <img src={pdfPreviewUrl || ''} alt="Attachment preview" className="h-10 w-10 object-cover rounded-md shrink-0" />
                     ) : (
                       <FileText size={16} className="text-yellow-500 shrink-0" />
                     )}
@@ -416,7 +420,7 @@ const AdminAnnouncements = () => {
                     </button>
                   </div>
                 ) : (
-                  <label className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 rounded-2xl px-4 py-4 cursor-pointer hover:border-yellow-500/50 transition-all">
+                  <label className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 rounded-md px-4 py-4 cursor-pointer hover:border-yellow-500/50 transition-all">
                     <Paperclip size={16} className="text-slate-400 shrink-0" />
                     <span className="text-sm text-slate-400">Click to attach a PDF or image</span>
                     <input
@@ -439,13 +443,13 @@ const AdminAnnouncements = () => {
               <PollCompose value={poll} onChange={setPoll} />
               <FormCompose value={form} onChange={setForm} />
 
-              <button type="submit" disabled={sent || uploadProgress !== null} className={`w-full font-black py-4 rounded-xl uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all ${sent ? "bg-green-600 text-white" : "bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20 disabled:opacity-60"}`}>
+              <button type="submit" disabled={sent || uploadProgress !== null} className={`w-full font-black py-4 rounded-md uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all ${sent ? "bg-green-600 text-white" : "bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20 disabled:opacity-60"}`}>
                 {sent ? "SENT" : uploadProgress !== null ? `Uploading… ${uploadProgress}%` : "SEND BROADCAST"}
               </button>
 
               {/* Email recipient breakdown — shown after a broadcast is sent */}
               {emailStats && (
-                <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950 px-4 py-3 space-y-1.5">
+                <div className="rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950 px-4 py-3 space-y-1.5">
                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-2">Email Delivery Breakdown</p>
                   <div className="flex justify-between text-xs">
                     <span className="text-slate-500 dark:text-slate-400">Approved users</span>
@@ -472,10 +476,10 @@ const AdminAnnouncements = () => {
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-8 shadow-xl dark:shadow-none overflow-y-auto max-h-[700px]">
             <h2 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-widest mb-6 px-2">Broadcast History</h2>
             <div className="space-y-4">
-              {existingAnnouncements.map(item => {
+              {visibleAnnouncements(existingAnnouncements).map(item => {
                 const isExpired = (item.expiresAt && item.expiresAt <= Date.now()) || item.active === false;
                 return (
-                <div key={item.id} className={`bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border flex justify-between items-start hover:border-yellow-500/30 transition-all shadow-sm dark:shadow-none ${isExpired ? 'border-slate-300 dark:border-white/10 opacity-60' : 'border-slate-200 dark:border-white/5'}`}>
+                <div key={item.id} className={`bg-slate-50 dark:bg-slate-950 p-5 rounded-md border flex justify-between items-start hover:border-yellow-500/30 transition-all shadow-sm dark:shadow-none ${isExpired ? 'border-slate-300 dark:border-white/10 opacity-60' : 'border-slate-200 dark:border-white/5'}`}>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
                       <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded border border-yellow-500/50 text-yellow-500 bg-white dark:bg-slate-900">{item.eventType}</span>
@@ -509,13 +513,14 @@ const AdminAnnouncements = () => {
                       <FormDisplay form={item.form} announcementId={item.id} collectionName="announcements" />
                     )}
                   </div>
-                  <button title="Delete announcement" onClick={() => requestDelete(item.id, item.issuerLevel)} className="text-slate-300 dark:text-slate-600 hover:text-red-500 p-2 transition-colors">
+                  <button title="Delete announcement" onClick={() => requestDelete(item)} className="text-slate-300 dark:text-slate-600 hover:text-red-500 p-2 transition-colors">
                     <Trash2 size={18} />
                   </button>
                 </div>
                 );
               })}
-              {existingAnnouncements.length === 0 && (
+              {!announcementsLoaded && <RowsSkeleton rows={4} avatar={false} />}
+              {announcementsLoaded && visibleAnnouncements(existingAnnouncements).length === 0 && (
                 <p className="text-center text-slate-400 dark:text-slate-600 text-xs font-bold uppercase tracking-widest py-10">No records found</p>
               )}
             </div>
@@ -547,7 +552,7 @@ const AdminAnnouncements = () => {
                         required
                         value={selectedCompany}
                         onChange={e => setSelectedCompany(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3 text-slate-900 dark:text-white text-sm outline-none focus:border-yellow-500 transition-all"
+                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3 text-slate-900 dark:text-white text-sm outline-none focus:border-yellow-500 transition-all"
                       >
                         <option value="">Select a company…</option>
                         {(companies || []).map(co => (
@@ -563,7 +568,7 @@ const AdminAnnouncements = () => {
                       value={companyTitle}
                       onChange={e => setCompanyTitle(e.target.value)}
                       placeholder="Announcement title…"
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-all text-sm"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-all text-sm"
                     />
                   </div>
                   <textarea
@@ -573,7 +578,7 @@ const AdminAnnouncements = () => {
                     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleCompanyPost(e); }}
                     rows={4}
                     placeholder={canManageCompany ? `Message to selected company…` : `Message ${userData?.company} Company…`}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl p-4 text-slate-900 dark:text-white resize-none outline-none focus:border-yellow-500 transition-all"
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md p-4 text-slate-900 dark:text-white resize-none outline-none focus:border-yellow-500 transition-all"
                   />
 
                   {/* Attachment — PDF or image, optional */}
@@ -582,9 +587,9 @@ const AdminAnnouncements = () => {
                       <Paperclip size={10} /> Attach PDF or Image (optional)
                     </label>
                     {companyPdfFile ? (
-                      <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3">
+                      <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3">
                         {companyPdfFile.type.startsWith('image/') ? (
-                          <img src={companyPdfPreviewUrl || ''} alt="Attachment preview" className="h-10 w-10 object-cover rounded-lg shrink-0" />
+                          <img src={companyPdfPreviewUrl || ''} alt="Attachment preview" className="h-10 w-10 object-cover rounded-md shrink-0" />
                         ) : (
                           <FileText size={16} className="text-yellow-500 shrink-0" />
                         )}
@@ -594,7 +599,7 @@ const AdminAnnouncements = () => {
                         </button>
                       </div>
                     ) : (
-                      <label className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 rounded-2xl px-4 py-4 cursor-pointer hover:border-yellow-500/50 transition-all">
+                      <label className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 rounded-md px-4 py-4 cursor-pointer hover:border-yellow-500/50 transition-all">
                         <Paperclip size={16} className="text-slate-400 shrink-0" />
                         <span className="text-sm text-slate-400">Click to attach a PDF or image</span>
                         <input
@@ -620,7 +625,7 @@ const AdminAnnouncements = () => {
                   <button
                     type="submit"
                     disabled={!companyPostText.trim() || postingCompany || companyPdfProgress !== null || (canManageCompany && !selectedCompany)}
-                    className="w-full bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black py-4 rounded-xl uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2"
+                    className="w-full bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black py-4 rounded-md uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2"
                   >
                     <Send size={14} />
                     {companyPdfProgress !== null ? `Uploading… ${companyPdfProgress}%` : postingCompany ? 'Posting…' : 'Post Announcement'}
@@ -634,11 +639,11 @@ const AdminAnnouncements = () => {
               <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-5">
                 {userPower >= STAFF_LEVEL ? 'All Companies' : 'Recent Posts'}
               </h3>
-              {companyPosts.length === 0 ? (
+              {!companyLoaded ? <RowsSkeleton rows={3} avatar={false} /> : companyPosts.length === 0 ? (
                 <p className="text-center text-slate-400 dark:text-slate-600 text-xs font-bold uppercase tracking-widest py-10">No posts yet</p>
               ) : (
                 <div className="space-y-4">
-                  {companyPosts.map(post => {
+                  {visibleCompanyPosts(companyPosts).map(post => {
                     const canDelete = canManageCompany || post.issuerUid === user?.uid;
                     const ts = post.timestamp?.toDate?.();
                     const timeStr = ts
@@ -647,7 +652,7 @@ const AdminAnnouncements = () => {
                       : '';
                     const isExpired = post.expiresAt && post.expiresAt <= Date.now();
                     return (
-                      <div key={post.id} className={`bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border flex justify-between items-start hover:border-yellow-500/30 transition-all ${isExpired ? 'border-slate-300 dark:border-white/10 opacity-60' : 'border-slate-200 dark:border-white/5'}`}>
+                      <div key={post.id} className={`bg-slate-50 dark:bg-slate-950 p-5 rounded-md border flex justify-between items-start hover:border-yellow-500/30 transition-all ${isExpired ? 'border-slate-300 dark:border-white/10 opacity-60' : 'border-slate-200 dark:border-white/5'}`}>
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-2">
                             <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded border border-yellow-500/50 text-yellow-500 bg-white dark:bg-slate-900">{post.company}</span>
@@ -677,7 +682,7 @@ const AdminAnnouncements = () => {
                         {canDelete && (
                           <button
                             type="button"
-                            onClick={() => handleDeleteCompanyPost(post.id, post.issuerLevel)}
+                            onClick={() => handleDeleteCompanyPost(post)}
                             className="text-slate-300 dark:text-slate-600 hover:text-red-500 p-2 transition-colors shrink-0"
                           >
                             <Trash2 size={18} />
@@ -688,21 +693,6 @@ const AdminAnnouncements = () => {
                   })}
                 </div>
               )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* DELETE CONFIRM */}
-      {deleteConfirm && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/90">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-10 rounded-3xl max-w-sm w-full text-center shadow-2xl">
-            <Trash2 size={40} className="text-red-500 mx-auto mb-6" />
-            <h3 className="text-xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Delete Broadcast?</h3>
-            <p className="text-slate-500 text-xs mb-8 leading-relaxed">This announcement will be permanently removed.</p>
-            <div className="flex flex-col gap-3">
-              <button onClick={handleDelete} className="w-full bg-red-600 py-4 rounded-xl font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
-              <button onClick={() => setDeleteConfirm(null)} className="w-full py-4 rounded-xl font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-slate-100 dark:bg-white/5">Cancel</button>
             </div>
           </div>
         </div>

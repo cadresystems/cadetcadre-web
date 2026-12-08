@@ -12,6 +12,8 @@ import {
   Calendar, DollarSign, Loader2, ChevronDown, ChevronUp, Tag,
 } from 'lucide-react';
 import { usePerms } from '../lib/usePerms';
+import { CardGridSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 const STAFF_LEVEL_L = 70;
 
@@ -77,37 +79,37 @@ const PostForm = ({ user, onDone }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Title <span className="text-red-500">*</span></label>
-          <input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="e.g. ROTC Scholarship" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="e.g. ROTC Scholarship" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Category</label>
-          <select value={form.category} onChange={e=>set('category',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500">
+          <select value={form.category} onChange={e=>set('category',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500">
             {CATEGORIES.filter(c=>c!=='All').map(c => <option key={c}>{c}</option>)}
           </select>
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Deadline</label>
-          <input type="date" value={form.deadline} onChange={e=>set('deadline',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input type="date" value={form.deadline} onChange={e=>set('deadline',e.target.value)} className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Amount / Value</label>
-          <input value={form.amount} onChange={e=>set('amount',e.target.value)} placeholder="e.g. $5,000 / year" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.amount} onChange={e=>set('amount',e.target.value)} placeholder="e.g. $5,000 / year" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Application URL</label>
-          <input value={form.url} onChange={e=>set('url',e.target.value)} placeholder="https://..." className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.url} onChange={e=>set('url',e.target.value)} placeholder="https://..." className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div className="sm:col-span-2">
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Eligibility</label>
-          <input value={form.eligibility} onChange={e=>set('eligibility',e.target.value)} placeholder="e.g. Junior/Senior, GPA 3.0+" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
+          <input value={form.eligibility} onChange={e=>set('eligibility',e.target.value)} placeholder="e.g. Junior/Senior, GPA 3.0+" className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500" />
         </div>
         <div className="sm:col-span-2">
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Description <span className="text-red-500">*</span></label>
-          <textarea value={form.description} onChange={e=>set('description',e.target.value)} rows={3} placeholder="Details about the opportunity..." className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500 resize-none" />
+          <textarea value={form.description} onChange={e=>set('description',e.target.value)} rows={3} placeholder="Details about the opportunity..." className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-yellow-500 resize-none" />
         </div>
       </div>
       {err && <p className="text-xs text-red-500">{err}</p>}
-      <button onClick={submit} disabled={saving} className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50">
+      <button onClick={submit} disabled={saving} className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-sm px-4 py-2 rounded-md transition-colors disabled:opacity-50">
         {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
         Post Opportunity
       </button>
@@ -117,6 +119,7 @@ const PostForm = ({ user, onDone }) => {
 
 // ── Opportunity card ───────────────────────────────────────────────────────────
 const OpportunityCard = ({ opp, uid, canEdit }) => {
+  const { removeLater } = useUndoableDelete('scholarship_board');
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const bookmarked = opp.bookmarkedBy?.includes(uid);
@@ -132,11 +135,13 @@ const OpportunityCard = ({ opp, uid, canEdit }) => {
     } finally { setLoading(false); }
   };
 
-  const remove = async (e) => {
-    e.stopPropagation();
-    if (!confirm('Delete this opportunity?')) return;
-    must(await supabase.from('scholarship_board').delete().eq('id', opp.id));
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const remove = (e) => { e.stopPropagation(); removeLater(opp, {
+    message: `Deleted "${opp.title || 'opportunity'}"`,
+    commit: async () => {
+      must(await supabase.from('scholarship_board').delete().eq('id', opp.id));
+    },
+  }); };
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden">
@@ -208,6 +213,7 @@ export default function AdminScholarshipBoard() {
     );
   }, []);
 
+  const { visible: visibleOpps } = useUndoableDelete('scholarship_board');
   const filtered = useMemo(() => {
     let list = opps;
     if (cat !== 'All') list = list.filter(o => o.category === cat);
@@ -251,7 +257,7 @@ export default function AdminScholarshipBoard() {
       {showForm && <PostForm user={user} onDone={() => setShowForm(false)} />}
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 size={24} className="animate-spin text-yellow-500" /></div>
+        <CardGridSkeleton count={4} cols={2} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <GraduationCap size={32} className="mx-auto mb-3 opacity-40" />
@@ -259,7 +265,7 @@ export default function AdminScholarshipBoard() {
         </div>
       ) : (
         <div className="space-y-2">
-          {filtered.map(o => (
+          {visibleOpps(filtered).map(o => (
             <OpportunityCard key={o.id} opp={o} uid={user?.uid} canEdit={canPost} />
           ))}
         </div>

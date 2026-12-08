@@ -369,8 +369,8 @@ const AdminSidebar = ({
 
         {loading ? (
           <div className="space-y-1.5 mt-3 px-1">
-            <div className="h-8 bg-white/5 animate-pulse rounded-lg" />
-            <div className="h-8 bg-white/5 animate-pulse rounded-lg" />
+            <div className="h-8 cc-skeleton cc-skeleton--navy rounded-lg" />
+            <div className="h-8 cc-skeleton cc-skeleton--navy rounded-lg" />
           </div>
         ) : (isCommander || canSeePersonnel || canSeePublishing || can('post_announcements') || hasFullFundraiserAccess) && (
           <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>

@@ -22,6 +22,7 @@ import { DEFAULT_PHOTOS } from '../data/defaultPageContent';
 import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 const emptyAlbum = () => ({
   id: Date.now(),
@@ -137,9 +138,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
 
   if (authLoading || (dataLoading && isAuthorized)) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-yellow-600">
-        <Loader2 className="animate-spin" size={32} />
-      </div>
+      <AdminPageSkeleton variant="cards" bare={!!hideHeader} />
     );
   }
 
@@ -178,7 +177,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
         {/* Album list */}
         <div className="space-y-3 mb-8">
           {dataLoading ? (
-            [1,2,3].map(i => <div key={i} className="h-24 bg-white dark:bg-slate-900/40 rounded-3xl animate-pulse" />)
+            [1,2,3].map(i => <div key={i} className="h-24 rounded-3xl cc-skeleton" />)
           ) : albums.length === 0 ? (
             <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-10 rounded-3xl text-center text-slate-400 dark:text-slate-500 text-sm font-bold uppercase tracking-widest">
               No albums yet — click Add Album to get started
@@ -200,7 +199,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
                 <GripVertical size={18} className="text-slate-300 dark:text-slate-600 flex-shrink-0" />
 
                 {/* Cover thumbnail */}
-                <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 dark:bg-white/5 flex-shrink-0">
+                <div className="w-16 h-16 rounded-md overflow-hidden bg-slate-100 dark:bg-white/5 flex-shrink-0">
                   {album.coverImage ? (
                     <img src={album.coverImage} alt={album.title} className="w-full h-full object-cover" />
                   ) : (
@@ -225,10 +224,10 @@ const AdminPhotos = ({ hideHeader = false }) => {
                 </div>
 
                 <div className="flex gap-2 flex-shrink-0">
-                  <button onClick={() => openEdit(album)} title="Edit album" className="p-2.5 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-yellow-500 hover:text-slate-950 transition-all text-slate-500">
+                  <button onClick={() => openEdit(album)} title="Edit album" className="p-2.5 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-yellow-500 hover:text-slate-950 transition-all text-slate-500">
                     <Image size={16} />
                   </button>
-                  <button onClick={() => setDeleteConfirm(album.id)} title="Delete album" className="p-2.5 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-red-500 hover:text-white transition-all text-slate-500">
+                  <button onClick={() => setDeleteConfirm(album.id)} title="Delete album" className="p-2.5 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-red-500 hover:text-white transition-all text-slate-500">
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -268,9 +267,9 @@ const AdminPhotos = ({ hideHeader = false }) => {
                 {/* Cover image */}
                 <div>
                   <label className={labelClass}>Cover Image</label>
-                  <label className="flex items-center justify-center gap-2 border-2 border-dashed border-slate-200 dark:border-white/10 rounded-xl p-5 cursor-pointer hover:border-yellow-500 transition-all text-xs font-black uppercase text-slate-500 dark:text-slate-400 relative overflow-hidden">
+                  <label className="flex items-center justify-center gap-2 border-2 border-dashed border-slate-200 dark:border-white/10 rounded-md p-5 cursor-pointer hover:border-yellow-500 transition-all text-xs font-black uppercase text-slate-500 dark:text-slate-400 relative overflow-hidden">
                     {editAlbum.coverImage ? (
-                      <img src={editAlbum.coverImage} alt="" className="absolute inset-0 w-full h-full object-cover opacity-50 rounded-xl" />
+                      <img src={editAlbum.coverImage} alt="" className="absolute inset-0 w-full h-full object-cover opacity-50 rounded-md" />
                     ) : null}
                     <span className="relative z-10 flex items-center gap-2">
                       {uploading ? <Loader2 className="animate-spin" size={16} /> : <UploadCloud size={16} />}
@@ -299,7 +298,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
                 <button
                   onClick={handleAlbumSave}
                   disabled={!editAlbum.title?.trim() || uploading}
-                  className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-2xl hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-50 mt-2"
+                  className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-md hover:bg-yellow-400 transition-all text-sm shadow-lg shadow-yellow-500/20 disabled:opacity-50 mt-2"
                 >
                   {albums.find(a => a.id === editAlbum.id) ? 'Update Album' : 'Add to Gallery'}
                 </button>
@@ -319,8 +318,8 @@ const AdminPhotos = ({ hideHeader = false }) => {
               Removes <span className="text-red-600 font-bold">{albums.find(a => a.id === deleteConfirm)?.title}</span> from the gallery. You'll need to click Save Gallery to commit.
             </p>
             <div className="flex flex-col gap-3">
-              <button onClick={handleDelete} className="w-full bg-red-600 py-4 rounded-xl font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Remove</button>
-              <button onClick={() => setDeleteConfirm(null)} className="w-full py-4 rounded-xl font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-slate-100 dark:bg-white/5">Cancel</button>
+              <button onClick={handleDelete} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Remove</button>
+              <button onClick={() => setDeleteConfirm(null)} className="w-full py-4 rounded-md font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-slate-100 dark:bg-white/5">Cancel</button>
             </div>
           </div>
         </div>

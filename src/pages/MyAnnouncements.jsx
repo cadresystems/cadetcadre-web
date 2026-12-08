@@ -11,6 +11,7 @@ import { Megaphone, Building2 } from 'lucide-react';
 import { ROLE_HIERARCHY } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { AnnouncementListSkeleton } from '../components/Skeleton';
 
 const fmt = (ts) => {
   if (!ts) return '';
@@ -107,9 +108,7 @@ export default function MyAnnouncements() {
       />
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-yellow-500" />
-        </div>
+        <AnnouncementListSkeleton />
       ) : (
         <>
           {/* Company announcements */}

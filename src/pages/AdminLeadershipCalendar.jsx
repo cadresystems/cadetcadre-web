@@ -20,6 +20,8 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import DatePicker from '../components/DatePicker';
 import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import { TYPE_COLORS } from './AdminEvents';
+import { CalendarSkeleton } from '../components/Skeleton';
+import { useOptimistic } from '../hooks/useOptimistic';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -328,7 +330,7 @@ const TaskForm = ({ onSave, onClose }) => {
             <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1 block">Title *</label>
             <input
               autoFocus
-              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-violet-500/50 dark:focus:border-violet-500/50"
+              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-violet-500/50 dark:focus:border-violet-500/50"
               value={form.title}
               onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
               placeholder="Task title…"
@@ -342,7 +344,7 @@ const TaskForm = ({ onSave, onClose }) => {
               value={form.dueDate}
               onChange={v => setForm(f => ({ ...f, dueDate: v }))}
               placeholder="Pick a due date"
-              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white transition-colors"
+              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white transition-colors"
             />
           </div>
 
@@ -353,7 +355,7 @@ const TaskForm = ({ onSave, onClose }) => {
                 <button
                   key={p}
                   onClick={() => setForm(f => ({ ...f, priority: p }))}
-                  className={`flex-1 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide border transition-all ${
+                  className={`flex-1 py-1.5 rounded-md text-[10px] font-black uppercase tracking-wide border transition-all ${
                     form.priority === p ? PRIORITY_STYLES[p] : 'border-slate-200 dark:border-white/10 text-slate-400 hover:border-slate-300'
                   }`}
                 >
@@ -366,7 +368,7 @@ const TaskForm = ({ onSave, onClose }) => {
           <div>
             <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1 block">Notes</label>
             <textarea
-              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-violet-500/50 resize-none"
+              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-violet-500/50 resize-none"
               rows={2}
               value={form.description}
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
@@ -376,13 +378,13 @@ const TaskForm = ({ onSave, onClose }) => {
         </div>
 
         <div className="flex gap-2 pt-1">
-          <button onClick={onClose} className="flex-1 py-2 rounded-xl text-xs font-black uppercase bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors">
+          <button onClick={onClose} className="flex-1 py-2 rounded-md text-xs font-black uppercase bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors">
             Cancel
           </button>
           <button
             onClick={save}
             disabled={saving || !form.title.trim() || !form.dueDate}
-            className="flex-1 py-2 rounded-xl text-xs font-black uppercase bg-violet-500 text-white hover:bg-violet-400 transition-colors disabled:opacity-40"
+            className="flex-1 py-2 rounded-md text-xs font-black uppercase bg-violet-500 text-white hover:bg-violet-400 transition-colors disabled:opacity-40"
           >
             {saving ? 'Saving…' : 'Add Task'}
           </button>
@@ -460,7 +462,7 @@ const TaskDetail = ({ task, isCompleted, onClose, onToggle, onDelete, canDelete,
                     key={co}
                     type="button"
                     onClick={() => onToggleCompany(task, co)}
-                    className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-all hover:bg-slate-50 dark:hover:bg-white/5 ${
+                    className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs transition-all hover:bg-slate-50 dark:hover:bg-white/5 ${
                       done ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -490,7 +492,7 @@ const TaskDetail = ({ task, isCompleted, onClose, onToggle, onDelete, canDelete,
           {(!task.isAssigned || !isBattalion) && (
             <button
               onClick={() => { onToggle(task); onClose(); }}
-              className={`flex-1 py-2 rounded-xl text-xs font-black uppercase transition-colors ${
+              className={`flex-1 py-2 rounded-md text-xs font-black uppercase transition-colors ${
                 isCompleted
                   ? 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
                   : 'bg-violet-500 text-white hover:bg-violet-400'
@@ -502,7 +504,7 @@ const TaskDetail = ({ task, isCompleted, onClose, onToggle, onDelete, canDelete,
           {canDelete && (
             <button
               onClick={() => { onDelete(task.id); onClose(); }}
-              className="p-2 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+              className="p-2 rounded-md text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
             >
               <Trash2 size={14} />
             </button>
@@ -858,22 +860,26 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
     })));
   };
 
-  const isCompletedByMe = (t) => t.isAssigned
-    ? (t.completedByCompany?.[myCompany] === true)
-    : t.completed;
+  // Optimistic: ticking a task shows at once; a failed save un-ticks it.
+  const opt = useOptimistic();
+  const serverDone = (t) => (t.isAssigned ? t.completedByCompany?.[myCompany] === true : !!t.completed);
+  const isCompletedByMe = (t) => opt.read(`${t.id}:${t.isAssigned ? myCompany : 'self'}`, serverDone(t));
 
-  const toggleTask = async (task) => {
-    if (!task.isAssigned) {
-      must(await supabase.from('leadership_tasks').update({
-        completed:    !task.completed,
-        completed_at: !task.completed ? new Date().toISOString() : null,
-      }).eq('id', task.id));
-    } else if (myCompany && !isBattalion) {
-      const done = task.completedByCompany?.[myCompany] === true;
-      must(await supabase.rpc('set_leadership_task_company_done', {
-        task_id: task.id, company: myCompany, done: !done,
-      }));
-    }
+  const toggleTask = (task) => {
+    if (task.isAssigned && !(myCompany && !isBattalion)) return;
+    const done = isCompletedByMe(task);
+    opt.set(`${task.id}:${task.isAssigned ? myCompany : 'self'}`, serverDone(task), !done, async () => {
+      if (!task.isAssigned) {
+        must(await supabase.from('leadership_tasks').update({
+          completed:    !done,
+          completed_at: !done ? new Date().toISOString() : null,
+        }).eq('id', task.id));
+      } else {
+        must(await supabase.rpc('set_leadership_task_company_done', {
+          task_id: task.id, company: myCompany, done: !done,
+        }));
+      }
+    });
   };
 
   const toggleCompanyTask = async (task, company) => {
@@ -1015,9 +1021,7 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-slate-400 dark:text-slate-600 text-xs font-black uppercase tracking-widest animate-pulse">
-          Loading calendar…
-        </div>
+        <CalendarSkeleton />
       ) : (
         <CalendarGrid
           year={year}

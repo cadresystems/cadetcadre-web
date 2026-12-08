@@ -14,6 +14,7 @@ import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import DatePicker from '../components/DatePicker';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 const initialCampForm = { name: '', date: '', location: '', notes: '', attendeeCount: '', attendeeNotes: '' };
 
@@ -107,9 +108,7 @@ const AdminCamps = ({ hideHeader = false }) => {
 
   if (authLoading || (dataLoading && isAuthorized)) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-yellow-600">
-        <Loader2 className="animate-spin" size={32} />
-      </div>
+      <AdminPageSkeleton variant="list" bare={!!hideHeader} />
     );
   }
 
@@ -142,10 +141,10 @@ const AdminCamps = ({ hideHeader = false }) => {
                 </div>
               </div>
               <div className="flex gap-2">
-                <button title="Edit camp" onClick={() => openEdit(camp)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-yellow-500 hover:text-slate-950 transition-all text-slate-500">
+                <button title="Edit camp" onClick={() => openEdit(camp)} className="p-3 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-yellow-500 hover:text-slate-950 transition-all text-slate-500">
                   <Edit3 size={18} />
                 </button>
-                <button title="Delete camp" onClick={() => setDeleteConfirm({ open: true, id: camp.id, name: camp.name })} className="p-3 bg-slate-100 dark:bg-white/5 rounded-xl hover:bg-red-500 hover:text-white transition-all text-slate-500">
+                <button title="Delete camp" onClick={() => setDeleteConfirm({ open: true, id: camp.id, name: camp.name })} className="p-3 bg-slate-100 dark:bg-white/5 rounded-md hover:bg-red-500 hover:text-white transition-all text-slate-500">
                   <Trash2 size={18} />
                 </button>
               </div>
@@ -217,7 +216,7 @@ const AdminCamps = ({ hideHeader = false }) => {
                   <p className="text-[10px] text-slate-400 dark:text-slate-600 mt-1 ml-1">One cadet per line. Free text — no required format.</p>
                 </div>
 
-                <button type="submit" className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-2xl hover:bg-yellow-400 transition-all mt-4 text-sm shadow-lg shadow-yellow-500/20">
+                <button type="submit" className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-md hover:bg-yellow-400 transition-all mt-4 text-sm shadow-lg shadow-yellow-500/20">
                   {editingCamp ? 'Update Camp' : 'Save Camp'}
                 </button>
               </form>
@@ -234,8 +233,8 @@ const AdminCamps = ({ hideHeader = false }) => {
             <h3 className="text-xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Delete Camp Record?</h3>
             <p className="text-slate-500 text-xs mb-8 leading-relaxed">Permanently remove <span className="text-red-600 font-bold">{deleteConfirm.name}</span> and its attendance record.</p>
             <div className="flex flex-col gap-3">
-              <button onClick={handleDelete} className="w-full bg-red-600 py-4 rounded-xl font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
-              <button onClick={() => setDeleteConfirm({ open: false, id: null, name: '' })} className="w-full py-4 rounded-xl font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-slate-100 dark:bg-white/5">Cancel</button>
+              <button onClick={handleDelete} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
+              <button onClick={() => setDeleteConfirm({ open: false, id: null, name: '' })} className="w-full py-4 rounded-md font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-slate-100 dark:bg-white/5">Cancel</button>
             </div>
           </div>
         </div>

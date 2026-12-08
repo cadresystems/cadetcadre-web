@@ -25,6 +25,7 @@ import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { Navigate } from 'react-router-dom';
 import ScrambleText from '../components/ScrambleText';
 import { usePerms } from '../lib/usePerms';
+import { ListSkeleton } from '../components/Skeleton';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -379,9 +380,7 @@ const AdminLog = ({ hideHeader = false }) => {
       {/* Feed */}
       <div className="space-y-2">
         {loading ? (
-          <div className="flex justify-center py-24">
-            <Clock size={28} className="text-yellow-500 animate-spin" />
-          </div>
+          <ListSkeleton rows={6} avatar={false} />
         ) : filtered.length === 0 ? (
           <div className="text-center py-20 border-2 border-dashed border-white/10 rounded-3xl">
             <ScrollText className="mx-auto text-slate-600 mb-4" size={36} />
@@ -411,7 +410,7 @@ const AdminLog = ({ hideHeader = false }) => {
                 className={`${card.bg} border ${card.border} ${card.hover} rounded-xl px-5 py-4 flex items-start gap-4 transition-colors`}
               >
                 {/* Icon — type color unchanged */}
-                <div className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${meta.bg} border ${meta.border}`}>
+                <div className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-md flex items-center justify-center ${meta.bg} border ${meta.border}`}>
                   <Icon size={14} className={meta.color} />
                 </div>
 
@@ -481,7 +480,7 @@ const AdminLog = ({ hideHeader = false }) => {
                       <button
                         key={cat}
                         onClick={() => setCategory(cat)}
-                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border transition-all ${
+                        className={`px-3 py-1.5 rounded-md text-[10px] font-black uppercase border transition-all ${
                           category === cat
                             ? 'bg-yellow-500 text-slate-950 border-yellow-500'
                             : 'bg-white/5 text-slate-400 border-white/5 hover:border-yellow-500/30'
@@ -505,7 +504,7 @@ const AdminLog = ({ hideHeader = false }) => {
                     value={description}
                     onChange={e => setDescription(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && !saving && description.trim() && handleSubmit()}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
+                    className="w-full bg-black/40 border border-white/10 rounded-md px-4 py-3 text-sm text-white placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors"
                   />
                 </div>
 
@@ -519,14 +518,14 @@ const AdminLog = ({ hideHeader = false }) => {
                     placeholder="Additional details, follow-up actions, personnel involved…"
                     value={notes}
                     onChange={e => setNotes(e.target.value)}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors resize-none"
+                    className="w-full bg-black/40 border border-white/10 rounded-md px-4 py-3 text-sm text-white placeholder-slate-600 outline-none focus:border-yellow-500/40 transition-colors resize-none"
                   />
                 </div>
 
                 <button
                   onClick={handleSubmit}
                   disabled={saving || !description.trim()}
-                  className="w-full py-3 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-md bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {saving ? <Clock size={14} className="animate-spin" /> : <Plus size={14} />}
                   {saving ? 'Saving…' : 'Log Entry'}

@@ -59,7 +59,7 @@ const PollCompose = ({ value, onChange }) => {
         value={value.question}
         onChange={e => update({ question: e.target.value })}
         placeholder="Poll question…"
-        className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-all text-sm"
+        className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-yellow-500 transition-all text-sm"
       />
 
       {/* Options */}
@@ -74,7 +74,7 @@ const PollCompose = ({ value, onChange }) => {
               value={opt.text}
               onChange={e => setOption(opt.id, e.target.value)}
               placeholder={`Option ${String.fromCharCode(65 + i)}…`}
-              className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-slate-900 dark:text-white text-sm outline-none focus:border-yellow-500 transition-all"
+              className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-slate-900 dark:text-white text-sm outline-none focus:border-yellow-500 transition-all"
             />
             {value.options.length > 2 && (
               <button
@@ -107,7 +107,7 @@ const PollCompose = ({ value, onChange }) => {
           <select
             value={value.type}
             onChange={e => update({ type: e.target.value })}
-            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl px-2 py-2 text-slate-900 dark:text-white text-xs outline-none focus:border-yellow-500"
+            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-md px-2 py-2 text-slate-900 dark:text-white text-xs outline-none focus:border-yellow-500"
           >
             <option value="single">Single choice</option>
             <option value="multi">Multi-select</option>
@@ -120,7 +120,7 @@ const PollCompose = ({ value, onChange }) => {
           <select
             value={value.resultsVisibility}
             onChange={e => update({ resultsVisibility: e.target.value })}
-            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl px-2 py-2 text-slate-900 dark:text-white text-xs outline-none focus:border-yellow-500"
+            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-md px-2 py-2 text-slate-900 dark:text-white text-xs outline-none focus:border-yellow-500"
           >
             <option value="always">Always</option>
             <option value="after_vote">After voting</option>
@@ -134,7 +134,7 @@ const PollCompose = ({ value, onChange }) => {
           <select
             value={value.anonymous ? 'anon' : 'attributed'}
             onChange={e => update({ anonymous: e.target.value === 'anon' })}
-            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl px-2 py-2 text-slate-900 dark:text-white text-xs outline-none focus:border-yellow-500"
+            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-md px-2 py-2 text-slate-900 dark:text-white text-xs outline-none focus:border-yellow-500"
           >
             <option value="anon">Anonymous</option>
             <option value="attributed">Attributed</option>

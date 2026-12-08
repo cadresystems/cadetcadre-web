@@ -22,6 +22,8 @@ import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -211,6 +213,7 @@ const BLANK_NEW_EVENT  = { label: '', desc: '', higherBetter: true, inputType: '
 const AdminHonorCompany = ({ hideHeader = false }) => {
   const { user, role, userData, loading: authLoading } = useAuth();
   const confirm = useConfirm();
+  const { visible: visibleEntries, removeLater: removeEntry } = useUndoableDelete('honor_company_entries');
   // Battalion is not a company and does not compete for Honor Company.
   // (Safety net filter — Battalion should not appear in the companies list.)
   const { companies: allCompanies } = useCompanies();
@@ -514,18 +517,19 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
     }
   };
 
-  const deleteEntry = async id => {
-    if (!canAdmin) return;
-    const ok = await confirm('Delete this Honor Company entry? This cannot be undone.', { title: 'Delete Entry', destructive: true });
-    if (!ok) return;
-    must(await supabase.from('honor_company_entries').delete().eq('id', id));
-    writeLog({
-      type: 'honor_company', action: 'delete',
-      description: `Deleted HC entry`,
-      userId: user?.uid || '', userFullName: userData?.fullName || '',
-      userRole: role || '', targetId: id,
-    });
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds.
+  const deleteEntry = id => canAdmin && removeEntry(id, {
+    message: 'Deleted Honor Company entry',
+    commit: async () => {
+      must(await supabase.from('honor_company_entries').delete().eq('id', id));
+      writeLog({
+        type: 'honor_company', action: 'delete',
+        description: `Deleted HC entry`,
+        userId: user?.uid || '', userFullName: userData?.fullName || '',
+        userRole: role || '', targetId: id,
+      });
+    },
+  });
 
   const addCategory = async () => {
     const val = catInput.trim();
@@ -684,7 +688,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
 
   // ── Guards ────────────────────────────────────────────────────────────────
   if (authLoading || (dataLoading && isAuth)) {
-    return <div className="min-h-screen flex items-center justify-center text-yellow-600"><Loader2 className="animate-spin" size={32} /></div>;
+    return <AdminPageSkeleton variant="stats" bare={!!hideHeader} />;
   }
   if (permsLoading) return null;  if (!isAuth) return <Navigate to="/admin/dashboard" />;
 
@@ -1037,7 +1041,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                         </tr>
                       </thead>
                       <tbody>
-                        {[...quarterEntries].sort((a,b) => (b.loggedAt?.seconds||0)-(a.loggedAt?.seconds||0)).map(e => (
+                        {visibleEntries([...quarterEntries]).sort((a,b) => (b.loggedAt?.seconds||0)-(a.loggedAt?.seconds||0)).map(e => (
                           <tr key={e.id} className="border-b border-slate-50 dark:border-white/[0.03] hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                             <td className="px-4 py-2.5 font-bold text-slate-900 dark:text-white">{normalizeCompany(e.company)}</td>
                             <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">{e.category}</td>
@@ -1170,7 +1174,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                   { key: 'settings', label: 'Settings', icon: Settings },
                 ].map(({ key, label, icon: Icon }) => (
                   <button key={key} onClick={() => setActiveOrgTab(key)}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-[10px] font-black uppercase tracking-widest transition-all ${
                       activeOrgTab === key
                         ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
                         : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
@@ -1458,7 +1462,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                         value={newEventForm.label}
                         onChange={e => setNewEventForm(f => ({ ...f, label: e.target.value }))}
                         placeholder="e.g. Bean Bag Toss"
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
                       />
                     </div>
                     <div>
@@ -1467,7 +1471,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                         value={newEventForm.desc}
                         onChange={e => setNewEventForm(f => ({ ...f, desc: e.target.value }))}
                         placeholder="e.g. Bags landed (max 10)"
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
                       />
                     </div>
                     <div>
@@ -1475,7 +1479,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                       <select
                         value={newEventForm.inputType}
                         onChange={e => setNewEventForm(f => ({ ...f, inputType: e.target.value }))}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 transition-colors"
                       >
                         <option value="number">Number Score (points, reps, etc.)</option>
                         <option value="time">Time (mm:ss)</option>
@@ -1487,7 +1491,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                       <div className="flex gap-2">
                         {[{ v: true, l: '↑ Higher' }, { v: false, l: '↓ Lower' }].map(({ v, l }) => (
                           <button key={String(v)} onClick={() => setNewEventForm(f => ({ ...f, higherBetter: v }))}
-                            className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase border transition-all ${
+                            className={`flex-1 py-2 rounded-md text-[10px] font-black uppercase border transition-all ${
                               newEventForm.higherBetter === v
                                 ? 'bg-yellow-500 text-slate-950 border-yellow-500'
                                 : 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-white/5 hover:border-yellow-500/30'
@@ -1510,7 +1514,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                               const s = [...newEventForm.pointScale]; s[i] = Number(e.target.value) || 0;
                               setNewEventForm(f => ({ ...f, pointScale: s }));
                             }}
-                            className="w-10 text-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-lg text-sm font-black text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 py-1.5"
+                            className="w-10 text-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/5 rounded-md text-sm font-black text-slate-900 dark:text-white outline-none focus:border-yellow-500/40 py-1.5"
                           />
                         </div>
                       ))}
@@ -1520,7 +1524,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                   <button
                     onClick={addCustomEvent}
                     disabled={!newEventForm.label.trim()}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-[10px] font-black uppercase tracking-widest disabled:opacity-40 transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 rounded-md bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-[10px] font-black uppercase tracking-widest disabled:opacity-40 transition-colors"
                   >
                     <Plus size={11} /> Add Event
                   </button>

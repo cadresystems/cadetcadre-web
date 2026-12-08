@@ -133,7 +133,7 @@ const FormDisplay = ({ form, announcementId, collectionName = 'announcements' })
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center py-2">No responses yet</p>
           ) : (
             allResponses.map((r, ri) => (
-              <div key={ri} className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-200 dark:border-white/5 space-y-2">
+              <div key={ri} className="bg-white dark:bg-slate-900 rounded-md p-3 border border-slate-200 dark:border-white/5 space-y-2">
                 {!form.anonymous && r.displayName && (
                   <p className="text-[9px] font-black uppercase tracking-widest text-yellow-500">{r.displayName}</p>
                 )}

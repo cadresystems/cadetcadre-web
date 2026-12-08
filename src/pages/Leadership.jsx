@@ -132,7 +132,7 @@ const Leadership = () => {
           <Reveal delay={0.1} className="flex flex-col sm:flex-row justify-center gap-4 mb-16 max-w-2xl mx-auto">
             {sai && (
               <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-2xl p-5 flex items-center gap-4 text-left">
-                <div className="p-3 bg-yellow-500/10 rounded-xl text-yellow-500 shrink-0">
+                <div className="p-3 bg-yellow-500/10 rounded-md text-yellow-500 shrink-0">
                   <GraduationCap size={22} />
                 </div>
                 <div>
@@ -143,7 +143,7 @@ const Leadership = () => {
             )}
             {ai && (
               <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-2xl p-5 flex items-center gap-4 text-left">
-                <div className="p-3 bg-yellow-500/10 rounded-xl text-yellow-500 shrink-0">
+                <div className="p-3 bg-yellow-500/10 rounded-md text-yellow-500 shrink-0">
                   <GraduationCap size={22} />
                 </div>
                 <div>

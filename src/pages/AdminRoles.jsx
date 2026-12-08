@@ -14,6 +14,7 @@ import { useSetupStatus } from '../lib/setup';
 import { useMyOrganizations } from '../lib/orgs';
 import RoleEditor from '../components/RoleEditor';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { ListSkeleton } from '../components/Skeleton';
 
 export default function AdminRoles() {
   const { status, loading: statusLoading } = useSetupStatus();
@@ -51,7 +52,7 @@ export default function AdminRoles() {
       </p>
 
       {list === null ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div>
+        <ListSkeleton rows={3} avatar={false} />
       ) : list.length === 0 ? (
         <p className="text-sm text-slate-500">You don't manage roles in any of your organizations.</p>
       ) : (

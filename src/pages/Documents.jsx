@@ -162,7 +162,7 @@ const Documents = () => {
                     className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 p-6 rounded-3xl flex items-center justify-between gap-4 shadow-sm dark:shadow-none hover:border-yellow-500/50 transition-all group"
                   >
                     <div className="flex items-center gap-4 min-w-0">
-                      <div className="bg-yellow-500/10 text-yellow-500 p-3 rounded-xl flex-shrink-0">
+                      <div className="bg-yellow-500/10 text-yellow-500 p-3 rounded-md flex-shrink-0">
                         <File size={22} />
                       </div>
                       <div className="min-w-0">
@@ -211,7 +211,7 @@ const Documents = () => {
               target="_blank"
               rel="noopener noreferrer"
               onClick={e => e.stopPropagation()}
-              className="p-2 bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500 hover:text-slate-950 rounded-lg transition-all"
+              className="p-2 bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500 hover:text-slate-950 rounded-md transition-all"
               title="Download"
             >
               <Download size={16} />

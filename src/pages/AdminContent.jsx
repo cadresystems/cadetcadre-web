@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 const TABS = [
   { id: 'cadet-info',     label: 'General Info' },
@@ -97,9 +98,7 @@ const AdminContent = ({ hideHeader = false }) => {
 
   if (authLoading || (dataLoading && isAuthorized)) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-yellow-600">
-        <Loader2 className="animate-spin" size={32} />
-      </div>
+      <AdminPageSkeleton variant="tabs" bare={!!hideHeader} />
     );
   }
 
@@ -123,7 +122,7 @@ const AdminContent = ({ hideHeader = false }) => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab.id ? 'bg-yellow-500 text-slate-950 shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
+              className={`px-6 py-3 rounded-md text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab.id ? 'bg-yellow-500 text-slate-950 shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
             >
               {tab.label}
             </button>

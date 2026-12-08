@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -84,7 +85,7 @@ const AdminS6 = ({ hideHeader = false }) => {
   const [toast,     setToast]     = useState(null);
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3500); };
 
-  if (authLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-yellow-500" size={40} /></div>;
+  if (authLoading) return <AdminPageSkeleton variant="tabs" bare={!!hideHeader} />;
   if (!canManage && !isAssistant && !canReview) {
     return (
       <div className="min-h-screen flex items-center justify-center text-center p-8">
@@ -233,7 +234,7 @@ const CartsTab = ({ user, userData, showToast }) => {
         </button>
       </div>
 
-      {loading ? <div className="h-12 bg-slate-100 dark:bg-slate-900/60 rounded-xl animate-pulse" /> :
+      {loading ? <div className="h-12 rounded-xl cc-skeleton" /> :
         carts.length === 0 ? (
           <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
             <Laptop className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -256,10 +257,10 @@ const CartsTab = ({ user, userData, showToast }) => {
             </div>
             <div className="flex gap-2">
               <button onClick={() => { setForm({ name: cart.name, serialNumber: cart.serialNumber || '' }); setEditing(cart); setShowForm(true); }}
-                className="p-2 rounded-lg text-slate-400 hover:text-yellow-500 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-all"><Edit3 size={14} /></button>
+                className="p-2 rounded-md text-slate-400 hover:text-yellow-500 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-all"><Edit3 size={14} /></button>
               {!cart.isDefault && (
                 <button onClick={() => setDeleteConf(cart)}
-                  className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"><Trash2 size={14} /></button>
+                  className="p-2 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"><Trash2 size={14} /></button>
               )}
             </div>
           </div>
@@ -306,8 +307,8 @@ const CartsTab = ({ user, userData, showToast }) => {
               <h3 className="font-black uppercase text-sm tracking-widest mb-2">Remove Cart?</h3>
               <p className="text-sm text-slate-500 mb-6">Remove <strong>{deleteConf.name}</strong>?</p>
               <div className="flex gap-3">
-                <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">Cancel</button>
-                <button onClick={handleDelete} className="flex-1 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">Remove</button>
+                <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">Cancel</button>
+                <button onClick={handleDelete} className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">Remove</button>
               </div>
             </motion.div>
           </motion.div>
@@ -409,7 +410,7 @@ const TasksTab = ({ user, userData, showToast }) => {
       </div>
 
       {loading ? (
-        [1,2,3].map(n => <div key={n} className="h-12 bg-slate-100 dark:bg-slate-900/60 rounded-xl animate-pulse" />)
+        [1,2,3].map(n => <div key={n} className="h-12 rounded-xl cc-skeleton" />)
       ) : tasks.length === 0 ? (
         <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
           <ClipboardList className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -428,7 +429,7 @@ const TasksTab = ({ user, userData, showToast }) => {
                   {task.isDefault && <span className="text-[9px] font-black uppercase bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 rounded text-slate-500">Default</span>}
                 </div>
                 {!task.isDefault && (
-                  <button onClick={() => setDeleteConf(task)} className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"><Trash2 size={13} /></button>
+                  <button onClick={() => setDeleteConf(task)} className="p-1.5 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"><Trash2 size={13} /></button>
                 )}
               </div>
             ))}
@@ -479,8 +480,8 @@ const TasksTab = ({ user, userData, showToast }) => {
               <h3 className="font-black uppercase text-sm tracking-widest mb-2">Remove Task?</h3>
               <p className="text-sm text-slate-500 mb-6">"{deleteConf.name}"</p>
               <div className="flex gap-3">
-                <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">Cancel</button>
-                <button onClick={handleDelete} className="flex-1 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">Remove</button>
+                <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">Cancel</button>
+                <button onClick={handleDelete} className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">Remove</button>
               </div>
             </motion.div>
           </motion.div>
@@ -543,7 +544,7 @@ const TodayTab = ({ showToast }) => {
         Today — {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
       </p>
       {loading ? (
-        [1,2].map(n => <div key={n} className="h-24 bg-slate-100 dark:bg-slate-900/60 rounded-2xl animate-pulse" />)
+        [1,2].map(n => <div key={n} className="h-24 rounded-2xl cc-skeleton" />)
       ) : carts.length === 0 ? (
         <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
           <Calendar className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -566,13 +567,13 @@ const TodayTab = ({ showToast }) => {
               </div>
               <div className="flex items-center gap-3">
                 {isPending && (
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
                     <AlertTriangle size={12} className="text-red-500" />
                     <span className="text-[10px] font-black uppercase text-red-500">Not submitted</span>
                   </div>
                 )}
                 {isSubmitted && (
-                  <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-lg bg-green-500/10 text-green-600 dark:text-green-400">
+                  <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-md bg-green-500/10 text-green-600 dark:text-green-400">
                     ✓ {cl.status}
                   </span>
                 )}
@@ -580,7 +581,7 @@ const TodayTab = ({ showToast }) => {
                   <button
                     onClick={() => handleRemind(cart)}
                     disabled={reminding === cart.id}
-                    className="flex items-center gap-1.5 text-xs font-black uppercase px-3 py-2 rounded-xl border border-yellow-500/30 text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-all disabled:opacity-50">
+                    className="flex items-center gap-1.5 text-xs font-black uppercase px-3 py-2 rounded-md border border-yellow-500/30 text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-all disabled:opacity-50">
                     {reminding === cart.id ? <Loader2 size={12} className="animate-spin" /> : <Bell size={12} />}
                     Remind
                   </button>
@@ -632,7 +633,7 @@ const HistoryTab = ({ userData, showToast, canReview }) => {
   return (
     <div className="space-y-6">
       {loading ? (
-        [1,2,3].map(n => <div key={n} className="h-14 bg-slate-100 dark:bg-slate-900/60 rounded-2xl animate-pulse" />)
+        [1,2,3].map(n => <div key={n} className="h-14 rounded-2xl cc-skeleton" />)
       ) : checklists.length === 0 ? (
         <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
           <History className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -652,9 +653,9 @@ const HistoryTab = ({ userData, showToast, canReview }) => {
                     <p className="font-black text-sm">{cl.cartName}</p>
                     <p className="text-[10px] text-slate-400">{cl.completedByName || 'Unknown'}</p>
                   </div>
-                  <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-lg ${statusColor(cl.status)}`}>{cl.status}</span>
+                  <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md ${statusColor(cl.status)}`}>{cl.status}</span>
                   <button onClick={() => setViewing(cl)}
-                    className="text-xs font-black uppercase px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 hover:text-yellow-600 transition-all">View</button>
+                    className="text-xs font-black uppercase px-3 py-1.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 hover:text-yellow-600 transition-all">View</button>
                 </div>
               ))}
             </div>
@@ -802,7 +803,7 @@ const AssistantTodayView = ({ user, userData, showToast }) => {
         Today — {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
       </p>
       {loading ? (
-        [1,2].map(n => <div key={n} className="h-24 bg-slate-100 dark:bg-slate-900/60 rounded-2xl animate-pulse" />)
+        [1,2].map(n => <div key={n} className="h-24 rounded-2xl cc-skeleton" />)
       ) : carts.length === 0 ? (
         <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
           <Laptop className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -821,7 +822,7 @@ const AssistantTodayView = ({ user, userData, showToast }) => {
                 <Laptop size={18} className="text-yellow-500" />
                 <p className="font-black text-sm">{cart.name}</p>
               </div>
-              <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-lg ${isSubmitted ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400'}`}>
+              <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md ${isSubmitted ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400'}`}>
                 {isSubmitted ? '✓ Submitted' : 'Pending'}
               </span>
             </div>
@@ -836,11 +837,11 @@ const AssistantTodayView = ({ user, userData, showToast }) => {
                     <span className={`font-bold ${item.checked ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 line-through'}`}>{item.taskName}</span>
                   </div>
                 ))}
-                {cl.photoUrl && <img src={cl.photoUrl} alt="Proof photo for this checklist item" className="mt-3 w-full max-h-40 object-cover rounded-xl" />}
+                {cl.photoUrl && <img src={cl.photoUrl} alt="Proof photo for this checklist item" className="mt-3 w-full max-h-40 object-cover rounded-md" />}
               </div>
             ) : (
               <button onClick={() => openSubmit(cart)}
-                className="w-full py-3 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2">
+                className="w-full py-3 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-xs uppercase tracking-widest rounded-md transition-all flex items-center justify-center gap-2">
                 <ClipboardList size={14} /> Complete Checklist
               </button>
             )}

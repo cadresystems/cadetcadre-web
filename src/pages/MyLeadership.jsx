@@ -10,6 +10,7 @@ import { rosterFromRows } from '../lib/roster';
 import { useAuth } from '../contexts/AuthContext';
 import { Search, Shield, ChevronDown } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { AdminPageSkeleton } from '../components/Skeleton';
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 const NW = 114;   // node width
@@ -423,9 +424,7 @@ export default function MyLeadership() {
   // ── Render ──────────────────────────────────────────────────────────────────
   if (authLoading || loading) {
     return (
-      <div className="flex justify-center items-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-yellow-500" />
-      </div>
+      <AdminPageSkeleton variant="list" />
     );
   }
 

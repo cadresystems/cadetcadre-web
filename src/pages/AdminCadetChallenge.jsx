@@ -38,6 +38,7 @@ import { groupByLet } from '../utils/groupByLet';
 import { normalizeCompany } from '../utils/normalizeCompany';
 import { exportCSV } from '../utils/exportCSV';
 import { printRoster } from '../utils/printRoster';
+import { AdminPageSkeleton, TableSkeleton } from '../components/Skeleton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -1041,9 +1042,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
   // ── Loading / access check ────────────────────────────────────────────────────
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin text-yellow-500" size={40} />
-      </div>
+      <AdminPageSkeleton variant="table" bare={!!hideHeader} />
     );
   }
 
@@ -1056,9 +1055,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         {!hideHeader && <AdminPageHeader icon={Activity} title="Cadet Challenge" />}
 
           {myPersonalLoading ? (
-            <div className="flex items-center justify-center py-24">
-              <Loader2 className="animate-spin text-yellow-500" size={32} />
-            </div>
+            <TableSkeleton rows={6} />
           ) : myPersonalRecords.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
               <Activity className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -1241,13 +1238,13 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
                   <div className="flex gap-2">
                     <button
                       onClick={handlePrintChallengeRoster}
-                      className="flex-1 flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 px-3 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all"
+                      className="flex-1 flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 px-3 py-2 rounded-md font-black text-[10px] uppercase tracking-widest transition-all"
                     >
                       <Printer size={11} /> Print PDF
                     </button>
                     <button
                       onClick={() => setShowPrintOptions(false)}
-                      className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-[10px] font-black uppercase transition-all"
+                      className="px-3 py-2 rounded-md bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-[10px] font-black uppercase transition-all"
                     >
                       <X size={11} />
                     </button>
@@ -1689,11 +1686,11 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
               </p>
               <div className="flex gap-3">
                 <button onClick={() => setFinalizeConf(null)}
-                  className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
+                  className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
                   Cancel
                 </button>
                 <button onClick={handleFinalize} disabled={finalizing}
-                  className="flex-1 py-3 rounded-xl bg-green-600 hover:bg-green-500 disabled:opacity-60 text-white font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2">
+                  className="flex-1 py-3 rounded-md bg-green-600 hover:bg-green-500 disabled:opacity-60 text-white font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2">
                   {finalizing ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                   {finalizing ? 'Sending…' : 'Confirm'}
                 </button>
@@ -1724,11 +1721,11 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
               </div>
               <div className="flex gap-3">
                 <button onClick={() => { setSendBackConf(null); setSendBackNote(''); }}
-                  className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
+                  className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
                   Cancel
                 </button>
                 <button onClick={handleSendBack} disabled={sendingBack}
-                  className="flex-1 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 disabled:opacity-60 text-white font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2">
+                  className="flex-1 py-3 rounded-md bg-orange-500 hover:bg-orange-400 disabled:opacity-60 text-white font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2">
                   {sendingBack ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
                   Send Back
                 </button>
@@ -1752,11 +1749,11 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
               </p>
               <div className="flex gap-3">
                 <button onClick={() => setDeleteConf(null)}
-                  className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
+                  className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
                   Cancel
                 </button>
                 <button onClick={handleDelete}
-                  className="flex-1 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">
+                  className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">
                   Delete
                 </button>
               </div>
@@ -1833,7 +1830,7 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
 
   if (loading) return (
     <div className="space-y-2">
-      {[1,2,3,4].map(n => <div key={n} className="h-12 bg-slate-100 dark:bg-slate-900/60 rounded-xl animate-pulse" />)}
+      {[1,2,3,4].map(n => <div key={n} className="h-12 rounded-xl cc-skeleton" />)}
     </div>
   );
 
@@ -2088,8 +2085,8 @@ const RecordCard = ({ rec, canEdit, canDelete, onEdit, onDelete }) => (
       </div>
     )}
     <div className="flex items-center gap-2 shrink-0 ml-auto">
-      {canEdit  && <button onClick={onEdit}   className="p-2 rounded-lg text-slate-400 hover:text-yellow-500 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-all"><Edit3 size={15} /></button>}
-      {canDelete && <button onClick={onDelete} className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"><Trash2 size={15} /></button>}
+      {canEdit  && <button onClick={onEdit}   className="p-2 rounded-md text-slate-400 hover:text-yellow-500 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-all"><Edit3 size={15} /></button>}
+      {canDelete && <button onClick={onDelete} className="p-2 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"><Trash2 size={15} /></button>}
     </div>
   </div>
 );

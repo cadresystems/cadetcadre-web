@@ -25,6 +25,8 @@ import { CSS } from '@dnd-kit/utilities';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { usePerms } from '../lib/usePerms';
+import { CardGridSkeleton, ListSkeleton } from '../components/Skeleton';
+import { useUndoableDelete } from '../contexts/UndoContext';
 
 const CATEGORY_OPTIONS = [
   { value: '',            label: 'Uncategorized'  },
@@ -240,7 +242,8 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
     return ['All', ...Array.from(set).sort()];
   }, [roster]);
 
-  const sortedRibbonTypes = useMemo(() => {
+  const { visible: visibleTypes, removeLater: removeType } = useUndoableDelete('ribbon_types');
+  const sortedRibbonTypesAll = useMemo(() => {
     return [...ribbonTypes].sort((a, b) => {
       const pa = a.precedence ?? 99999;
       const pb = b.precedence ?? 99999;
@@ -248,6 +251,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
       return (a.name || '').localeCompare(b.name || '');
     });
   }, [ribbonTypes]);
+  const sortedRibbonTypes = useMemo(() => visibleTypes(sortedRibbonTypesAll), [visibleTypes, sortedRibbonTypesAll]);
 
   // ── Create ribbon type ────────────────────────────────────────────────────
   const handleCreate = async () => {
@@ -274,15 +278,13 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
   };
 
   // ── Delete ribbon type ────────────────────────────────────────────────────
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Delete ribbon type "${name}"?\n\nExisting awards of this type will remain but will show a missing type.`)) return;
-    try {
-      must(await supabase.from('ribbon_types').delete().eq('id', id));
-      showToast('Ribbon type deleted');
-    } catch {
-      showToast('Delete failed', 'err');
-    }
-  };
+  // Hidden at once with an Undo toast; deleted after 5 seconds. Awards
+  // already given keep their record (they show a missing type).
+  const handleDelete = (id, name) => removeType(id, {
+    message: `Deleted "${name}"`,
+    commit: async () => must(await supabase.from('ribbon_types').delete().eq('id', id)),
+    onError: () => showToast('Delete failed', 'err'),
+  });
 
   // ── Edit ribbon type ──────────────────────────────────────────────────────
   const openEdit = rt => {
@@ -567,9 +569,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
         {/* ── Normal catalog grid ── */}
         {!reordering && (
           loading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="animate-spin text-yellow-500" size={32} />
-            </div>
+            <CardGridSkeleton count={8} cols={4} />
           ) : ribbonTypes.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-3xl">
               <Award className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={36} />
@@ -589,7 +589,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
                       {canManage && (
                         <button
                           onClick={() => openEdit(rt)}
-                          className="p-1.5 rounded-lg text-slate-300 dark:text-slate-600 hover:text-yellow-500 hover:bg-yellow-500/10 transition-colors"
+                          className="p-1.5 rounded-md text-slate-300 dark:text-slate-600 hover:text-yellow-500 hover:bg-yellow-500/10 transition-colors"
                         >
                           <Pencil size={13} />
                         </button>
@@ -597,7 +597,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
                       {canDelete && (
                         <button
                           onClick={() => handleDelete(rt.id, rt.name)}
-                          className="p-1.5 rounded-lg text-slate-300 dark:text-slate-600 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                          className="p-1.5 rounded-md text-slate-300 dark:text-slate-600 hover:text-red-500 hover:bg-red-500/10 transition-colors"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -668,7 +668,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
               </div>
 
               {rosterLoading ? (
-                <div className="flex justify-center py-10"><Loader2 className="animate-spin text-yellow-500" size={28} /></div>
+                <ListSkeleton rows={4} />
               ) : filteredRoster.length === 0 ? (
                 <div className="text-center py-10 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-2xl">
                   <p className="text-slate-400 text-xs font-bold">No cadets found</p>
@@ -815,7 +815,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
 
             <div className="flex items-center justify-between">
               <h2 className="text-base font-black text-slate-800 dark:text-white">Edit Ribbon Type</h2>
-              <button onClick={() => setEditingRibbon(null)} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+              <button onClick={() => setEditingRibbon(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
                 <X size={16} />
               </button>
             </div>
@@ -826,20 +826,20 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
               </label>
               <input value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
                 placeholder="e.g. JROTC Athletic Ribbon"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
             </div>
 
             <div>
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Code / Abbreviation</label>
               <input value={editForm.code} onChange={e => setEditForm(f => ({ ...f, code: e.target.value }))}
                 placeholder="e.g. N-2-3"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
             </div>
 
             <div>
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Category</label>
               <select value={editForm.category} onChange={e => setEditForm(f => ({ ...f, category: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40">
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40">
                 {CATEGORY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
@@ -848,7 +848,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Description</label>
               <textarea value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))}
                 rows={2} placeholder="Optional — criteria or notes"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none" />
             </div>
 
             <p className="text-[10px] text-slate-400 flex items-center gap-1.5">
@@ -858,11 +858,11 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
 
             <div className="flex gap-3 pt-1">
               <button onClick={() => setEditingRibbon(null)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+                className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
                 Cancel
               </button>
               <button onClick={handleSaveEdit} disabled={editSaving || !editForm.name.trim()}
-                className="flex-1 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-slate-950 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2">
+                className="flex-1 py-2.5 rounded-md bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-slate-950 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2">
                 {editSaving ? <Loader2 size={14} className="animate-spin" /> : <Pencil size={14} />}
                 {editSaving ? 'Saving…' : 'Save Changes'}
               </button>
@@ -878,7 +878,7 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
 
             <div className="flex items-center justify-between">
               <h2 className="text-base font-black text-slate-800 dark:text-white">New Ribbon Type</h2>
-              <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+              <button onClick={() => setShowModal(false)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
                 <X size={16} />
               </button>
             </div>
@@ -889,20 +889,20 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
               </label>
               <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                 placeholder="e.g. JROTC Athletic Ribbon"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
             </div>
 
             <div>
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Code / Abbreviation</label>
               <input value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value }))}
                 placeholder="e.g. N-2-3"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40" />
             </div>
 
             <div>
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Category</label>
               <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40">
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-yellow-500/40">
                 {CATEGORY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
@@ -911,16 +911,16 @@ const AdminRibbonRegistry = ({ hideHeader = false }) => {
               <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Description</label>
               <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                 rows={2} placeholder="Optional — criteria or notes"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none" />
+                className="w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/40 resize-none" />
             </div>
 
             <div className="flex gap-3 pt-1">
               <button onClick={() => setShowModal(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+                className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
                 Cancel
               </button>
               <button onClick={handleCreate} disabled={saving || !form.name.trim()}
-                className="flex-1 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-slate-950 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2">
+                className="flex-1 py-2.5 rounded-md bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-slate-950 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2">
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                 {saving ? 'Saving…' : 'Create'}
               </button>
