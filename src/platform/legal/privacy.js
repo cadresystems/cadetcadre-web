@@ -35,6 +35,8 @@ We collect only what is reasonably needed to run the Service.
 | Technical data | IP address, device and browser type, sign-in times, security logs, push notification tokens | Collected automatically when the Service is used |
 | Cookies | Sign-in session cookies and security checks (such as Cloudflare Turnstile). We do not use advertising or cross-site tracking cookies. | Automatically |
 
+**When you request your school.** The "Request your school" form on cadetcadre.com saves your answers as you go, one question at a time, even before you press **Send request**. That can include your school's name and location, about how many students are in the program, your name and role, your email and phone number, and any notes, depending on how far you got. We save partial answers so you can pick up where you left off and so we can follow up with you if you don't finish. Your browser also keeps a small code so it can return you to your unfinished request on a later visit. If you would rather we not keep a request you started, email us at [CONTACT EMAIL] and we will delete it.
+
 We ask schools not to put sensitive data into the Service that it does not need, such as Social Security numbers, detailed medical records, or immigration status.
 
 ## 2. How we use information
@@ -42,6 +44,7 @@ We ask schools not to put sensitive data into the Service that it does not need,
 - To provide the Service to the school: keep rosters and records, track attendance and service hours, send announcements and notifications, and let advisors manage their organizations.
 - To keep the Service secure, prevent abuse, and fix problems.
 - To provide support when a school or user contacts us.
+- To review requests to join and to follow up with people who started a school request but did not finish it.
 - To send service emails (account approval, password resets, important notices). We do not send marketing emails to students.
 - To improve the Service using information that does not identify any student.
 - To comply with law.
@@ -95,11 +98,13 @@ We use encryption in transit (HTTPS) and at rest, role-based access controls enf
 - When a school removes a student, the school can delete their records. Covered student information is deleted no later than 90 days after the school tells us the student has left, unless a parent asks us to keep it or the school must keep it longer.
 - When a school closes its account or removes an organization, it can export that data for [30] days. We then delete it from active systems within [60] days and from backups within [90] days.
 - Security logs are kept for up to [12] months.
+- Unfinished school requests are kept for up to [12] months so we can follow up, then deleted. You can ask us to delete yours sooner at any time.
 
 ## 8. Your choices and rights
 
 - **Students and parents:** contact your school or advisor to view, correct, or delete records. You may also email us at [CONTACT EMAIL], and we will route your request to the school.
 - **Staff and advisors:** you can update your profile in the Service or contact us.
+- **School requests:** if you started a school request, finished or not, you can email [CONTACT EMAIL] to have it deleted.
 - **Notifications:** you can turn off push notifications in your device or account settings.
 - Residents of some states have additional privacy rights. We will honor them as required by law.
 
