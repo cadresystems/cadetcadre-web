@@ -52,7 +52,9 @@ Subscriptions are in `public.push_subscriptions`. Send from the Worker with
      links in emails and file URLs use the public domain.
 2. **GitHub repository variables** (Settings → Secrets and variables → Actions
    → Variables): `VAPID_PUBLIC_KEY` (public key from the same command),
-   `VITE_TURNSTILE_SITE_KEY` (Turnstile site key). Monitoring (optional):
+   `VITE_TURNSTILE_SITE_KEY` (Turnstile site key; the deploy also hands it to
+   the Worker, which only enforces the bot check on public forms once both
+   this and `TURNSTILE_SECRET_KEY` are set). Monitoring (optional):
    `VITE_SENTRY_DSN`, `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`, `SENTRY_ORG`,
    `SENTRY_PROJECT`, and the secret `SENTRY_AUTH_TOKEN`; see `docs/MONITORING.md`.
 3. **Supabase**: Authentication → Attack Protection → Enable CAPTCHA

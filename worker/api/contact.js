@@ -11,24 +11,13 @@
 import { clientIp, fail, json, methodNotAllowed, readJson } from '../lib/http.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { adminClient, must } from '../lib/supabase.js';
+import { turnstileOk } from '../lib/turnstile.js';
 
 // 'clubcadre': early-access sign-ups from clubcadre.com (sites/worker.js).
 const TOPICS = ['general', 'school', 'district', 'pricing', 'support', 'other', 'clubcadre'];
 const PRODUCTS = ['cadetcadre', 'clubcadre', 'cadresystems'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
-
-async function turnstileOk(env, token, ip) {
-  if (!env.TURNSTILE_SECRET_KEY) return true;
-  if (!token) return false;
-  const form = new FormData();
-  form.append('secret', env.TURNSTILE_SECRET_KEY);
-  form.append('response', String(token));
-  form.append('remoteip', ip);
-  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
-  const data = await res.json().catch(() => ({}));
-  return !!data.success;
-}
 
 export default async function contact(request, env) {
   if (request.method !== 'POST') return methodNotAllowed('POST');
