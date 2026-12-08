@@ -269,7 +269,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
                   <label className={labelClass}>Cover Image</label>
                   <label className="flex items-center justify-center gap-2 border-2 border-dashed border-slate-200 dark:border-white/10 rounded-md p-5 cursor-pointer hover:border-yellow-500 transition-all text-xs font-black uppercase text-slate-500 dark:text-slate-400 relative overflow-hidden">
                     {editAlbum.coverImage ? (
-                      <img src={editAlbum.coverImage} alt="Cover" className="absolute inset-0 w-full h-full object-cover opacity-50 rounded-md" />
+                      <img src={editAlbum.coverImage} alt="" className="absolute inset-0 w-full h-full object-cover opacity-50 rounded-md" />
                     ) : null}
                     <span className="relative z-10 flex items-center gap-2">
                       {uploading ? <Loader2 className="animate-spin" size={16} /> : <UploadCloud size={16} />}

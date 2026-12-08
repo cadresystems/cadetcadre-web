@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Lockup } from '../Brand';
 import NetworksPanel from './NetworksPanel';
 import SchoolAdminsPanel from './SchoolAdminsPanel';
+import DeletionRequestsPanel, { loadDeletionRequests } from './DeletionRequestsPanel';
 import '../platform.css';
 
 // CadetCadre owner console: review school requests. Only platform admins
@@ -24,6 +25,7 @@ const SIZE = { under_50: 'Under 50', '50_100': '50 to 100', '100_200': '100 to 2
 const STEP = { program: 'program', school: 'school', size: 'size', you: 'name', email: 'email', finish: 'notes' };
 const LEAD_COLUMNS = 'id, status, last_step, branch, school_name, city, state, district_name, cadet_range, first_name, last_name, '
   + 'title, email, phone, message, created_at, updated_at, submitted_at, school_id, reviewed_at, decision_note, invited_at, accepted_at';
+const PRODUCT_NAMES = { cadetcadre: 'CadetCadre', clubcadre: 'ClubCadre', cadresystems: 'Cadre Systems' };
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
 function suggestSlug(name) {
@@ -207,6 +209,7 @@ export default function PlatformAdmin() {
   const [messages, setMessages] = useState(null);
   const [leads, setLeads] = useState(null);
   const [results, setResults] = useState({});
+  const [openDeletions, setOpenDeletions] = useState(null);
 
   const loadMessages = useCallback(async () => {
     const { data, error: err } = await supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(200);
@@ -272,7 +275,10 @@ export default function PlatformAdmin() {
     supabase.rpc('is_platform_admin').then(({ data }) => {
       if (!live) return;
       setIsAdmin(!!data);
-      if (data) { load(); loadMessages(); }
+      if (data) {
+        load(); loadMessages();
+        loadDeletionRequests().then(({ data: d }) => live && setOpenDeletions((d || []).filter(r => !r.completed_at).length));
+      }
     });
     return () => { live = false; };
   }, [user, load, loadMessages]);
@@ -331,6 +337,9 @@ export default function PlatformAdmin() {
                 <button role="tab" aria-selected={tab === 'messages'} className={tab === 'messages' ? 'on' : ''} onClick={() => setTab('messages')}>
                   Messages ({(messages || []).filter(m => !m.handled_at).length})
                 </button>
+                <button role="tab" aria-selected={tab === 'deletions'} className={tab === 'deletions' ? 'on' : ''} onClick={() => setTab('deletions')}>
+                  Deletions{openDeletions ? ` (${openDeletions})` : ''}
+                </button>
                 <button role="tab" aria-selected={tab === 'networks'} className={tab === 'networks' ? 'on' : ''} onClick={() => setTab('networks')}>
                   Networks
                 </button>
@@ -352,6 +361,7 @@ export default function PlatformAdmin() {
                             <a className="cc-link" href={`mailto:${m.email}`}>{m.email}</a>
                             {[m.role, m.school].filter(Boolean).map(x => ` · ${x}`).join('')} · {fmt(m.created_at)}
                           </p>
+                          {m.updates_opt_in && <p className="cc-listitem__meta">Wants updates about {PRODUCT_NAMES[m.updates_product] || m.updates_product}</p>}
                         </div>
                         <span className={`cc-badge ${m.handled_at ? '' : 'cc-badge--pending'}`}>{m.handled_at ? 'Handled' : m.topic}</span>
                       </div>
@@ -365,6 +375,7 @@ export default function PlatformAdmin() {
                   ))}
                 </div>
               )}
+              {tab === 'deletions' && <DeletionRequestsPanel onChange={setOpenDeletions} />}
               {tab === 'networks' && <NetworksPanel />}
               {tab === 'admins' && <SchoolAdminsPanel />}
               {LIST_TABS.includes(tab) && (rows === null || leads === null) && <p className="cc-body">Loading…</p>}

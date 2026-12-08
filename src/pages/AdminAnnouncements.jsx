@@ -410,7 +410,7 @@ const AdminAnnouncements = () => {
                 {pdfFile ? (
                   <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3">
                     {pdfFile.type.startsWith('image/') ? (
-                      <img src={pdfPreviewUrl || ''} alt="preview" className="h-10 w-10 object-cover rounded-md shrink-0" />
+                      <img src={pdfPreviewUrl || ''} alt="Attachment preview" className="h-10 w-10 object-cover rounded-md shrink-0" />
                     ) : (
                       <FileText size={16} className="text-yellow-500 shrink-0" />
                     )}
@@ -589,7 +589,7 @@ const AdminAnnouncements = () => {
                     {companyPdfFile ? (
                       <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-md px-4 py-3">
                         {companyPdfFile.type.startsWith('image/') ? (
-                          <img src={companyPdfPreviewUrl || ''} alt="preview" className="h-10 w-10 object-cover rounded-md shrink-0" />
+                          <img src={companyPdfPreviewUrl || ''} alt="Attachment preview" className="h-10 w-10 object-cover rounded-md shrink-0" />
                         ) : (
                           <FileText size={16} className="text-yellow-500 shrink-0" />
                         )}

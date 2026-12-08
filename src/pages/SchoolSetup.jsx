@@ -124,7 +124,7 @@ function SchoolInfo({ school, onSaved, registerSave }) {
         <Field title="Logo">
           <div className="flex items-center gap-3">
             <div className="w-16 h-16 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex items-center justify-center overflow-hidden shrink-0">
-              {f.logo ? <img src={f.logo} alt="" className="w-full h-full object-contain" /> : <Building2 className="text-slate-400" />}
+              {f.logo ? <img src={f.logo} alt="School logo preview" className="w-full h-full object-contain" /> : <Building2 className="text-slate-400" />}
             </div>
             <label className={`${ghost} border border-slate-200 dark:border-white/10 cursor-pointer`}>
               {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />} Upload
@@ -454,7 +454,7 @@ export default function SchoolSetup() {
           width with one icon slot (chevron, check, or the spinner while
           saving), and an error shows above the bar rather than beside the
           buttons, so nothing moves under the user's thumb. */}
-      <footer className="fixed bottom-0 inset-x-0 z-20 bg-white/95 dark:bg-[#0D1B2A]/95 backdrop-blur border-t border-slate-200 dark:border-[#1F3247] pb-[env(safe-area-inset-bottom)]">
+      <footer className="fixed bottom-0 inset-x-0 z-20 bg-white/95 dark:bg-[#0D1B2A]/95 backdrop-blur border-t border-slate-200 dark:border-[#1F3247] pb-safe pl-safe pr-safe">
         {err && (
           <p role="alert" className="absolute bottom-full inset-x-0 mx-auto max-w-5xl px-4 pb-2">
             <span className="block rounded-md bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 px-3 py-2 text-sm text-red-600 dark:text-red-300">{err}</span>

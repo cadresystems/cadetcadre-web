@@ -264,7 +264,7 @@ function ImageText({ p }) {
       </div>
       <div className="ss-split__img">
         {p.image
-          ? <img src={p.image} alt="" loading="lazy" />
+          ? <img src={p.image} alt={p.imageAlt || (p.heading ? `Photo: ${p.heading}` : 'Photo')} loading="lazy" />
           : <div className="ss-split__ph"><Chevrons size={200} />{edit && <span className="ss-ph-hint">Add a photo in the block settings</span>}</div>}
       </div>
     </div>
@@ -361,9 +361,9 @@ function Gallery({ p }) {
       {images.length === 0
         ? <p className="ss-empty">{edit ? 'No photos yet. Add them in the block settings.' : 'No photos yet.'}</p>
         : <div className="ss-gallery">
-            {images.map(([im, i]) => (
+            {images.map(([im, i], n) => (
               <figure key={i}>
-                <img src={im.url} alt={im.caption || ''} loading="lazy" />
+                <img src={im.url} alt={photoAlt(im, n, images.length, p.heading)} loading="lazy" />
                 {(im.caption || edit) && <E k={`images.${i}.caption`} v={im.caption} as="figcaption" ph="Caption" />}
               </figure>
             ))}
@@ -413,12 +413,18 @@ function Contact({ p }) {
   );
 }
 
+// Alt text for a photo in a strip or carousel: the school's description,
+// else its caption, else "<heading> photo 2 of 6".
+function photoAlt(im, i, total, heading) {
+  return (im.alt || im.caption || '').trim() || `${heading ? `${heading} photo` : 'Photo'} ${i + 1} of ${total}`;
+}
+
 // ── Single blocks (Insert panel) ────────────────────────────────────────────
 function ImageBlock({ p }) {
   const edit = useEditing();
   const width = p.width || 'wide';
   const img = p.image
-    ? <img src={p.image} alt={p.caption || ''} loading="lazy" />
+    ? <img src={p.image} alt={p.alt || p.caption || 'Photo'} loading="lazy" />
     : <div className="ss-imgblock__ph"><ImageIcon size={36} /><span>{edit ? 'Add a photo in the block settings' : ''}</span></div>;
   if (!p.image && !edit) return null;
   return (
@@ -452,7 +458,7 @@ function Carousel({ p }) {
             <div className="ss-carousel__track" style={{ transform: `translateX(-${i * 100}%)` }}>
               {images.map((im, k) => (
                 <figure key={k} className="ss-carousel__slide" aria-hidden={k !== i}>
-                  <img src={im.url} alt={im.caption || ''} loading={k === 0 ? 'eager' : 'lazy'} />
+                  <img src={im.url} alt={photoAlt(im, k, images.length, p.heading)} loading={k === 0 ? 'eager' : 'lazy'} />
                   {im.caption && <figcaption><T>{im.caption}</T></figcaption>}
                 </figure>
               ))}

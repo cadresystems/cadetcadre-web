@@ -6,10 +6,12 @@
 // <SiteView />          renders a given site; the editor's preview uses it
 //                        with a draft and base="/admin/site/preview".
 
-import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useMenuKeys } from '../lib/a11y';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { ChevronDown, LogIn, Menu, X as Close } from 'lucide-react';
 import { platformUrl } from '../lib/site';
+import { openCookieSettings } from '../lib/analytics';
 import { usePublishedSite } from '../lib/schoolSite';
 import { BRANCHES, fillText } from './schema';
 import { accentVars, PageSections, SiteContext, SiteLink, LIVE_PAGES, SOCIAL_LINKS, socialUrl } from './Sections';
@@ -59,6 +61,9 @@ export function SiteNav({ site, base, currentPath }) {
   const more = moreOn === currentPath;
   const setOpen = (fn) => setOpenOn(fn(open) ? currentPath : null);
   const setMore = (v) => setMoreOn((typeof v === 'function' ? v(more) : v) ? currentPath : null);
+  const moreButtonRef = useRef(null);
+  const moreMenuRef = useRef(null);
+  const moreKeys = useMenuKeys({ open: more, setOpen: setMore, menuRef: moreMenuRef, buttonRef: moreButtonRef });
   const links = site.pages.filter(p => p.nav && p.slug !== '/');
   const shown = links.slice(0, 5);
   const extra = links.slice(5);
@@ -74,11 +79,11 @@ export function SiteNav({ site, base, currentPath }) {
             {shown.map(p => <SiteLink key={p.id} to={p.slug} className={isActive(p.slug) ? 'active' : ''}>{p.title}</SiteLink>)}
             {extra.length > 0 && (
               <div className="ss-nav__more" onMouseLeave={() => setMore(false)}>
-                <button type="button" aria-expanded={more} onClick={() => setMore(m => !m)} onMouseEnter={() => setMore(true)}>
+                <button type="button" ref={moreButtonRef} {...moreKeys.buttonProps} aria-haspopup="true" aria-expanded={more} onClick={() => setMore(m => !m)} onMouseEnter={() => setMore(true)}>
                   More <ChevronDown size={14} />
                 </button>
                 {more && (
-                  <div className="ss-nav__menu">
+                  <div className="ss-nav__menu" ref={moreMenuRef} {...moreKeys.menuProps}>
                     {extra.map(p => <SiteLink key={p.id} to={p.slug} className={isActive(p.slug) ? 'active' : ''}>{p.title}</SiteLink>)}
                   </div>
                 )}
@@ -148,6 +153,7 @@ export function SiteFooter({ site, base }) {
           <span style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
             <a href={platformUrl('/privacy')}>Privacy</a>
             <a href={platformUrl('/terms')}>Terms</a>
+            <button type="button" onClick={openCookieSettings} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}>Cookie settings</button>
             <a href={platformUrl('/')} className="ss-powered">Powered by <b>CADET<span>CADRE</span></b></a>
           </span>
         </div>

@@ -8,6 +8,7 @@ import React from 'react';
 import { BRAND } from '../platform/brand';
 import { platformUrl } from '../lib/site';
 import { Mark } from '../platform/Brand';
+import { openCookieSettings } from '../lib/analytics';
 
 const link = 'hover:text-white transition-colors';
 
@@ -22,6 +23,7 @@ const PortalFooter = () => (
         <a className={link} href={platformUrl('/terms')} target="_blank" rel="noopener noreferrer">Terms</a>
         <a className={link} href={platformUrl('/privacy')} target="_blank" rel="noopener noreferrer">Privacy</a>
         <a className={link} href={platformUrl('/contact')} target="_blank" rel="noopener noreferrer">Contact</a>
+        <button type="button" className={`${link} cursor-pointer`} onClick={openCookieSettings}>Cookie settings</button>
       </nav>
     </div>
   </footer>

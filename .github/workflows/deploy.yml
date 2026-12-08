@@ -10,7 +10,10 @@ name: Deploy
 # VITE_CF_ANALYTICS_TOKEN, VITE_AUTH_PROVIDERS ("google,azure": which sign-in
 # buttons to show, see docs/OAUTH.md), VITE_AUTH_REDIRECT_ORIGIN, VITE_PASSKEYS
 # ("on": Face ID two-step verification, see docs/PASSKEYS.md), VITE_PASSKEY_RP_ID,
-# VITE_SMS_2FA ("on": text message codes for staff two-step, see docs/SMS_TWO_STEP.md). Worker secrets are set in Cloudflare (see wrangler.jsonc).
+# VITE_SMS_2FA ("on": text message codes for staff two-step, see docs/SMS_TWO_STEP.md),
+# VITE_SENTRY_DSN, VITE_POSTHOG_KEY, VITE_POSTHOG_HOST, SENTRY_ORG, SENTRY_PROJECT
+# (monitoring, see docs/MONITORING.md). Optional secret: SENTRY_AUTH_TOKEN
+# (uploads source maps to Sentry on deploy). Worker secrets are set in Cloudflare (see wrangler.jsonc).
 on:
   push:
     branches: [main]
@@ -35,6 +38,16 @@ jobs:
       VITE_PASSKEYS: ${{ vars.VITE_PASSKEYS }}
       VITE_SMS_2FA: ${{ vars.VITE_SMS_2FA }}
       VITE_PASSKEY_RP_ID: ${{ vars.VITE_PASSKEY_RP_ID }}
+      # Monitoring (docs/MONITORING.md). Off while unset.
+      VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
+      VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+      VITE_SENTRY_ENVIRONMENT: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+      VITE_RELEASE: cadetcadre-web@${{ github.sha }}
+      # Source maps upload only on real deploys.
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+      SENTRY_AUTH_TOKEN: ${{ github.event_name == 'push' && secrets.SENTRY_AUTH_TOKEN || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,7 +91,7 @@ jobs:
       - name: Deploy to Cloudflare
         if: github.event_name == 'push'
         run: |
-          args=(--var "SUPABASE_URL:${VITE_SUPABASE_URL}")
+          args=(--var "SUPABASE_URL:${VITE_SUPABASE_URL}" --var "SENTRY_RELEASE:${VITE_RELEASE}")
           if [ -n "$VAPID_PUBLIC_KEY" ]; then args+=(--var "VAPID_PUBLIC_KEY:${VAPID_PUBLIC_KEY}"); fi
           npx --yes wrangler@4 deploy "${args[@]}"
         env:
@@ -114,3 +127,6 @@ jobs:
               echo "::warning::Worker secret $s is not set. Add it in Cloudflare → Workers & Pages → cadetcadre-web → Settings → Variables and Secrets (type Secret). See docs/WORKER.md."
             fi
           done
+          if ! grep -qx SENTRY_DSN <<<"$have"; then
+            echo "::notice::Worker secret SENTRY_DSN is not set, so server errors aren't reported to Sentry. See docs/MONITORING.md."
+          fi

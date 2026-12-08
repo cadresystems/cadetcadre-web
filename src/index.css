@@ -148,11 +148,24 @@ html:not(.dark) { background-color: #F4F6F9; }
    tell where they are. :focus-visible (not :focus) so this only shows for
    keyboard/programmatic focus, not every mouse click - matches native
    browser behavior and doesn't add a ring to a button someone just clicked. */
+   Steel #4A90D9 is 5.20:1 on Command Navy #0D1B2A and 3.34:1 on white, so
+   the ring clears the 3:1 non-text minimum (WCAG 1.4.11) on both themes.
+   No border-radius here: modern outlines follow the element's own rounded
+   corners, and forcing 2px squared off every rounded button on focus.
+   Unlayered on purpose, so it also beats Tailwind's outline-none utility. */
 :focus-visible {
   outline: 2px solid #4A90D9;
   outline-offset: 2px;
-  border-radius: 2px;
 }
+/* On navy (sidebar, mobile top bar, navy panels) the ring is the lighter
+   steel #6AA5E3: 6.71:1 on #0D1B2A, and still 3:1+ next to the command-blue
+   active item thanks to the 2px navy gap the offset leaves. */
+:where(.ring-offset-navy, .on-navy) :focus-visible,
+.ring-offset-navy:focus-visible { outline-color: #6AA5E3; }
+/* Inside scrolling lists and menus an outside ring gets clipped by the
+   overflow, so draw it just inside the item instead. */
+:where([role="listbox"], [role="menu"], .overflow-hidden, .overflow-y-auto, .overflow-auto) > :focus-visible,
+:where([role="option"], [role="menuitem"]):focus-visible { outline-offset: -2px; }
 
 .nav-link-glow:hover {
   text-shadow: 0 0 8px rgba(201, 168, 76, 0.4);
@@ -210,5 +223,88 @@ html:not(.dark) { background-color: #F4F6F9; }
    pale to read, so light mode uses the deeper brass ink for text only
    (buttons and fills keep the true brass). Navy panels opt out with
    .on-navy. */
-html:not(.dark) .portal-main :where(.text-yellow-300, .text-yellow-400, .text-yellow-500):not(.on-navy *, .on-navy) { color: var(--color-yellow-700); }
+html:not(.dark) .portal-main :where(.text-yellow-300, .text-yellow-400, .text-yellow-500, .text-yellow-600):not(.on-navy *, .on-navy) { color: var(--color-yellow-700); }
 html:not(.dark) .portal-main :where(.text-blue-400, .text-blue-500):not(.on-navy *, .on-navy) { color: var(--color-blue-600); }
+
+/* ── Color contrast (WCAG 2.2 AA) ───────────────────────────────────────────
+   Body text needs 4.5:1, large text (24px, or 18.66px bold) 3:1. Ratios below
+   are WCAG relative-luminance ratios; src/lib/contrast.test.js recomputes
+   every pair so a palette change that breaks one fails the tests.
+
+   The brand muted text #8296AD (slate-400) is fine on the dark theme:
+     #8296AD on #0D1B2A navy        5.73:1  pass
+     #8296AD on #0F1C2B slate-900   5.66:1  pass (dark cards)
+     #8296AD on #1A2E42 slate-800   4.57:1  pass (dark inputs, raised cards)
+   What fails is the dimmer slate the pages reach for as "more muted":
+     #5A6B80 slate-500 on #0F1C2B   3.15:1  FAIL
+     #46566A slate-600 on #0F1C2B   2.29:1  FAIL
+   and slate-400 used as text on the light theme:
+     #8296AD on #FFFFFF             3.04:1  FAIL
+     #8296AD on #F4F6F9 page        2.80:1  FAIL
+   The ~1,500 class names stay as they are; these rules swap the text color
+   (never backgrounds, never icons) to the nearest passing step:
+     dark theme : slate-500/600 text  -> #8296AD (5.66:1 on slate-900)
+     light theme: slate-300/400 text  -> #5A6B80 (5.46:1 white, 5.04:1 page,
+                                         4.61:1 on slate-100 panels)
+   Text that sits on a navy/black panel in both themes is left alone. */
+
+/* Dark theme: theme-aware text that dims to slate-500/600. */
+.dark :is(.dark\:text-slate-500, .dark\:text-slate-600):not(svg) { color: #8296AD; }
+/* Dark theme: plain slate-500/600 text with no dark: override, unless it sits
+   on a light surface that stays light in dark mode. */
+.dark :is(.text-slate-500, .text-slate-600):not([class*="dark:text-"], svg):not(:is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-slate-200, .bg-yellow-500, .bg-yellow-400):not([class*="dark:bg-"]) *) { color: #8296AD; }
+
+/* Light theme: slate-300/400 text, on theme-aware surfaces only. Anything
+   inside an always-dark panel (bg-slate-800/900/950, black, navy, .on-navy)
+   or the navy sidebar keeps its color. */
+html:not(.dark) :is(.text-slate-300, .text-slate-400):not(svg, .on-navy):not(:is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-black, .on-navy, aside, [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-black"], [class*=" bg-black"]) *) { color: #5A6B80; }
+
+/* Placeholders: light theme #5A6B80 (5.46:1 on white), dark #8296AD (4.57:1
+   even on slate-800 inputs). Placeholder text is often the only hint a
+   field gives, so it is held to the body-text bar too. */
+html:not(.dark) :is(input, textarea)[class*="dark:bg-"]::placeholder { color: #5A6B80; }
+.dark :is(input, textarea)::placeholder { color: #8296AD; }
+
+/* ── Touch targets (WCAG 2.5.5, Apple HIG 44pt) ─────────────────────────────
+   Only for touch screens (pointer: coarse), so the desktop layout is
+   untouched. Icon-only buttons and links grow to 44x44. Every other button
+   keeps its look but gets an invisible 44px-tall hit area centred on it, so
+   a compact "Edit" pill or a tab is still easy to tap. Text fields, selects
+   and checkbox rows get a 44px minimum height. */
+@media (pointer: coarse) {
+  :is(button, a, [role="button"]):has(> svg:only-child) { min-width: 44px; min-height: 44px; }
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="color"], [type="file"]),
+  select { min-height: 44px; }
+  label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 44px; }
+}
+@layer base {
+  @media (pointer: coarse) {
+    /* position: relative is in the base layer so any absolute/fixed/sticky
+       utility on the element still wins. */
+    :is(button, [role="button"], [role="tab"]):not(:has(> svg:only-child)) { position: relative; }
+    :is(button, [role="button"], [role="tab"]):not(:has(> svg:only-child))::after {
+      content: ""; position: absolute; left: 0; right: 0; top: 50%;
+      height: max(100%, 44px); transform: translateY(-50%);
+    }
+  }
+}
+
+/* ── Safe areas (iPhone home bar, notch, rounded corners) ───────────────────
+   Needs viewport-fit=cover in index.html; env() is 0 everywhere else, so
+   these change nothing on desktop or Android. */
+/* With viewport-fit=cover a landscape iPhone lets the page run under the
+   notch; side padding on body keeps normal-flow content clear of it. */
+@layer base {
+  body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+}
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+@utility pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+@utility pl-safe { padding-left: env(safe-area-inset-left, 0px); }
+@utility pr-safe { padding-right: env(safe-area-inset-right, 0px); }
+@utility mb-safe { margin-bottom: env(safe-area-inset-bottom, 0px); }
+/* Floating buttons and toasts pinned to the bottom corners sit above the
+   home bar instead of under it. */
+.fixed.bottom-6 { bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+.fixed.bottom-8 { bottom: calc(2rem + env(safe-area-inset-bottom, 0px)); }
+.fixed.right-6  { right: calc(1.5rem + env(safe-area-inset-right, 0px)); }
+.fixed.right-8  { right: calc(2rem + env(safe-area-inset-right, 0px)); }

@@ -680,7 +680,7 @@ const HistoryTab = ({ userData, showToast, canReview }) => {
               </div>
               <div className="p-6 space-y-4">
                 {viewing.photoUrl ? (
-                  <img src={viewing.photoUrl} alt="Checklist" className="w-full rounded-xl object-cover max-h-64" />
+                  <img src={viewing.photoUrl} alt="Checklist photo" className="w-full rounded-xl object-cover max-h-64" />
                 ) : (
                   <div className="flex items-center gap-2 text-slate-400 text-xs font-bold"><ImageIcon size={14} /> No photo</div>
                 )}
@@ -837,7 +837,7 @@ const AssistantTodayView = ({ user, userData, showToast }) => {
                     <span className={`font-bold ${item.checked ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 line-through'}`}>{item.taskName}</span>
                   </div>
                 ))}
-                {cl.photoUrl && <img src={cl.photoUrl} alt="Proof" className="mt-3 w-full max-h-40 object-cover rounded-md" />}
+                {cl.photoUrl && <img src={cl.photoUrl} alt="Proof photo for this checklist item" className="mt-3 w-full max-h-40 object-cover rounded-md" />}
               </div>
             ) : (
               <button onClick={() => openSubmit(cart)}

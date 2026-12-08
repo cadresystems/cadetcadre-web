@@ -6,10 +6,20 @@ import { AuthProvider } from './contexts/AuthContext.jsx'
 import './fonts.css'
 import './index.css'
 import { liveSiteRedirectUrl } from './lib/site'
+import { installModalFocus } from './lib/a11y'
+import { initMonitoring } from './lib/monitoring'
+import { hasConsent } from './lib/analytics'
+
+// Every modal gets focus trapping, Escape-to-close and focus restore.
+installModalFocus()
 
 // The workers.dev test address forwards to cadetcadre.com.
 const liveUrl = liveSiteRedirectUrl()
 if (liveUrl) window.location.replace(liveUrl)
+
+// Sentry error tracking always (when VITE_SENTRY_DSN is set); PostHog only
+// after the cookie notice was accepted. See docs/MONITORING.md.
+if (!liveUrl) initMonitoring({ hasConsent: hasConsent() })
 
 // After a new Vercel deploy, lazy-loaded chunk hashes change. If a visitor has
 // the old SPA in their browser tab and clicks a link, React tries to import a
@@ -40,7 +50,7 @@ window.addEventListener('vite:preloadError', (event) => {
 
 if (!liveUrl) ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <ErrorBoundary>
+    <ErrorBoundary name="app">
       <AuthProvider>
         <App />
       </AuthProvider>

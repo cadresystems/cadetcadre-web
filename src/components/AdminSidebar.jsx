@@ -1,6 +1,6 @@
 // src/components/AdminSidebar.jsx
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -43,6 +43,21 @@ import '../platform/platform.css';
 import OrgSwitcher from './OrgSwitcher';
 import { useActiveOrg } from '../contexts/OrgContext';
 import { isJrotc } from '../lib/orgSwitch';
+import { trapTab, getFocusable } from '../lib/a11y';
+
+// Below lg the sidebar is a slide-in drawer.
+const DRAWER_QUERY = '(max-width: 1023.98px)';
+const useIsDrawer = () => {
+  const [drawer, setDrawer] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(DRAWER_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(DRAWER_QUERY);
+    if (!mq) return undefined;
+    const on = () => setDrawer(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return drawer;
+};
 
 const AdminSidebar = ({
   open = false,
@@ -63,6 +78,29 @@ const AdminSidebar = ({
   const [, setRequestCount] = useState(0);
   const [, setSupplyCount]  = useState(0);
   const [, setIsOnTeam] = useState(false);
+  const asideRef = useRef(null);
+  const isDrawer = useIsDrawer();
+
+  // Phone drawer: when it opens, focus moves into it, Tab stays inside and
+  // Escape closes it; closing hands focus back to the menu button. While it
+  // is closed it is inert, so Tab never lands on links hidden off-screen.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+  useEffect(() => {
+    if (!isDrawer || !open) return undefined;
+    const aside = asideRef.current;
+    const opener = document.activeElement;
+    requestAnimationFrame(() => getFocusable(aside)[0]?.focus({ preventScroll: true }));
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); onCloseRef.current(); return; }
+      trapTab(e, aside);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [isDrawer, open]);
 
   useEffect(() => {
     const currentLevel = ROLE_HIERARCHY[role] || 0;
@@ -153,7 +191,7 @@ const AdminSidebar = ({
   // Sidebar palette (CadetCadre brand kit): command-navy rail in both themes,
   // command-blue active item, brass accents.
   const LINE = 'border-[#1F3247]';
-  const tooltip = 'pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-[#0D1B2A] border border-[#1F3247] text-white text-xs font-bold rounded-lg whitespace-nowrap z-[200] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shadow-lg';
+  const tooltip = 'pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-[#0D1B2A] border border-[#1F3247] text-white text-xs font-bold rounded-lg whitespace-nowrap z-[200] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 group-focus-within:opacity-100 transition-all duration-200 shadow-lg';
 
   // ── Nav item helper ───────────────────────────────────────────────────────────
   // Accepts an Icon component (not element) so size can be conditional.
@@ -163,7 +201,7 @@ const AdminSidebar = ({
       onClick={onClose}
       className={`relative group flex items-center ${
         collapsed ? 'justify-center p-2.5' : 'gap-2.5 px-3 py-2'
-      } rounded-lg font-semibold text-sm transition-colors ${
+      } min-h-[44px] lg:min-h-0 rounded-lg font-semibold text-sm transition-colors ${
         isActive(to)
           ? 'bg-[#1B6CA8] text-white shadow-[inset_3px_0_0_#C9A84C]'
           : 'text-[#B4C0CF] hover:bg-white/5 hover:text-white'
@@ -188,6 +226,7 @@ const AdminSidebar = ({
     <div className="relative group">
       <button
         onClick={onClick}
+        aria-label={label}
         className={`w-full flex items-center justify-center p-2.5 rounded-lg transition-colors ${colorClass}`}
       >
         <Icon size={20} />
@@ -200,10 +239,14 @@ const AdminSidebar = ({
 
   return (
     <aside
-      className={`
+      ref={asideRef}
+      aria-label="Portal navigation"
+      inert={isDrawer && !open ? true : undefined}
+      style={{ left: 'env(safe-area-inset-left, 0px)' }}
+      className={`ring-offset-navy
         ${collapsed ? 'w-60 lg:w-[60px]' : 'w-60'}
         bg-[#0D1B2A] text-white border-r ${LINE}
-        ${collapsed ? 'lg:px-2' : 'px-3'} py-5 flex flex-col fixed h-full z-30
+        ${collapsed ? 'lg:px-2' : 'px-3'} pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] flex flex-col fixed h-full z-30
         transition-all duration-300 ease-in-out
         ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}
@@ -223,7 +266,7 @@ const AdminSidebar = ({
         <button
           onClick={onClose}
           aria-label="Close navigation menu"
-          className="lg:hidden p-1.5 rounded-lg text-[#8296AD] hover:bg-white/5 hover:text-white transition-colors"
+          className="lg:hidden p-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#8296AD] hover:bg-white/5 hover:text-white transition-colors"
         >
           <X size={16} />
         </button>
@@ -248,6 +291,7 @@ const AdminSidebar = ({
             to="/admin/profile"
             onClick={onClose}
             title="My Profile"
+            aria-label="My profile"
             className="w-9 h-9 rounded-full bg-[#C9A84C] text-[#0D1B2A] flex items-center justify-center text-xs font-black uppercase shrink-0 overflow-hidden hover:ring-2 hover:ring-[#C9A84C]/60 transition-all"
           >
             {userData?.portrait ? (
@@ -287,7 +331,7 @@ const AdminSidebar = ({
           onClick={onClose}
           className={`relative group flex items-center ${
             collapsed ? 'lg:justify-center lg:p-2.5' : 'gap-2.5 px-3 py-2'
-          } rounded-lg font-semibold text-sm text-[#8296AD] hover:bg-white/5 hover:text-white transition-colors mb-1`}
+          } min-h-[44px] lg:min-h-0 rounded-lg font-semibold text-sm text-[#8296AD] hover:bg-white/5 hover:text-white transition-colors mb-1`}
         >
           <Home size={collapsed ? 20 : 16} className="opacity-60 shrink-0" />
           <span className={collapsed ? 'lg:hidden' : ''}>Back to Home</span>
@@ -411,7 +455,7 @@ const AdminSidebar = ({
               <div className="group">
                 <button
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[#C9A84C] hover:bg-[#C9A84C]/10 rounded-lg font-semibold text-sm transition-colors"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] lg:min-h-0 text-[#C9A84C] hover:bg-[#C9A84C]/10 rounded-lg font-semibold text-sm transition-colors"
                 >
                   <Lock size={16} className="shrink-0" />
                   Lock Session
@@ -423,7 +467,7 @@ const AdminSidebar = ({
               <div className="group">
                 <button
                   onClick={handleFullLogout}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-red-400 hover:bg-red-500/10 rounded-lg font-semibold text-sm transition-colors"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] lg:min-h-0 text-red-400 hover:bg-red-500/10 rounded-lg font-semibold text-sm transition-colors"
                 >
                   <Power size={16} className="shrink-0" />
                   Sign Out Completely
@@ -448,7 +492,7 @@ const AdminSidebar = ({
             ) : null}
             <button
               onClick={handleLogout}
-              className={`${collapsed ? 'lg:hidden' : ''} w-full flex items-center gap-2.5 px-3 py-2 text-red-400 hover:bg-red-500/10 rounded-lg font-semibold text-sm transition-colors`}
+              className={`${collapsed ? 'lg:hidden' : ''} w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] lg:min-h-0 text-red-400 hover:bg-red-500/10 rounded-lg font-semibold text-sm transition-colors`}
             >
               <LogOut size={16} className="shrink-0" />
               Log Out

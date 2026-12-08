@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Loader2, CheckCircle2, Building2, Landmark, LifeBuoy } from 'lucide-react';
 import Turnstile from '../../components/Turnstile';
 import PageHero from './PageHero';
+import { reportError } from '../../lib/monitoring';
 
 // Messages go to /api/contact (worker/api/contact.js), which stores them for
 // CadetCadre admins to read at /admin/platform.
@@ -16,7 +17,7 @@ const TOPICS = [
   { value: 'other', label: 'Something else' },
 ];
 
-const EMPTY = { name: '', email: '', school: '', role: '', topic: 'general', message: '', website: '' };
+const EMPTY = { name: '', email: '', school: '', role: '', topic: 'general', message: '', website: '', updates: false };
 
 export default function Contact() {
   const [f, setF] = useState(EMPTY);
@@ -35,12 +36,17 @@ export default function Contact() {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, captchaToken }),
+        body: JSON.stringify({
+          ...f, updates: undefined, captchaToken,
+          // The optional "Keep me updated" box: recorded with the message only.
+          updatesOptIn: f.updates, updatesProduct: 'cadetcadre',
+        }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Your message couldn\'t be sent. Try again.');
+      if (!res.ok) throw Object.assign(new Error(data.error || 'Your message couldn\'t be sent. Try again.'), { status: res.status });
       setSent(true);
     } catch (err) {
+      reportError(err, 'contact.send');
       setError(err.message);
       captchaRef.current?.reset();
     } finally {
@@ -120,6 +126,10 @@ export default function Contact() {
               <label className="cc-field">
                 <span>Message</span>
                 <span className="cc-input"><textarea required minLength={5} maxLength={5000} rows={6} value={f.message} onChange={set('message')} /></span>
+              </label>
+              <label className="cc-check">
+                <input type="checkbox" checked={f.updates} onChange={(e) => setF(prev => ({ ...prev, updates: e.target.checked }))} />
+                <span>Keep me updated about CadetCadre<small>News and feature updates by email, now and then. Unsubscribe any time.</small></span>
               </label>
               {/* Honeypot: hidden from people, filled in by bots. */}
               <label className="cc-hp" aria-hidden="true">

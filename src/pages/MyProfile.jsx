@@ -18,6 +18,7 @@ import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import { useThemeContext } from '../contexts/ThemeContext';
 import ScrambleText from '../components/ScrambleText';
 import { useConfirm } from '../contexts/ConfirmContext';
+import AccountDeletionRequest from '../components/AccountDeletionRequest';
 
 const formatCooldown = (seconds) => {
   if (seconds < 60) return `${seconds}s`;
@@ -45,7 +46,6 @@ const MyProfile = () => {
   const [loginEmailStatus, setLoginEmailStatus] = useState(null);
   const [resetCooldownUntil, setResetCooldownUntil] = useState(0);
   const [now, setNow] = useState(Date.now());
-  const [deleteAccountStatus, setDeleteAccountStatus] = useState(null);
   const [uploadingPortrait, setUploadingPortrait] = useState(false);
   const [portraitError, setPortraitError] = useState(null);
   const [removingPortrait, setRemovingPortrait] = useState(false);
@@ -383,30 +383,6 @@ const MyProfile = () => {
     }
   };
 
-  // Permanently deletes your own account (Firebase Auth user + Firestore
-  // record) via the same server endpoint used for admin actions - typed
-  // confirmation since this is irreversible, then sign out and leave.
-  const handleDeleteAccount = async () => {
-    if (!user) return;
-    const typed = window.prompt('This permanently deletes your account and cannot be undone. Type DELETE to confirm.');
-    if (typed !== 'DELETE') return;
-    setDeleteAccountStatus('working');
-    try {
-      const idToken = await user.getIdToken();
-      const res = await fetch('/api/admin-update-account', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({ type: 'delete-account', targetUid: user.uid })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to delete account');
-      await supabase.auth.signOut().catch(() => {});
-      navigate('/');
-    } catch (err) {
-      setDeleteAccountStatus(err.message || 'error');
-    }
-  };
-
   // ── MFA enrollment ───────────────────────────────────────────────────────
 
   // Enrollment UI is the shared TotpEnroll component; this runs when it's done.
@@ -526,9 +502,9 @@ const MyProfile = () => {
         <div className="flex items-center gap-5 mb-8">
           <label className="relative w-16 h-16 shrink-0 rounded-full cursor-pointer group" title={userData?.portraitAssignedByStaff ? 'Request photo change' : 'Change portrait'}>
             {userData?.portraitPending ? (
-              <img src={userData.portraitPending} alt="" className="w-16 h-16 rounded-full object-cover opacity-70 ring-2 ring-yellow-500/50" />
+              <img src={userData.portraitPending} alt="Your new portrait, waiting for approval" className="w-16 h-16 rounded-full object-cover opacity-70 ring-2 ring-yellow-500/50" />
             ) : userData?.portrait ? (
-              <img src={userData.portrait} alt="" className="w-16 h-16 rounded-full object-cover" />
+              <img src={userData.portrait} alt="Your portrait" className="w-16 h-16 rounded-full object-cover" />
             ) : (
               <div className="w-16 h-16 rounded-full bg-yellow-500 text-slate-950 flex items-center justify-center text-xl font-black uppercase">
                 {getInitials(userData?.fullName) || '?'}
@@ -610,7 +586,7 @@ const MyProfile = () => {
             <div className="relative shrink-0">
               {userData?.portraitPending ? (
                 <div className="relative">
-                  <img src={userData.portraitPending} alt="Pending" className="w-28 h-28 rounded-md object-cover border-2 border-yellow-500/40 shadow-md opacity-80" />
+                  <img src={userData.portraitPending} alt="Your new portrait, waiting for approval" className="w-28 h-28 rounded-md object-cover border-2 border-yellow-500/40 shadow-md opacity-80" />
                   <div className="absolute inset-0 rounded-md bg-yellow-500/20 flex items-end justify-center pb-2">
                     <span className="text-[8px] font-black uppercase tracking-widest bg-yellow-500 text-slate-950 px-2 py-0.5 rounded-full">
                       Pending
@@ -618,7 +594,7 @@ const MyProfile = () => {
                   </div>
                 </div>
               ) : userData?.portrait ? (
-                <img src={userData.portrait} alt={userData?.fullName || ''} className="w-28 h-28 rounded-md object-cover border border-slate-200 dark:border-white/10 shadow-md" />
+                <img src={userData.portrait} alt="Your current portrait" className="w-28 h-28 rounded-md object-cover border border-slate-200 dark:border-white/10 shadow-md" />
               ) : (
                 <div className="w-28 h-28 rounded-md bg-yellow-500 text-slate-950 flex items-center justify-center text-4xl font-black uppercase shadow-md">
                   {getInitials(userData?.fullName) || '?'}
@@ -1313,22 +1289,7 @@ const MyProfile = () => {
         {/* DANGER ZONE */}
         <div className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-500/20 rounded-3xl p-8 shadow-sm dark:shadow-none mt-6">
           <h2 className="text-[10px] font-black uppercase tracking-widest text-red-500 mb-6">Danger Zone</h2>
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <p className="text-sm font-bold">Delete Account</p>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">Permanently removes your login and personnel record. Cannot be undone.</p>
-            </div>
-            <button
-              onClick={handleDeleteAccount}
-              disabled={deleteAccountStatus === 'working'}
-              className="px-6 py-3 rounded-md font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white"
-            >
-              <Trash2 size={16} /> {deleteAccountStatus === 'working' ? 'Deleting...' : 'Delete My Account'}
-            </button>
-          </div>
-          {deleteAccountStatus && deleteAccountStatus !== 'working' && (
-            <p className="text-[10px] text-red-500 font-bold mt-4">{deleteAccountStatus}</p>
-          )}
+          <AccountDeletionRequest uid={user?.uid} />
         </div>
       </div>
     </div>

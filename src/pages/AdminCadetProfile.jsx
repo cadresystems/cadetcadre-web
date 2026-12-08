@@ -533,7 +533,7 @@ const AdminCadetProfile = () => {
                 {linkedUserData?.portraitPending && (
                   <div className="rounded-md border border-yellow-500/30 bg-yellow-500/5 p-1.5 space-y-1.5">
                     <p className="text-[8px] font-black text-yellow-500 uppercase tracking-widest text-center leading-tight">Pending Photo</p>
-                    <img src={linkedUserData.portraitPending} alt="Pending" className="w-full aspect-square rounded-md object-cover opacity-80" />
+                    <img src={linkedUserData.portraitPending} alt={`Pending portrait for ${fullName || 'this cadet'}`} className="w-full aspect-square rounded-md object-cover opacity-80" />
                     <div className="flex gap-1">
                       <button
                         onClick={handleApprovePortrait}

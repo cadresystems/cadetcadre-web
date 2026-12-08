@@ -111,7 +111,8 @@ select t.ok(not exists (
   join information_schema.tables tb using (table_schema, table_name)
   where c.table_schema = 'public' and c.column_name = 'school_id' and tb.table_type = 'BASE TABLE'
     and c.table_name not in ('organizations', 'memberships', 'school_admins', 'profiles', 'school_settings',
-                             'school_requests', 'school_leads', 'page_content', 'push_subscriptions', 'school_sites')
+                             'school_requests', 'school_leads', 'page_content', 'push_subscriptions', 'school_sites',
+                             'deletion_requests')
     and not exists (select 1 from information_schema.columns c2
                     where c2.table_schema = 'public' and c2.table_name = c.table_name
                       and c2.column_name = 'organization_id' and c2.is_nullable = 'NO')),
