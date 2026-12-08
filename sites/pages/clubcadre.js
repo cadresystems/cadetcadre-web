@@ -179,16 +179,18 @@ function switcherScript(nonce) {
 </script>`;
 }
 
-// Hero preview card: tilts in 3D toward the cursor while it moves over the hero,
-// Desktop pointers only (the card is flat under 960px) and off for reduced motion.
+// Hero preview card: tilts in 3D toward the cursor while it moves over the hero.
+// Desktop pointers only (the card is flat under 960px). The tilt follows the
+// user's own hand, so it stays on with Reduce Motion, just gentler and without
+// the glare; only the ambient, self-playing animations stop for that setting.
 function tiltScript(nonce) {
   return `<script nonce="${nonce}">
 (function(){
   var card=document.querySelector('.hero .app'),hero=document.querySelector('.hero');
   if(!card||!hero||!window.matchMedia)return;
   var fine=matchMedia('(hover:hover) and (pointer:fine) and (min-width:961px)'),still=matchMedia('(prefers-reduced-motion:reduce)');
-  var MAX=15,REST={x:2,y:-6},cur={x:REST.x,y:REST.y,g:0,gx:50,gy:0},tgt={x:REST.x,y:REST.y,g:0,gx:50,gy:0},raf=0;
-  function on(){return fine.matches&&!still.matches}
+  var REST={x:2,y:-6},cur={x:REST.x,y:REST.y,g:0,gx:50,gy:0},tgt={x:REST.x,y:REST.y,g:0,gx:50,gy:0},raf=0;
+  function on(){return fine.matches}
   function step(){
     var k=0.12,done=true;
     ['x','y','g','gx','gy'].forEach(function(p){var d=tgt[p]-cur[p];if(Math.abs(d)>0.01){done=false;cur[p]+=d*k}else cur[p]=tgt[p]});
@@ -202,7 +204,8 @@ function tiltScript(nonce) {
     if(!on()||e.pointerType==='touch')return;
     var r=card.getBoundingClientRect();
     var nx=clamp((e.clientX-(r.left+r.width/2))/(r.width/2)),ny=clamp((e.clientY-(r.top+r.height/2))/(r.height/2));
-    tgt.y=nx*MAX;tgt.x=-ny*MAX;tgt.g=1;tgt.gx=50+nx*50;tgt.gy=50+ny*50;kick();
+    var max=still.matches?6:15;
+    tgt.y=nx*max;tgt.x=-ny*max;tgt.g=still.matches?0:1;tgt.gx=50+nx*50;tgt.gy=50+ny*50;kick();
   });
   hero.addEventListener('pointerleave',function(){tgt.x=REST.x;tgt.y=REST.y;tgt.g=0;kick()});
 })();
