@@ -448,14 +448,27 @@ export default function SchoolSetup() {
         )}
       </main>
 
-      <footer className="fixed bottom-0 inset-x-0 z-20 bg-white/95 dark:bg-[#0D1B2A]/95 backdrop-blur border-t border-slate-200 dark:border-[#1F3247]">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
-          {step > 0 && <button type="button" className={ghost} onClick={() => go(step - 1)} disabled={busy}><ChevronLeft size={16} /> Back</button>}
-          {err && <p className="flex-1 text-sm text-red-500 truncate" role="alert">{err}</p>}
-          <button type="button" className={`${primary} ml-auto`} onClick={next} disabled={busy}>
-            {busy && <Loader2 size={16} className="animate-spin" />}
+      {/* Action bar, pinned to the bottom of the screen on every step. Each
+          button keeps one fixed size and place whatever the step: Back holds
+          its slot even on step 1 (hidden, not removed), Continue has a fixed
+          width with one icon slot (chevron, check, or the spinner while
+          saving), and an error shows above the bar rather than beside the
+          buttons, so nothing moves under the user's thumb. */}
+      <footer className="fixed bottom-0 inset-x-0 z-20 bg-white/95 dark:bg-[#0D1B2A]/95 backdrop-blur border-t border-slate-200 dark:border-[#1F3247] pb-[env(safe-area-inset-bottom)]">
+        {err && (
+          <p role="alert" className="absolute bottom-full inset-x-0 mx-auto max-w-5xl px-4 pb-2">
+            <span className="block rounded-md bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 px-3 py-2 text-sm text-red-600 dark:text-red-300">{err}</span>
+          </p>
+        )}
+        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+          <button type="button" className={`${ghost} w-28 ${step === 0 ? 'invisible' : ''}`} onClick={() => go(step - 1)}
+            disabled={busy || step === 0} aria-hidden={step === 0 || undefined} tabIndex={step === 0 ? -1 : undefined}>
+            <ChevronLeft size={16} /> Back
+          </button>
+          <button type="button" className={`${primary} w-48`} onClick={next} disabled={busy} aria-busy={busy || undefined}>
             {cur.key === 'done' ? (done ? 'Go to the portal' : 'Finish setup') : 'Save and continue'}
-            {cur.key !== 'done' && !busy && <ChevronRight size={16} />}
+            {busy ? <Loader2 size={16} className="animate-spin shrink-0" aria-hidden />
+              : cur.key === 'done' ? <Check size={16} className="shrink-0" aria-hidden /> : <ChevronRight size={16} className="shrink-0" aria-hidden />}
           </button>
         </div>
       </footer>

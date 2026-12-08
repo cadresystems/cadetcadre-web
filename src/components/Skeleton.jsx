@@ -13,7 +13,7 @@ import React from 'react';
  * smaller radii than the card itself (see docs/UX_GUIDELINES.md).
  */
 export const SkeletonBlock = ({ className = '', style }) => (
-  <div aria-hidden="true" className={`cc-skeleton rounded-md ${className}`} style={style} />
+  <div aria-hidden="true" className={`cc-skeleton ${/(^|\s)rounded/.test(className) ? '' : 'rounded-md '}${className}`} style={style} />
 );
 
 // Screen readers hear "Loading" once instead of a pile of empty divs.
