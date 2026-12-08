@@ -24,6 +24,7 @@ import OAuthButtons from '../platform/OAuthButtons';
 import { useAuth } from '../contexts/AuthContext';
 import { takeOAuthError, providerNames, destinationAfterSignIn, OAUTH_PENDING_KEY } from '../lib/oauth';
 import { useTouched, useLeakCheck, focusFirstInvalid } from '../platform/useTouched';
+import { reportError } from '../lib/monitoring';
 
 // Every field is checked when the person leaves it (see platform/validate.js),
 // so problems show next to the field instead of only at the end.
@@ -264,6 +265,7 @@ const SignUp = () => {
         setCheckEmail(true);
       }
     } catch (err) {
+      reportError(err, 'auth.signup');
       const msg = err?.code === 'user_already_exists' ? 'That email already has an account. Log in instead.'
         : (err?.message || 'Sign-up failed. Try again.');
       setError(msg);

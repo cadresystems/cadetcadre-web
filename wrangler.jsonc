@@ -6,7 +6,8 @@
 // Secrets (Cloudflare dashboard → Workers → cadetcadre-web → Settings →
 // Variables and Secrets, type "Secret"): SUPABASE_SECRET_KEY, APP_SECRET,
 // RESEND_API_KEY, VAPID_PRIVATE_KEY, TURNSTILE_SECRET_KEY, CRON_SECRET,
-// GOOGLE_SERVICE_ACCOUNT (optional, meeting-log Sheets sync).
+// GOOGLE_SERVICE_ACCOUNT (optional, meeting-log Sheets sync), SENTRY_DSN
+// (optional, error reports: docs/MONITORING.md).
 // SUPABASE_URL and VAPID_PUBLIC_KEY come from the deploy workflow (--var),
 // from the GitHub variables VITE_SUPABASE_URL and VAPID_PUBLIC_KEY.
 {

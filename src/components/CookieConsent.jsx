@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { platformUrl } from '../lib/site';
 import '../platform/platform.css';
-import { CONSENT_KEY, enableAnalytics } from '../lib/analytics';
+import { CONSENT_KEY, enableAnalytics, disableAnalytics } from '../lib/analytics';
 
 // Analytics (see lib/analytics.js) only ever loads after Accept is clicked here,
 // or on a later visit once localStorage already has CONSENT_KEY='accepted'
@@ -21,11 +21,7 @@ const CookieConsent = () => {
   if (dismissed) return null;
 
   const decline = () => {
-    try {
-      localStorage.setItem(CONSENT_KEY, 'declined');
-    } catch {
-      // Ignore - see lib/analytics.js
-    }
+    disableAnalytics();
     setDismissed(true);
   };
 
@@ -40,7 +36,7 @@ const CookieConsent = () => {
     <div className="cc cc-cookie" role="region" aria-label="Cookie notice">
       <div className="cc-cookie__bar">
         <p>
-          CadetCadre uses cookies only for basic usage analytics. We never sell your data or share it with advertisers.{' '}
+          CadetCadre uses cookies only for usage analytics and screen recordings that help us fix problems. What you type is never recorded, and we never sell your data or share it with advertisers.{' '}
           <a href={platformUrl('/privacy')} className="cc-link">Privacy Policy</a>
         </p>
         <div className="cc-cookie__actions">

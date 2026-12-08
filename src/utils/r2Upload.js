@@ -8,6 +8,7 @@
 // Resolves to { url, storagePath, fileName, bytes, contentType }.
 
 import { supabase } from '../lib/supabase';
+import { reportError } from '../lib/monitoring';
 
 export function safeFileName(name) {
   return String(name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -41,7 +42,9 @@ export async function uploadToR2(file, path, { onProgress, contentType } = {}) {
         if (onProgress) onProgress(100);
         resolve(data);
       } else {
-        reject(new Error(data.error || `Upload failed (${xhr.status})`));
+        const err = Object.assign(new Error(data.error || `Upload failed (${xhr.status})`), { status: xhr.status });
+        reportError(err, 'files.upload', { folder: String(path).split('/')[0] });
+        reject(err);
       }
     };
     xhr.onerror = () => reject(new Error('Upload failed — check your connection and try again.'));

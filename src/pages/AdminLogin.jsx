@@ -15,6 +15,7 @@ import OAuthButtons from '../platform/OAuthButtons';
 import { takeOAuthError, destinationAfterSignIn, OAUTH_PENDING_KEY } from '../lib/oauth';
 import { passkeysAvailable, faceIdLabel, verifyWithFaceId, passkeyErrorMessage } from '../lib/passkeys';
 import { twoStepFactors, sendSmsCode, verifySmsCode, smsErrorMessage, maskPhone, RESEND_SECONDS } from '../lib/smsTwoStep';
+import { reportError } from '../lib/monitoring';
 
 const OtpBoxes = ({ value, onChange }) => {
   const refs = useRef(Array.from({ length: 6 }, () => ({ current: null })));
@@ -210,6 +211,7 @@ const AdminLogin = () => {
       } else if (code === 'user_banned') {
         setError("This account has been suspended. Contact your unit's instructors for details.");
       } else {
+        if (!err?.message?.includes('bot check')) reportError(err, 'auth.login');
         setError(err?.message?.includes('bot check') ? err.message : "Login failed. Please check your credentials.");
       }
     } finally {
@@ -230,7 +232,8 @@ const AdminLogin = () => {
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (rememberDevice && authUser?.id) trustDevice(authUser.id);
       await finishSignIn(authUser);
-    } catch {
+    } catch (err) {
+      reportError(err, 'auth.mfa_totp');
       setError('Incorrect code. Check your authenticator app and try again.');
       setLoading(false);
     }
@@ -247,6 +250,7 @@ const AdminLogin = () => {
       setMfaCode('');
       setSmsWait(RESEND_SECONDS);
     } catch (err) {
+      reportError(err, 'auth.sms_send');
       setError(smsErrorMessage(err, { action: 'send', hasOther: !!mfaResolver.totp }));
       if (err?.status === 429 || /rate_limit/.test(err?.code || '')) setSmsWait(RESEND_SECONDS);
     } finally {
@@ -276,6 +280,7 @@ const AdminLogin = () => {
       if (rememberDevice && authUser?.id) trustDevice(authUser.id);
       await finishSignIn(authUser);
     } catch (err) {
+      reportError(err, 'auth.sms_verify');
       setError(smsErrorMessage(err, { hasOther: !!mfaResolver.totp }));
       setLoading(false);
     }
@@ -293,6 +298,7 @@ const AdminLogin = () => {
       if (rememberDevice && authUser?.id) trustDevice(authUser.id);
       await finishSignIn(authUser);
     } catch (err) {
+      reportError(err, 'auth.passkey');
       const msg = passkeyErrorMessage(err, { hasCode: !!mfaResolver.totp });
       if (msg) setError(msg);
       setLoading(false);
