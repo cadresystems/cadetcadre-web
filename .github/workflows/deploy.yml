@@ -30,7 +30,8 @@ jobs:
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+      # Public key, so a variable; a secret of the same name works too.
+      VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY || secrets.VITE_TURNSTILE_SITE_KEY }}
       VITE_CF_ANALYTICS_TOKEN: ${{ vars.VITE_CF_ANALYTICS_TOKEN }}
       VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
       VITE_AUTH_PROVIDERS: ${{ vars.VITE_AUTH_PROVIDERS }}
@@ -93,6 +94,12 @@ jobs:
         run: |
           args=(--var "SUPABASE_URL:${VITE_SUPABASE_URL}" --var "SENTRY_RELEASE:${VITE_RELEASE}")
           if [ -n "$VAPID_PUBLIC_KEY" ]; then args+=(--var "VAPID_PUBLIC_KEY:${VAPID_PUBLIC_KEY}"); fi
+          # The Worker only enforces Turnstile when the page has the widget.
+          if [ -n "$VITE_TURNSTILE_SITE_KEY" ]; then
+            args+=(--var "TURNSTILE_SITE_KEY:${VITE_TURNSTILE_SITE_KEY}")
+          else
+            echo "::warning::VITE_TURNSTILE_SITE_KEY is not set, so public forms have no bot check. Add it as a repository variable (Cloudflare → Turnstile → Site Key)."
+          fi
           npx --yes wrangler@4 deploy "${args[@]}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

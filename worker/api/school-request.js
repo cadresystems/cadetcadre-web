@@ -27,6 +27,7 @@ import { adminClient, must } from '../lib/supabase.js';
 import { appUrl, clientIp, escapeHtml, fail, json, methodNotAllowed, readJson } from '../lib/http.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { ctaButton, emailLayout, sendEmail } from '../lib/email.js';
+import { turnstileOk } from '../lib/turnstile.js';
 
 export const INVITE_DAYS = 14;
 const BRANCHES = ['army', 'air_force', 'navy', 'marine_corps'];
@@ -59,18 +60,6 @@ function sameHash(a, b) {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
-}
-
-async function turnstileOk(env, token, ip) {
-  if (!env.TURNSTILE_SECRET_KEY) return true;
-  if (!token) return false;
-  const form = new FormData();
-  form.append('secret', env.TURNSTILE_SECRET_KEY);
-  form.append('response', String(token));
-  form.append('remoteip', ip);
-  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
-  const data = await res.json().catch(() => ({}));
-  return !!data.success;
 }
 
 // Cleans what the visitor sent: only known fields, trimmed and clipped.
