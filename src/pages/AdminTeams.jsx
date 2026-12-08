@@ -271,7 +271,7 @@ const AdminTeams = ({ hideHeader = false }) => {
                   <label className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1">Team Photo</label>
                   <div className="flex items-center gap-4">
                     {formData.photo ? (
-                      <img src={formData.photo} alt="" className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-white/10" />
+                      <img src={formData.photo} alt={formData.name ? `${formData.name} team photo` : 'Team photo'} className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-white/10" />
                     ) : (
                       <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-white/10 flex items-center justify-center text-slate-300 dark:text-slate-700">
                         <ImageOff size={20} />

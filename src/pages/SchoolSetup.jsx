@@ -123,7 +123,7 @@ function SchoolInfo({ school, onSaved, registerSave }) {
         <Field title="Logo">
           <div className="flex items-center gap-3">
             <div className="w-16 h-16 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex items-center justify-center overflow-hidden shrink-0">
-              {f.logo ? <img src={f.logo} alt="" className="w-full h-full object-contain" /> : <Building2 className="text-slate-400" />}
+              {f.logo ? <img src={f.logo} alt="School logo preview" className="w-full h-full object-contain" /> : <Building2 className="text-slate-400" />}
             </div>
             <label className={`${ghost} border border-slate-200 dark:border-white/10 cursor-pointer`}>
               {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />} Upload
@@ -443,7 +443,7 @@ export default function SchoolSetup() {
         )}
       </main>
 
-      <footer className="fixed bottom-0 inset-x-0 z-20 bg-white/95 dark:bg-[#0D1B2A]/95 backdrop-blur border-t border-slate-200 dark:border-[#1F3247]">
+      <footer className="fixed bottom-0 inset-x-0 z-20 pb-safe pl-safe pr-safe bg-white/95 dark:bg-[#0D1B2A]/95 backdrop-blur border-t border-slate-200 dark:border-[#1F3247]">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
           {step > 0 && <button type="button" className={ghost} onClick={() => go(step - 1)} disabled={busy}><ChevronLeft size={16} /> Back</button>}
           {err && <p className="flex-1 text-sm text-red-500 truncate" role="alert">{err}</p>}

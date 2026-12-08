@@ -79,7 +79,7 @@ function ImageInput({ value, onChange }) {
     <div>
       <div className="flex gap-2 items-start">
         {value
-          ? <img src={value} alt="" className="w-16 h-12 object-cover rounded-md border border-slate-200 dark:border-white/10 shrink-0" />
+          ? <img src={value} alt="Chosen photo preview" className="w-16 h-12 object-cover rounded-md border border-slate-200 dark:border-white/10 shrink-0" />
           : <div className="w-16 h-12 rounded-md border border-dashed border-slate-300 dark:border-white/10 flex items-center justify-center text-slate-400 shrink-0"><ImagePlus size={16} /></div>}
         <div className="flex-1 min-w-0 space-y-1.5">
           <input className={input} placeholder="Paste a photo link, or upload" value={value || ''} onChange={e => onChange(e.target.value)} />
@@ -982,7 +982,7 @@ export default function SiteBuilder() {
       </div>
 
       {/* Bottom sheet (phones and tablets) */}
-      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-white/10 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] rounded-t-2xl flex flex-col" style={{ maxHeight: sheetOpen ? '72dvh' : undefined }}>
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 pb-safe bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-white/10 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] rounded-t-2xl flex flex-col" style={{ maxHeight: sheetOpen ? '72dvh' : undefined }}>
         <div className="flex items-center">
           <div className="flex-1 min-w-0">{tabRow}</div>
           {sheetOpen && <button type="button" className={`${iconBtn} mx-1`} onClick={() => setSheetOpen(false)} aria-label="Close panel"><ChevronDown size={18} /></button>}

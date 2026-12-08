@@ -2,6 +2,7 @@
 // Interactive zoomable/pannable battalion org chart.
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useMenuKeys } from '../lib/a11y';
 import { Mark } from '../platform/Brand';
 import { supabase } from '../lib/supabase';
 import { live } from '../lib/db';
@@ -257,6 +258,9 @@ export default function MyLeadership() {
   const wasDragRef   = useRef(false);
   const vpRef        = useRef(vp);
   const zoomMenuRef  = useRef(null);
+  const zoomButtonRef = useRef(null);
+  const zoomListRef  = useRef(null);
+  const zoomKeys = useMenuKeys({ open: zoomOpen, setOpen: setZoomOpen, menuRef: zoomListRef, buttonRef: zoomButtonRef });
 
   usePageMeta({
     title: 'Chain of Command',
@@ -453,6 +457,11 @@ export default function MyLeadership() {
         {/* Zoom dropdown */}
         <div ref={zoomMenuRef} className="relative">
           <button
+            ref={zoomButtonRef}
+            {...zoomKeys.buttonProps}
+            aria-haspopup="menu"
+            aria-expanded={zoomOpen}
+            aria-label={`Zoom ${Math.round(vp.scale * 100)}%`}
             onClick={() => setZoomOpen(o => !o)}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-slate-300 hover:text-white transition-colors tabular-nums"
           >
@@ -460,12 +469,13 @@ export default function MyLeadership() {
             <ChevronDown size={10} className={`text-slate-500 transition-transform ${zoomOpen ? 'rotate-180' : ''}`} />
           </button>
           {zoomOpen && (
-            <div className="absolute right-0 top-full mt-1 w-28 rounded-xl border border-white/10 bg-slate-900 shadow-2xl overflow-hidden z-50 py-1">
+            <div ref={zoomListRef} {...zoomKeys.menuProps} role="menu" aria-label="Zoom" className="absolute right-0 top-full mt-1 w-28 rounded-xl border border-white/10 bg-slate-900 shadow-2xl overflow-hidden z-50 py-1">
               {ZOOM_OPTIONS.map((opt, i) => (
                 <React.Fragment key={opt.label}>
                   {i === 1 && <div className="border-t border-white/10 my-1" />}
                   <button
-                    onClick={() => applyZoomOption(opt)}
+                    role="menuitem"
+                    onClick={() => { applyZoomOption(opt); zoomButtonRef.current?.focus(); }}
                     className={`w-full text-left px-3 py-1.5 text-[11px] font-medium transition-colors hover:bg-white/8 ${
                       opt.value !== 'fit' && Math.round(vp.scale * 100) === Math.round(opt.value * 100)
                         ? 'text-yellow-400 bg-yellow-500/8'

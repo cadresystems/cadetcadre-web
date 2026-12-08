@@ -51,6 +51,9 @@ export const LIVE_SOURCES = {
 };
 
 // ── Section types ────────────────────────────────────────────────────────────
+// fields drive the editor form. Photos take an optional description for
+// screen readers (alt text); without one the caption, then a generic label
+// such as "Photo 2 of 6", is read instead (photoAlt in Sections.jsx).
 // fields drive the editor form. Kinds: text, textarea, image, link, select,
 // number, toggle, list (with its own fields).
 export const SECTION_TYPES = {
@@ -92,11 +95,12 @@ export const SECTION_TYPES = {
       { key: 'heading', label: 'Heading', kind: 'text' },
       { key: 'body', label: 'Text', kind: 'textarea' },
       { key: 'image', label: 'Photo', kind: 'image' },
+      { key: 'imageAlt', label: 'Photo description for screen readers (optional)', kind: 'text' },
       { key: 'imageSide', label: 'Photo side', kind: 'select', options: [['right', 'Right'], ['left', 'Left']] },
       { key: 'button', label: 'Button label', kind: 'text' },
       { key: 'link', label: 'Button link', kind: 'link' },
     ],
-    props: { eyebrow: '', heading: 'Heading', body: 'Write something here.', image: '', imageSide: 'right', button: '', link: '' },
+    props: { eyebrow: '', heading: 'Heading', body: 'Write something here.', image: '', imageAlt: '', imageSide: 'right', button: '', link: '' },
   },
   cards: {
     label: 'Cards',
@@ -163,6 +167,7 @@ export const SECTION_TYPES = {
       { key: 'images', label: 'Photos', kind: 'list', max: 12, item: [
         { key: 'url', label: 'Photo', kind: 'image' },
         { key: 'caption', label: 'Caption', kind: 'text' },
+        { key: 'alt', label: 'Photo description for screen readers (optional)', kind: 'text' },
       ] },
     ],
     props: { heading: 'Photos', images: [] },
@@ -197,10 +202,11 @@ export const SECTION_TYPES = {
     fields: [
       { key: 'image', label: 'Photo', kind: 'image' },
       { key: 'caption', label: 'Caption', kind: 'text' },
+      { key: 'alt', label: 'Photo description for screen readers (optional)', kind: 'text' },
       { key: 'width', label: 'Width', kind: 'select', options: [['wide', 'Wide'], ['full', 'Full width'], ['narrow', 'Narrow']] },
       { key: 'link', label: 'Link when clicked (optional)', kind: 'link' },
     ],
-    props: { image: '', caption: '', width: 'wide', link: '' },
+    props: { image: '', caption: '', alt: '', width: 'wide', link: '' },
   },
   carousel: {
     label: 'Image carousel',
@@ -211,6 +217,7 @@ export const SECTION_TYPES = {
       { key: 'images', label: 'Photos', kind: 'list', max: 15, item: [
         { key: 'url', label: 'Photo', kind: 'image' },
         { key: 'caption', label: 'Caption', kind: 'text' },
+        { key: 'alt', label: 'Photo description for screen readers (optional)', kind: 'text' },
       ] },
       { key: 'auto', label: 'Slide on its own', kind: 'toggle' },
     ],

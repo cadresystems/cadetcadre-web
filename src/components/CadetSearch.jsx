@@ -10,7 +10,8 @@
 //   required     — bool
 //   inputClass   — Tailwind class string for the input (matches the form's ic style)
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useId } from 'react';
+import { useComboKeys } from '../lib/a11y';
 import { Search, X } from 'lucide-react';
 
 const CadetSearch = ({
@@ -52,6 +53,16 @@ const CadetSearch = ({
     setOpen(false);
   };
 
+  const listId = useId();
+  const listOpen = open && trimmed.length >= 2;
+  const combo = useComboKeys({
+    count: filtered.length,
+    open: listOpen,
+    onPick: i => pick(filtered[i]),
+    onClose: () => setOpen(false),
+    onOpen: () => setOpen(true),
+  });
+
   const clear = () => {
     onChange('', '');
     setQuery('');
@@ -67,7 +78,7 @@ const CadetSearch = ({
           type="button"
           onClick={clear}
           className="shrink-0 text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
-          aria-label="Clear"
+          aria-label={`Clear ${selected.fullName}`}
         >
           <X size={14} />
         </button>
@@ -93,30 +104,42 @@ const CadetSearch = ({
           onChange={e => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => { setFocused(true); setOpen(true); }}
           onBlur={() => setFocused(false)}
+          onKeyDown={combo.onKeyDown}
+          role="combobox"
+          aria-label={placeholder}
+          aria-autocomplete="list"
+          aria-expanded={listOpen}
+          aria-controls={listId}
+          aria-activedescendant={combo.activeId(listId)}
           placeholder={placeholder}
           disabled={disabled}
           required={required && !value}
           className="flex-1 bg-transparent outline-none text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:font-normal"
         />
         {query && (
-          <button type="button" onClick={() => { setQuery(''); setOpen(false); }}
+          <button type="button" aria-label="Clear search" onClick={() => { setQuery(''); setOpen(false); }}
             className="shrink-0 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
             <X size={12} />
           </button>
         )}
       </div>
 
-      {open && trimmed.length >= 2 && (
-        <div className="absolute z-50 top-full mt-1 left-0 right-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl shadow-lg overflow-hidden max-h-56 overflow-y-auto">
+      {listOpen && (
+        <div id={listId} role="listbox" aria-label="Matching cadets" className="absolute z-50 top-full mt-1 left-0 right-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl shadow-lg overflow-hidden max-h-56 overflow-y-auto">
           {filtered.length === 0 ? (
             <p className="px-4 py-3 text-xs text-slate-400 italic">No cadets match "{query}"</p>
           ) : (
-            filtered.map(c => (
+            filtered.map((c, i) => (
               <button
                 key={c.uid}
+                id={`${listId}-${i}`}
                 type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={combo.active === i}
+                ref={el => { if (el && combo.active === i) el.scrollIntoView({ block: 'nearest' }); }}
                 onMouseDown={e => { e.preventDefault(); pick(c); }}
-                className="w-full text-left px-4 py-2.5 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-colors"
+                className={`w-full text-left px-4 py-2.5 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-colors ${combo.active === i ? 'bg-yellow-50 dark:bg-yellow-500/10' : ''}`}
               >
                 <span className="text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-yellow-700 dark:hover:text-yellow-400">{c.fullName}</span>
                 {showCompany && c.company && (

@@ -6,8 +6,12 @@ import { AuthProvider } from './contexts/AuthContext.jsx'
 import './fonts.css'
 import './index.css'
 import { liveSiteRedirectUrl } from './lib/site'
+import { installModalFocus } from './lib/a11y'
 
 // The workers.dev test address forwards to cadetcadre.com.
+// Every modal gets focus trapping, Escape-to-close and focus restore.
+installModalFocus()
+
 const liveUrl = liveSiteRedirectUrl()
 if (liveUrl) window.location.replace(liveUrl)
 
