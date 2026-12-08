@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import HeroGlow from '../HeroGlow';
 import { Link } from 'react-router-dom';
 import { BRAND, SISTER } from '../brand';
 import {
@@ -163,7 +164,49 @@ const SCREENS = [
 ];
 const CYCLE_MS = 4000;
 
-function PortalPreview() {
+// Tilts the preview card in 3D toward the cursor while it moves over the hero,
+// with a soft glare. Desktop pointers only (the card is flat under 980px) and
+// off for reduced motion. Only the card moves; the background stays put.
+function useTilt(cardRef, areaRef) {
+  useEffect(() => {
+    const card = cardRef.current, area = areaRef?.current;
+    if (!card || !area || !window.matchMedia) return undefined;
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 980px)');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const MAX = 12, REST = { x: 2, y: -6 };
+    const cur = { x: REST.x, y: REST.y, g: 0, gx: 50, gy: 0 }, tgt = { ...cur };
+    let raf = 0;
+    const clamp = v => Math.max(-1, Math.min(1, v));
+    const step = () => {
+      let done = true;
+      for (const k of Object.keys(cur)) {
+        const d = tgt[k] - cur[k];
+        if (Math.abs(d) > 0.01) { done = false; cur[k] += d * 0.12; } else cur[k] = tgt[k];
+      }
+      const s = card.style;
+      s.setProperty('--rx', `${cur.x.toFixed(2)}deg`); s.setProperty('--ry', `${cur.y.toFixed(2)}deg`);
+      s.setProperty('--glare', cur.g.toFixed(3)); s.setProperty('--gx', `${cur.gx.toFixed(1)}%`); s.setProperty('--gy', `${cur.gy.toFixed(1)}%`);
+      raf = done ? 0 : requestAnimationFrame(step);
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+    const move = (e) => {
+      if (!fine.matches || still.matches || e.pointerType === 'touch') return;
+      const r = card.getBoundingClientRect();
+      const nx = clamp((e.clientX - (r.left + r.width / 2)) / (r.width / 2));
+      const ny = clamp((e.clientY - (r.top + r.height / 2)) / (r.height / 2));
+      Object.assign(tgt, { x: -ny * MAX, y: nx * MAX, g: 1, gx: 50 + nx * 50, gy: 50 + ny * 50 });
+      kick();
+    };
+    const leave = () => { Object.assign(tgt, { x: REST.x, y: REST.y, g: 0 }); kick(); };
+    area.addEventListener('pointermove', move);
+    area.addEventListener('pointerleave', leave);
+    return () => { area.removeEventListener('pointermove', move); area.removeEventListener('pointerleave', leave); cancelAnimationFrame(raf); };
+  }, [cardRef, areaRef]);
+}
+
+function PortalPreview({ heroRef }) {
+  const cardRef = useRef(null);
+  useTilt(cardRef, heroRef);
   const [i, setI] = useState(0);
   const [pinned, setPinned] = useState(false);
   const [hovering, setHovering] = useState(false);
@@ -179,7 +222,7 @@ function PortalPreview() {
   const pick = (n) => { setI(n); setPinned(true); };
 
   return (
-    <div className="cc-mock" onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
+    <div className="cc-mock" ref={cardRef} onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
       <div className="cc-mock__bar">
         <div className="cc-mock__dots"><i /><i /><i /></div>
         <div className="cc-mock__url">cadetcadre.com/admin/{sc.path}</div>
@@ -217,14 +260,16 @@ function PortalPreview() {
 }
 
 export default function Landing() {
+  const heroRef = useRef(null);
   return (
     <>
       {/* Hero */}
-      <section className="cc-band--navy">
+      <section className="cc-band--navy cc-hero-band" ref={heroRef}>
+        <HeroGlow />
         <div className="cc-wrap cc-hero">
           <div className="cc-hero__grid">
             <div>
-              <p className="cc-eyebrow">The command portal for JROTC programs</p>
+              <p className="cc-pill">The command portal for JROTC programs</p>
               <h1 className="cc-h1"><span className="cc-brass">Command</span> your program.</h1>
               <p className="cc-lead">
                 CadetCadre gives your unit one place to run the roster, boards, calendar, logistics and teams.
@@ -236,7 +281,7 @@ export default function Landing() {
               </div>
               <p className="cc-hero__note">Already on CadetCadre? <Link to="/login" className="cc-link">Log in</Link></p>
             </div>
-            <PortalPreview />
+            <PortalPreview heroRef={heroRef} />
           </div>
         </div>
         <StaffStrip />
