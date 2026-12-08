@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Loader2, CheckCircle2, Building2, Landmark, LifeBuoy } from 'lucide-react';
 import Turnstile from '../../components/Turnstile';
 import PageHero from './PageHero';
+import { reportError } from '../../lib/monitoring';
 
 // Messages go to /api/contact (worker/api/contact.js), which stores them for
 // CadetCadre admins to read at /admin/platform.
@@ -38,9 +39,10 @@ export default function Contact() {
         body: JSON.stringify({ ...f, captchaToken }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Your message couldn\'t be sent. Try again.');
+      if (!res.ok) throw Object.assign(new Error(data.error || 'Your message couldn\'t be sent. Try again.'), { status: res.status });
       setSent(true);
     } catch (err) {
+      reportError(err, 'contact.send');
       setError(err.message);
       captchaRef.current?.reset();
     } finally {

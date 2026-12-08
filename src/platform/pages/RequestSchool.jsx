@@ -5,6 +5,7 @@ import Turnstile from '../../components/Turnstile';
 import PageHero from './PageHero';
 import { checkNamePart, checkEmail, checkPhone, formatPhone, checkRequired } from '../validate';
 import { FieldError } from '../FormBits';
+import { reportError } from '../../lib/monitoring';
 
 // "Request your school": one question at a time, no password and no account.
 // Each answer is saved as soon as the visitor moves on (Worker
@@ -66,6 +67,7 @@ async function callApi(body) {
   if (!res.ok) {
     const err = new Error(data.error || 'Something went wrong. Try again.');
     err.code = data.code;
+    err.status = res.status;
     throw err;
   }
   return data;
@@ -153,6 +155,7 @@ export default function RequestSchool() {
       const ok = await saveStep(name, values);
       if (ok) setStep(STEPS[STEPS.indexOf(name) + 1]);
     } catch (err) {
+      reportError(err, 'school_request.save');
       setError(err.message);
       captchaRef.current?.reset();
     } finally {
@@ -185,6 +188,7 @@ export default function RequestSchool() {
       }
       setDone({ email: f.email.trim() });
     } catch (err) {
+      reportError(err, 'school_request.submit');
       setError(err.message);
     } finally {
       setBusy(false);

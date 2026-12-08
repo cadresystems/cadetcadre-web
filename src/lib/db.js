@@ -5,6 +5,7 @@
 
 import { supabase } from './supabase';
 import { getSite } from './site';
+import { reportError } from './monitoring';
 
 // ── Row <-> object ──────────────────────────────────────────────────────────
 // Tables use snake_case columns named after the old Firestore fields
@@ -88,7 +89,7 @@ export function must({ data, error }) {
 
 let channelSeq = 0;
 
-export function live(load, tables, onData, onError = (e) => console.error(e)) {
+export function live(load, tables, onData, onError = (e) => { console.error(e); reportError(e, 'db.live'); }) {
   let stopped = false;
   let pending = null;
   const run = async () => {

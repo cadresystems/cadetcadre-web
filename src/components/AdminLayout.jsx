@@ -17,6 +17,7 @@ import { ActiveOrgName } from './OrgSwitcher';
 import { Mark } from '../platform/Brand';
 import { OrgProvider } from '../contexts/OrgContext';
 import SessionLockScreen from './SessionLockScreen';
+import ErrorBoundary from './ErrorBoundary';
 import PortalFooter from './PortalFooter';
 import { supabase } from '../lib/supabase';
 import { must, toRow } from '../lib/db';
@@ -180,7 +181,8 @@ const FeedbackWidget = () => {
 const AdminLayout = () => {
   // The site builder is a full-height editor with its own side panel; the
   // floating feedback button would sit on top of it.
-  const fullEditor = useLocation().pathname === '/admin/site';
+  const location = useLocation();
+  const fullEditor = location.pathname === '/admin/site';
   // Initialise from sessionStorage so a page refresh while locked stays locked.
   const [locked, setLocked] = useState(
     () => sessionStorage.getItem('sessionLocked') === '1'
@@ -260,7 +262,9 @@ const AdminLayout = () => {
           </span>
         </div>
 
-        <Outlet />
+        <ErrorBoundary name="portal-page" inline resetKey={location.pathname}>
+          <Outlet />
+        </ErrorBoundary>
         <PortalFooter />
       </div>
 
