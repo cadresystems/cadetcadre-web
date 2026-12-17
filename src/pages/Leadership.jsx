@@ -10,7 +10,7 @@ import ScrambleText from '../components/ScrambleText';
 const Leadership = () => {
   usePageMeta({
     title: 'Leadership',
-    description: 'Meet the PBHS JROTC Tornado Battalion command staff, company leadership, and instructors.',
+    description: 'Meet the command staff, company leadership, and instructors.',
     path: '/leadership',
   });
   const { companies: rawCompanies } = useCompanies();
@@ -46,11 +46,11 @@ const Leadership = () => {
         role: found.role || roleTitle,
         rank: found.rank || "N/A",
         name: found.name || fallbackName,
-        portrait: found.portrait || "/covers/placeholder.webp"
+        portrait: found.portrait || "/portrait-placeholder.svg"
       };
     }
 
-    return { role: roleTitle, rank: "N/A", name: fallbackName, portrait: "/covers/placeholder.webp" };
+    return { role: roleTitle, rank: "N/A", name: fallbackName, portrait: "/portrait-placeholder.svg" };
   };
 
   const bc = getRole("Battalion Commander", "Unassigned");
@@ -186,7 +186,7 @@ const Leadership = () => {
                    {sgmMembers.map((sgmItem, index) => (
                      <div key={index} className="bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 p-4 rounded-xl w-full transition-all hover:-translate-y-1 text-left flex items-center gap-4">
                          <div className="w-12 h-12 rounded-full border border-slate-200 dark:border-white/10 overflow-hidden flex-shrink-0 bg-slate-200 dark:bg-slate-800">
-                           <img src={sgmItem.portrait || "/covers/placeholder.webp"} alt={sgmItem.name} className="w-full h-full object-cover" loading="lazy" />
+                           <img src={sgmItem.portrait || "/portrait-placeholder.svg"} alt={sgmItem.name} className="w-full h-full object-cover" loading="lazy" />
                          </div>
                          <div>
                            <p className="text-[9px] font-black tracking-widest text-slate-500 uppercase">{sgmItem.role || "Sergeant Major"}</p>
@@ -223,7 +223,7 @@ const Leadership = () => {
                   <div key={i} className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 border-l-4 border-l-yellow-600 p-5 flex justify-between items-center group rounded-xl">
                     <div className="flex items-center gap-4">
                       <div className="w-14 h-14 rounded-full border border-yellow-600/30 overflow-hidden flex-shrink-0 bg-slate-200 dark:bg-slate-800">
-                        <img src={s.portrait || "/covers/placeholder.webp"} alt={s.name} className="w-full h-full object-cover" loading="lazy" />
+                        <img src={s.portrait || "/portrait-placeholder.svg"} alt={s.name} className="w-full h-full object-cover" loading="lazy" />
                       </div>
                       <div>
                         <p className="text-[10px] font-black text-yellow-500 uppercase tracking-widest mb-1">{s.role}</p>

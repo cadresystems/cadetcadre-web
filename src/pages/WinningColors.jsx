@@ -6,7 +6,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 const WinningColors = () => {
   usePageMeta({
     title: 'Winning Colors Assessment',
-    description: 'Winning Colors personal behavioral assessment for PBHS JROTC Tornado Battalion cadets.',
+    description: 'Winning Colors personal behavioral assessment for JROTC cadets.',
     path: '/cadet-info/winning-colors',
   });
   // 5 rows of assessment questions matching your file layout

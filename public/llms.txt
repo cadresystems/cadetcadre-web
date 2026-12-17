@@ -1,19 +1,19 @@
-# PBHS JROTC - Tornado Battalion
+# CadetCadre
 
-> Official web presence for the Pompano Beach High School Army JROTC "Tornado Battalion" - cadet information, leadership roster, battalion teams, announcements, and documents. Most content is public; account creation and admin tools are for enrolled cadets and staff only.
+> CadetCadre is the command portal for JROTC programs (Army, Air Force, Navy and Marine Corps): roster, boards, calendar, attendance, awards, logistics and teams in one place, from a single unit to a whole district. Each school also gets its own public site at <school>.cadetcadre.com. CadetCadre is a Cadre Systems product.
 
 ## Public pages
 
-- [Home](https://pbhsjrotc.com/): Battalion overview and highlights
-- [About](https://pbhsjrotc.com/about): Program background and history
-- [Cadet Info](https://pbhsjrotc.com/cadet-info): Cadet creed, rank structure, and general information
-- [Leadership](https://pbhsjrotc.com/leadership): Battalion command staff roster
-- [Teams](https://pbhsjrotc.com/teams): Battalion extracurricular teams (Drill, Raiders, Color Guard, etc.)
-- [Announcements](https://pbhsjrotc.com/announcements): Battalion-wide announcements and events
-- [Documents & Regulations](https://pbhsjrotc.com/documents): Published reference documents
-- [Photo Gallery](https://pbhsjrotc.com/photos): Links to event photo albums
+- [Home](https://cadetcadre.com/): What CadetCadre is
+- [Features](https://cadetcadre.com/features): What the portal does
+- [For schools](https://cadetcadre.com/for-schools): For instructors and units
+- [For districts](https://cadetcadre.com/for-districts): District and brigade dashboards
+- [Request your school](https://cadetcadre.com/request): How a unit joins
+- [Find a school](https://cadetcadre.com/find): Public sites of units on CadetCadre
+- [Contact](https://cadetcadre.com/contact)
+- [Privacy Policy](https://cadetcadre.com/privacy) and [Terms](https://cadetcadre.com/terms)
 
 ## Notes
 
-- Pages under /admin require an authenticated cadet or staff account and are not meant for public indexing (see /robots.txt).
-- This site is independently built and is not an official Broward County Public Schools or U.S. Army JROTC domain.
+- Pages under /admin are the signed-in portal for cadets and staff and are not meant for indexing (see /robots.txt).
+- CadetCadre is independent and is not an official U.S. Army, Air Force, Navy, Marine Corps or school district site.

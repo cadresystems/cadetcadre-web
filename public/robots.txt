@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-Sitemap: https://pbhsjrotc.com/sitemap.xml
+Sitemap: https://cadetcadre.com/sitemap.xml

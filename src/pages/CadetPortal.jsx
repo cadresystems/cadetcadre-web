@@ -7,7 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { must, live, fromRow, fromRows, withTimestamps } from '../lib/db';
+import { must, live, fromRow, fromRows, withTimestamps, liveSetting } from '../lib/db';
 import {
   Award, Dumbbell, Calendar, Megaphone, UserCircle,
   ChevronRight, Shield, Star, Flag,
@@ -66,6 +66,11 @@ const CadetPortal = () => {
 
   // Fundraiser entries
   const [fundraiserEntries, setFundraiserEntries] = useState([]);
+  // Whether the unit has a fundraiser running (settings 'fundraiser'.isOpen).
+  const [fundraiserOpen, setFundraiserOpen] = useState(false);
+  useEffect(() => liveSetting('fundraiser',
+    value => setFundraiserOpen(value?.isOpen === true),
+    () => setFundraiserOpen(false)), []);
 
   // Service hours
   const [serviceHours, setServiceHours] = useState([]);
@@ -332,7 +337,7 @@ const CadetPortal = () => {
               {[
                 {
                   title: 'Welcome to CadetCadre',
-                  desc: 'Your portal has a new name and a new look. Everything you had is still here, in the same place.',
+                  desc: 'Your unit\u2019s roster, calendar, announcements, awards and more, all in one place.',
                   link: '/admin/changelog',
                 },
                 {
@@ -466,6 +471,8 @@ const CadetPortal = () => {
             </section>
 
             {/* Unit Fundraiser */}
+            {/* Only while the unit runs a fundraiser (or the cadet has entries). */}
+            {(fundraiserOpen || fundraiserEntries.length > 0) && (
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-base font-display font-bold uppercase flex items-center gap-3 text-slate-900 dark:text-white">
@@ -538,6 +545,7 @@ const CadetPortal = () => {
                 </div>
               )}
             </section>
+            )}
 
             {/* Service Hours */}
             {(() => {

@@ -104,14 +104,14 @@ function SchoolInfo({ school, onSaved, registerSave }) {
     <div className="grid lg:grid-cols-[1fr_260px] gap-6">
       <div className="space-y-4">
         <div className="grid sm:grid-cols-[1fr_180px] gap-4">
-          <Field title="School name"><input className={input} value={f.name} onChange={set('name')} placeholder="Pompano Beach High School" maxLength={120} /></Field>
-          <Field title="Short name" hint="Shown where space is tight."><input className={input} value={f.shortName} onChange={set('shortName')} placeholder="PBHS" maxLength={40} /></Field>
+          <Field title="School name"><input className={input} value={f.name} onChange={set('name')} placeholder="Lincoln High School" maxLength={120} /></Field>
+          <Field title="Short name" hint="Shown where space is tight."><input className={input} value={f.shortName} onChange={set('shortName')} placeholder="LHS" maxLength={40} /></Field>
         </div>
         <Field title="About your program" hint="A sentence or two. It shows on your school's page.">
           <textarea className={`${input} min-h-[88px]`} value={f.description} onChange={set('description')} maxLength={1000}
             placeholder="We're a JROTC battalion of 150 cadets focused on service, leadership and drill." />
         </Field>
-        <Field title="Address"><input className={input} value={f.address} onChange={set('address')} placeholder="600 NE 13th Ave, Pompano Beach, FL 33060" /></Field>
+        <Field title="Address"><input className={input} value={f.address} onChange={set('address')} placeholder="123 Main St, Springfield, FL 32000" /></Field>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field title="Contact email"><input className={input} type="email" value={f.contactEmail} onChange={set('contactEmail')} placeholder="jrotc@school.edu" /></Field>
           <Field title="Phone"><input className={input} type="tel" value={f.phone} onChange={set('phone')} placeholder="(954) 555-0100" /></Field>

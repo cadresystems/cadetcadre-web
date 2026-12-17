@@ -6,6 +6,7 @@ import { liveLeadership, liveInstructors } from '../lib/roster';
 import { DEFAULT_CADET_INFO } from '../data/defaultPageContent';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
+import { useSite } from '../site/Sections';
 
 // --- DYNAMIC RANK SYMBOL ENGINE (CLEAN & SPACED) ---
 // bg-black is intentional here: rank insignia are always displayed on a black
@@ -95,9 +96,12 @@ const RankItem = ({ name, abbr, description, symbolProps }) => (
 );
 
 const CadetInfo = () => {
+  // The school's own unit name (school sites); plain JROTC elsewhere.
+  const { info: siteInfo } = useSite();
+  const unitLabel = siteInfo?.unitName || siteInfo?.schoolName || 'JROTC';
   usePageMeta({
     title: 'Cadet Info',
-    description: 'Cadet creed, rank structure, and general information for PBHS JROTC Tornado Battalion cadets.',
+    description: 'Cadet creed, rank structure, and general information for cadets.',
     path: '/cadet-info',
   });
   // Local states for dynamic data layers
@@ -176,9 +180,7 @@ const CadetInfo = () => {
             Cadet <span className="text-yellow-500">Info</span>
           </h1>
           <div className="flex items-center justify-center gap-4 text-slate-500 font-bold uppercase tracking-[0.4em] text-xs">
-            <span>PBHS JROTC</span>
-            <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-            <span>Est. 2006</span>
+            <span>{unitLabel}</span>
           </div>
         </Reveal>
 

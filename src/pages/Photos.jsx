@@ -22,7 +22,7 @@ const Photos = () => {
     return () => unsub();
   }, []);
 
-  const albums = photosContent.albums;
+  const albums = photosContent.albums || [];
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pt-32 pb-20 px-6">
@@ -39,6 +39,10 @@ const Photos = () => {
           </h1>
         </header>
         </Reveal>
+
+        {(!albums || albums.length === 0) && (
+          <p className="text-slate-500 dark:text-slate-400 text-sm">No photo albums yet. Check back after the next event.</p>
+        )}
 
         <Reveal delay={0.1}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

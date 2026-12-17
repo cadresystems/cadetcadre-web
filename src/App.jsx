@@ -219,7 +219,13 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm,
   return children;
   })();
 
-  return <SchoolStatusGate>{gated}</SchoolStatusGate>;
+  // Staff and instructors only get their powers after two-step (the database
+  // treats them as a basic member until then), so a new school's instructor
+  // who signs in before setting it up is sent to set it up, not to a notice.
+  const needsTwoStep = (ROLE_HIERARCHY[role] || 0) >= STAFF_LEVEL &&
+    !(user?.factors || []).some(f => f.status === 'verified');
+
+  return <SchoolStatusGate needsTwoStep={needsTwoStep}>{gated}</SchoolStatusGate>;
 };
 
 // Where sign-in lands: the home page of the organization picked last

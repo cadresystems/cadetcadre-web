@@ -29,7 +29,7 @@ const toDownloadUrl = (url) => url?.replace('/upload/', '/upload/fl_attachment/'
 const Documents = () => {
   usePageMeta({
     title: 'Documents & Regulations',
-    description: 'Published reference documents and regulations for PBHS JROTC Tornado Battalion.',
+    description: 'Published reference documents and regulations.',
     path: '/documents',
   });
   const [documents, setDocuments] = useState([]);

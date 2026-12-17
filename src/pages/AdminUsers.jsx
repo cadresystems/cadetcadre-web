@@ -796,7 +796,7 @@ const AdminUsers = ({ hideHeader = false }) => {
           </div>
 
           <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-            The code is never stored as plain text — only its SHA-256 hash is written to Firestore. After saving, the plain text you typed is not recoverable from the portal.
+            The code is never stored as plain text — only its SHA-256 hash is saved. After saving, the plain text you typed is not recoverable from the portal.
           </p>
 
           <div className="space-y-2">
