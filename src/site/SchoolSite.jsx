@@ -214,7 +214,7 @@ export function SiteView({ site, base = '' }) {
           <Route path="/knowledge-quiz" element={<Extra><KnowledgeQuiz /></Extra>} />
           <Route path="/mindset-quiz" element={<Extra><MindsetQuiz /></Extra>} />
           <Route path="/cadet-info/winning-colors" element={<Extra><WinningColors /></Extra>} />
-          <Route path="/About" element={<Navigate to={`${base}/about`} replace />} />
+          <Route path="/About" caseSensitive element={<Navigate to={`${base}/about`} replace />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         <SiteFooter site={site} base={base} />

@@ -33,7 +33,7 @@ export function PortalNotice({ icon: Icon = Clock, title, children }) {
 // Blocks the portal while the user's school is not active (a new school waiting
 // for CadetCadre approval, or a declined or suspended one). The database
 // enforces the same rule: app.my_level() is 0 outside active schools.
-export default function SchoolStatusGate({ children }) {
+export default function SchoolStatusGate({ children, needsTwoStep = false }) {
   const [school, setSchool] = useState(undefined);
   useEffect(() => {
     let live = true;
@@ -44,7 +44,7 @@ export default function SchoolStatusGate({ children }) {
   if (school === undefined) return null;
   if (!school) return children;
   if (school.status === 'active') {
-    return school.setup_completed_at ? children : <SetupGate school={school}>{children}</SetupGate>;
+    return school.setup_completed_at ? children : <SetupGate school={school} needsTwoStep={needsTwoStep}>{children}</SetupGate>;
   }
 
   if (school.status === 'pending') {
@@ -74,7 +74,7 @@ export default function SchoolStatusGate({ children }) {
 // A new school's portal stays closed until its setup wizard is finished. The
 // people who run setup (instructors, school admins) go to /admin/setup; anyone
 // else who already has an account sees a notice.
-function SetupGate({ school, children }) {
+function SetupGate({ school, needsTwoStep, children }) {
   const location = useLocation();
   const [status, setStatus] = useState(undefined);
   useEffect(() => {
@@ -87,6 +87,9 @@ function SetupGate({ school, children }) {
   if (status === undefined) return null;
   if (!status || status.complete) return children;
   if (status.can_setup) return <Navigate to="/admin/setup" replace />;
+  // An instructor without two-step can't run setup yet (no staff powers
+  // until then): send them to turn it on, then setup opens.
+  if (needsTwoStep) return <Navigate to="/admin/profile?mfa=required" replace />;
   return (
     <PortalNotice icon={Wrench} title="Your school is getting set up">
       <p>

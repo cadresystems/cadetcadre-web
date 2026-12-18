@@ -252,6 +252,9 @@ export default function PlatformAdmin() {
       if (!res.ok) throw new Error(data.error || 'That didn\'t work. Try again.');
       setResults((r) => ({ ...r, [l.id]: data }));
       await load();
+      // An approved request moves to Reviewed: follow it there, so the
+      // "emailed" note (or the link to send by hand) stays in view.
+      if (payload.action === 'approve') setTab('reviewed');
     } catch (err) {
       setError(err.message);
     } finally {

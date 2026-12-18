@@ -70,7 +70,7 @@ const STAFF_ASST_SECTIONS = [
 const PromotionBoard = () => {
   usePageMeta({
     title: 'Promotion Study Guide',
-    description: 'Promotion board study guide and requirements by rank for PBHS JROTC Tornado Battalion.',
+    description: 'Promotion board study guide and requirements by rank.',
     path: '/promotion-board',
   });
 

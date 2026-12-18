@@ -38,3 +38,9 @@ pbhs-export*.json
 import-sql/
 *service-account*.json
 !scripts/firestore-import/fixtures/*.json
+
+# Wrangler local dev
+.wrangler/
+.dev.vars
+supabase/.branches/
+supabase/.temp/

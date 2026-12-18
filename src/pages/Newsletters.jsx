@@ -7,6 +7,7 @@ import { schoolQuery, rowsWithTimestamps } from '../lib/comms';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
 import ScrambleText from '../components/ScrambleText';
+import { useSite } from '../site/Sections';
 
 const formatDate = (val) => {
   if (!val) return '';
@@ -94,9 +95,12 @@ const NewsletterCard = ({ item }) => {
 };
 
 const Newsletters = () => {
+  // The school's own unit name (school sites); plain JROTC elsewhere.
+  const { info: siteInfo } = useSite();
+  const unitLabel = siteInfo?.unitName || siteInfo?.schoolName || 'JROTC';
   usePageMeta({
     title: 'Newsletter',
-    description: 'Battalion newsletters from PBHS JROTC Tornado Battalion — stay informed with the latest issues.',
+    description: 'Unit newsletters: stay informed with the latest issues.',
     path: '/newsletter',
   });
 
@@ -131,7 +135,7 @@ const Newsletters = () => {
             <span className="text-yellow-500"><ScrambleText text="Newsletter" trigger="mount" /></span>
           </h1>
           <p className="text-slate-500 font-bold uppercase tracking-[0.4em] mt-4 text-xs md:text-sm">
-            Tornado Battalion · PBHS JROTC
+            {unitLabel}
           </p>
         </div>
       </div>

@@ -7,9 +7,7 @@ export const DEFAULT_ABOUT = {
   missionText: 'The mission of JROTC is "To motivate young people to be better citizens." It is a high school elective course designed to teach leadership, personal responsibility, and the value of community service without any military obligation.',
   studentLedText: "Unlike traditional classes, JROTC is student-led. Senior students hold leadership positions, managing the battalion's daily operations, planning events, and mentoring younger peers under the guidance of retired Army instructors.",
   history: [
-    { title: "Army JROTC", text: "Established by the National Defense Act of 1916, JROTC has evolved from a military preparation program into a world-class leadership and citizenship program. Today, it operates in over 1,700 schools nationwide." },
-    { title: "Broward County", text: "Broward County Public Schools (BCPS) boasts one of the largest JROTC footprints in the U.S. With over 33 programs, Broward is a national leader in competitive excellence." },
-    { title: "PBHS Legacy", text: "Pompano Beach High School, established in 1928, has a rich legacy of academic excellence. Our JROTC battalion continues this tradition, bridging school pride with community leadership." }
+    { title: "Army JROTC", text: "Established by the National Defense Act of 1916, JROTC has evolved from a military preparation program into a world-class leadership and citizenship program. Today, it operates in over 1,700 schools nationwide." }
   ],
   pillars: [
     { title: "Character", desc: "Developing lifelong habits of integrity, ethics, and personal responsibility." },
@@ -69,7 +67,7 @@ export const DEFAULT_PROMOTION_BOARD = {
         "Maintain and wear the entire uniform immaculately when told",
         "Properly care for all equipment and materials given to you",
         "Ensure you are on time for all official formations",
-        "Conduct yourself in a manner that brings credit to the Tornado Battalion",
+        "Conduct yourself in a manner that brings credit to the battalion",
         "If called upon be ready to perform as squad leader"
       ],
       leadership: "5/11 Principles"
@@ -190,28 +188,13 @@ export const DEFAULT_PROMOTION_BOARD = {
 // Photo Gallery albums — each album links out to an external Google Photos URL.
 // Admins can add/edit/remove albums from Admin → Content → Photo Gallery.
 export const DEFAULT_PHOTOS = {
-  albums: [
-    { id: 1, title: "Yuletide Parade 2025-2026",         count: "163 Photos", coverImage: "/covers/Yuletide2025.webp",    albumUrl: "https://photos.app.goo.gl/yQma34bERVQhy6zz8" },
-    { id: 2, title: "Raider States 2025-2026",            count: "517 Photos", coverImage: "/covers/Raiders2025.webp",     albumUrl: "https://photos.app.goo.gl/NyxyyFzDe59e2x2V9" },
-    { id: 3, title: "Raider County Competition 2025-2026",count: "303 Photos", coverImage: "/covers/JV_Raiders.webp",      albumUrl: "https://photos.app.goo.gl/buYtCpjc3usGEWVc8" },
-    { id: 4, title: "Military Ball 2024-2025",            count: "848 Photos", coverImage: "/covers/ball2024.webp",        albumUrl: "https://photos.app.goo.gl/UvXhZzj8Yca7ojEE6" },
-  ]
+  albums: []
 };
 
 // Homepage content — slideshow slides and quick-access cards.
-// Slides use cover images already in /public/covers/; admins can swap URLs
-// to any Cloudinary-hosted image uploaded through the portrait upload flow.
+// A new school starts with no slides or albums; its staff add their own.
 export const DEFAULT_HOME = {
-  slides: [
-    { url: "/covers/Yuletide2025.webp",    title: "TORNADO",    subtitle: "BATTALION" },
-    { url: "/covers/Raiders_Awards.webp",  title: "EXCELLENCE", subtitle: "RECOGNIZED AT EVERY LEVEL" },
-    { url: "/covers/ball2024.webp",        title: "DECORATED",  subtitle: "UNIT WITH DISTINCTION" },
-    { url: "/covers/Open_House.webp",      title: "COMMUNITY",  subtitle: "LEADERS OF TOMORROW" },
-    { url: "/covers/Raiders2025.webp",     title: "PHYSICAL",   subtitle: "READY FOR THE CHALLENGE" },
-    { url: "/covers/Color_Guard.webp",     title: "PRECISION",  subtitle: "IN EVERY MOVEMENT" },
-    { url: "/covers/fallenheros2025.webp", title: "HONORING",   subtitle: "OUR FALLEN HEROES" },
-    { url: "/covers/JV_Raiders.webp",      title: "TRAINING",   subtitle: "THE NEXT GENERATION" }
-  ],
+  slides: [],
   quickAccess: [
     { title: "Cadet Info",    desc: "Regulations, Creed, and Knowledge.", link: "/cadet-info" },
     { title: "Leadership",    desc: "Battalion Staff & Command.",         link: "/leadership" },

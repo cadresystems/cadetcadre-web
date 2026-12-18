@@ -169,14 +169,14 @@ const SubscribeModal = ({ onClose }) => {
 const CalendarPage = () => {
   usePageMeta({
     title: 'Events Calendar',
-    description: 'Upcoming PBHS JROTC Tornado Battalion events, meetings, and competitions.',
+    description: 'Upcoming unit events, meetings, and competitions.',
     path: '/events',
   });
 
   const [events,        setEvents]        = useState([]);
   const [currentDate,   setCurrentDate]   = useState(new Date());
   const [selectedType,  setSelectedType]  = useState(null);
-  const [anchorDate,    setAnchorDate]    = useState('2026-08-03');
+  const [anchorDate,    setAnchorDate]    = useState(''); // Blue/Gold days stay off until the school sets them up (settings 'blueGoldCalendar')
   const [blueGoldEnd,   setBlueGoldEnd]   = useState('');
   const [selectedDay,   setSelectedDay]   = useState(null);
   const [showSubscribe, setShowSubscribe] = useState(false);
@@ -244,7 +244,7 @@ const CalendarPage = () => {
       const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
       if (blueGoldEnd && ds > blueGoldEnd) continue;
       if (noSchoolDates.has(ds)) continue;
-      const n = countSchoolDays(anchorDate, ds, noSchoolDates);
+      const n = anchorDate ? countSchoolDays(anchorDate, ds, noSchoolDates) : -1;
       if (n >= 0) map.set(day, n % 2 === 0 ? 'blue' : 'gold');
     }
     return map;
@@ -257,7 +257,7 @@ const CalendarPage = () => {
     const ds = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
     if (blueGoldEnd && ds > blueGoldEnd) return null;
     if (noSchoolDates.has(ds)) return null;
-    const n = countSchoolDays(anchorDate, ds, noSchoolDates);
+    const n = anchorDate ? countSchoolDays(anchorDate, ds, noSchoolDates) : -1;
     return n >= 0 ? (n % 2 === 0 ? 'blue' : 'gold') : null;
   }, [anchorDate, blueGoldEnd, noSchoolDates]);
 

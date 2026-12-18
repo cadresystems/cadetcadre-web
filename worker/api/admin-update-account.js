@@ -161,16 +161,23 @@ export default async function adminUpdateAccount(request, env) {
       await admin.from('profiles')
         .update({ extra: { ...(target.extra || {}), onboardingComplete: false } })
         .eq('user_id', targetUid);
-      await mail(target.email, 'Welcome to the Battalion',
-        p('Your Command Portal account has been approved and your rank and position have been assigned.')
-        + p(`Sign in at <a href="${portalUrl}">${portalUrl}</a> and you'll be walked through a quick setup: accepting the terms and securing your account with an authenticator app.`));
+      // The approval already went through; a failed email must not show the
+      // instructor an error for it.
+      try {
+        await mail(target.email, 'Your CadetCadre account is approved',
+          p('Your unit\'s CadetCadre account has been approved and your rank and position have been assigned.')
+          + p(`Sign in at <a href="${portalUrl}">${portalUrl}</a> and you'll be walked through a quick setup: accepting the terms and securing your account with an authenticator app.`));
+      } catch (e) {
+        console.error('welcome email failed', e);
+        return json({ success: true, emailed: false });
+      }
       return json({ success: true });
     }
 
     if (type === 'mfa-enrolled') {
       try {
         await mail(user.email, 'Two-Step Verification Enabled',
-          p('Two-step verification is now active on your Command Portal account. Every sign-in now needs your password <em>and</em> a code: texted to your phone or shown in your authenticator app.')
+          p('Two-step verification is now active on your CadetCadre account. Every sign-in now needs your password <em>and</em> a code: texted to your phone or shown in your authenticator app.')
           + p('If you didn\'t do this yourself, contact your battalion\'s S1 immediately.'));
       } catch (e) { console.error('mfa-enrolled email failed', e); }
       return json({ success: true });

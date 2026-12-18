@@ -12,6 +12,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
 import ScrambleText from '../components/ScrambleText';
 import Typewriter from '../components/Typewriter';
+import { useSite } from '../site/Sections';
 
 // Mirrors AdminAnnouncements.jsx's getAvailableTargets() so a viewer only
 // sees announcements actually addressed to them (plus anything sent to "All").
@@ -27,9 +28,12 @@ const getAllowedTargets = (userData, userPower) => {
 };
 
 const Announcements = () => {
+  // The school's own unit name (school sites); plain JROTC elsewhere.
+  const { info: siteInfo } = useSite();
+  const unitLabel = siteInfo?.unitName || siteInfo?.schoolName || 'JROTC';
   usePageMeta({
     title: 'Announcements',
-    description: 'Battalion-wide announcements and upcoming events for PBHS JROTC Tornado Battalion.',
+    description: 'Unit-wide announcements and upcoming events.',
     path: '/announcements',
   });
   const { userData, role } = useAuth();
@@ -114,7 +118,7 @@ const Announcements = () => {
                   </div>
                   <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-white/5 px-2.5 py-1 rounded-md">
                     <User size={12} className="text-yellow-500" />
-                    <span>PBHS JROTC Tornado Battalion</span>
+                    <span>{unitLabel}</span>
                   </div>
                   {post.expiresAt && (
                     <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-white/5 px-2.5 py-1 rounded-md">
