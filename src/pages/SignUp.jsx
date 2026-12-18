@@ -56,7 +56,10 @@ const SignUp = () => {
     supabase.from('schools').select('id, slug, name').eq('status', 'active').order('name')
       .then(({ data }) => {
         setSchools(data || []);
-        const fromSite = draft.schoolSlug || getSite().slug;
+        // ?unit=<slug> (the link from school setup, or a school site's
+        // sign-up button) picks the school.
+        const fromLink = new URLSearchParams(window.location.search).get('unit')?.trim().toLowerCase();
+        const fromSite = fromLink || draft.schoolSlug || getSite().slug;
         if (fromSite && data?.some(sc => sc.slug === fromSite)) setSchoolSlug(fromSite);
         else if (data?.length === 1) setSchoolSlug(data[0].slug);
       });
