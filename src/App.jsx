@@ -273,7 +273,11 @@ const AppContent = () => {
   const site = getSite();
 
   if (site.mode === 'school' && site.realDomain && isAdminPage) {
-    window.location.replace(platformUrl(location.pathname + location.search));
+    // Sign-up keeps the school it started from (?unit=<slug>).
+    const search = location.pathname === '/admin/signup' && !new URLSearchParams(location.search).has('unit')
+      ? `${location.search ? `${location.search}&` : '?'}unit=${encodeURIComponent(site.slug)}`
+      : location.search;
+    window.location.replace(platformUrl(location.pathname + search));
     return null;
   }
 

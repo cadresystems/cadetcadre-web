@@ -6,7 +6,9 @@
 //   2. Units         JROTC companies (instructors) and clubs (school admins)
 //   3. Roles         Discord-style roles and permissions per organization
 //   4. Features      which portal features each organization uses
-//   5. Done          opens the portal for everyone at the school
+//   5. Cadets        the unit access code cadets sign up with, and the link
+//                    to share with them
+//   6. Done          opens the portal for everyone at the school
 // Every step saves as it goes, so leaving and coming back picks up where they
 // were. Instructors and school admins can come back later at /admin/setup.
 // See docs/SCHOOL_SETUP.md.
@@ -15,7 +17,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Building2, Users2, ShieldCheck, LayoutGrid, PartyPopper, Check, ChevronLeft, ChevronRight,
-  Loader2, Plus, Trash2, Upload, RotateCcw, Power,
+  Loader2, Plus, Trash2, Upload, RotateCcw, Power, KeyRound, Copy,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getCurrentSchool, resetCurrentSchool, getSetting, setSetting, live, must } from '../lib/db';
@@ -24,6 +26,7 @@ import { featuresFor } from '../lib/permissions';
 import { useSetupStatus } from '../lib/setup';
 import RoleEditor, { Toggle } from '../components/RoleEditor';
 import { Lockup } from '../platform/Brand';
+import { platformUrl } from '../lib/site';
 import { PageSkeleton, RowsSkeleton } from '../components/Skeleton';
 
 const DISPLAY = { fontFamily: "'Rajdhani', 'Barlow Semi Condensed', system-ui, sans-serif" };
@@ -39,6 +42,7 @@ const STEPS = [
   { key: 'units', label: 'Units', icon: Users2 },
   { key: 'roles', label: 'Roles', icon: ShieldCheck },
   { key: 'features', label: 'Features', icon: LayoutGrid },
+  { key: 'join', label: 'Cadets', icon: KeyRound },
   { key: 'done', label: 'Done', icon: PartyPopper },
 ];
 const DEFAULT_COMPANIES = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
@@ -319,6 +323,75 @@ function Features({ orgs, status }) {
   );
 }
 
+// ── Step 5: how cadets join ─────────────────────────────────────────────────
+// Cadets create their own account with the unit access code (only its
+// SHA-256 is stored, as setting 'signupCode'; check_signup_code() compares
+// it). Until a code is set no cadet can sign up, so the first setup asks for
+// one. Changing it later lives in Personnel Hub, Accounts too.
+const MIN_CODE_LENGTH = 6;
+async function hashSignupCode(code) {
+  const bytes = new TextEncoder().encode(code.trim());
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const signupLink = (slug) => platformUrl(`/admin/signup?unit=${encodeURIComponent(slug)}`);
+
+function JoinCode({ school, registerSave, onCodeSet }) {
+  const [hasCode, setHasCode] = useState(null);
+  const [code, setCode] = useState('');
+  const [savedCode, setSavedCode] = useState('');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    getSetting('signupCode').then(v => setHasCode(!!v?.hash)).catch(() => setHasCode(false));
+  }, []);
+  useEffect(() => registerSave(async () => {
+    const c = code.trim();
+    if (!c) {
+      if (hasCode) return;
+      throw new Error('Choose an access code so cadets can create their accounts.');
+    }
+    if (c.length < MIN_CODE_LENGTH) throw new Error(`Make the access code at least ${MIN_CODE_LENGTH} characters.`);
+    await setSetting('signupCode', { hash: await hashSignupCode(c), updatedAt: new Date().toISOString(), updatedBy: 'School setup' }, { merge: false });
+    setHasCode(true); setSavedCode(c); setCode(''); onCodeSet?.();
+  }), [code, hasCode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (hasCode === null) return <div className={card}><RowsSkeleton rows={2} avatar={false} /></div>;
+  const link = signupLink(school.slug);
+  const copy = () => { navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); };
+  return (
+    <div className="grid lg:grid-cols-2 gap-4 items-start">
+      <div className={`${card} p-4 space-y-3`}>
+        <div>
+          <h3 className="font-bold text-slate-900 dark:text-white">Unit access code</h3>
+          <p className="text-sm text-slate-500">
+            {hasCode
+              ? 'A code is set. Type a new one only if you want to change it; cadets who already joined aren\u2019t affected.'
+              : 'Cadets enter this code when they create their account, so only your cadets can join. You approve each account after.'}
+          </p>
+        </div>
+        <Field title={hasCode ? 'New access code (optional)' : 'Access code'} hint={`At least ${MIN_CODE_LENGTH} characters. Write it down: we only keep a scrambled copy, so we can't show it again.`}>
+          <input className={input} value={code} onChange={e => setCode(e.target.value)} autoComplete="off" spellCheck={false}
+            placeholder="e.g. EAGLES-2027" maxLength={64} aria-label="Unit access code" />
+        </Field>
+        {savedCode && <p className="text-sm text-emerald-600 dark:text-emerald-400 font-semibold">Saved. Your code is <b className="font-mono">{savedCode}</b></p>}
+      </div>
+      <div className={`${card} p-4 space-y-3`}>
+        <div>
+          <h3 className="font-bold text-slate-900 dark:text-white">Share with your cadets</h3>
+          <p className="text-sm text-slate-500">Send them this link and the code. They pick <b>Cadet</b>, fill in their details, then confirm their email.</p>
+        </div>
+        <div className="flex gap-2">
+          <input className={`${input} font-mono text-xs`} value={link} readOnly aria-label="Cadet sign-up link" onFocus={e => e.target.select()} />
+          <button type="button" className={`${ghost} border border-slate-200 dark:border-white/10 shrink-0`} onClick={copy}>
+            {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+        <p className="text-sm text-slate-500">New accounts wait for you under <b>Personnel Hub, Accounts</b>, where you approve them and can change the code later.</p>
+      </div>
+    </div>
+  );
+}
+
 // ── The wizard ──────────────────────────────────────────────────────────────
 export default function SchoolSetup() {
   const navigate = useNavigate();
@@ -381,6 +454,7 @@ export default function SchoolSetup() {
     units: ['Companies and clubs', status.jrotc_lead ? 'Set up the companies in your battalion.' : 'Add the clubs at your school.'],
     roles: ['Roles and permissions', 'These are the default roles. Keep them as they are, rename them, turn some off, or create your own. Pick a role to choose what it can do.'],
     features: ['Pick your features', 'Turn off anything you don\'t use. It disappears from the portal, and you can turn it back on later.'],
+    join: ['How cadets join', status.jrotc_lead ? 'Cadets create their own accounts with your unit\'s access code, then you approve them.' : 'Club members join with each club\'s own code, set on the Clubs page.'],
     done: [done ? 'All set' : 'You\'re ready', done ? 'Your school is set up. Change anything here whenever you need to.' : 'Finish setup to open the portal for everyone at your school.'],
   }[cur.key];
 
@@ -435,6 +509,11 @@ export default function SchoolSetup() {
         )}
         {cur.key === 'roles' && <Roles orgs={orgs} status={status} />}
         {cur.key === 'features' && <Features orgs={orgs} status={status} />}
+        {cur.key === 'join' && (status.jrotc_lead ? <JoinCode school={school} registerSave={registerSave} /> : (
+          <div className={`${card} p-4 max-w-xl`}>
+            <p className="text-sm text-slate-500">Each club sets its own join code on the <b>Clubs</b> page once the portal is open.</p>
+          </div>
+        ))}
         {cur.key === 'done' && (
           <div className={`${card} p-6 max-w-xl`}>
             <ul className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
@@ -442,6 +521,7 @@ export default function SchoolSetup() {
               <li className="flex gap-2"><Check size={16} className="text-emerald-500 shrink-0 mt-0.5" /> {status.jrotc_lead ? 'Companies' : 'Clubs'} set up</li>
               <li className="flex gap-2"><Check size={16} className="text-emerald-500 shrink-0 mt-0.5" /> Roles and permissions ready</li>
               <li className="flex gap-2"><Check size={16} className="text-emerald-500 shrink-0 mt-0.5" /> Features picked</li>
+              {status.jrotc_lead && <li className="flex gap-2"><Check size={16} className="text-emerald-500 shrink-0 mt-0.5" /> Cadet access code set</li>}
             </ul>
             <p className="mt-4 text-sm text-slate-500">You can change all of this later from <b>School setup</b> and <b>Roles and permissions</b> in the sidebar.</p>
           </div>
