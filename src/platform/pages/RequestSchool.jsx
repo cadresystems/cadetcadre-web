@@ -15,6 +15,10 @@ import { US_STATES, US_TERRITORIES, OVERSEAS, toStateCode, OTHER_ROLE, roleOptio
 // /admin/platform, the instructor gets an email with a link to set up their
 // account (RequestAccept.jsx). This browser remembers its request in
 // localStorage, so coming back picks up where they stopped.
+//
+// /request?lead=<id>&t=<token> is the "check your details" link an admin
+// sends ("Let them set it up" on /admin/platform): the form opens with every
+// answer the admin filled in, so the school only checks each one and sends.
 
 const STORE = 'cc-school-request';
 
@@ -47,6 +51,25 @@ const STEP_FIELDS = {
   email: ['email', 'phone'],
   finish: ['message'],
 };
+
+// The first step with something still missing, for "Looks right, skip ahead".
+function firstGap(v) {
+  if (!v.branch) return 'program';
+  if (v.school_name.trim().length < 3 || !v.city.trim() || !v.state) return 'school';
+  if (!v.first_name.trim() || !v.last_name.trim() || !v.title.trim()) return 'you';
+  if (!v.email.trim()) return 'email';
+  return 'finish';
+}
+
+// ?lead=&t= from an admin's "check your details" email, if present.
+function linkFromUrl() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get('lead');
+    const token = q.get('t');
+    return id && token ? { id, token } : null;
+  } catch { return null; }
+}
 
 function loadSaved() {
   try {
@@ -88,6 +111,41 @@ export default function RequestSchool() {
   const captchaRef = useRef(null);
   const headingRef = useRef(null);
   const firstStep = useRef(true);
+  const link = useRef(linkFromUrl()).current;
+  const [loadingLink, setLoadingLink] = useState(!!link);
+  const [prefilled, setPrefilled] = useState(false);
+
+  // Opened from a "check your details" email: load what the admin filled in.
+  useEffect(() => {
+    if (!link) return;
+    let live = true;
+    callApi({ action: 'load', id: link.id, token: link.token })
+      .then((data) => {
+        if (!live) return;
+        const v = { ...EMPTY };
+        for (const [k, val] of Object.entries(data.fields || {})) if (k in v) v[k] = val ?? '';
+        v.state = toStateCode(v.state);
+        setF(v);
+        setLead({ id: data.id, token: link.token });
+        setStep('program');
+        setDone(null);
+        setPrefilled(true);
+      })
+      .catch((err) => {
+        if (!live) return;
+        if (err.code === 'sent') setDone({ email: '' });
+        else setError(err.code === 'lost'
+          ? 'This link no longer works. Use the newest email from CadetCadre, or fill in the questions below.'
+          : err.message);
+      })
+      .finally(() => {
+        if (!live) return;
+        setLoadingLink(false);
+        // Keep the token out of the address bar and history; this browser remembers it.
+        try { window.history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ }
+      });
+    return () => { live = false; };
+  }, [link]);
 
   useEffect(() => {
     try { localStorage.setItem(STORE, JSON.stringify({ ...(lead || {}), step, f, done: !!done })); } catch { /* ignore */ }
@@ -218,7 +276,7 @@ export default function RequestSchool() {
   // screen has no way to start another, so it can't be used to spam requests.
   const startOver = () => {
     try { localStorage.removeItem(STORE); } catch { /* ignore */ }
-    setF(EMPTY); setLead(null); setStep('program'); setDone(null); setTouched({}); setError('');
+    setF(EMPTY); setLead(null); setStep('program'); setDone(null); setTouched({}); setError(''); setPrefilled(false);
   };
 
   if (done) {
@@ -275,6 +333,13 @@ export default function RequestSchool() {
             </button>
           ))}
         </div>
+        {f.branch && (
+          <div className="cc-ask__nav">
+            <button type="button" className="cc-btn cc-btn--primary" onClick={() => choose('branch', 'program')(f.branch)} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" size={18} /> : <>Continue <ArrowRight size={16} /></>}
+            </button>
+          </div>
+        )}
       </div>
     );
   } else if (step === 'school') {
@@ -334,7 +399,13 @@ export default function RequestSchool() {
           ))}
         </div>
         <div className="cc-ask__nav">{back}
-          <button type="button" className="cc-btn cc-btn--ghost" onClick={() => choose('cadet_range', 'size')('')} disabled={busy}>Not sure, skip</button>
+          {f.cadet_range ? (
+            <button type="button" className="cc-btn cc-btn--primary" onClick={() => choose('cadet_range', 'size')(f.cadet_range)} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" size={18} /> : <>Continue <ArrowRight size={16} /></>}
+            </button>
+          ) : (
+            <button type="button" className="cc-btn cc-btn--ghost" onClick={() => choose('cadet_range', 'size')('')} disabled={busy}>Not sure, skip</button>
+          )}
         </div>
       </div>
     );
@@ -430,7 +501,9 @@ export default function RequestSchool() {
   return (
     <>
       <PageHero eyebrow="Request your school" title="Bring your unit to CadetCadre">
-        Six quick questions, no password. We review each request, then email you a link to set up your account.
+        {prefilled
+          ? 'Your answers are already filled in. Check them, then send. We\'ll email you a link to set up your account.'
+          : 'Six quick questions, no password. We review each request, then email you a link to set up your account.'}
       </PageHero>
       <section className="cc-band">
         <div className="cc-wrap cc-narrow">
@@ -439,7 +512,16 @@ export default function RequestSchool() {
               aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1}>
               <span style={{ width: `${((index + 1) / STEPS.length) * 100}%` }} />
             </div>
-            {body}
+            {prefilled && step !== 'finish' && (
+              <div className="cc-req__msg cc-prefilled" role="status">
+                <b>We filled this in for you.</b> Check each answer and press Continue, or change anything that isn't right.
+                <br />
+                <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" style={{ marginTop: 10 }} onClick={() => { setError(''); setStep(firstGap(f)); }}>
+                  {firstGap(f) === 'finish' ? 'Looks right, skip to the end' : 'Skip to what\'s missing'}
+                </button>
+              </div>
+            )}
+            {loadingLink ? <p className="cc-body" role="status">Loading your details…</p> : body}
             {/* Bots fill this in; people never see it. */}
             <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website}
               onChange={(e) => setWebsite(e.target.value)} className="cc-honeypot" aria-hidden="true" />
