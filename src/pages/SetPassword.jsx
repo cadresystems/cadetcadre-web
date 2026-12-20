@@ -26,6 +26,7 @@ const SetPassword = () => {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState(null); // null | 'saving' | 'sent' | error string
   const leak = useLeakCheck(password);
+  const expired = new URLSearchParams(window.location.search).has('expired');
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -92,6 +93,9 @@ const SetPassword = () => {
 
         {session === null && status !== 'sent' && (
           <form onSubmit={sendLink} className="space-y-4">
+            {expired && (
+              <p className="text-[10px] font-bold text-red-400">That link has expired or was already used. Send yourself a new one below.</p>
+            )}
             <p className="text-xs text-slate-400 font-medium">Enter your account email and we'll send you a link to set a new password.</p>
             <SmoothInput type="email" required autoFocus autoComplete="email" placeholder="you@example.com"
               value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
