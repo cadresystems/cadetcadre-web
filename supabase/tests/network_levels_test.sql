@@ -79,3 +79,17 @@ select t.ok((select count(*) = 1 from public.network_links where network_id = cu
 select t.ok((select count(*) = 1 from public.network_rollup(current_setting('t.reg')::uuid)),
   'opening the regiment itself from the Army brigade still shows only the Army unit');
 reset role;
+
+-- Who can see the regiment: its own people, then the brigade's (Army units only).
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000cc', 'regiment@cadetcadre.example');
+insert into public.network_members (network_id, user_id, role)
+values (current_setting('t.reg')::uuid, '00000000-0000-0000-0000-0000000000cc', 'network_viewer');
+set role authenticated;
+select t.as('00000000-0000-0000-0000-0000000000cc');
+select t.ok((select array_agg(email || ':' || steps || ':' || coalesce(scope, 'all') order by steps desc)
+             = array['brigade@cadetcadre.example:1:army', 'regiment@cadetcadre.example:0:all']
+             from public.network_viewers(current_setting('t.reg')::uuid)),
+  'the regiment lists the Army brigade above it (Army units only), then its own people');
+select t.ok((select count(*) = 0 from public.network_viewers(current_setting('t.bde')::uuid)),
+  'a regiment member cannot list who sees the brigade above it');
+reset role;

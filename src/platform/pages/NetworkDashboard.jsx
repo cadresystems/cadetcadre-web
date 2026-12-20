@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Loader2, Check, X, Download, Users, ChevronDown, ChevronUp } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { downloadCsv } from '../../lib/orgs';
 import { Lockup } from '../Brand';
 import '../platform.css';
-import { LEVELS } from '../networkLevels';
+import { LEVELS, BRANCH_NAMES, rankOf } from '../networkLevels';
+import { useUndoableDelete } from '../../contexts/UndoContext';
 
 // Dashboard for people above the school: JROTC brigades / regions, national
 // organizations (honor society offices) and districts. Works for accounts with
@@ -31,6 +32,12 @@ function kindLabel(n) {
   if (n.kind === 'national_org') return n.parent_name ? `Chapter network under ${n.parent_name}` : 'National organization';
   return 'District';
 }
+// Highest first: National Organization, Brigade, Regiment / District (and
+// old-style districts), club organizations, then Other.
+const tabRank = (n) => (n.kind === 'jrotc_command' ? (n.level === 'other' ? -1 : rankOf(n.level))
+  : n.kind === 'district' ? 1 : 0);
+const byHierarchy = (a, b) => tabRank(b) - tabRank(a) || a.name.localeCompare(b.name);
+
 const unitWord = (n) => (n.kind === 'jrotc_command' ? 'units' : n.kind === 'national_org' ? 'chapters' : 'organizations');
 
 export default function NetworkDashboard() {
@@ -39,6 +46,8 @@ export default function NetworkDashboard() {
   const [isPlatform, setIsPlatform] = useState(false);
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState('');
+  const [params] = useSearchParams();
+  const wanted = params.get('n');
 
   useEffect(() => {
     if (!user) return undefined;
@@ -46,13 +55,13 @@ export default function NetworkDashboard() {
     Promise.all([supabase.rpc('my_networks'), supabase.rpc('is_platform_admin')]).then(([n, p]) => {
       if (!alive) return;
       if (n.error) setError(n.error.message);
-      const list = n.data || [];
+      const list = [...(n.data || [])].sort(byHierarchy);
       setNetworks(list);
       setIsPlatform(!!p.data);
-      setSelected((cur) => cur || list[0]?.id || null);
+      setSelected((cur) => cur || list.find(x => x.id === wanted)?.id || list[0]?.id || null);
     });
     return () => { alive = false; };
-  }, [user]);
+  }, [user, wanted]);
 
   if (loading) return null;
   if (!user) return <Navigate to="/admin" />;
@@ -156,12 +165,18 @@ function Network({ net }) {
     if (err) setError(err.message);
     load();
   };
-  const endLink = async (r) => {
-    if (!window.confirm(`Stop seeing ${r.org_name} at ${r.school_name}? The school would have to ask again.`)) return;
-    const { error: err } = await supabase.rpc('end_network_link', { p_link: r.link_id });
-    if (err) setError(err.message);
-    load();
-  };
+  const links = useUndoableDelete('network_links');
+  const endLink = (r) => links.removeLater(r, {
+    idField: 'link_id',
+    message: `Unlinked ${r.org_name} at ${r.school_name}. The school would have to ask again.`,
+    commit: async () => {
+      const { error: err } = await supabase.rpc('end_network_link', { p_link: r.link_id });
+      if (err) throw err;
+      load();
+    },
+    onError: (e) => setError(e.message),
+  });
+  const shownRows = rows && links.visible(rows, 'link_id');
 
   const exportCsv = () => downloadCsv(`${net.name} totals.csv`,
     ['School', 'City', 'State', 'Organization', 'Active members', 'Pending members', 'Approved hours this year',
@@ -236,7 +251,7 @@ function Network({ net }) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map(r => (
+                {shownRows.map(r => (
                   <React.Fragment key={r.link_id}>
                     <tr>
                       <td><b>{r.school_name}</b><br /><small>{[r.city, r.state].filter(Boolean).join(', ')}</small></td>
@@ -287,6 +302,7 @@ function Network({ net }) {
       </section>
 
       {isAdmin && <NetworkAdmin net={net} />}
+      {!isDistrict && <WhoCanSee net={net} />}
     </>
   );
 }
@@ -376,12 +392,17 @@ function NetworkAdmin({ net }) {
     setEmail('');
     loadPeople();
   };
-  const remove = async (p) => {
-    if (!window.confirm(`Remove ${p.email} from ${net.name}?`)) return;
-    const { error } = await supabase.rpc('network_remove_member', { p_network: net.id, p_user: p.user_id });
-    if (error) setMsg(error.message);
-    loadPeople();
-  };
+  const members = useUndoableDelete('network_members');
+  const remove = (p) => members.removeLater(p, {
+    idField: 'user_id',
+    message: `${p.email} removed from ${net.name}`,
+    commit: async () => {
+      const { error } = await supabase.rpc('network_remove_member', { p_network: net.id, p_user: p.user_id });
+      if (error) throw error;
+      loadPeople();
+    },
+    onError: (e) => setMsg(e.message),
+  });
 
   return (
     <section style={{ marginTop: 40, display: 'grid', gap: 24 }}>
@@ -408,7 +429,7 @@ function NetworkAdmin({ net }) {
           Admins manage people and the code. Staff approve requests. Viewers only look. Everyone needs a CadetCadre account first.
         </p>
         <div className="cc-list" style={{ marginTop: 12 }}>
-          {people.map(p => (
+          {members.visible(people, 'user_id').map(p => (
             <div key={p.user_id} style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
               <span>{p.full_name ? `${p.full_name} · ` : ''}{p.email}<br /><small className="cc-listitem__meta">{ROLE[p.role]}{p.title ? ` · ${p.title}` : ''}</small></span>
               <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => remove(p)}>Remove</button>
@@ -429,6 +450,52 @@ function NetworkAdmin({ net }) {
           <button type="button" className="cc-btn cc-btn--primary cc-btn--sm" disabled={!email.includes('@')} onClick={add}>Add</button>
         </div>
         {msg && <p className="cc-listitem__meta" style={{ marginTop: 8 }}>{msg}</p>}
+      </div>
+    </section>
+  );
+}
+
+// Everyone who can open this dashboard: its own people, then the people of
+// each level above it (a level sees everything under it), highest first.
+function WhoCanSee({ net }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('network_viewers', { p_network: net.id }).then(({ data }) => { if (alive) setRows(data || []); });
+    return () => { alive = false; };
+  }, [net.id]);
+
+  const groups = [];
+  (rows || []).forEach((r) => {
+    const last = groups[groups.length - 1];
+    if (last && last.via_id === r.via_id) last.people.push(r);
+    else groups.push({ ...r, people: [r] });
+  });
+  const levelName = (g) => (g.via_kind === 'jrotc_command' ? LEVELS[g.via_level] || 'Level' : 'Organization');
+
+  return (
+    <section className="cc-card" style={{ marginTop: 24 }}>
+      <h2 className="cc-h3">Who can see this</h2>
+      <p className="cc-body" style={{ marginTop: 8 }}>
+        Everyone here can open this dashboard. Each level sees everything under it, so people from the levels above
+        {` ${net.name}`} see it too. CadetCadre admins can also open it.
+      </p>
+      {rows === null && <p className="cc-body"><Loader2 className="animate-spin" size={16} /> Loading…</p>}
+      {rows && groups.length === 0 && <p className="cc-listitem__meta" style={{ marginTop: 12 }}>No one has been added yet.</p>}
+      <div className="cc-list" style={{ marginTop: 12 }}>
+        {groups.map((g) => (
+          <div key={g.via_id} style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+            <p className="cc-eyebrow" style={{ margin: 0 }}>
+              {g.steps === 0 ? `${levelName(g)} · this one` : `${levelName(g)} above · ${g.via_name}`}
+              {g.steps > 0 && g.scope && ` · ${BRANCH_NAMES[g.scope]} units only`}
+            </p>
+            {g.people.map((p) => (
+              <p key={p.email} className="cc-body" style={{ margin: '6px 0 0' }}>
+                {p.full_name ? `${p.full_name} · ` : ''}{p.email} <small className="cc-listitem__meta">{ROLE[p.role]}</small>
+              </p>
+            ))}
+          </div>
+        ))}
       </div>
     </section>
   );

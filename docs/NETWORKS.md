@@ -101,3 +101,10 @@ roster and `network_links` reads. Admins can move a level
 (`set_network_parent()`) or delete one with nothing under it
 (`delete_network()`) on the Districts & networks tab. Migrations:
 `20261220200000_network_levels.sql`, `20261220210000_regiment_under_brigade.sql`.
+
+The dashboard (/admin/network, `?n=<id>` opens one) lists a person's networks
+highest first, and each one has a "Who can see this" list (`network_viewers()`):
+the people of every level above it, highest first, then its own people, with
+the branch a one-branch level above is limited to. Admins are added on the
+Districts & networks tab with an inline email field, not a browser popup.
+Migration: `20261220220000_network_viewers.sql`.
