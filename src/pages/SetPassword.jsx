@@ -4,12 +4,13 @@
 // visitor in from the link (detectSessionInUrl), then they choose a password.
 // Without a session it offers to email a reset link instead.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { KeyRound, Loader2, Mail, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { authRedirectUrl } from '../lib/site';
 import SmoothInput from '../components/SmoothInput';
+import Turnstile from '../components/Turnstile';
 import { isStrongPassword, isLeakedPassword, LEAKED_MSG } from '../platform/validate';
 import { PasswordChecklist } from '../platform/FormBits';
 import { useLeakCheck } from '../platform/useTouched';
@@ -26,6 +27,7 @@ const SetPassword = () => {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState(null); // null | 'saving' | 'sent' | error string
   const leak = useLeakCheck(password);
+  const captchaRef = useRef(null);
   const expired = new URLSearchParams(window.location.search).has('expired');
 
   useEffect(() => {
@@ -53,11 +55,20 @@ const SetPassword = () => {
   const sendLink = async (e) => {
     e.preventDefault();
     setStatus('saving');
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: authRedirectUrl('/admin/set-password'),
-    });
-    // Same message whether or not the address has an account.
-    setStatus(error && !/not found/i.test(error.message) ? error.message : 'sent');
+    try {
+      // Supabase's bot check (Attack Protection → CAPTCHA) covers reset emails too.
+      const captchaToken = await captchaRef.current?.getToken();
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: authRedirectUrl('/admin/set-password'),
+        captchaToken,
+      });
+      // Same message whether or not the address has an account.
+      setStatus(error && !/not found/i.test(error.message) ? error.message : 'sent');
+    } catch (err) {
+      setStatus(err.message || 'Could not send the email. Try again in a minute.');
+    } finally {
+      captchaRef.current?.reset();
+    }
   };
 
   return (
@@ -99,6 +110,7 @@ const SetPassword = () => {
             <p className="text-xs text-slate-400 font-medium">Enter your account email and we'll send you a link to set a new password.</p>
             <SmoothInput type="email" required autoFocus autoComplete="email" placeholder="you@example.com"
               value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+            <Turnstile ref={captchaRef} className="flex justify-center" />
             {status && status !== 'saving' && <p className="text-[10px] font-bold text-red-400">{status}</p>}
             <button type="submit" disabled={status === 'saving' || !email} className={buttonClass}>
               {status === 'saving' ? <><Loader2 className="animate-spin" size={14} /> Sending…</> : <><Mail size={14} /> Email Me a Link</>}
