@@ -22,8 +22,16 @@ select t.fails($$ select public.create_network('jrotc_command', 'Battalion', 'ar
 select t.fails($$ select public.create_network('jrotc_command', 'Region 3', 'air_force', null, 'region') $$, 'region is not a level');
 select set_config('t.reg', public.create_network('jrotc_command', 'Broward Regiment', null, null, 'regiment')::text, false);
 select t.ok((select branch is null from public.networks where id = current_setting('t.reg')::uuid), 'a regiment can take all branches');
-select t.fails($$ select public.set_network_parent(current_setting('t.reg')::uuid, current_setting('t.bde')::uuid) $$,
-  'an all-branch regiment cannot go under an Army-only brigade');
+select public.set_network_parent(current_setting('t.reg')::uuid, current_setting('t.bde')::uuid);
+select t.ok((select parent_id = current_setting('t.bde')::uuid from public.networks where id = current_setting('t.reg')::uuid),
+  'an all-branch regiment goes under an Army-only brigade');
+select set_config('t.nreg', public.create_network('jrotc_command', 'Navy Regiment', 'navy', current_setting('t.bde')::uuid, 'regiment')::text, false);
+select t.ok((select parent_id = current_setting('t.bde')::uuid from public.networks where id = current_setting('t.nreg')::uuid),
+  'a regiment goes under a brigade whatever its branch');
+select set_config('t.nbde', public.create_network('jrotc_command', 'Navy Area', 'navy', current_setting('t.nat')::uuid, 'brigade')::text, false);
+select public.set_network_parent(current_setting('t.nreg')::uuid, current_setting('t.nbde')::uuid);
+select t.ok((select parent_id = current_setting('t.nbde')::uuid from public.networks where id = current_setting('t.nreg')::uuid),
+  'a regiment can move to another brigade');
 select set_config('t.dist', public.create_network('jrotc_command', 'Palm Beach District', 'army', current_setting('t.bde')::uuid, 'district')::text, false);
 select t.fails($$ select public.create_network('jrotc_command', 'Sub', null, current_setting('t.reg')::uuid, 'district') $$,
   'a district cannot go under a regiment (same tier)');
@@ -53,4 +61,21 @@ select t.as('00000000-0000-0000-0000-0000000000aa');
 select t.fails($$ select public.delete_network(current_setting('t.reg')::uuid) $$, 'cannot delete a level schools are linked to');
 select public.delete_network(current_setting('t.dist')::uuid);
 select t.ok(not exists (select 1 from public.networks where id = current_setting('t.dist')::uuid), 'a mistake can be deleted');
+reset role;
+
+-- An Army brigade over the all-branch regiment sees only its Army unit.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000bb', 'brigade@cadetcadre.example');
+insert into public.network_members (network_id, user_id, role)
+values (current_setting('t.bde')::uuid, '00000000-0000-0000-0000-0000000000bb', 'network_admin');
+set role authenticated;
+select t.as('00000000-0000-0000-0000-0000000000aa');
+select public.set_network_parent(current_setting('t.reg')::uuid, current_setting('t.bde')::uuid);
+select t.as('00000000-0000-0000-0000-0000000000bb');
+select t.ok((select array_agg(school_name order by school_name) = array['Lincoln High School']
+             from public.network_rollup(current_setting('t.bde')::uuid)),
+  'an Army brigade sees only the Army unit under an all-branch regiment');
+select t.ok((select count(*) = 1 from public.network_links where network_id = current_setting('t.reg')::uuid),
+  'an Army brigade reads only the Army link of the regiment');
+select t.ok((select count(*) = 1 from public.network_rollup(current_setting('t.reg')::uuid)),
+  'opening the regiment itself from the Army brigade still shows only the Army unit');
 reset role;

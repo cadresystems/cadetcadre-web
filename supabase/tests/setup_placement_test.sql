@@ -25,8 +25,8 @@ select set_config('t.regiment', public.create_network('jrotc_command', 'Broward 
 select set_config('t.navy', public.create_network('jrotc_command', 'Area 6', 'navy', null, 'brigade')::text, false);
 select t.ok((select level = 'regiment' and parent_id = current_setting('t.brigade')::uuid from public.networks
              where id = current_setting('t.regiment')::uuid), 'a regiment sits under its brigade');
-select t.fails($$ select public.create_network('jrotc_command', 'Mixed', 'navy', current_setting('t.brigade')::uuid, 'regiment') $$,
-  'a Navy level cannot go under an Army brigade');
+select t.fails($$ select public.create_network('jrotc_command', 'Mixed', 'navy', current_setting('t.regiment')::uuid, 'regiment') $$,
+  'a regiment cannot go under another regiment');
 select set_config('t.old', public.create_network('jrotc_command', 'Old style', 'army')::text, false);
 select t.ok((select level = 'brigade' from public.networks where id = current_setting('t.old')::uuid), 'the old 3-argument call still makes a brigade');
 select t.fails($$ select public.place_school('a0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000aa',
