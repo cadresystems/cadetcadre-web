@@ -5,6 +5,13 @@ program, school (name, city, state, district), about how many cadets, who
 leads the unit, where to send the approval (email, optional phone), and
 anything else. **No password and no account** until the school is approved.
 
+State is a dropdown (50 states, DC, territories and DoDEA overseas) that
+saves the USPS code, like `FL`. "Your role" is a dropdown of the program's
+instructor titles plus school administrator, district staff and cadet; "Other"
+opens a text box. Either way the role is saved as text in `title`. The
+"request received" screen has no "request another school" button, to keep
+one browser from sending request after request. Lists: `src/platform/requestOptions.js`.
+
 ## How it works
 
 1. Each answer is saved as the visitor moves on: `POST /api/school-request`
