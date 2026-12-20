@@ -23,12 +23,14 @@
 //       Returns the saved answers so the form opens filled in.
 //
 // Platform admin actions (Authorization: Bearer <access token>):
-//   { action: 'approve', id?, fields?, slug, note? }
+//   { action: 'approve', id?, fields?, slug, note?, district_id?, network_id? }
 //       Create the login + school and email the "set up your account" invite.
 //       With fields, the admin's edits are saved to the request first. With
 //       no id, the admin is setting up a school that never sent a request:
 //       the answers are saved as a new lead (source 'admin') and approved.
-//   { action: 'send_setup', id?, fields?, note? }
+//       district_id / network_id place the school under its district and a
+//       regiment or brigade (place_school()).
+//   { action: 'send_setup', id?, fields?, note?, district_id?, network_id? }
 //       "Let them set it up": saves the admin's answers (a new lead when no
 //       id), puts the request back to draft and emails the school a link to
 //       the request form with every answer filled in, to check and send.
@@ -252,6 +254,39 @@ async function requirePlatformAdmin(request, env, db) {
   return user;
 }
 
+// Where the admin places the school: a district and a JROTC level above it
+// (a regiment or brigade). Admin-only, so not in cleanFields. New ones are
+// made on the admin page first (create_district() / create_network()).
+// Returns { row } or { error }.
+export function cleanPlacement(body = {}) {
+  const row = {};
+  for (const k of ['district_id', 'network_id']) {
+    if (!(k in body)) continue;
+    const v = body[k] || null;
+    if (v && !ID_RE.test(String(v))) return { error: 'Pick the district and command from the lists.' };
+    row[k] = v;
+  }
+  return { row };
+}
+
+// Checks the admin's placement. Returns the columns to save on the lead.
+async function placementFor(db, body, branch) {
+  const { row, error } = cleanPlacement(body);
+  if (error) throw fail(400, error);
+  if (row.district_id) {
+    const { data: d, error: dErr } = await db.from('districts').select('id').eq('id', row.district_id).maybeSingle();
+    if (dErr) throw new Error(dErr.message);
+    if (!d) throw fail(400, 'That district no longer exists. Pick another.');
+  }
+  if (row.network_id) {
+    const { data: n, error: nErr } = await db.from('networks').select('id, kind, branch, status').eq('id', row.network_id).maybeSingle();
+    if (nErr) throw new Error(nErr.message);
+    if (!n || n.status !== 'active' || n.kind !== 'jrotc_command') throw fail(400, 'Pick an active regiment or brigade.');
+    if (branch && n.branch !== branch) throw fail(400, 'That regiment or brigade is for another branch. Pick one for this school\'s program.');
+  }
+  return row;
+}
+
 // Saves the admin's answers: updates the lead, or (no id) starts one for a
 // school that never sent a request. Returns the lead as it now stands.
 async function adminLead(db, admin, body, extra = {}) {
@@ -300,7 +335,9 @@ async function approve(request, env, body, db) {
   // approve_school_lead() reviews 'submitted' requests: an admin can also set
   // up a school from an unfinished (or declined) one, so mark it submitted.
   const now = new Date().toISOString();
-  const lead = await adminLead(db, admin, body, { status: 'submitted' });
+  const branch = cleanFields(body.fields || {}).row.branch || (body.id ? (await loadLead(db, body.id))?.branch : null);
+  const placement = await placementFor(db, body, branch);
+  const lead = await adminLead(db, admin, body, { status: 'submitted', ...placement });
   if (!lead.submitted_at) {
     must(await db.from('school_leads').update({ submitted_at: now }).eq('id', lead.id));
     lead.submitted_at = now;
@@ -323,9 +360,18 @@ async function approve(request, env, body, db) {
     if (created) await db.auth.admin.deleteUser(userId).catch(() => {});
     return fail(400, error.message, { id: lead.id });
   }
+  // Its district and command, if the admin picked them. The school exists
+  // by now, so a problem here is reported but doesn't undo the setup.
+  let placeError = null;
+  if (lead.district_id || lead.network_id) {
+    const { error: pErr } = await db.rpc('place_school', {
+      p_school: schoolId, p_admin: admin.id, p_district: lead.district_id || null, p_network: lead.network_id || null,
+    });
+    if (pErr) { placeError = pErr.message; console.error('place_school failed:', placeError); }
+  }
   const school = { id: schoolId, slug, name: lead.school_name };
   const sent = await sendInvite(env, request, db, { ...lead, user_id: userId }, school);
-  return json({ ok: true, id: lead.id, schoolId, ...sent });
+  return json({ ok: true, id: lead.id, schoolId, placeError, ...sent });
 }
 
 // "Let them set it up": the school checks the filled-in form and sends it.
@@ -340,9 +386,12 @@ async function sendSetup(request, env, body, db) {
   } else if (!row.email) {
     return fail(400, 'Enter the contact\'s email.');
   }
+  const branch = row.branch || (body.id ? (await loadLead(db, body.id))?.branch : null);
+  const placement = await placementFor(db, body, branch);
   const token = newToken();
   const now = new Date().toISOString();
   const lead = await adminLead(db, admin, body, {
+    ...placement,
     status: 'draft', submitted_at: null, agreed_at: null, reviewed_at: null, reviewed_by: null,
     setup_hash: await sha256(token), setup_sent_at: now,
     ...(body.note ? { decision_note: String(body.note).slice(0, 2000) } : {}),

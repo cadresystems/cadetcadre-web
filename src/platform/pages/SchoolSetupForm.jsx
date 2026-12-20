@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Check, Send, X } from 'lucide-react';
+import { Loader2, Check, Send, X, Plus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { RESERVED_SLUGS } from '../../lib/site';
+import { LEVELS } from '../networkLevels';
 import { US_STATES, US_TERRITORIES, OVERSEAS, toStateCode, roleOptions } from '../requestOptions';
 
 // One form for every way an admin sets up a school (/admin/platform):
@@ -51,7 +52,162 @@ function setupProblem(f) {
   return '';
 }
 
-export default function SchoolSetupForm({ lead, onSetUp, onSendForm, onCancel, busy }) {
+
+// The district a school typed, matched to one we have (same name, loosely).
+function matchDistrict(districts, typed, state) {
+  const norm = (v) => String(v || '').toLowerCase().replace(/\b(school district|public schools|county|schools|district|of)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  const t = norm(typed);
+  if (!t) return '';
+  const hits = districts.filter((d) => norm(d.name) === t);
+  return (hits.find((d) => !state || !d.state || d.state === state) || hits[0])?.id || '';
+}
+
+// "Part of": the school's district and the regiment or brigade above it.
+// Either can be made right here when it doesn't exist yet.
+function PlacementFields({ branch, place, setPlace, places, onPlacesChanged, typedDistrict, state }) {
+  const [newDistrict, setNewDistrict] = useState(null); // { name, state } while adding one
+  const [newCommand, setNewCommand] = useState(null); // { name, level, parent }
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const districts = places?.districts || [];
+  const commands = (places?.networks || []).filter((n) => n.kind === 'jrotc_command' && n.status === 'active' && n.branch === branch);
+  const byId = Object.fromEntries((places?.networks || []).map((n) => [n.id, n]));
+  const commandLabel = (n) => {
+    const parent = n.parent_id && byId[n.parent_id];
+    return `${n.name} (${LEVELS[n.level] || 'Command'}${parent ? `, under ${parent.name}` : ''})`;
+  };
+
+  const pickDistrict = (e) => {
+    const v = e.target.value;
+    if (v === '__new') { setNewDistrict({ name: typedDistrict || '', state: state || '' }); return; }
+    setNewDistrict(null);
+    setPlace((p) => ({ ...p, district_id: v }));
+  };
+  const pickCommand = (e) => {
+    const v = e.target.value;
+    if (v === '__new') { setNewCommand({ name: '', level: 'regiment', parent: '' }); return; }
+    setNewCommand(null);
+    setPlace((p) => ({ ...p, network_id: v }));
+  };
+
+  const createDistrict = async () => {
+    setBusy(true); setError('');
+    const { data, error: err } = await supabase.rpc('create_district', { p_name: newDistrict.name.trim(), p_state: newDistrict.state || null });
+    setBusy(false);
+    if (err) { setError(err.message); return; }
+    await onPlacesChanged();
+    setPlace((p) => ({ ...p, district_id: data }));
+    setNewDistrict(null);
+  };
+  const createCommand = async () => {
+    setBusy(true); setError('');
+    const { data, error: err } = await supabase.rpc('create_network', {
+      p_kind: 'jrotc_command', p_name: newCommand.name.trim(), p_branch: branch, p_parent: newCommand.parent || null, p_level: newCommand.level,
+    });
+    setBusy(false);
+    if (err) { setError(err.message); return; }
+    await onPlacesChanged();
+    setPlace((p) => ({ ...p, network_id: data }));
+    setNewCommand(null);
+  };
+
+  return (
+    <fieldset className="cc-place">
+      <legend>Part of <small>(optional)</small></legend>
+      <div className="cc-row2">
+        <label className="cc-field">
+          <span>School district</span>
+          <span className="cc-input">
+            <select value={newDistrict ? '__new' : place.district_id} onChange={pickDistrict}>
+              <option value="">None</option>
+              {districts.map((d) => <option key={d.id} value={d.id}>{d.name}{d.state ? `, ${d.state}` : ''}</option>)}
+              <option value="__new">+ New district…</option>
+            </select>
+          </span>
+        </label>
+        <label className="cc-field">
+          <span>Regiment or brigade</span>
+          <span className="cc-input">
+            <select value={newCommand ? '__new' : place.network_id} onChange={pickCommand} disabled={!branch}>
+              <option value="">None</option>
+              {commands.map((n) => <option key={n.id} value={n.id}>{commandLabel(n)}</option>)}
+              <option value="__new">+ New regiment or brigade…</option>
+            </select>
+          </span>
+          {!branch && <small>Pick the program first.</small>}
+        </label>
+      </div>
+      {newDistrict && (
+        <div className="cc-place__new">
+          <div className="cc-row2">
+            <label className="cc-field">
+              <span>New district's name</span>
+              <span className="cc-input"><input autoFocus value={newDistrict.name} maxLength={120} placeholder="Broward County Public Schools"
+                onChange={(e) => setNewDistrict((d) => ({ ...d, name: e.target.value }))} /></span>
+            </label>
+            <label className="cc-field">
+              <span>State</span>
+              <span className="cc-input">
+                <select value={newDistrict.state} onChange={(e) => setNewDistrict((d) => ({ ...d, state: e.target.value }))}>
+                  <option value="">Choose a state</option>
+                  {US_STATES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  {US_TERRITORIES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </span>
+            </label>
+          </div>
+          <div className="cc-hero__ctas" style={{ marginTop: 0 }}>
+            <button type="button" className="cc-btn cc-btn--primary cc-btn--sm" disabled={busy || newDistrict.name.trim().length < 3} onClick={createDistrict}>
+              {busy ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />} Add district
+            </button>
+            <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" disabled={busy} onClick={() => setNewDistrict(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {newCommand && (
+        <div className="cc-place__new">
+          <div className="cc-row2">
+            <label className="cc-field">
+              <span>Name</span>
+              <span className="cc-input"><input autoFocus value={newCommand.name} maxLength={120}
+                placeholder={newCommand.level === 'brigade' ? '6th Brigade' : 'Broward County Regiment'}
+                onChange={(e) => setNewCommand((c) => ({ ...c, name: e.target.value }))} /></span>
+            </label>
+            <label className="cc-field">
+              <span>It's a</span>
+              <span className="cc-input">
+                <select value={newCommand.level} onChange={(e) => setNewCommand((c) => ({ ...c, level: e.target.value }))}>
+                  {Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </span>
+            </label>
+          </div>
+          <label className="cc-field">
+            <span>Under <small>(optional)</small></span>
+            <span className="cc-input">
+              <select value={newCommand.parent} onChange={(e) => setNewCommand((c) => ({ ...c, parent: e.target.value }))}>
+                <option value="">Nothing (top level)</option>
+                {commands.map((n) => <option key={n.id} value={n.id}>{commandLabel(n)}</option>)}
+              </select>
+            </span>
+          </label>
+          <div className="cc-hero__ctas" style={{ marginTop: 0 }}>
+            <button type="button" className="cc-btn cc-btn--primary cc-btn--sm" disabled={busy || newCommand.name.trim().length < 2} onClick={createCommand}>
+              {busy ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />} Add {LEVELS[newCommand.level].toLowerCase()}
+            </button>
+            <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" disabled={busy} onClick={() => setNewCommand(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {error && <div className="cc-alert" role="alert">{error}</div>}
+      <small className="cc-listitem__meta">
+        The regiment or brigade sees the school's totals (not names) right away, and anything above it, like the brigade over a regiment, does too. The school can share names or leave later from its own settings.
+      </small>
+    </fieldset>
+  );
+}
+
+export default function SchoolSetupForm({ lead, onSetUp, onSendForm, onCancel, busy, places, onPlacesChanged }) {
   const [f, setF] = useState(() => {
     const v = Object.fromEntries(FIELDS.map((k) => [k, lead?.[k] ?? '']));
     v.state = toStateCode(v.state) || '';
@@ -62,6 +218,10 @@ export default function SchoolSetupForm({ lead, onSetUp, onSendForm, onCancel, b
   const [available, setAvailable] = useState(null);
   const [note, setNote] = useState('');
   const [tried, setTried] = useState(false);
+  const [place, setPlace] = useState(() => ({
+    district_id: lead?.district_id || matchDistrict(places?.districts || [], lead?.district_name, toStateCode(lead?.state)),
+    network_id: lead?.network_id || '',
+  }));
   const s = slug.trim().toLowerCase();
   const problem = slugProblem(s);
   const missing = setupProblem(f);
@@ -85,15 +245,20 @@ export default function SchoolSetupForm({ lead, onSetUp, onSendForm, onCancel, b
   const fields = () => Object.fromEntries(FIELDS.map((k) => [k, k === 'branch' || k === 'cadet_range' ? f[k] : f[k].trim()])
     .filter(([k, v]) => v !== '' || (lead && k !== 'branch')));
 
+  // A regiment or brigade of another branch is dropped if the program changes.
+  const placement = () => {
+    const n = (places?.networks || []).find((x) => x.id === place.network_id);
+    return { district_id: place.district_id || null, network_id: n && n.branch === f.branch ? n.id : null };
+  };
   const setUp = (e) => {
     e.preventDefault();
     setTried(true);
     if (missing || problem || available === false) return;
-    onSetUp({ fields: fields(), slug: s, note: note.trim() || null });
+    onSetUp({ fields: fields(), slug: s, note: note.trim() || null, ...placement() });
   };
   const sendForm = () => {
     if (!EMAIL_RE.test(f.email.trim())) { setTried(true); return; }
-    onSendForm({ fields: fields(), note: note.trim() || null });
+    onSendForm({ fields: fields(), note: note.trim() || null, ...placement() });
   };
 
   const roles = roleOptions(f.branch);
@@ -183,6 +348,8 @@ export default function SchoolSetupForm({ lead, onSetUp, onSendForm, onCancel, b
         <span>Their notes <small>(optional)</small></span>
         <span className="cc-input"><textarea value={f.message} onChange={set('message')} maxLength={2000} rows={2} /></span>
       </label>
+      <PlacementFields branch={f.branch} place={place} setPlace={setPlace} places={places}
+        onPlacesChanged={onPlacesChanged} typedDistrict={f.district_name} state={f.state} />
       <label className="cc-field">
         <span>School address</span>
         <span className="cc-input">

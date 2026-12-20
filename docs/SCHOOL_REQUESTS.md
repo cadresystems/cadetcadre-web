@@ -49,6 +49,15 @@ admins only) and uses the same email look as the form emails
   anything you agreed on, pick the address, then **Set up school and email
   invite**: the login, the school and the 14-day "set up your account" email,
   exactly like approving.
+- **Part of** (in the form): the school's district and the regiment or
+  brigade above it. A district the school typed is picked for you when one
+  with that name exists. "+ New district…" and "+ New regiment or brigade…"
+  make one right there (or use the **Districts & networks** tab). On setup
+  the school gets `schools.district_id`, and its JROTC unit gets an active,
+  totals-only link to the regiment (`place_school()`); a brigade above the
+  regiment sees it too. The school can share names or leave from its own
+  settings. The choice is kept on the request (`school_leads.district_id`,
+  `network_id`), so it survives "Let them set it up".
 - **Let them set it up** (on a request), or **Let them check it instead** (in
   the form): saves the answers, puts the request back to Unfinished, and
   emails the school a link, `/request?lead=<id>&t=<token>`. It opens the
@@ -65,7 +74,9 @@ admins only) and uses the same email look as the form emails
 If `RESEND_API_KEY` isn't set or Resend fails, the page shows the link to send
 by hand, and the conversation marks the message "not sent".
 
-Migration: `20261220180000_admin_school_setup.sql` (`school_leads.source`,
+Migrations: `20261220190000_setup_placement.sql` (`networks.level`,
+`create_district()`, `create_network(..., p_level)`, `place_school()`), and
+`20261220180000_admin_school_setup.sql` (`school_leads.source`,
 `created_by`, `setup_hash`, `setup_sent_at`; table `school_lead_messages`).
 
 **Unfinished** lists people who stopped partway, with whatever they gave, for
