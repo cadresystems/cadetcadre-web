@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { downloadCsv } from '../../lib/orgs';
 import { Lockup } from '../Brand';
 import '../platform.css';
+import { LEVELS } from '../networkLevels';
 
 // Dashboard for people above the school: JROTC brigades / regions, national
 // organizations (honor society offices) and districts. Works for accounts with
@@ -23,7 +24,10 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { dateStyl
 const num = (v) => (v === null || v === undefined ? '' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 1 }));
 
 function kindLabel(n) {
-  if (n.kind === 'jrotc_command') return `${BRANCH[n.branch] || ''} JROTC ${COMMAND[n.branch] || 'command'}`;
+  if (n.kind === 'jrotc_command') {
+    const lvl = LEVELS[n.level] || COMMAND[n.branch] || 'command';
+    return n.branch ? `${BRANCH[n.branch]} JROTC ${lvl.toLowerCase()}` : `JROTC ${lvl.toLowerCase()}, all branches`;
+  }
   if (n.kind === 'national_org') return n.parent_name ? `Chapter network under ${n.parent_name}` : 'National organization';
   return 'District';
 }

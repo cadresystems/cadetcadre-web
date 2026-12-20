@@ -16,7 +16,9 @@ let placed;
 const DISTRICT = 'dddddddd-0000-4000-8000-000000000001';
 const REGIMENT = 'eeeeeeee-0000-4000-8000-000000000001';
 const NAVY_AREA = 'eeeeeeee-0000-4000-8000-000000000002';
+const ALL_BRANCH = 'eeeeeeee-0000-4000-8000-000000000003';
 const NETWORKS = {
+  [ALL_BRANCH]: { id: ALL_BRANCH, kind: 'jrotc_command', branch: null, status: 'active' },
   [REGIMENT]: { id: REGIMENT, kind: 'jrotc_command', branch: 'army', status: 'active' },
   [NAVY_AREA]: { id: NAVY_AREA, kind: 'jrotc_command', branch: 'navy', status: 'active' },
 };
@@ -233,5 +235,11 @@ describe('admin school setup', () => {
   it('skips placing when nothing was picked', async () => {
     expect((await api({ action: 'approve', fields: SCHOOL, slug: 'lincoln' })).status).toBe(200);
     expect(placed).toHaveLength(0);
+  });
+
+  it('puts a unit of any branch under an all-branch regiment', async () => {
+    const res = await api({ action: 'approve', fields: { ...SCHOOL, branch: 'navy' }, slug: 'lincoln', network_id: ALL_BRANCH });
+    expect(res.status).toBe(200);
+    expect(placed[0]).toMatchObject({ p_network: ALL_BRANCH });
   });
 });

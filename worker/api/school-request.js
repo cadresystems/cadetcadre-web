@@ -282,7 +282,7 @@ async function placementFor(db, body, branch) {
     const { data: n, error: nErr } = await db.from('networks').select('id, kind, branch, status').eq('id', row.network_id).maybeSingle();
     if (nErr) throw new Error(nErr.message);
     if (!n || n.status !== 'active' || n.kind !== 'jrotc_command') throw fail(400, 'Pick an active regiment or brigade.');
-    if (branch && n.branch !== branch) throw fail(400, 'That regiment or brigade is for another branch. Pick one for this school\'s program.');
+    if (branch && n.branch && n.branch !== branch) throw fail(400, 'That regiment or brigade is for another branch. Pick one for this school\'s program.');
   }
   return row;
 }

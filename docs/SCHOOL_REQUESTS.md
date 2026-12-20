@@ -49,15 +49,15 @@ admins only) and uses the same email look as the form emails
   anything you agreed on, pick the address, then **Set up school and email
   invite**: the login, the school and the 14-day "set up your account" email,
   exactly like approving.
-- **Part of** (in the form): the school's district and the regiment or
-  brigade above it. A district the school typed is picked for you when one
-  with that name exists. "+ New district…" and "+ New regiment or brigade…"
-  make one right there (or use the **Districts & networks** tab). On setup
-  the school gets `schools.district_id`, and its JROTC unit gets an active,
-  totals-only link to the regiment (`place_school()`); a brigade above the
-  regiment sees it too. The school can share names or leave from its own
-  settings. The choice is kept on the request (`school_leads.district_id`,
-  `network_id`), so it survives "Let them set it up".
+- **Part of** (in the form): the level right above the school, usually its
+  regiment or district (any level of its branch or of all branches). A
+  regiment or district named like the one the school typed is picked for
+  you. "+ New…" makes one right there (or use the **Districts & networks**
+  tab). On setup the school's JROTC unit gets an active, totals-only link to
+  it (`place_school()`), and every level above it sees the school too. The
+  school can share names or leave from its own settings. The choice is kept
+  on the request (`school_leads.network_id`), so it survives "Let them set
+  it up". Levels: docs/NETWORKS.md.
 - **Let them set it up** (on a request), or **Let them check it instead** (in
   the form): saves the answers, puts the request back to Unfinished, and
   emails the school a link, `/request?lead=<id>&t=<token>`. It opens the
