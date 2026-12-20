@@ -91,8 +91,13 @@ Lowest to highest: the school's own unit (its battalion, not a level) →
 (also what AFJROTC calls a region and NJROTC an area) → **National
 Organization**. **Other** is a catch-all: a top level that can hold any level
 below national. A level goes only under a higher one; national organizations
-and Others go under nothing. Branch is optional: none means all branches, and
-a one-branch level can only go under one of its branch or of all branches.
-Admins can move a level (`set_network_parent()`) or delete one with nothing
-under it (`delete_network()`) on the Districts & networks tab. Migration:
-`20261220200000_network_levels.sql`.
+and Others go under nothing. Branch is optional (none means all branches) and
+does not limit where a level goes: an all-branch regiment can sit under an
+Army brigade. A school's unit still only goes under a level of its branch or
+of all branches. A one-branch level narrows what its people see below it
+(`app.my_network_scopes()` / `app.network_sees_school()`): an Army brigade
+sees only the Army units under an all-branch regiment, in the rollup, the
+roster and `network_links` reads. Admins can move a level
+(`set_network_parent()`) or delete one with nothing under it
+(`delete_network()`) on the Districts & networks tab. Migrations:
+`20261220200000_network_levels.sql`, `20261220210000_regiment_under_brigade.sql`.
