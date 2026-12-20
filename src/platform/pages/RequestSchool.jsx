@@ -6,6 +6,7 @@ import PageHero from './PageHero';
 import { checkNamePart, checkEmail, checkPhone, formatPhone, checkRequired } from '../validate';
 import { FieldError } from '../FormBits';
 import { reportError } from '../../lib/monitoring';
+import { US_STATES, US_TERRITORIES, OVERSEAS, toStateCode, OTHER_ROLE, roleOptions, roleChoiceFor } from '../requestOptions';
 
 // "Request your school": one question at a time, no password and no account.
 // Each answer is saved as soon as the visitor moves on (Worker
@@ -34,6 +35,7 @@ const STEPS = ['program', 'school', 'size', 'you', 'email', 'finish'];
 const EMPTY = {
   branch: '', school_name: '', city: '', state: '', district_name: '', cadet_range: '',
   first_name: '', last_name: '', title: '', email: '', phone: '', message: '', agree: false,
+  title_choice: '', // which "Your role" entry is picked; stays in this browser, only title is saved
 };
 
 // The fields each step saves.
@@ -44,11 +46,6 @@ const STEP_FIELDS = {
   you: ['first_name', 'last_name', 'title'],
   email: ['email', 'phone'],
   finish: ['message'],
-};
-
-const TITLE_HINT = {
-  army: 'Senior Army Instructor', air_force: 'Senior Aerospace Science Instructor',
-  navy: 'Senior Naval Science Instructor', marine_corps: 'Senior Marine Instructor',
 };
 
 function loadSaved() {
@@ -75,7 +72,12 @@ async function callApi(body) {
 
 export default function RequestSchool() {
   const saved = useRef(loadSaved()).current;
-  const [f, setF] = useState(() => ({ ...EMPTY, ...(saved?.f || {}) }));
+  const [f, setF] = useState(() => {
+    const v = { ...EMPTY, ...(saved?.f || {}) };
+    // Answers saved before State was a dropdown: keep it when it names a state.
+    if (v.state && v.state !== toStateCode(v.state)) v.state = toStateCode(v.state);
+    return v;
+  });
   const [step, setStep] = useState(() => (STEPS.includes(saved?.step) ? saved.step : 'program'));
   const [lead, setLead] = useState(() => (saved?.id && saved?.token ? { id: saved.id, token: saved.token } : null));
   const [touched, setTouched] = useState({});
@@ -103,13 +105,30 @@ export default function RequestSchool() {
   };
   const touch = (k) => () => setTouched((t) => ({ ...t, [k]: true }));
 
+  // "Your role": a list for the program, with "Other" opening a text box.
+  const roles = roleOptions(f.branch);
+  const roleChoice = (f.title_choice === OTHER_ROLE || roles.includes(f.title_choice))
+    ? f.title_choice : roleChoiceFor(f.title, f.branch);
+  const otherRole = roleChoice === OTHER_ROLE;
+  const pickRole = (e) => {
+    const v = e.target.value;
+    setF((p) => ({
+      ...p,
+      title_choice: v,
+      // Switching to Other clears a listed role so they type their own;
+      // a role they typed earlier is kept.
+      title: v === OTHER_ROLE ? (roles.includes(p.title) ? '' : p.title) : v,
+    }));
+  };
+
   const errors = {
     school_name: f.school_name.trim().length < 3 ? 'Enter your school\'s full name.' : '',
     city: checkRequired(f.city, 'Enter your city.'),
-    state: checkRequired(f.state, 'Enter your state.'),
+    state: checkRequired(f.state, 'Choose your state.'),
     first_name: checkNamePart(f.first_name, 'first'),
     last_name: checkNamePart(f.last_name, 'last'),
-    title: checkRequired(f.title, 'Enter your role, like Senior Army Instructor.'),
+    title_choice: roleChoice ? '' : 'Choose your role.',
+    title: otherRole ? checkRequired(f.title, 'Type your role.') : '',
     email: checkEmail(f.email),
     phone: checkPhone(f.phone, { required: false }),
     agree: f.agree ? '' : 'Confirm you are an instructor or administrator for this program.',
@@ -195,6 +214,8 @@ export default function RequestSchool() {
     }
   };
 
+  // Only offered while a request is in progress. The "request received"
+  // screen has no way to start another, so it can't be used to spam requests.
   const startOver = () => {
     try { localStorage.removeItem(STORE); } catch { /* ignore */ }
     setF(EMPTY); setLead(null); setStep('program'); setDone(null); setTouched({}); setError('');
@@ -214,9 +235,8 @@ export default function RequestSchool() {
                 <li>2. Once it's approved, we email {done.email || 'you'} a link to set up your account.</li>
                 <li>3. You choose a password and walk through a short setup of your unit. That's when your account is created, not before.</li>
               </ul>
-              <p style={{ marginTop: 24, display: 'flex', gap: 20, flexWrap: 'wrap' }}>
+              <p style={{ marginTop: 24 }}>
                 <Link to="/" className="cc-link">Back to home</Link>
-                <button type="button" className="cc-link cc-linkbtn" onClick={startOver}>Request another school</button>
               </p>
             </div>
           </div>
@@ -276,7 +296,19 @@ export default function RequestSchool() {
           </label>
           <label className="cc-field">
             <span>State</span>
-            <span className="cc-input"><input required maxLength={40} autoComplete="address-level1" value={f.state} onChange={set('state')} {...fieldProps('state')} /></span>
+            <span className="cc-input">
+              <select required autoComplete="address-level1" value={f.state}
+                onChange={(e) => { set('state')(e); touch('state')(); }} {...fieldProps('state')}>
+                <option value="" disabled>Choose a state</option>
+                {US_STATES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                <optgroup label="U.S. territories">
+                  {US_TERRITORIES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </optgroup>
+                <optgroup label="Overseas">
+                  {OVERSEAS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </optgroup>
+              </select>
+            </span>
             {showErr('state')}
           </label>
         </div>
@@ -308,7 +340,7 @@ export default function RequestSchool() {
     );
   } else if (step === 'you') {
     body = (
-      <form className="cc-ask cc-form" onSubmit={onNext('you', ['first_name', 'last_name', 'title'])} noValidate>
+      <form className="cc-ask cc-form" onSubmit={onNext('you', ['first_name', 'last_name', 'title_choice', 'title'])} noValidate>
         <Question n={index} heading="Who leads the unit?" headingRef={headingRef}>
           The person we approve becomes the unit's first admin and can add the rest of the staff.
         </Question>
@@ -326,10 +358,23 @@ export default function RequestSchool() {
         </div>
         <label className="cc-field">
           <span>Your role</span>
-          <span className="cc-input"><input required maxLength={80} autoComplete="organization-title" value={f.title} onChange={set('title')}
-            placeholder={TITLE_HINT[f.branch] || 'Senior Army Instructor'} {...fieldProps('title')} /></span>
-          {showErr('title')}
+          <span className="cc-input">
+            <select required value={roleChoice} onChange={(e) => { pickRole(e); touch('title_choice')(); }} {...fieldProps('title_choice')}>
+              <option value="" disabled>Choose your role</option>
+              {roles.map((r) => <option key={r} value={r}>{r}</option>)}
+              <option value={OTHER_ROLE}>Other</option>
+            </select>
+          </span>
+          {showErr('title_choice')}
         </label>
+        {otherRole && (
+          <label className="cc-field">
+            <span>Type your role</span>
+            <span className="cc-input"><input autoFocus={f.title_choice === OTHER_ROLE && !f.title} required maxLength={80} autoComplete="organization-title"
+              value={f.title} onChange={set('title')} placeholder="Like JROTC program coordinator" {...fieldProps('title')} /></span>
+            {showErr('title')}
+          </label>
+        )}
         <div className="cc-ask__nav">{back}{next()}</div>
       </form>
     );
