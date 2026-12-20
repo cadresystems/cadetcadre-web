@@ -238,7 +238,7 @@
 
 /* ── Forms and sign-in ──────────────────────────────────────────────────── */
 .cc-form { display: grid; gap: 16px; margin-top: 24px; }
-.cc-field { display: grid; gap: 6px; align-content: start; }
+.cc-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; }
 .cc-field > span:first-child, .cc-label {
   font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg);
 }

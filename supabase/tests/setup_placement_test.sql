@@ -22,13 +22,13 @@ select t.fails($$ select public.create_district('  ') $$, 'a district needs a na
 select set_config('t.brigade', public.create_network('jrotc_command', '6th Brigade', 'army', null, 'brigade')::text, false);
 select set_config('t.regiment', public.create_network('jrotc_command', 'Broward Regiment', 'army',
   current_setting('t.brigade')::uuid, 'regiment')::text, false);
-select set_config('t.navy', public.create_network('jrotc_command', 'Area 6', 'navy', null, 'area')::text, false);
+select set_config('t.navy', public.create_network('jrotc_command', 'Area 6', 'navy', null, 'brigade')::text, false);
 select t.ok((select level = 'regiment' and parent_id = current_setting('t.brigade')::uuid from public.networks
              where id = current_setting('t.regiment')::uuid), 'a regiment sits under its brigade');
 select t.fails($$ select public.create_network('jrotc_command', 'Mixed', 'navy', current_setting('t.brigade')::uuid, 'regiment') $$,
-  'a level cannot go under another branch');
+  'a Navy level cannot go under an Army brigade');
 select set_config('t.old', public.create_network('jrotc_command', 'Old style', 'army')::text, false);
-select t.ok((select level = 'other' from public.networks where id = current_setting('t.old')::uuid), 'the old 3-argument call still works');
+select t.ok((select level = 'brigade' from public.networks where id = current_setting('t.old')::uuid), 'the old 3-argument call still makes a brigade');
 select t.fails($$ select public.place_school('a0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000aa',
   current_setting('t.district')::uuid, null) $$, 'browsers cannot place schools');
 reset role;
@@ -49,5 +49,5 @@ select t.fails($$ select public.place_school('a0000000-0000-0000-0000-0000000000
   null, current_setting('t.navy')::uuid) $$, 'only a platform admin can be the one placing');
 select public.place_school('a0000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000aa',
   null, current_setting('t.navy')::uuid);
-select t.ok((select count(*) = 1 from public.network_links where network_id = current_setting('t.navy')::uuid), 'a Navy unit goes under a Navy area');
+select t.ok((select count(*) = 1 from public.network_links where network_id = current_setting('t.navy')::uuid), 'a Navy unit goes under a Navy brigade');
 reset role;

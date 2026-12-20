@@ -40,7 +40,7 @@ Cadre Systems (platform admins: support, logged)
 
 | Table | Holds |
 |---|---|
-| `networks` | kind, name, branch (JROTC only), `level` (brigade, regiment, battalion, region, area, other; JROTC only), `parent_id`, status |
+| `networks` | kind, name, branch (JROTC only), `level` (JROTC only: regiment, district, brigade, national, other), branch optional (none = all branches), `parent_id`, status |
 | `network_members` | user, network, role `network_admin` / `network_staff` / `network_viewer` |
 | `network_join_codes` | hashed code per network (functions only) |
 | `network_links` | network, organization, status `requested` / `active` / `declined` / `ended`, `share_level` `rollup` / `roster`, who did what when |
@@ -83,3 +83,16 @@ regiments and brigades there or on the **Districts & networks** tab. Placing
 makes an active, totals-only link right away (logged as `link_approved`,
 "placed by CadetCadre during school setup") instead of the join-code request,
 because the admin agreed it with the school. See docs/SCHOOL_REQUESTS.md.
+
+## Levels (2026-12-20)
+
+Lowest to highest: the school's own unit (its battalion, not a level) →
+**Regiment / District** (same tier, the admin picks the word) → **Brigade**
+(also what AFJROTC calls a region and NJROTC an area) → **National
+Organization**. **Other** is a catch-all: a top level that can hold any level
+below national. A level goes only under a higher one; national organizations
+and Others go under nothing. Branch is optional: none means all branches, and
+a one-branch level can only go under one of its branch or of all branches.
+Admins can move a level (`set_network_parent()`) or delete one with nothing
+under it (`delete_network()`) on the Districts & networks tab. Migration:
+`20261220200000_network_levels.sql`.
