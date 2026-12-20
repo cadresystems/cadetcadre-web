@@ -18,8 +18,25 @@
 //       Our link lasts INVITE_DAYS, so it still works days later, while
 //       Supabase's own links expire within the hour.
 //
+//   { action: 'load', id, token }
+//       The "check your details" link an admin sent (/request?lead=&t=).
+//       Returns the saved answers so the form opens filled in.
+//
 // Platform admin actions (Authorization: Bearer <access token>):
-//   { action: 'approve', id, slug, note? }   create login + school, email invite
+//   { action: 'approve', id?, fields?, slug, note? }
+//       Create the login + school and email the "set up your account" invite.
+//       With fields, the admin's edits are saved to the request first. With
+//       no id, the admin is setting up a school that never sent a request:
+//       the answers are saved as a new lead (source 'admin') and approved.
+//   { action: 'send_setup', id?, fields?, note? }
+//       "Let them set it up": saves the admin's answers (a new lead when no
+//       id), puts the request back to draft and emails the school a link to
+//       the request form with every answer filled in, to check and send.
+//   { action: 'reply', id, body, subject? }
+//       Emails the requester (Reply-To = the admin inbox) and keeps the
+//       message in public.school_lead_messages.
+//   { action: 'log_reply', id, body }
+//       Keeps a reply the school sent to the admin inbox with the request.
 //   { action: 'resend', id }                 new invite link, emailed again
 // Declining needs no email, so the admin page calls decline_school_lead().
 
@@ -29,7 +46,9 @@ import { appUrl, clientIp, escapeHtml, fail, json, methodNotAllowed, readJson } 
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { ctaButton, emailLayout, sendEmail } from '../lib/email.js';
 import { turnstileOk } from '../lib/turnstile.js';
-import { schoolRequestConfirmation, schoolRequestNotification, sendFormEmails, sendInBackground } from '../lib/formEmails.js';
+import {
+  leadReplyEmail, leadSetupLinkEmail, schoolRequestConfirmation, schoolRequestNotification, sendFormEmails, sendInBackground,
+} from '../lib/formEmails.js';
 
 export const INVITE_DAYS = 14;
 const BRANCHES = ['army', 'air_force', 'navy', 'marine_corps'];
@@ -97,6 +116,16 @@ export function missingForSubmit(l) {
   return '';
 }
 
+// What the admin must fill in to set up a school. Role, city and state help
+// but aren't needed to create the account.
+export function missingForApprove(l) {
+  if (!l.branch) return 'Pick the program.';
+  if (!l.school_name || l.school_name.length < 3) return 'Enter the school\'s full name.';
+  if (!l.first_name || !l.last_name) return 'Enter the contact\'s first and last name.';
+  if (!l.email || !EMAIL_RE.test(l.email)) return 'Enter the contact\'s email.';
+  return '';
+}
+
 async function loadLead(db, id) {
   if (!ID_RE.test(String(id || ''))) return null;
   const { data, error } = await db.from('school_leads').select('*').eq('id', id).maybeSingle();
@@ -104,9 +133,11 @@ async function loadLead(db, id) {
   return data;
 }
 
+// The visitor's own token, or the one in a "check your details" link.
 async function ownLead(db, body) {
   const lead = await loadLead(db, body.id);
-  if (!lead || !body.token || !sameHash(lead.token_hash, await sha256(String(body.token)))) {
+  const hash = body.token ? await sha256(String(body.token)) : null;
+  if (!lead || !hash || !(sameHash(lead.token_hash, hash) || sameHash(lead.setup_hash, hash))) {
     throw fail(404, 'We couldn\'t find your request. Start again from the first question.', { code: 'lost' });
   }
   return lead;
@@ -160,6 +191,21 @@ async function submit(request, env, body, db, ctx) {
   return json({ ok: true, email: merged.email });
 }
 
+// The fields a visitor's form fills in, for the "check your details" link.
+const FORM_FIELDS = ['branch', 'cadet_range', ...Object.keys(TEXT)];
+
+async function loadForVisitor(request, env, body, db) {
+  const ip = clientIp(request);
+  const { allowed } = await checkRateLimit(env, `school-request-load:${ip}`, 30, 3600);
+  if (!allowed) return fail(429, 'Too many tries. Try again later.');
+  const lead = await ownLead(db, body);
+  if (lead.status !== 'draft') {
+    return fail(409, 'This request was already sent. We\'ll email you once it\'s reviewed.', { code: 'sent', email: lead.email });
+  }
+  const fields = Object.fromEntries(FORM_FIELDS.map((k) => [k, lead[k] ?? '']));
+  return json({ ok: true, id: lead.id, fields, filledByAdmin: lead.source === 'admin' || !!lead.setup_sent_at });
+}
+
 function inviteEmail(lead, school, link) {
   const first = escapeHtml(lead.first_name || '');
   const name = escapeHtml(school.name);
@@ -206,15 +252,59 @@ async function requirePlatformAdmin(request, env, db) {
   return user;
 }
 
+// Saves the admin's answers: updates the lead, or (no id) starts one for a
+// school that never sent a request. Returns the lead as it now stands.
+async function adminLead(db, admin, body, extra = {}) {
+  const { row, error } = cleanFields(body.fields || {});
+  if (error) throw fail(400, error);
+  const now = new Date().toISOString();
+  if (!body.id) {
+    const created = must(await db.from('school_leads').insert({
+      ...row, ...extra, source: 'admin', created_by: admin.id, last_step: 'admin',
+      token_hash: await sha256(newToken()), // nobody holds this one; the setup link adds its own
+      created_at: now, updated_at: now,
+    }).select('*').single());
+    return created;
+  }
+  const lead = await loadLead(db, body.id);
+  if (!lead) throw fail(404, 'Request not found.');
+  if (lead.status === 'approved') throw fail(409, 'That school is already set up.');
+  if (Object.keys(row).length || Object.keys(extra).length) {
+    must(await db.from('school_leads').update({ ...row, ...extra, updated_at: now }).eq('id', lead.id));
+  }
+  return { ...lead, ...row, ...extra };
+}
+
 async function approve(request, env, body, db) {
   const admin = await requirePlatformAdmin(request, env, db);
-  const lead = await loadLead(db, body.id);
-  if (!lead) return fail(404, 'Request not found.');
-  if (lead.status !== 'submitted') return fail(409, 'That request is not waiting for review.');
   const slug = String(body.slug || '').trim().toLowerCase();
   const { data: free, error: slugErr } = await db.rpc('school_slug_available', { p_slug: slug });
   if (slugErr) throw new Error(slugErr.message);
   if (!free) return fail(400, `${slug || 'That address'} is not available. Pick another address.`);
+
+  // Check the answers (the request's, with the admin's edits) before saving.
+  if (body.id) {
+    const current = await loadLead(db, body.id);
+    if (!current) return fail(404, 'Request not found.');
+    if (current.status === 'approved') return fail(409, 'That school is already set up.');
+    const { row, error } = cleanFields(body.fields || {});
+    if (error) return fail(400, error);
+    const missing = missingForApprove({ ...current, ...row });
+    if (missing) return fail(400, missing);
+  } else {
+    const { row, error } = cleanFields(body.fields || {});
+    if (error) return fail(400, error);
+    const missing = missingForApprove(row);
+    if (missing) return fail(400, missing);
+  }
+  // approve_school_lead() reviews 'submitted' requests: an admin can also set
+  // up a school from an unfinished (or declined) one, so mark it submitted.
+  const now = new Date().toISOString();
+  const lead = await adminLead(db, admin, body, { status: 'submitted' });
+  if (!lead.submitted_at) {
+    must(await db.from('school_leads').update({ submitted_at: now }).eq('id', lead.id));
+    lead.submitted_at = now;
+  }
 
   // The login: an existing account with this email (and no school yet), or a
   // new one with no password. The person sets the password from the email.
@@ -231,11 +321,85 @@ async function approve(request, env, body, db) {
   });
   if (error) {
     if (created) await db.auth.admin.deleteUser(userId).catch(() => {});
-    return fail(400, error.message);
+    return fail(400, error.message, { id: lead.id });
   }
   const school = { id: schoolId, slug, name: lead.school_name };
   const sent = await sendInvite(env, request, db, { ...lead, user_id: userId }, school);
-  return json({ ok: true, schoolId, ...sent });
+  return json({ ok: true, id: lead.id, schoolId, ...sent });
+}
+
+// "Let them set it up": the school checks the filled-in form and sends it.
+async function sendSetup(request, env, body, db) {
+  const admin = await requirePlatformAdmin(request, env, db);
+  const { row, error } = cleanFields(body.fields || {});
+  if (error) return fail(400, error);
+  if (body.id) {
+    const current = await loadLead(db, body.id);
+    if (!current) return fail(404, 'Request not found.');
+    if (!(row.email || current.email)) return fail(400, 'Add the contact\'s email first.');
+  } else if (!row.email) {
+    return fail(400, 'Enter the contact\'s email.');
+  }
+  const token = newToken();
+  const now = new Date().toISOString();
+  const lead = await adminLead(db, admin, body, {
+    status: 'draft', submitted_at: null, agreed_at: null, reviewed_at: null, reviewed_by: null,
+    setup_hash: await sha256(token), setup_sent_at: now,
+    ...(body.note ? { decision_note: String(body.note).slice(0, 2000) } : {}),
+  });
+  const link = `${appUrl(env, request)}/request?lead=${lead.id}&t=${token}`;
+  const email = leadSetupLinkEmail(lead, link, env);
+  let emailed = false;
+  let emailError = null;
+  try {
+    await sendEmail(env, email);
+    emailed = true;
+  } catch (err) {
+    emailError = err?.message || String(err);
+    console.error('school setup link email failed:', emailError);
+  }
+  await db.from('school_lead_messages').insert({
+    lead_id: lead.id, direction: 'outbound', subject: email.subject, sent_by: admin.id, emailed,
+    email_error: emailError ? emailError.slice(0, 500) : null,
+    body: 'Sent the request form to check, with every answer filled in.',
+  });
+  return json({ ok: true, id: lead.id, emailed, emailError, link, setup: true });
+}
+
+async function reply(request, env, body, db) {
+  const admin = await requirePlatformAdmin(request, env, db);
+  const lead = await loadLead(db, body.id);
+  if (!lead) return fail(404, 'Request not found.');
+  if (!lead.email) return fail(400, 'This request has no email address yet.');
+  const text = String(body.body || '').trim().slice(0, 10000);
+  if (!text) return fail(400, 'Write a message first.');
+  const email = leadReplyEmail(lead, { subject: body.subject, body: text }, env);
+  let emailed = false;
+  let emailError = null;
+  try {
+    await sendEmail(env, email);
+    emailed = true;
+  } catch (err) {
+    emailError = err?.message || String(err);
+    console.error('school request reply failed:', emailError);
+  }
+  const message = must(await db.from('school_lead_messages').insert({
+    lead_id: lead.id, direction: 'outbound', subject: email.subject, body: text, sent_by: admin.id,
+    emailed, email_error: emailError ? emailError.slice(0, 500) : null,
+  }).select('*').single());
+  return json({ ok: true, emailed, emailError, message });
+}
+
+async function logReply(request, env, body, db) {
+  const admin = await requirePlatformAdmin(request, env, db);
+  const lead = await loadLead(db, body.id);
+  if (!lead) return fail(404, 'Request not found.');
+  const text = String(body.body || '').trim().slice(0, 10000);
+  if (!text) return fail(400, 'Paste their reply first.');
+  const message = must(await db.from('school_lead_messages').insert({
+    lead_id: lead.id, direction: 'inbound', body: text, sent_by: admin.id,
+  }).select('*').single());
+  return json({ ok: true, message });
 }
 
 async function resend(request, env, body, db) {
@@ -278,7 +442,11 @@ export default async function schoolRequest(request, env, ctx) {
     case 'save': return save(request, env, body, db);
     case 'submit': return submit(request, env, body, db, ctx);
     case 'accept': return accept(request, env, body, db);
+    case 'load': return loadForVisitor(request, env, body, db);
     case 'approve': return approve(request, env, body, db);
+    case 'send_setup': return sendSetup(request, env, body, db);
+    case 'reply': return reply(request, env, body, db);
+    case 'log_reply': return logReply(request, env, body, db);
     case 'resend': return resend(request, env, body, db);
     default: return fail(400, 'Unknown action.');
   }

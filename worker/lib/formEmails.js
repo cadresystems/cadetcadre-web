@@ -17,7 +17,7 @@
 // saved for /admin/platform.
 
 import { escapeHtml } from './http.js';
-import { emailLayout, sendEmail } from './email.js';
+import { ctaButton, emailLayout, sendEmail } from './email.js';
 
 export const DEFAULT_ADMIN_EMAIL = 'arthuro.cadresystems@gmail.com';
 
@@ -173,6 +173,49 @@ export function schoolRequestNotification(lead, env, adminUrl) {
         ? `<p style="margin:0 0 16px;"><a href="${escapeHtml(adminUrl)}" style="color:#2563eb; font-weight:700;">Review it on the admin page</a></p>`
         : '',
       footer: adminFooter(lead.email),
+    }),
+  };
+}
+
+// ---- Admin to a school (from /admin/platform) --------------------------------
+
+// A message the admin typed on a school request. Free text, but only a
+// platform admin can send it. Replies go to the admin inbox.
+export function leadReplyEmail(lead, { subject, body }, env) {
+  const text = escapeHtml(String(body || '').trim()).replace(/\n/g, '<br>');
+  return {
+    to: lead.email,
+    replyTo: adminEmail(env),
+    subject: subjectText(subject || `About ${lead.school_name || 'your CadetCadre request'}`, 120),
+    fromName: 'CadetCadre',
+    html: emailLayout({
+      school: { name: 'CadetCadre', branding: { tagline: 'JROTC unit management' } },
+      heading: lead.school_name ? escapeHtml(lead.school_name) : 'Your CadetCadre request',
+      message: `<p style="margin:0 0 16px; font-size:14px; line-height:1.6; color:#334155;">${text}</p>`,
+      footnote: 'Reply to this email to answer Cadre Systems directly.',
+      footer: adminFooter(adminEmail(env)),
+    }),
+  };
+}
+
+// "Let them set it up": a link to the request form with every answer filled in.
+export function leadSetupLinkEmail(lead, link, env) {
+  const name = escapeHtml(firstName(lead.first_name));
+  const school = lead.school_name ? `<b>${escapeHtml(lead.school_name)}</b>` : 'your school';
+  return {
+    to: lead.email,
+    replyTo: adminEmail(env),
+    subject: subjectText(`Check your details for ${lead.school_name || 'CadetCadre'}`),
+    fromName: 'CadetCadre',
+    html: emailLayout({
+      school: { name: 'CadetCadre', branding: { tagline: 'JROTC unit management' } },
+      heading: 'Your request is ready to check',
+      message: p(`Hi ${name},`)
+        + p(`We filled in the request to bring ${school} to CadetCadre for you. Open it, check that each answer is right (change anything that isn't), and press <b>Send request</b>.`)
+        + p('It takes about a minute. Once it\'s in, we\'ll email you a link to choose a password and set up your unit.'),
+      cta: ctaButton(link, 'Check my details', '#3b82f6', '#ffffff'),
+      footnote: 'Questions? Reply to this email. If you didn\'t expect this, you can ignore it.',
+      footer: adminFooter(adminEmail(env)),
     }),
   };
 }
