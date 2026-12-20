@@ -63,3 +63,16 @@ export function roleChoiceFor(title, branch) {
   if (!t) return '';
   return roleOptions(branch).includes(t) ? t : OTHER_ROLE;
 }
+
+// "Your role" on the Contact page (pages/Contact.jsx). Anyone can write in, so
+// it lists Army instructors plus the people around a unit; "Other" (a text
+// box, added by the form) covers everyone else, like other services' instructors.
+export const CONTACT_ROLES = [
+  'Senior Army Instructor (SAI)',
+  'Army Instructor (AI)',
+  'Director of Army Instruction (DAI)',
+  'School administrator',
+  'District staff',
+  'Cadet',
+  'Parent',
+];

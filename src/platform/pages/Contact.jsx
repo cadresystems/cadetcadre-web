@@ -4,9 +4,11 @@ import { Loader2, CheckCircle2, Building2, Landmark, LifeBuoy } from 'lucide-rea
 import Turnstile from '../../components/Turnstile';
 import PageHero from './PageHero';
 import { reportError } from '../../lib/monitoring';
+import { CONTACT_ROLES, OTHER_ROLE } from '../requestOptions';
 
 // Messages go to /api/contact (worker/api/contact.js), which stores them for
-// CadetCadre admins to read at /admin/platform.
+// CadetCadre admins to read at /admin/platform, then emails a confirmation to
+// the sender and a copy to the Cadre Systems admin.
 
 const TOPICS = [
   { value: 'general', label: 'General question' },
@@ -17,7 +19,7 @@ const TOPICS = [
   { value: 'other', label: 'Something else' },
 ];
 
-const EMPTY = { name: '', email: '', school: '', role: '', topic: 'general', message: '', website: '', updates: false };
+const EMPTY = { name: '', email: '', school: '', roleChoice: '', role: '', topic: 'general', message: '', website: '', updates: false };
 
 export default function Contact() {
   const [f, setF] = useState(EMPTY);
@@ -26,6 +28,13 @@ export default function Contact() {
   const [sent, setSent] = useState(false);
   const captchaRef = useRef(null);
   const set = (k) => (e) => setF(prev => ({ ...prev, [k]: e.target.value }));
+  // "Your role": a list, with "Other" opening a text box. A listed role is
+  // sent as its label; Other sends whatever they typed.
+  const otherRole = f.roleChoice === OTHER_ROLE;
+  const pickRole = (e) => {
+    const v = e.target.value;
+    setF(prev => ({ ...prev, roleChoice: v, role: v === OTHER_ROLE ? '' : v }));
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -37,7 +46,7 @@ export default function Contact() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...f, updates: undefined, captchaToken,
+          ...f, updates: undefined, roleChoice: undefined, captchaToken,
           // The optional "Keep me updated" box: recorded with the message only.
           updatesOptIn: f.updates, updatesProduct: 'cadetcadre',
         }),
@@ -112,9 +121,21 @@ export default function Contact() {
                 </label>
                 <label className="cc-field">
                   <span>Your role <small>(optional)</small></span>
-                  <span className="cc-input"><input maxLength={80} value={f.role} onChange={set('role')} placeholder="SAI, AI, cadet, district staff" /></span>
+                  <span className="cc-input">
+                    <select value={f.roleChoice} onChange={pickRole}>
+                      <option value="">Choose your role</option>
+                      {CONTACT_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+                      <option value={OTHER_ROLE}>Other</option>
+                    </select>
+                  </span>
                 </label>
               </div>
+              {otherRole && (
+                <label className="cc-field">
+                  <span>Type your role</span>
+                  <span className="cc-input"><input autoFocus required maxLength={80} autoComplete="organization-title" value={f.role} onChange={set('role')} placeholder="Like Naval Science Instructor or booster club parent" /></span>
+                </label>
+              )}
               <label className="cc-field">
                 <span>Topic</span>
                 <span className="cc-input">
