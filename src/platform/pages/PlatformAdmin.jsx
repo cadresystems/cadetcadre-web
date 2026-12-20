@@ -31,7 +31,7 @@ const SIZE = { under_50: 'Under 50', '50_100': '50 to 100', '100_200': '100 to 2
 const STEP = { program: 'program', school: 'school', size: 'size', you: 'name', email: 'email', finish: 'notes' };
 const LEAD_COLUMNS = 'id, status, last_step, branch, school_name, city, state, district_name, cadet_range, first_name, last_name, '
   + 'title, email, phone, message, created_at, updated_at, submitted_at, school_id, reviewed_at, decision_note, invited_at, accepted_at, '
-  + 'source, setup_sent_at';
+  + 'source, setup_sent_at, district_id, network_id';
 const PRODUCT_NAMES = { cadetcadre: 'CadetCadre', clubcadre: 'ClubCadre', cadresystems: 'Cadre Systems' };
 const fmt = (d) => (d ? new Date(d).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
@@ -85,7 +85,7 @@ function RequestCard({ r, onReview, busy }) {
   );
 }
 
-function LeadCard({ l, messages, onSetUp, onSendForm, onReply, onLog, onDecline, onResend, busy, result }) {
+function LeadCard({ l, messages, places, onPlacesChanged, onSetUp, onSendForm, onReply, onLog, onDecline, onResend, busy, result }) {
   // Which panel is open under the request: the setup form or the reply box.
   const [panel, setPanel] = useState(null);
   const open = l.status === 'submitted' || l.status === 'draft' || l.status === 'declined';
@@ -117,6 +117,12 @@ function LeadCard({ l, messages, onSetUp, onSendForm, onReply, onLog, onDecline,
         <div><dt>{l.submitted_at ? 'Sent' : 'Last change'}</dt><dd>{fmt(l.submitted_at || l.updated_at)}</dd></div>
         {sentToCheck && <div><dt>Form sent to check</dt><dd>{fmt(l.setup_sent_at)}</dd></div>}
         {l.reviewed_at && <div><dt>Reviewed</dt><dd>{fmt(l.reviewed_at)}</dd></div>}
+        {(l.district_id || l.network_id) && (
+          <div><dt>Part of</dt><dd>{[
+            places?.districts.find((d) => d.id === l.district_id)?.name,
+            places?.networks.find((n) => n.id === l.network_id)?.name,
+          ].filter(Boolean).join(' · ')}</dd></div>
+        )}
         {l.invited_at && <div><dt>Invite sent</dt><dd>{fmt(l.invited_at)}</dd></div>}
         {l.status === 'approved' && <div><dt>Account</dt><dd>{l.accepted_at ? `Opened the link ${fmt(l.accepted_at)}` : 'Hasn’t opened the link yet'}</dd></div>}
       </dl>
@@ -157,7 +163,7 @@ function LeadCard({ l, messages, onSetUp, onSendForm, onReply, onLog, onDecline,
       </div>
 
       {panel === 'setup' && (
-        <SchoolSetupForm lead={l} busy={busy} onCancel={() => setPanel(null)}
+        <SchoolSetupForm lead={l} busy={busy} places={places} onPlacesChanged={onPlacesChanged} onCancel={() => setPanel(null)}
           onSetUp={async (payload) => done(await onSetUp(l, payload))}
           onSendForm={async (payload) => done(await onSendForm(l, payload))} />
       )}
@@ -204,6 +210,16 @@ export default function PlatformAdmin() {
   const [openDeletions, setOpenDeletions] = useState(null);
   const [leadMessages, setLeadMessages] = useState({});
   const [adding, setAdding] = useState(false);
+  const [places, setPlaces] = useState({ districts: [], networks: [] });
+
+  // Districts, regiments and brigades, for the setup form's "Part of".
+  const loadPlaces = useCallback(async () => {
+    const [{ data: d }, { data: n }] = await Promise.all([
+      supabase.from('districts').select('id, name, state').order('name'),
+      supabase.from('networks').select('id, kind, name, branch, level, parent_id, status').order('name'),
+    ]);
+    setPlaces({ districts: d || [], networks: n || [] });
+  }, []);
 
   // Emails with each school, oldest first, grouped by request.
   const loadLeadMessages = useCallback(async () => {
@@ -259,6 +275,7 @@ export default function PlatformAdmin() {
         throw new Error(data.error || 'That didn\'t work. Try again.');
       }
       const id = data.id || l?.id;
+      if (data.placeError) setError(`The school is set up, but it couldn't be placed under its district or regiment: ${data.placeError}`);
       if (id && data.link) setResults((r) => ({ ...r, [id]: data }));
       await Promise.all([load(), loadLeadMessages()]);
       // Follow the school to the tab it moved to, so the "emailed" note (or
@@ -273,8 +290,8 @@ export default function PlatformAdmin() {
       setBusyId(null);
     }
   };
-  const setUpLead = (l, { fields, slug, note }) => leadAction(l, { action: 'approve', fields, slug, note });
-  const sendFormLead = (l, { fields, note } = {}) => leadAction(l, { action: 'send_setup', fields, note });
+  const setUpLead = (l, payload) => leadAction(l, { action: 'approve', ...payload });
+  const sendFormLead = (l, payload = {}) => leadAction(l, { action: 'send_setup', ...payload });
   const replyLead = (l, { subject, body }) => leadAction(l, { action: 'reply', subject, body });
   const logReplyLead = (l, { body }) => leadAction(l, { action: 'log_reply', body });
   const resendLead = (l) => leadAction(l, { action: 'resend' });
@@ -299,12 +316,12 @@ export default function PlatformAdmin() {
       if (!live) return;
       setIsAdmin(!!data);
       if (data) {
-        load(); loadMessages(); loadLeadMessages();
+        load(); loadMessages(); loadLeadMessages(); loadPlaces();
         loadDeletionRequests().then(({ data: d }) => live && setOpenDeletions((d || []).filter(r => !r.completed_at).length));
       }
     });
     return () => { live = false; };
-  }, [user, load, loadMessages, loadLeadMessages]);
+  }, [user, load, loadMessages, loadLeadMessages, loadPlaces]);
 
   const review = async (schoolId, approve, note) => {
     setBusyId(schoolId);
@@ -364,7 +381,7 @@ export default function PlatformAdmin() {
                   Deletions{openDeletions ? ` (${openDeletions})` : ''}
                 </button>
                 <button role="tab" aria-selected={tab === 'networks'} className={tab === 'networks' ? 'on' : ''} onClick={() => setTab('networks')}>
-                  Networks
+                  Districts & networks
                 </button>
                 <button role="tab" aria-selected={tab === 'admins'} className={tab === 'admins' ? 'on' : ''} onClick={() => setTab('admins')}>
                   School admins
@@ -399,7 +416,7 @@ export default function PlatformAdmin() {
                 </div>
               )}
               {tab === 'deletions' && <DeletionRequestsPanel onChange={setOpenDeletions} />}
-              {tab === 'networks' && <NetworksPanel />}
+              {tab === 'networks' && <NetworksPanel onChange={loadPlaces} />}
               {tab === 'admins' && <SchoolAdminsPanel />}
               {LIST_TABS.includes(tab) && !adding && (
                 <p className="cc-newschool">
@@ -412,7 +429,7 @@ export default function PlatformAdmin() {
               {LIST_TABS.includes(tab) && adding && (
                 <article className="cc-card cc-req cc-newschool">
                   <h3 className="cc-h3">New school</h3>
-                  <SchoolSetupForm busy={busyId === 'new'} onCancel={() => setAdding(false)}
+                  <SchoolSetupForm busy={busyId === 'new'} places={places} onPlacesChanged={loadPlaces} onCancel={() => setAdding(false)}
                     onSetUp={(payload) => newSchool('approve', payload)}
                     onSendForm={(payload) => newSchool('send_setup', payload)} />
                 </article>
@@ -428,7 +445,7 @@ export default function PlatformAdmin() {
                 {shownLeads.map(l => (
                   <LeadCard key={l.id} l={l} busy={busyId === l.id} result={results[l.id]} messages={leadMessages[l.id]}
                     onSetUp={setUpLead} onSendForm={sendFormLead} onReply={replyLead} onLog={logReplyLead}
-                    onDecline={declineLead} onResend={resendLead} />
+                    onDecline={declineLead} onResend={resendLead} places={places} onPlacesChanged={loadPlaces} />
                 ))}
                 {shown.map(r => <RequestCard key={r.school_id} r={r} busy={busyId === r.school_id} onReview={review} />)}
               </div>

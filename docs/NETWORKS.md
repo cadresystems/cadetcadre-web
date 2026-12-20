@@ -40,7 +40,7 @@ Cadre Systems (platform admins: support, logged)
 
 | Table | Holds |
 |---|---|
-| `networks` | kind, name, branch (JROTC only), `parent_id`, status |
+| `networks` | kind, name, branch (JROTC only), `level` (brigade, regiment, battalion, region, area, other; JROTC only), `parent_id`, status |
 | `network_members` | user, network, role `network_admin` / `network_staff` / `network_viewer` |
 | `network_join_codes` | hashed code per network (functions only) |
 | `network_links` | network, organization, status `requested` / `active` / `declined` / `ended`, `share_level` `rollup` / `roster`, who did what when |
@@ -74,3 +74,12 @@ look. A role on a parent network carries to the networks under it.
   linked organizations.
 - Chartering and yearly renewal for national organizations.
 - Moving districts onto `networks` if they need join codes or parents.
+
+## Placing a school at setup
+
+A CadetCadre admin can put a new school under its district and a regiment or
+brigade from the school setup form on /admin/platform, and create districts,
+regiments and brigades there or on the **Districts & networks** tab. Placing
+makes an active, totals-only link right away (logged as `link_approved`,
+"placed by CadetCadre during school setup") instead of the join-code request,
+because the admin agreed it with the school. See docs/SCHOOL_REQUESTS.md.

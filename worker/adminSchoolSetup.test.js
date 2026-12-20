@@ -12,6 +12,14 @@ let messages;
 let emails;
 let approved;
 let resendFails;
+let placed;
+const DISTRICT = 'dddddddd-0000-4000-8000-000000000001';
+const REGIMENT = 'eeeeeeee-0000-4000-8000-000000000001';
+const NAVY_AREA = 'eeeeeeee-0000-4000-8000-000000000002';
+const NETWORKS = {
+  [REGIMENT]: { id: REGIMENT, kind: 'jrotc_command', branch: 'army', status: 'active' },
+  [NAVY_AREA]: { id: NAVY_AREA, kind: 'jrotc_command', branch: 'navy', status: 'active' },
+};
 
 const idOf = (url) => (url.searchParams.get('id') || '').replace('eq.', '');
 
@@ -21,6 +29,7 @@ beforeEach(() => {
   emails = [];
   approved = [];
   resendFails = false;
+  placed = [];
   env = {
     SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_SECRET_KEY: 'sk', RESEND_API_KEY: 're_test',
     APP_URL: 'https://cadetcadre.com', ADMIN_NOTIFY_EMAIL: 'arthuro.cadresystems@gmail.com',
@@ -53,6 +62,9 @@ beforeEach(() => {
       approved.push(body);
       return Response.json('s-1');
     }
+    if (url.pathname === '/rest/v1/districts') return Response.json(idOf(url) === DISTRICT ? { id: DISTRICT } : null);
+    if (url.pathname === '/rest/v1/networks') return Response.json(NETWORKS[idOf(url)] || null);
+    if (url.pathname === '/rest/v1/rpc/place_school') { placed.push(body); return new Response(null, { status: 204 }); }
     if (url.pathname === '/rest/v1/school_lead_messages') {
       const row = { id: crypto.randomUUID(), sent_at: new Date().toISOString(), ...body };
       messages.push(row);
@@ -190,5 +202,36 @@ describe('admin school setup', () => {
     expect((await api({ action: 'log_reply', id, body: 'Sounds good!' })).status).toBe(200);
     expect(messages[1]).toMatchObject({ direction: 'inbound', body: 'Sounds good!' });
     expect(emails).toHaveLength(1); // pasting their reply sends nothing
+  });
+
+  it('places a new school under its district and regiment', async () => {
+    const res = await api({ action: 'approve', fields: SCHOOL, slug: 'lincoln', district_id: DISTRICT, network_id: REGIMENT });
+    expect(res.status).toBe(200);
+    const { id, placeError } = await res.json();
+    expect(placeError).toBeNull();
+    expect(leads.get(id)).toMatchObject({ district_id: DISTRICT, network_id: REGIMENT });
+    expect(placed[0]).toMatchObject({ p_school: 's-1', p_admin: ADMIN.id, p_district: DISTRICT, p_network: REGIMENT });
+  });
+
+  it('refuses a regiment of another branch, or one that does not exist', async () => {
+    expect((await api({ action: 'approve', fields: SCHOOL, slug: 'lincoln', network_id: NAVY_AREA })).status).toBe(400);
+    expect((await api({ action: 'approve', fields: SCHOOL, slug: 'lincoln', network_id: crypto.randomUUID() })).status).toBe(400);
+    expect((await api({ action: 'approve', fields: SCHOOL, slug: 'lincoln', district_id: 'not-an-id' })).status).toBe(400);
+    expect(leads.size).toBe(0);
+    expect(placed).toHaveLength(0);
+  });
+
+  it('keeps the placement when the school is sent the form, and uses it when accepted', async () => {
+    const id = submittedLead();
+    expect((await api({ action: 'send_setup', id, district_id: DISTRICT, network_id: REGIMENT })).status).toBe(200);
+    expect(leads.get(id)).toMatchObject({ district_id: DISTRICT, network_id: REGIMENT });
+    leads.get(id).status = 'submitted';
+    expect((await api({ action: 'approve', id, slug: 'lincoln' })).status).toBe(200);
+    expect(placed[0]).toMatchObject({ p_district: DISTRICT, p_network: REGIMENT });
+  });
+
+  it('skips placing when nothing was picked', async () => {
+    expect((await api({ action: 'approve', fields: SCHOOL, slug: 'lincoln' })).status).toBe(200);
+    expect(placed).toHaveLength(0);
   });
 });

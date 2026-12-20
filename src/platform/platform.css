@@ -371,6 +371,10 @@
 .cc-thread__subject { margin: 4px 0 0; font-weight: 600; font-size: 14px; }
 .cc-thread__body { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
 .cc-newschool { margin-top: 20px; }
+.cc-place { display: grid; gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: 6px; min-width: 0; }
+.cc-place legend { padding: 0 6px; font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; }
+.cc-place legend small { text-transform: none; letter-spacing: 0; font-family: var(--sans); font-weight: 400; color: var(--muted); }
+.cc-place__new { display: grid; gap: 12px; padding: 12px; background: var(--bg); border-radius: 4px; }
 p.cc-newschool { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .cc-auth__inner--wide { max-width: 680px; }
 .cc-seg { display: flex; gap: 4px; padding: 4px; margin-top: 20px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
