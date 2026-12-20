@@ -10,7 +10,8 @@
 //       With id + token: saves more answers to that lead while it's a draft.
 //   { action: 'submit', id, token, fields? }
 //       Saves the last answers, checks everything needed is there, and sends
-//       the request for review.
+//       the request for review. Emails a confirmation to the requester and
+//       the full request to the Cadre Systems admin (worker/lib/formEmails.js).
 //   { action: 'accept', id, token }
 //       The "set up your account" link from the approval email. Returns a
 //       fresh one-time Supabase sign-in link that lands on /admin/set-password.
@@ -28,6 +29,7 @@ import { appUrl, clientIp, escapeHtml, fail, json, methodNotAllowed, readJson } 
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { ctaButton, emailLayout, sendEmail } from '../lib/email.js';
 import { turnstileOk } from '../lib/turnstile.js';
+import { schoolRequestConfirmation, schoolRequestNotification, sendFormEmails, sendInBackground } from '../lib/formEmails.js';
 
 export const INVITE_DAYS = 14;
 const BRANCHES = ['army', 'air_force', 'navy', 'marine_corps'];
@@ -137,7 +139,7 @@ async function save(request, env, body, db) {
   return json({ ok: true, id: lead.id });
 }
 
-async function submit(request, env, body, db) {
+async function submit(request, env, body, db, ctx) {
   const lead = await ownLead(db, body);
   if (lead.status !== 'draft') return json({ ok: true, email: lead.email, already: true });
   const { row, error } = cleanFields(body.fields);
@@ -150,6 +152,11 @@ async function submit(request, env, body, db) {
   must(await db.from('school_leads').update({
     ...row, status: 'submitted', submitted_at: now, agreed_at: now, updated_at: now, last_step: 'sent',
   }).eq('id', lead.id).eq('status', 'draft'));
+  const sent = { ...merged, submitted_at: now };
+  sendInBackground(ctx, sendFormEmails(env, [
+    schoolRequestConfirmation(sent),
+    schoolRequestNotification(sent, env, `${appUrl(env, request)}/admin/platform`),
+  ], 'school request'));
   return json({ ok: true, email: merged.email });
 }
 
@@ -263,13 +270,13 @@ async function accept(request, env, body, db) {
   return json({ ok: true, link: data.properties.action_link, school: lead.school_name });
 }
 
-export default async function schoolRequest(request, env) {
+export default async function schoolRequest(request, env, ctx) {
   if (request.method !== 'POST') return methodNotAllowed('POST');
   const body = await readJson(request);
   const db = adminClient(env);
   switch (body.action) {
     case 'save': return save(request, env, body, db);
-    case 'submit': return submit(request, env, body, db);
+    case 'submit': return submit(request, env, body, db, ctx);
     case 'accept': return accept(request, env, body, db);
     case 'approve': return approve(request, env, body, db);
     case 'resend': return resend(request, env, body, db);

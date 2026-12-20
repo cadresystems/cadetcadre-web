@@ -40,13 +40,17 @@ function fromAddress(env, displayName) {
 }
 
 // fromName is the display name; pass schoolId instead to use the school's name.
-export async function sendEmail(env, { to, subject, html, fromName, schoolId }) {
+// replyTo (optional) is where a reply goes instead of the no-reply sender.
+export async function sendEmail(env, { to, subject, html, fromName, schoolId, replyTo }) {
   if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set for the Worker.');
   if (!fromName && schoolId) fromName = schoolLabel(await getSchool(env, schoolId));
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: fromAddress(env, fromName), to: Array.isArray(to) ? to : [to], subject, html }),
+    body: JSON.stringify({
+      from: fromAddress(env, fromName), to: Array.isArray(to) ? to : [to], subject, html,
+      ...(replyTo ? { reply_to: replyTo } : {}),
+    }),
   });
   if (!res.ok) throw new Error(`Resend send failed: ${await res.text()}`);
 }
@@ -83,7 +87,8 @@ export async function sendEmailBatch(env, emails, fromName) {
 // The standard light email: dark header with the school name, white body,
 // footer. heading/banner/message/cta/footnote are HTML the caller built
 // (escape any user text with escapeHtml first).
-export function emailLayout({ school, heading, banner = '', message = '', cta = '', footnote = '' }) {
+// footer overrides the "automated message from the Command Portal" line.
+export function emailLayout({ school, heading, banner = '', message = '', cta = '', footnote = '', footer = '' }) {
   const name = escapeHtml(school?.name || 'CadetCadre');
   const tagline = escapeHtml(school?.branding?.tagline || 'Command Portal');
   const address = school?.branding?.address ? `${name} · ${escapeHtml(school.branding.address)}` : name;
@@ -117,7 +122,7 @@ export function emailLayout({ school, heading, banner = '', message = '', cta = 
           <tr>
             <td style="background-color:#f8fafc; border-top:1px solid #e2e8f0; border-radius:0 0 16px 16px; padding:20px 32px; text-align:center;">
               <p style="margin:0; font-size:10px; color:#94a3b8;">${address}</p>
-              <p style="margin:4px 0 0; font-size:10px; color:#94a3b8;">This is an automated message from the Command Portal. Please do not reply to this email.</p>
+              <p style="margin:4px 0 0; font-size:10px; color:#94a3b8;">${footer || 'This is an automated message from the Command Portal. Please do not reply to this email.'}</p>
             </td>
           </tr>
         </table>

@@ -50,6 +50,9 @@
     // Links in emails and file URLs (worker/lib/http.js appUrl).
     "APP_URL": "https://cadetcadre.com",
     "EMAIL_FROM": "CadetCadre <noreply@cadetcadre.com>",
+    // Gets a copy of every Contact form message and school request
+    // (worker/lib/formEmails.js).
+    "ADMIN_NOTIFY_EMAIL": "arthuro.cadresystems@gmail.com",
     "VAPID_SUBJECT": "mailto:support@cadetcadre.com"
   },
   "observability": { "enabled": true }

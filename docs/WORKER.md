@@ -62,3 +62,19 @@ Subscriptions are in `public.push_subscriptions`. Send from the Worker with
    Do this after `VITE_TURNSTILE_SITE_KEY` is deployed, or sign-in will fail.
 4. **Resend**: verify the domain in `EMAIL_FROM` (`wrangler.jsonc`), cadetcadre.com.
 5. **R2**: the bucket `cadetcadre-files` must exist in the account.
+
+## Form emails
+
+When someone sends the Contact form (`/api/contact`, which the cadresystems.org
+and clubcadre.com forms also use) or the "Request your school" form
+(`/api/school-request`, on submit), the Worker sends two emails through Resend
+from `EMAIL_FROM` (`worker/lib/formEmails.js`):
+
+- a confirmation to the person who filled it in. It never repeats their
+  message, so the form can't be used to send our email with someone else's text;
+- a notification with every answer to `ADMIN_NOTIFY_EMAIL` (`wrangler.jsonc`),
+  with Reply-To set to the person.
+
+Sending runs after the response and never fails the form; without
+`RESEND_API_KEY` nothing is sent and the answers are still saved for
+`/admin/platform`.
