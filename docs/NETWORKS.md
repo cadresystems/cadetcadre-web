@@ -129,3 +129,8 @@ totals of everything under it and an Open button. Units linked straight to a
 level that also has levels under it are listed separately. JROTC levels show
 members and service hours only: no meeting-hour goals or attendance (JROTC
 units don't track those here). Club organizations keep them.
+
+## District staff portal (2026-12-21)
+
+Districts and regiments also get a full portal at `/admin/district` (sidebar,
+PLCs, and more to come). See docs/DISTRICT_PORTAL.md.

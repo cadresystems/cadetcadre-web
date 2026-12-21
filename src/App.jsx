@@ -87,6 +87,12 @@ const ClubHome            = lazy(() => import('./pages/ClubHome'));
 const ClubEvents          = lazy(() => import('./pages/ClubEvents'));
 const AdminAttendance     = lazy(() => import('./pages/AdminAttendance'));
 const AdminScholarshipBoard = lazy(() => import('./pages/AdminScholarshipBoard'));
+const MyPlc               = lazy(() => import('./pages/MyPlc'));
+// District staff portal (/admin/district): its own layout and pages.
+const DistrictLayout      = lazy(() => import('./district/DistrictLayout'));
+const DistrictHome        = lazy(() => import('./district/DistrictHome'));
+const DistrictPlcs        = lazy(() => import('./district/DistrictPlcs'));
+const DistrictPlcGroup    = lazy(() => import('./district/DistrictPlcs').then(m => ({ default: m.DistrictPlcGroup })));
 const AdminAFIPrep          = lazy(() => import('./pages/AdminAFIPrep'));
 const AdminTeamsPrivate     = lazy(() => import('./pages/AdminTeamsPrivate'));
 
@@ -339,6 +345,12 @@ const AppContent = () => {
           <Route path="/admin/platform" element={<PlatformAdmin />} />
           {/* Brigades, national organizations and districts (checks inside; no school profile needed) */}
           <Route path="/admin/network" element={<NetworkDashboard />} />
+          {/* District staff portal: Commander, MPC and Staff of a JROTC district or regiment (checks inside) */}
+          <Route path="/admin/district" element={<DistrictLayout />}>
+            <Route index element={<DistrictHome />} />
+            <Route path="plcs" element={<DistrictPlcs />} />
+            <Route path="plcs/:groupId" element={<DistrictPlcGroup />} />
+          </Route>
           <Route path="/admin/set-password" element={<SetPassword />} />
           {/* Welcome/onboarding wizard — no sidebar, accessible to any signed-in user */}
           <Route path="/admin/welcome" element={<ProtectedRoute><AdminWelcome /></ProtectedRoute>} />
@@ -463,6 +475,8 @@ const AppContent = () => {
 
             {/* No minLevel here: every signed-in user manages their own profile */}
             <Route path="/admin/profile" element={<ProtectedRoute><MyProfile /></ProtectedRoute>} />
+            {/* District PLC groups an instructor leads or is in */}
+            <Route path="/admin/plc" element={<ProtectedRoute minLevel={95}><MyPlc /></ProtectedRoute>} />
 
             {/* Legacy companies route → Publishing Hub Customization tab */}
             <Route path="/admin/companies" element={<Navigate to="/admin/publishing?tab=companies" replace />} />

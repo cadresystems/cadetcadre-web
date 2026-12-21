@@ -1,0 +1,95 @@
+// District portal > Overview: the district at a glance (schools, instructors,
+// PLC groups, its people) and the way into each page.
+
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { LayoutDashboard, School, GraduationCap, UsersRound, ShieldCheck, ChevronRight } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { must } from '../lib/db';
+import AdminPageHeader from '../components/AdminPageHeader';
+import { StatCardsSkeleton } from '../components/Skeleton';
+import { useDistrict } from './DistrictContext';
+import { roleName } from './districts';
+import { card, muted } from './ui';
+
+export default function DistrictHome() {
+  const { district } = useDistrict();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      supabase.rpc('district_instructors', { p_network: district.id }),
+      supabase.rpc('plc_groups_overview', { p_network: district.id }),
+    ]).then(([i, g]) => {
+      if (!alive) return;
+      try {
+        const people = must(i) || [];
+        const ins = people.filter((p) => p.kind === 'instructor');
+        const schools = new Map();
+        for (const p of ins) schools.set(p.school_id, { name: p.school_name, count: (schools.get(p.school_id)?.count || 0) + 1 });
+        setData({ ins, staff: people.filter((p) => p.kind === 'district'), schools: [...schools.values()], groups: must(g) || [] });
+      } catch (e) { setError(e.message); setData({ ins: [], staff: [], schools: [], groups: [] }); }
+    });
+    return () => { alive = false; };
+  }, [district.id]);
+
+  const word = district.level === 'regiment' ? 'regiment' : 'district';
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl w-full">
+      <AdminPageHeader icon={LayoutDashboard} title={district.name}
+        meta={`You're signed in as the ${word}'s ${roleName(district.role, district.level)}.`} />
+      {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300" role="alert">{error}</div>}
+
+      {!data ? <StatCardsSkeleton count={4} /> : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Tile icon={School} label="Schools" value={data.schools.length} />
+          <Tile icon={GraduationCap} label="Instructors" value={data.ins.length} />
+          <Tile icon={UsersRound} label="PLC groups" value={data.groups.length} />
+          <Tile icon={ShieldCheck} label={`${word[0].toUpperCase()}${word.slice(1)} staff`} value={data.staff.length} />
+        </div>
+      )}
+
+      <div className="grid lg:grid-cols-2 gap-4 mt-6">
+        <Link to="/admin/district/plcs" className={`${card} group flex items-center gap-4 hover:border-[#1B6CA8]/40 transition-colors`}>
+          <UsersRound size={28} className="text-[#1B6CA8] shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-slate-900 dark:text-white">PLCs</span>
+            <span className={`block ${muted}`}>Groups of instructors from different schools, their leaders, attendance and notes.</span>
+          </span>
+          <ChevronRight size={18} className="text-slate-300 group-hover:text-[#1B6CA8]" />
+        </Link>
+
+        {data && (
+          <section className={card} aria-labelledby="schools">
+            <h2 id="schools" className="text-sm font-black uppercase tracking-widest text-slate-700 dark:text-slate-200 mb-2">Schools</h2>
+            {data.schools.length === 0 ? (
+              <p className={muted}>No school's JROTC unit is linked to this {word} yet. CadetCadre places a school under its {word} during setup.</p>
+            ) : (
+              <ul className="divide-y divide-slate-100 dark:divide-white/5">
+                {data.schools.sort((a, b) => a.name.localeCompare(b.name)).map((s) => (
+                  <li key={s.name} className="flex justify-between py-2 text-sm">
+                    <span className="font-semibold text-slate-900 dark:text-white">{s.name}</span>
+                    <span className="text-slate-500 dark:text-slate-400">{s.count} instructor{s.count === 1 ? '' : 's'}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Tile({ icon: Icon, label, value }) {
+  return (
+    <div className={card}>
+      <Icon size={18} className="text-[#C9A84C] mb-2" />
+      <p className="text-3xl font-bold text-slate-900 dark:text-white">{value}</p>
+      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</p>
+    </div>
+  );
+}
