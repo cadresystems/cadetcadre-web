@@ -59,7 +59,7 @@ function securityHeaders(h, n, preview) {
     "style-src 'unsafe-inline' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
     "img-src 'self' data:",
-    "connect-src 'self'",
+    "connect-src 'self' https://challenges.cloudflare.com",
     'frame-src https://challenges.cloudflare.com',
     "base-uri 'none'",
     "form-action 'self'",
