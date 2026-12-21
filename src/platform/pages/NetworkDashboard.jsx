@@ -6,7 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { downloadCsv } from '../../lib/orgs';
 import { Lockup } from '../Brand';
 import '../platform.css';
-import { LEVELS, BRANCH_NAMES, rankOf } from '../networkLevels';
+import { LEVELS, rankOf } from '../networkLevels';
 import { useUndoableDelete } from '../../contexts/UndoContext';
 
 // Dashboard for people above the school: JROTC brigades / regions, national
@@ -302,7 +302,6 @@ function Network({ net }) {
       </section>
 
       {isAdmin && <NetworkAdmin net={net} />}
-      {!isDistrict && <WhoCanSee net={net} />}
     </>
   );
 }
@@ -455,48 +454,3 @@ function NetworkAdmin({ net }) {
   );
 }
 
-// Everyone who can open this dashboard: its own people, then the people of
-// each level above it (a level sees everything under it), highest first.
-function WhoCanSee({ net }) {
-  const [rows, setRows] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    supabase.rpc('network_viewers', { p_network: net.id }).then(({ data }) => { if (alive) setRows(data || []); });
-    return () => { alive = false; };
-  }, [net.id]);
-
-  const groups = [];
-  (rows || []).forEach((r) => {
-    const last = groups[groups.length - 1];
-    if (last && last.via_id === r.via_id) last.people.push(r);
-    else groups.push({ ...r, people: [r] });
-  });
-  const levelName = (g) => (g.via_kind === 'jrotc_command' ? LEVELS[g.via_level] || 'Level' : 'Organization');
-
-  return (
-    <section className="cc-card" style={{ marginTop: 24 }}>
-      <h2 className="cc-h3">Who can see this</h2>
-      <p className="cc-body" style={{ marginTop: 8 }}>
-        Everyone here can open this dashboard. Each level sees everything under it, so people from the levels above
-        {` ${net.name}`} see it too. CadetCadre admins can also open it.
-      </p>
-      {rows === null && <p className="cc-body"><Loader2 className="animate-spin" size={16} /> Loading…</p>}
-      {rows && groups.length === 0 && <p className="cc-listitem__meta" style={{ marginTop: 12 }}>No one has been added yet.</p>}
-      <div className="cc-list" style={{ marginTop: 12 }}>
-        {groups.map((g) => (
-          <div key={g.via_id} style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-            <p className="cc-eyebrow" style={{ margin: 0 }}>
-              {g.steps === 0 ? `${levelName(g)} · this one` : `${levelName(g)} above · ${g.via_name}`}
-              {g.steps > 0 && g.scope && ` · ${BRANCH_NAMES[g.scope]} units only`}
-            </p>
-            {g.people.map((p) => (
-              <p key={p.email} className="cc-body" style={{ margin: '6px 0 0' }}>
-                {p.full_name ? `${p.full_name} · ` : ''}{p.email} <small className="cc-listitem__meta">{ROLE[p.role]}</small>
-              </p>
-            ))}
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
