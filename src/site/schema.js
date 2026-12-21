@@ -14,6 +14,8 @@
 // Text may use {unit}, {school} and {branch}; they are filled from `info`
 // when the site renders, so the ready-made pages read right for any school.
 
+import { DEFAULT_LEADERSHIP_POSITIONS, LEADERSHIP_POSITIONS } from './leadership';
+
 export const SITE_VERSION = 1;
 
 export const BRANCHES = {
@@ -298,7 +300,18 @@ export const SECTION_TYPES = {
     tone: 'light',
     fields: [
       { key: 'source', label: 'Show', kind: 'select', options: Object.entries(LIVE_SOURCES).map(([k, v]) => [k, v.label]) },
-      { key: 'heading', label: 'Heading (short lists only)', kind: 'text' },
+      { key: 'heading', label: 'Heading', kind: 'text', showIf: { source: ['upcoming-events', 'latest-news'] } },
+      // Leadership fills itself from the roster and the instructor accounts.
+      { key: 'positions', label: 'Positions to show', kind: 'checks', showIf: { source: ['leadership'] },
+        options: LEADERSHIP_POSITIONS.map(p => [p.slot, p.label]), defaults: DEFAULT_LEADERSHIP_POSITIONS,
+        help: 'Names, ranks and photos come from the roster. Each cadet\'s photo release (set by the S1 in Personnel Hub) decides whether their photo and name show.' },
+      { key: 'instructors', label: 'Instructors without an account', kind: 'list', showIf: { source: ['leadership'] },
+        help: 'Instructors with a CadetCadre account show on their own. Add one here only if they don\'t have an account.',
+        item: [
+          { key: 'name', label: 'Name (with rank)', kind: 'text', placeholder: 'LTC Jane Smith' },
+          { key: 'title', label: 'Title', kind: 'select', options: [['SAI', 'Senior Army Instructor'], ['AI', 'Army Instructor']] },
+          { key: 'photo', label: 'Photo (optional)', kind: 'image' },
+        ] },
     ],
     props: { source: 'upcoming-events', heading: '' },
   },

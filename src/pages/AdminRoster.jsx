@@ -17,7 +17,7 @@ import { live, fromRows, must, asTimestamp } from '../lib/db';
 import { profileToUserData } from '../lib/supabase';
 import {
   rosterFromRow, rosterFromRows, rosterToRow, profileSyncRow,
-  newSubmissionFor, saveLeadership, deleteLeadership,
+  newSubmissionFor,
 } from '../lib/roster';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
@@ -34,7 +34,9 @@ import {
   Loader2, CheckCircle2, Search, ChevronDown, Eye, RefreshCw,
   History, GraduationCap, Trophy, Tent, BookOpen, ChevronRight, Filter,
   ShieldAlert, Clock, CheckCheck, XCircle, AlertTriangle, TrendingUp, Download, Hash, Printer,
+  Camera, CameraOff,
 } from 'lucide-react';
+import { PHOTO_RELEASE, photoReleaseOf } from '../lib/photoRelease';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import ScrambleText from '../components/ScrambleText';
@@ -76,54 +78,22 @@ const AUTHORITY_FIELDS = ['position', 'rank', 'letLevel', 'company', 'linkedUid'
 // Fields captured in the rosterChangelog snapshot (excludes timestamps).
 const CHANGELOG_FIELDS = [
   'fullName', 'rank', 'position', 'secondaryPosition', 'company', 'platoon', 'squad',
-  'gender', 'letLevel', 'linkedUid', 'secondaryCompany', 'notes',
+  'gender', 'letLevel', 'linkedUid', 'secondaryCompany', 'notes', 'photoRelease',
 ];
 
 // 'Zulu' kept for backward compat — old Firestore records still carry it.
 // All new records use 'Battalion'. Both are treated as HQ throughout.
 const BATTALION_COMPANIES = ['Battalion', 'Zulu'];
 
-// Positions that auto-sync to the publicly-readable `leadership` Firestore
-// collection whenever a roster entry is saved. This keeps the public
-// Leadership page populated from the roster without manual School Site leadership entries.
-// companyLevel: true → doc ID includes the company; false → fixed battalion-level doc ID.
-const LEADERSHIP_SYNC_CONFIG = {
-  'Battalion Commander':        { docId: 'battalion_commander', role: 'Battalion Commander',   companyLevel: false },
-  'Battalion XO':               { docId: 'battalion_xo',        role: 'Executive Officer',      companyLevel: false },
-  'Battalion CSM':              { docId: 'battalion_csm',        role: 'Command Sergeant Major', companyLevel: false },
-  'Sergeant Major':             { docId: 'sergeant_major',       role: 'Sergeant Major',         companyLevel: false },
-  'Battalion Deputy Commander': { docId: 'battalion_dco',        role: 'Deputy Commander',       companyLevel: false },
-  'Battalion Staff (S-1)':      { docId: 'staff_s1',             role: 'S-1',                    companyLevel: false },
-  'Battalion Staff (S-2)':      { docId: 'staff_s2',             role: 'S-2',                    companyLevel: false },
-  'Battalion Staff (S-3)':      { docId: 'staff_s3',             role: 'S-3',                    companyLevel: false },
-  'Battalion Staff (S-4)':      { docId: 'staff_s4',             role: 'S-4',                    companyLevel: false },
-  'Battalion Staff (S-5)':      { docId: 'staff_s5',             role: 'S-5',                    companyLevel: false },
-  'Battalion Staff (S-6)':      { docId: 'staff_s6',             role: 'S-6',                    companyLevel: false },
-  'Battalion Staff (S-7)':      { docId: 'staff_s7',             role: 'S-7',                    companyLevel: false },
-  'Company Commander':          { docIdPrefix: 'commander_',     role: 'Commander',              companyLevel: true  },
-  'Company XO':                 { docIdPrefix: 'xo_',            role: 'Executive Officer',      companyLevel: true  },
-  'First Sergeant':             { docIdPrefix: '1sg_',           role: 'First Sergeant',         companyLevel: true  },
-  'Master Sergeant':            { docIdPrefix: 'msgt_',          role: 'Master Sergeant',        companyLevel: true  },
-  'Platoon Leader':             { docIdPrefix: 'pl_',            role: 'Platoon Leader',         companyLevel: true,  platoonLevel: true },
-  'Squad Leader':               { docIdPrefix: 'sl_',            role: 'Squad Leader',           companyLevel: true,  squadLevel:   true },
-};
-
-const _slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
-
-function leadershipDocId(position, company, platoon, squad) {
-  const cfg = LEADERSHIP_SYNC_CONFIG[position];
-  if (!cfg) return null;
-  if (cfg.squadLevel)   return `${cfg.docIdPrefix}${_slug(company)}_${_slug(platoon)}_${_slug(squad)}`;
-  if (cfg.platoonLevel) return `${cfg.docIdPrefix}${_slug(company)}_${_slug(platoon)}`;
-  if (cfg.companyLevel) return `${cfg.docIdPrefix}${_slug(company)}`;
-  return cfg.docId;
-}
+// Leadership positions (Battalion Commander, S-1 ... Squad Leader) reach the
+// public site on their own: the database rebuilds public.leadership whenever
+// the roster changes (20261221070000_leadership_auto_sync.sql).
 
 const EMPTY_FORM = {
   fullName: '', rank: '', position: '', secondaryPosition: '', company: '',
   platoon: '', squad: '', gender: '', letLevel: '',
   notes: '', linkedUid: '', secondaryCompany: '',
-  syncMaster: 'roster',
+  syncMaster: 'roster', photoRelease: '',
 };
 
 const iCls = 'w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-3 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white transition-all';
@@ -235,7 +205,6 @@ const AdminRoster = ({ hideHeader = false }) => {
   const platoonAutoLocked = COMPANY_HQ_LOCKED_POSITIONS.includes(form.position);
   const [saving,       setSaving]       = useState(false);
   const [backfilling,        setBackfilling]        = useState(false);
-  const [syncingLeadership,  setSyncingLeadership]  = useState(false);
   const [deleteConf,   setDeleteConf]   = useState(null);
   const [toast,        setToast]        = useState(null);
 
@@ -489,6 +458,7 @@ const AdminRoster = ({ hideHeader = false }) => {
       secondaryPosition: entry.secondaryPosition || '',
       secondaryCompany:  entry.secondaryCompany  || '',
       syncMaster:        entry.syncMaster        || 'roster',
+      photoRelease:      entry.photoRelease      || '',
     });
     setEditingId(entry.id);
     setShowModal(true);
@@ -512,40 +482,6 @@ const AdminRoster = ({ hideHeader = false }) => {
       showToast('Backfill failed — see console', true);
     } finally {
       setBackfilling(false);
-    }
-  };
-
-  const handleSyncLeadership = async () => {
-    if (!window.confirm('Re-sync all Platoon Leader and Squad Leader entries to the leadership collection? This fixes missing PL/SL slots in the Cadet Portal chain of command.')) return;
-    setSyncingLeadership(true);
-    try {
-      const rows = must(await supabase.from('roster').select('*')
-        .in('position', ['Platoon Leader', 'Squad Leader']));
-      const writes = [];
-      let count = 0;
-      rosterFromRows(rows).forEach(({ fullName, position, company, platoon, squad }) => {
-        if (!company) return;
-        const docId = leadershipDocId(position, company, platoon, squad);
-        if (!docId) return;
-        const cfg = LEADERSHIP_SYNC_CONFIG[position];
-        writes.push(saveLeadership(docId, {
-          name:        fullName || '',
-          role:        cfg?.role || position,
-          company:     company  || '',
-          platoon:     platoon  || '',
-          squad:       position === 'Squad Leader' ? (squad || '') : '',
-          syncMaster:  'roster',
-          syncedAt:    new Date().toISOString(),
-        }));
-        count++;
-      });
-      await Promise.all(writes);
-      showToast(`Synced ${count} leadership doc${count !== 1 ? 's' : ''}`);
-    } catch (err) {
-      console.error('Leadership sync failed:', err);
-      showToast('Sync failed — see console', true);
-    } finally {
-      setSyncingLeadership(false);
     }
   };
 
@@ -615,6 +551,7 @@ const AdminRoster = ({ hideHeader = false }) => {
         notes:            form.notes.trim() || null,
         linkedUid:        form.linkedUid || null,
         syncMaster:       form.linkedUid ? (form.syncMaster || 'roster') : null,
+        photoRelease:     form.photoRelease || null,
       };
       if (editingId) {
         // ── Roster changelog: capture before/after diff ────────────────────
@@ -729,43 +666,6 @@ const AdminRoster = ({ hideHeader = false }) => {
         }
       }
 
-      // ── Roster → Leadership sync ─────────────────────────────────────────
-      // If this entry holds a public-facing leadership position, mirror
-      // name/rank/portrait into the publicly-readable `leadership` collection
-      // so the public Leadership page stays in sync without manual School Site leadership entries.
-      try {
-        const oldEntry   = editingId ? rosterEntries.find(e => e.id === editingId) : null;
-        const oldDocId   = oldEntry?.position ? leadershipDocId(oldEntry.position, oldEntry.company, oldEntry.platoon, oldEntry.squad) : null;
-        const newDocId   = payload.position   ? leadershipDocId(payload.position,  payload.company,  payload.platoon,  payload.squad)  : null;
-
-        // If position or company changed, remove the stale leadership entry
-        if (oldDocId && oldDocId !== newDocId) {
-          await deleteLeadership(oldDocId).catch(() => {});
-        }
-
-        if (newDocId) {
-          const cfg      = LEADERSHIP_SYNC_CONFIG[payload.position];
-          const portrait = userMap[form.linkedUid]?.portrait || '';
-          const syncData = {
-            name:        payload.fullName,
-            rank:        payload.rank || 'N/A',
-            role:        cfg.role,
-            company:     cfg.companyLevel ? `${payload.company} Company` : '',
-            platoon:     cfg.platoonLevel || cfg.squadLevel ? (payload.platoon || '') : '',
-            squad:       cfg.squadLevel ? (payload.squad || '') : '',
-            _rosterSync: true,
-          };
-          // Only write portrait if we actually have one — preserves a manually-uploaded photo
-          if (portrait) syncData.portrait = portrait;
-          // Only the given fields change, so a quote or portrait set in the
-          // School Site is kept.
-          await saveLeadership(newDocId, syncData);
-        }
-      } catch (lErr) {
-        // Non-fatal — leadership display may be stale until next save or manual update
-        console.warn('Roster→leadership sync failed (non-fatal):', lErr);
-      }
-
       closeModal();
     } catch (err) {
       console.error('Roster save failed:', err);
@@ -799,8 +699,6 @@ const AdminRoster = ({ hideHeader = false }) => {
     commit: async () => {
       await deleteSubmissionsForCadet(entry.id);
       must(await supabase.from('roster').delete().eq('id', entry.id));
-      const lDocId = entry.position ? leadershipDocId(entry.position, entry.company, entry.platoon, entry.squad) : null;
-      if (lDocId) deleteLeadership(lDocId).catch(() => {});
       writeLog({
         type: 'roster', action: 'delete',
         description: `Removed ${entry.fullName} from the roster`,
@@ -821,9 +719,6 @@ const AdminRoster = ({ hideHeader = false }) => {
         // Staff (70+): immediate delete — clean up S1 submissions first
         await deleteSubmissionsForCadet(entry.id);
         must(await supabase.from('roster').delete().eq('id', entry.id));
-        // Remove the leadership entry if this cadet held a public-facing position
-        const lDocId = entry.position ? leadershipDocId(entry.position, entry.company, entry.platoon, entry.squad) : null;
-        if (lDocId) deleteLeadership(lDocId).catch(() => {});
         writeLog({
           type: 'roster', action: 'delete',
           description: `Removed ${entry.fullName} from the roster`,
@@ -867,11 +762,6 @@ const AdminRoster = ({ hideHeader = false }) => {
       // Clean up S1 Tracker submissions before removing the roster doc
       await deleteSubmissionsForCadet(action.rosterId);
       if (action.rosterId) must(await supabase.from('roster').delete().eq('id', action.rosterId));
-      // Remove stale leadership entry if the cadet held a public-facing position
-      if (action.cadetPosition) {
-        const lDocId = leadershipDocId(action.cadetPosition, action.cadetCompany || '');
-        if (lDocId) deleteLeadership(lDocId).catch(() => {});
-      }
       must(await supabase.from('roster_pending_actions').update({
         status:           'approved',
         reviewed_by:      user?.uid || null,
@@ -1060,6 +950,7 @@ const AdminRoster = ({ hideHeader = false }) => {
                 {entry.secondaryCompany}
               </span>
             )}
+            <PhotoReleaseBadge value={entry.photoRelease} />
           </div>
           {entry.letLevel && (
             <p className="text-[9px] text-slate-400 dark:text-slate-500 font-bold uppercase mt-0.5">{entry.letLevel}</p>
@@ -1413,17 +1304,6 @@ const AdminRoster = ({ hideHeader = false }) => {
             >
               {backfilling ? <Loader2 size={13} className="animate-spin" /> : <Hash size={13} />}
               {backfilling ? 'Assigning…' : 'Assign IDs'}
-            </button>
-          )}
-          {can('edit_website') && (
-            <button
-              onClick={handleSyncLeadership}
-              disabled={syncingLeadership}
-              title="Sync all Platoon Leader and Squad Leader entries to the leadership collection"
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest transition-all border bg-white dark:bg-slate-900 border-blue-100 dark:border-white/5 text-slate-500 dark:text-slate-400 hover:border-yellow-500 hover:text-yellow-600 disabled:opacity-50"
-            >
-              {syncingLeadership ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
-              {syncingLeadership ? 'Syncing…' : 'Sync Leadership'}
             </button>
           )}
         </div>
@@ -1993,6 +1873,36 @@ const AdminRoster = ({ hideHeader = false }) => {
                   </div>
                 )}
 
+                {/* Photo release: from the yearly form the cadet (and a parent) signs */}
+                <fieldset disabled={accountLocked && !canS1Edit} className={accountLocked && !canS1Edit ? 'opacity-60' : ''}>
+                  <legend className={lCls}>Photo release (yearly form)</legend>
+                  <div className="grid gap-1.5">
+                    {PHOTO_RELEASE.map(o => (
+                      <label key={o.value} className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-colors ${form.photoRelease === o.value ? 'border-yellow-500 bg-yellow-500/5' : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'}`}>
+                        <input type="radio" name="photoRelease" value={o.value} checked={form.photoRelease === o.value}
+                          onChange={() => setForm(f => ({ ...f, photoRelease: o.value }))} className="mt-0.5 accent-yellow-500" />
+                        <span>
+                          <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{o.label}</span>
+                          <span className="block text-[10px] text-slate-500">Public site: {o.site}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-[10px] text-slate-500">
+                    {form.photoRelease
+                      ? (() => {
+                          const at = editingId && rosterEntries.find(e => e.id === editingId)?.photoReleaseAt;
+                          return at && rosterEntries.find(e => e.id === editingId)?.photoRelease === form.photoRelease
+                            ? `Marked ${new Date(at).toLocaleDateString()}. Check it again each school year.`
+                            : 'Check it again each school year.';
+                        })()
+                      : 'Not marked yet: the public site treats this cadet as not cleared (name, no photo).'}
+                    {form.photoRelease && (
+                      <button type="button" onClick={() => setForm(f => ({ ...f, photoRelease: '' }))} className="ml-2 text-blue-600 dark:text-blue-400 font-bold">Clear</button>
+                    )}
+                  </p>
+                </fieldset>
+
                 {/* Notes */}
                 <div>
                   <label className={lCls}>Notes (optional)</label>
@@ -2229,3 +2139,19 @@ const AdminRoster = ({ hideHeader = false }) => {
 };
 
 export default AdminRoster;
+
+// Photo release at a glance on each roster row.
+function PhotoReleaseBadge({ value }) {
+  const o = photoReleaseOf(value);
+  const base = 'inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border';
+  if (!o) {
+    return <span title="Photo release not marked: the public site shows the name, no photo" className={`${base} text-slate-400 border-dashed border-slate-300 dark:border-white/15`}><CameraOff size={9} /> No release</span>;
+  }
+  const tone = value === 'cleared'
+    ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+    : value === 'no_names'
+      ? 'text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/20'
+      : 'text-rose-700 dark:text-rose-400 bg-rose-500/10 border-rose-500/20';
+  const Icon = value === 'not_cleared' ? CameraOff : Camera;
+  return <span title={o.label} className={`${base} ${tone}`}><Icon size={9} /> {o.short}</span>;
+}

@@ -39,7 +39,6 @@ const AdminAnnouncements = lazy(() => import('./pages/AdminAnnouncements'));
 const UniformRequests = lazy(() => import('./pages/UniformRequests'));
 const AdminTeams = lazy(() => import('./pages/AdminTeams'));
 const AdminUsers = lazy(() => import('./pages/AdminUsers'));
-const AdminLeadership = lazy(() => import('./pages/AdminLeadership'));
 const AdminContent = lazy(() => import('./pages/AdminContent'));
 const AdminDocuments = lazy(() => import('./pages/AdminDocuments'));
 const AdminCamps = lazy(() => import('./pages/AdminCamps'));
@@ -379,8 +378,8 @@ const AppContent = () => {
 
           <Route element={<AdminLayout />}>
             <Route path="/admin/dashboard" element={<PortalHome />} />
-            {/* School Site: site editor + Leadership, Content, Documents, Newsletters,
-                Photo Gallery, Teams, Customization (was the Publishing Hub). */}
+            {/* School Site: site editor + Content, Documents, Newsletters, Photo
+                Gallery, Teams, Customization (was the Publishing Hub). */}
             <Route path="/admin/site" element={<ProtectedRoute><AdminSchoolSite /></ProtectedRoute>} />
             {/* Gated: S4 assistants, company command (CC/XO/1SG), S4 logistics,
                 and battalion command (adminLevel override). All lower tiers are
@@ -430,7 +429,7 @@ const AppContent = () => {
                 the same tab there (?tab= is kept). */}
             <Route path="/admin/publishing"  element={<PublishingRedirect />} />
             <Route path="/admin/teams"       element={<Navigate to="/admin/site?tab=teams"       replace />} />
-            <Route path="/admin/leadership"  element={<Navigate to="/admin/site?tab=leadership"  replace />} />
+            <Route path="/admin/leadership"  element={<Navigate to="/admin/site"                 replace />} />
             <Route path="/admin/content"     element={<Navigate to="/admin/site?tab=content"     replace />} />
             <Route path="/admin/documents"   element={<Navigate to="/admin/site?tab=documents"   replace />} />
             <Route path="/admin/newsletters" element={<Navigate to="/admin/site?tab=newsletters" replace />} />

@@ -637,7 +637,7 @@ function SectionBody({ section }) {
 
   if (section.type === 'live') {
     const Page = LIVE_PAGES[p.source];
-    if (Page) return <Suspense fallback={<div style={{ minHeight: '60vh' }} />}><Page /></Suspense>;
+    if (Page) return <Suspense fallback={<div style={{ minHeight: '60vh' }} />}><Page p={p} /></Suspense>;
     const { cls, style } = sectionShell(section);
     const Small = p.source === 'latest-news' ? LatestNews : UpcomingEvents;
     return <section className={`ss-sec ${cls}`} style={style} data-section={section.id}><Small p={p} /></section>;
@@ -686,7 +686,9 @@ export function Section({ section, index = 0 }) {
         </div>
         {wholePage && (
           <div className="ss-editsec__note">
-            <b>{LIVE_SOURCES[section.props?.source]?.label || 'Live page'}</b> fills itself from the portal. Edit it there.
+            {section.props?.source === 'leadership'
+              ? <><b>Leadership</b> fills itself from the roster. Choose positions and add instructors in this block&rsquo;s settings.</>
+              : <><b>{LIVE_SOURCES[section.props?.source]?.label || 'Live page'}</b> fills itself from the portal. Edit it there.</>}
           </div>
         )}
         {edit.renderTools?.(section, index)}

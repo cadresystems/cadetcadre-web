@@ -102,10 +102,11 @@ function Field({ field, value, onChange, pages }) {
   const id = useMemo(() => newId('f'), []);
   if (field.kind === 'list') {
     const items = Array.isArray(value) ? value : [];
-    const blank = Object.fromEntries(field.item.map(f => [f.key, '']));
+    const blank = Object.fromEntries(field.item.map(f => [f.key, f.kind === 'select' ? f.options[0][0] : '']));
     return (
       <div>
         <span className={label}>{field.label}</span>
+        {field.help && <p className="text-[11px] text-slate-500 -mt-0.5 mb-2">{field.help}</p>}
         <div className="space-y-2">
           {items.map((it, i) => (
             <div key={i} className="flex gap-2 items-start bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/5 rounded-lg p-2.5">
@@ -127,6 +128,30 @@ function Field({ field, value, onChange, pages }) {
           )}
         </div>
       </div>
+    );
+  }
+  if (field.kind === 'checks') {
+    const on = new Set(Array.isArray(value) ? value : (field.defaults || []));
+    const toggle = (v) => {
+      const next = new Set(on);
+      if (next.has(v)) next.delete(v); else next.add(v);
+      onChange(field.options.map(([k]) => k).filter(k => next.has(k)));
+    };
+    return (
+      <fieldset>
+        <legend className={label}>{field.label}</legend>
+        {field.help && <p className="text-[11px] text-slate-500 -mt-0.5 mb-2">{field.help}</p>}
+        <div className="grid gap-1">
+          {field.options.map(([v, l]) => (
+            <label key={v} className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input type="checkbox" checked={on.has(v)} onChange={() => toggle(v)} className="w-4 h-4 accent-blue-600" /> {l}
+            </label>
+          ))}
+        </div>
+        {Array.isArray(value) && (
+          <button type="button" className="mt-2 text-xs font-semibold text-blue-600 dark:text-blue-400" onClick={() => onChange(undefined)}>Back to the usual positions</button>
+        )}
+      </fieldset>
     );
   }
   let control;
@@ -302,6 +327,11 @@ function GuideTab({ site, update, publishedAt, go, onPreview, onPublish, onClose
 }
 
 // ── Block settings (the selected section) ───────────────────────────────────
+// A field with showIf only shows for those values of another field, such as
+// the Leadership block's settings when a live block shows leadership.
+const fieldShown = (f, props = {}) =>
+  !f.showIf || Object.entries(f.showIf).every(([k, vals]) => vals.includes(props?.[k]));
+
 function BlockPanel({ section, onChange, pages, onClose }) {
   const def = SECTION_TYPES[section.type];
   const style = section.style || {};
@@ -325,7 +355,7 @@ function BlockPanel({ section, onChange, pages, onClose }) {
       )}
       {def?.fields.length > 0 && (
         <div className="grid gap-3">
-          {def.fields.map(f => <Field key={f.key} field={f} value={section.props?.[f.key]} onChange={v => setProp(f.key, v)} pages={pages} />)}
+          {def.fields.filter(f => fieldShown(f, section.props)).map(f => <Field key={f.key} field={f} value={section.props?.[f.key]} onChange={v => setProp(f.key, v)} pages={pages} />)}
         </div>
       )}
       {!noLook && (
@@ -980,9 +1010,9 @@ export default function SiteBuilder({ embedded = false }) {
             </SiteContext.Provider>
           </div>
           <p className="text-xs text-slate-500 text-center mt-4 px-4">
-            Calendar, announcements, leadership and photos fill themselves from the portal. Edit them on the{' '}
-            <Link to="/admin/site?tab=leadership" className="text-blue-600 dark:text-blue-400">Leadership</Link> and{' '}
-            <Link to="/admin/site?tab=photos" className="text-blue-600 dark:text-blue-400">Photo Gallery</Link> tabs above and in the calendar.
+            Calendar, announcements, leadership and photos fill themselves from the portal. Leadership comes from the roster
+            (pick its positions in the block&rsquo;s settings); photos from the{' '}
+            <Link to="/admin/site?tab=photos" className="text-blue-600 dark:text-blue-400">Photo Gallery</Link> tab above.
           </p>
         </div>
 

@@ -25,7 +25,7 @@ export const rosterFromRows = (rows) => (rows || []).map(rosterFromRow);
 // Page object -> roster columns. Server-owned columns are never sent.
 export function rosterToRow(obj) {
   const { linkedUid, ...rest } = obj || {};
-  const row = toRow(rest, ['id', 'schoolId', 'createdAt', 'updatedAt', 'cadetNumber', 'createdBy']);
+  const row = toRow(rest, ['id', 'schoolId', 'createdAt', 'updatedAt', 'cadetNumber', 'createdBy', 'photoReleaseAt', 'photoReleaseBy']);
   if (linkedUid !== undefined) row.linked_user_id = linkedUid || null;
   return row;
 }
@@ -95,16 +95,8 @@ export const formEventsFromRows = (rows) => (rows || []).map(formEventFromRow);
 
 // ── Public chain of command: leadership and instructors ─────────────────────
 // Readable without signing in, so the queries filter to the current school.
-
-export function leadershipFromRow(r) {
-  if (!r) return r;
-  const o = fromRow(r);
-  o._rosterSync = !!r.roster_sync;
-  delete o.rosterSync;
-  o.syncedAt = asTimestamp(r.synced_at);
-  return o;
-}
-export const leadershipFromRows = (rows) => (rows || []).map(leadershipFromRow);
+// Both fill themselves: leadership from the roster, instructors from the
+// SAI/AI accounts (20261221070000_leadership_auto_sync.sql).
 
 // Runs `build(query)` for `table`, limited to the current school, now and on
 // every change. Returns an unsubscribe function, like onSnapshot.
@@ -124,26 +116,27 @@ export function liveForSchool(table, build, onData, onError) {
   return () => { stopped = true; unsub(); };
 }
 
-export const liveLeadership = (onData, onError) =>
-  liveForSchool('leadership', (q) => q.order('role'), (rows) => onData(leadershipFromRows(rows)), onError);
+// The public site's leadership: what the photo release allows (name hidden
+// for "without names", photo only when cleared). Visitors can't read the
+// leadership table itself; the database fills it from the roster.
+export function livePublicLeadership(onData, onError) {
+  let unsub = () => {};
+  let stopped = false;
+  getCurrentSchoolId().then((sid) => {
+    if (stopped) return;
+    if (!sid) { onData([]); return; }
+    unsub = live(
+      () => supabase.rpc('public_leadership', { p_school: sid }),
+      ['leadership'],
+      (rows) => onData((rows || []).map(fromRow)),
+      onError,
+    );
+  });
+  return () => { stopped = true; unsub(); };
+}
 
+// SAI first, then AI, by name.
 export const liveInstructors = (onData, onError) =>
-  liveForSchool('instructors', (q) => q, (rows) => onData(rows.map(fromRow)), onError);
+  liveForSchool('instructors', (q) => q.order('type', { ascending: false }).order('name'),
+    (rows) => onData(rows.map(fromRow)), onError);
 
-// setDoc(doc(db, 'leadership', key), data, { merge: true }): update the row
-// with this key, or insert it. Only the given fields change.
-export async function saveLeadership(key, data) {
-  const row = toRow(data, ['id', 'schoolId', 'createdAt', '_rosterSync']);
-  if ('_rosterSync' in (data || {})) row.roster_sync = !!data._rosterSync;
-  row.updated_at = new Date().toISOString();
-  const { data: updated, error } = await supabase.from('leadership').update(row).eq('key', key).select('id');
-  if (error) throw error;
-  if (updated?.length) return;
-  const { error: insErr } = await supabase.from('leadership').insert({ key, ...row });
-  if (insErr) throw insErr;
-}
-
-export async function deleteLeadership(key) {
-  const { error } = await supabase.from('leadership').delete().eq('key', key);
-  if (error) throw error;
-}

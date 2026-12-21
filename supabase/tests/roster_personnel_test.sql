@@ -32,14 +32,11 @@ insert into public.roster (id, school_id, full_name, company, rank, position, li
   ('a1000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000000', 'ALPHA ONE', 'Alpha', 'C/PVT', null, null),
   ('a1000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000000', 'ALPHA CO', 'Alpha', 'C/CPT', 'Company Commander', '00000000-0000-0000-0000-0000000000a3'),
   ('a1000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000000', 'BRAVO ONE', 'Bravo', 'C/PVT', null, null),
-  ('b1000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000000', 'B ALPHA', 'Alpha', 'C/PVT', null, null);
-insert into public.leadership (school_id, key, name, role) values
-  ('a0000000-0000-0000-0000-000000000000', 'battalion_commander', 'A BC', 'Battalion Commander'),
-  ('b0000000-0000-0000-0000-000000000000', 'battalion_commander', 'B BC', 'Battalion Commander'),
-  ('e0000000-0000-0000-0000-000000000000', 'battalion_commander', 'E BC', 'Battalion Commander');
-insert into public.instructors (school_id, key, type, name) values
-  ('a0000000-0000-0000-0000-000000000000', 'sai', 'SAI', 'A SAI'),
-  ('b0000000-0000-0000-0000-000000000000', 'sai', 'SAI', 'B SAI');
+  ('b1000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000000', 'B ALPHA', 'Alpha', 'C/PVT', null, null),
+  -- Battalion commanders: leadership fills itself from these (and instructors from the SAI accounts).
+  ('a1000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000000', 'A BC', null, 'C/LTC', 'Battalion Commander', null),
+  ('b1000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000000', 'B BC', null, 'C/LTC', 'Battalion Commander', null),
+  ('e1000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000000', 'E BC', null, 'C/LTC', 'Battalion Commander', null);
 insert into public.admin_log (school_id, type, description, user_id) values
   ('b0000000-0000-0000-0000-000000000000', 'manual', 'B log', '00000000-0000-0000-0000-0000000000b1');
 insert into public.cadet_yearly_history (school_id, roster_id, cadet_name, company, school_year) values
@@ -48,7 +45,7 @@ insert into public.cadet_yearly_history (school_id, roster_id, cadet_name, compa
 
 -- ── Cadet numbers ───────────────────────────────────────────────────────────
 select t.ok((select array_agg(cadet_number order by cadet_number) from public.roster
-             where school_id = 'a0000000-0000-0000-0000-000000000000') = '{1,2,3}',
+             where school_id = 'a0000000-0000-0000-0000-000000000000') = '{1,2,3,4}',
             'Cadet numbers count up per school');
 select t.ok((select cadet_number from public.roster where id = 'b1000000-0000-0000-0000-000000000001') = 1,
             'Each school has its own cadet numbers');
@@ -57,15 +54,15 @@ set role authenticated;
 
 -- ── Staff (S1 adjutant, level 70) ───────────────────────────────────────────
 select t.as('00000000-0000-0000-0000-0000000000a2');
-select t.ok((select count(*) from public.roster) = 3, 'S1 sees only own school roster');
+select t.ok((select count(*) from public.roster) = 4, 'S1 sees only own school roster');
 insert into public.roster (full_name, company, cadet_number) values ('NEW CADET', 'Bravo', 999);
-select t.ok((select cadet_number from public.roster where full_name = 'NEW CADET') = 4,
+select t.ok((select cadet_number from public.roster where full_name = 'NEW CADET') = 5,
             'Client cannot pick a cadet number; next one is assigned');
 select t.fails($$update public.roster set cadet_number = 50 where full_name = 'NEW CADET'$$,
                'Client cannot change a cadet number');
 delete from public.roster where full_name = 'NEW CADET';
 insert into public.roster (full_name, company) values ('AFTER DELETE', 'Bravo');
-select t.ok((select cadet_number from public.roster where full_name = 'AFTER DELETE') = 5,
+select t.ok((select cadet_number from public.roster where full_name = 'AFTER DELETE') = 6,
             'Cadet numbers are never reused');
 select t.ok(t.rows($$update public.roster set secondary_position = 'Drill Team', sync_master = 'roster'
                      where id = 'a1000000-0000-0000-0000-000000000001'$$) = 1,
@@ -110,11 +107,11 @@ select t.fails($$insert into public.admin_log (description, user_id) values ('fa
                'Cannot write a log entry as someone else');
 select t.fails($$update public.admin_log set description = 'x'$$, 'Log cannot be edited');
 
--- leadership and instructors need Edit the school website
+-- leadership and instructors fill themselves (roster, instructor accounts); nobody writes them
 select t.fails($$insert into public.instructors (key, type, name) values ('ai', 'AI', 'X')$$,
-               'S1 cannot edit instructors');
-select t.ok(t.rows($$update public.leadership set rank = 'C/LTC' where key = 'battalion_commander'$$) = 0,
-            'S1 without Edit the school website cannot edit leadership');
+               'S1 cannot write instructors');
+select t.fails($$update public.leadership set rank = 'C/LTC' where key = 'battalion_commander'$$,
+               'S1 cannot write leadership');
 
 -- history needs Edit member records at battalion level
 insert into public.cadet_yearly_history (cadet_name, school_year) values ('X', '2025-2026');
@@ -129,8 +126,9 @@ insert into public.cadet_yearly_history (roster_id, cadet_name, company, school_
 values ('a1000000-0000-0000-0000-000000000002', 'ALPHA CO', 'Alpha', '2024-2025');
 select t.ok(t.rows($$update public.cadet_yearly_history set awards = 'Honor' where school_year = '2024-2025'$$) = 1,
             'Admin edits history');
-insert into public.instructors (key, type, name) values ('ai', 'AI', 'A AI');
-select t.ok((select count(*) from public.instructors where school_id = 'a0000000-0000-0000-0000-000000000000') = 2, 'Admin adds an instructor for own school');
+select t.fails($$insert into public.instructors (key, type, name) values ('ai', 'AI', 'A AI')$$,
+               'Admin cannot type instructors in (they come from accounts)');
+select t.ok((select count(*) from public.instructors where school_id = 'a0000000-0000-0000-0000-000000000000') = 1, 'Instructor account listed');
 
 -- ── Company commander, Alpha (55) ───────────────────────────────────────────
 select t.as('00000000-0000-0000-0000-0000000000a3');
@@ -155,8 +153,8 @@ values ('a1000000-0000-0000-0000-000000000001', 'ALPHA ONE', 'Alpha');
 select t.ok((select count(*) from public.roster_pending_actions) = 0, 'Commander cannot read the review queue');
 select t.fails($$insert into public.roster_pending_actions (cadet_name, status) values ('X', 'approved')$$,
                'Requests must start as pending');
-select t.ok(t.rows($$update public.leadership set quote = 'Lead on' where key = 'battalion_commander'$$) = 0,
-            'Commander without Edit the school website cannot write leadership');
+select t.fails($$update public.leadership set quote = 'Lead on' where key = 'battalion_commander'$$,
+               'Commander cannot write leadership');
 insert into public.form_events (title, scope, company) values ('Alpha slip', 'company', 'Alpha');
 select t.ok((select count(*) from public.attendance) = 1, 'Command reads attendance');
 select t.ok(t.rows($$update public.attendance set records = '{"a1000000-0000-0000-0000-000000000001":"present"}'$$) = 1,
@@ -195,7 +193,7 @@ select t.ok((select count(*) from public.cadet_yearly_history) = 0, 'Cadet canno
 select t.fails($$insert into public.admin_log (description) values ('x')$$, 'Cadet cannot write the log');
 select t.fails($$insert into public.roster_changelog (cadet_name) values ('x')$$, 'Cadet cannot write the changelog');
 select t.fails($$insert into public.leadership (key, name) values ('x', 'x')$$, 'Cadet cannot write leadership');
-select t.ok((select count(*) from public.leadership) = 2, 'Public leadership: active schools only (pages filter by school)');
+select t.ok((select count(*) from public.leadership) = 2, 'Cadet reads own school leadership (BC + Alpha CO)');
 select t.ok((select count(*) from public.fallen_heroes) = 0, 'Cadet reads fallen heroes (none yet)');
 select t.fails($$insert into public.fallen_heroes (name) values ('x')$$, 'Cadet cannot add fallen heroes');
 
@@ -242,10 +240,10 @@ select t.ok((select count(*) from public.admin_log) = 1, 'B admin sees only Scho
 select t.ok((select count(*) from public.roster_changelog) = 0, 'B admin sees no School A changelog');
 select t.ok((select count(*) from public.roster_pending_actions) = 0, 'B admin sees no School A requests');
 select t.ok((select count(*) from public.attendance) = 0, 'B admin sees no School A attendance');
-select t.ok(t.rows($$update public.leadership set name = 'hacked' where school_id = 'a0000000-0000-0000-0000-000000000000'$$) = 0,
-            'B admin cannot edit School A leadership');
-select t.ok(t.rows($$delete from public.instructors where school_id = 'a0000000-0000-0000-0000-000000000000'$$) = 0,
-            'B admin cannot delete School A instructors');
+select t.fails($$update public.leadership set name = 'hacked' where school_id = 'a0000000-0000-0000-0000-000000000000'$$,
+               'B admin cannot edit School A leadership');
+select t.fails($$delete from public.instructors where school_id = 'a0000000-0000-0000-0000-000000000000'$$,
+               'B admin cannot delete School A instructors');
 select t.fails($$insert into public.form_submissions (event_id, cadet_name, company)
                  values ('f0000000-0000-0000-0000-000000000001', 'X', 'Alpha')$$,
                'B admin cannot attach a submission to a School A event');
@@ -267,9 +265,10 @@ reset role;
 
 -- ── Public ──────────────────────────────────────────────────────────────────
 set role anon;
-select t.ok((select count(*) from public.leadership) = 2, 'Public sees leadership of active schools');
-select t.ok(not exists (select 1 from public.leadership where name = 'E BC'), 'Pending school leadership hidden');
-select t.ok((select count(*) from public.instructors) = 3, 'Public sees instructors');
+select t.ok((select count(*) from public.public_leadership('a0000000-0000-0000-0000-000000000000')) = 2, 'Public sees leadership of an active school');
+select t.ok((select count(*) from public.public_leadership('e0000000-0000-0000-0000-000000000000')) = 0, 'Pending school leadership hidden');
+select t.fails($$select count(*) from public.leadership$$, 'Public reads leadership only through public_leadership()');
+select t.ok((select count(*) from public.instructors) = 2, 'Public sees instructors');
 select t.fails($$select count(*) from public.roster_changelog$$, 'Public cannot read the changelog');
 select t.fails($$select count(*) from public.admin_log$$, 'Public cannot read the log');
 select t.fails($$select count(*) from public.form_events$$, 'Public cannot read form events');

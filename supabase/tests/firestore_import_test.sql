@@ -8,9 +8,9 @@ insert into public.schools (id, slug, name, status) values
 -- The SAI already has a CadetCadre account (approved before the import).
 select t.user('00000000-0000-0000-0000-0000000000a1', 'a0000000-0000-0000-0000-000000000000', 'senior_army_instructor');
 update auth.users set email = 'sai@pbhs.test' where id = '00000000-0000-0000-0000-0000000000a1';
--- The school already set up its battalion commander slot.
-insert into public.leadership (id, school_id, key, name)
-values ('11111111-1111-1111-1111-111111111111', 'a0000000-0000-0000-0000-000000000000', 'bc', 'TBD');
+-- The school already set up its drill team.
+insert into public.special_teams (id, school_id, key, name)
+values ('11111111-1111-1111-1111-111111111111', 'a0000000-0000-0000-0000-000000000000', 'drill', 'TBD');
 
 -- What build-sql.mjs stages (ids: Firestore auto-ids are 20 chars, uids 28).
 select t.ok(importer.stage('a0000000-0000-0000-0000-000000000000', $json$[
@@ -61,9 +61,11 @@ select t.ok((select a.date = '2025-02-03' and a.records ? r.id::text and not a.r
              from public.attendance a, public.roster r where r.full_name = 'DOE, JOHN'),
             'Timestamp becomes a local date; ids inside json are remapped');
 
-select t.ok((select count(*) from public.leadership where key = 'bc') = 1, 'keyed row is not duplicated');
-select t.ok((select id = '11111111-1111-1111-1111-111111111111' and name = 'ROE, JANE' from public.leadership where key = 'bc'),
+select t.ok((select count(*) from public.special_teams where key = 'drill') = 1, 'keyed row is not duplicated');
+select t.ok((select id = '11111111-1111-1111-1111-111111111111' and name = 'Drill Team' from public.special_teams where key = 'drill'),
             'existing keyed row is updated in place');
+select t.ok((select s -> 'collections' -> 'leadership' ->> 'skipped' = '1' from r1),
+            'leadership is skipped (it fills itself from the roster)');
 select t.ok((select requirements = array['GPA 2.0', 'Uniform'] and commander_uids = '{}' from public.special_teams where key = 'drill'),
             'arrays convert; uid arrays wait for accounts');
 select t.ok((select r.team_id = t2.id from public.special_team_results r, public.special_teams t2 where t2.key = 'drill'),
@@ -92,7 +94,7 @@ select importer.run('a0000000-0000-0000-0000-000000000000');
 select t.ok((select count(*) from public.roster) = 3, 're-run adds no copies');
 select t.ok((select rank from public.roster where full_name = 'DOE, JOHN') = 'PVT', 're-run refreshes imported rows');
 select t.ok((select count(*) from public.form_submissions) = 2 and (select total_cadets from public.form_events) = 2, 'counts stay right');
-select t.ok((select count(*) from public.leadership) = 1 and (select count(*) from public.special_team_results) = 1, 'keyed and child rows stay single');
+select t.ok((select count(*) from public.special_teams) = 1 and (select count(*) from public.special_team_results) = 1, 'keyed and child rows stay single');
 select t.ok((select created_by = '00000000-0000-0000-0000-0000000000a1' from public.form_events), 'claimed links survive a re-run');
 
 update importer.docs set data = jsonb_set(data, '{rank}', '"SGT"') where path = 'roster/RosterDoe00000000001';

@@ -17,7 +17,7 @@ import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
 import { useUndoableDelete } from '../contexts/UndoContext';
 
-// Same unsigned-upload pattern as AdminLeadership.jsx's portrait uploads -
+// Same unsigned-upload pattern as the other admin uploads -
 // this app hosts all uploaded files on Cloudinary rather than Firebase
 // Storage, so there's no separate Storage security rule to publish here.
 // uploadToCloudinary validates the real file bytes are a PDF (not just the
