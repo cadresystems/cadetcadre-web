@@ -8,6 +8,7 @@
 // Returns { url, storagePath, fileName, bytes, contentType }.
 
 import { requireUser } from '../lib/auth.js';
+import { adminClient } from '../lib/supabase.js';
 import { fail, json, methodNotAllowed } from '../lib/http.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { cleanPath, folderOf, sniffMatches, fileUrl } from '../lib/files.js';
@@ -16,13 +17,32 @@ export default async function upload(request, env) {
   if (request.method !== 'PUT' && request.method !== 'POST') return methodNotAllowed('PUT, POST');
   if (!env.FILES) return fail(503, 'File storage is not configured');
 
-  const { user, profile } = await requireUser(request, env);
+  const { user, profile: own } = await requireUser(request, env, { allowNoProfile: true });
+  const params = new URL(request.url).searchParams;
+
+  // ?school=<id>: a CadetCadre admin uploading for a school (running its
+  // setup wizard from /admin/platform/setup). Stored under that school, with
+  // the folder's level rules waived.
+  let profile = own;
+  const forSchool = params.get('school');
+  if (forSchool) {
+    const db = adminClient(env);
+    const { data: adminRow, error } = await db.from('platform_admins').select('user_id').eq('user_id', user.id).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!adminRow) return fail(403, 'Only CadetCadre admins can upload for another school.');
+    const { data: school, error: sErr } = await db.from('schools').select('id').eq('id', forSchool).maybeSingle();
+    if (sErr && sErr.code !== '22P02') throw new Error(sErr.message);
+    if (!school) return fail(404, 'School not found');
+    profile = { school_id: school.id, level: Infinity };
+  } else if (!profile) {
+    return fail(403, 'User not found');
+  }
   if (profile.level < 1) return fail(403, 'Your account must be approved before you can upload files.');
 
   const rl = await checkRateLimit(env, `upload:${user.id}`, 60, 600);
   if (!rl.allowed) return fail(429, 'Too many uploads. Try again in a few minutes.');
 
-  const path = cleanPath(new URL(request.url).searchParams.get('path'));
+  const path = cleanPath(params.get('path'));
   if (!path) return fail(400, 'Invalid upload path');
   const folder = folderOf(path);
 

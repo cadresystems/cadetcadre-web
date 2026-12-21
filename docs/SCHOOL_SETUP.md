@@ -122,4 +122,4 @@ sets `setup_completed_at` but leaves `setup_reviewed_at` empty, so the
 school's instructors land on `/admin/setup` once with a "Set up by CadetCadre"
 banner and a **Looks good, go to the portal** button; they can change any step.
 Schools that finish setup themselves are marked reviewed at once. Migration:
-`20261221040000_admin_runs_setup.sql`.
+`20261221041000_admin_runs_setup.sql`.
