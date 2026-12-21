@@ -638,7 +638,9 @@ const PANELS = [
 
 const snapshot = (s) => JSON.stringify(s);
 
-export default function SiteBuilder() {
+// embedded: shown under the School Site tab strip (src/pages/AdminSchoolSite.jsx),
+// so it fills the space left below the strip instead of the whole screen.
+export default function SiteBuilder({ embedded = false }) {
   usePageMeta({ title: 'School Site', path: '/admin/site' });
   const { user, role } = useAuth();
   const level = ROLE_HIERARCHY[role] || 0;
@@ -723,6 +725,14 @@ export default function SiteBuilder() {
     }, 1800);
     return () => clearTimeout(t);
   }, [site, touched, dirty, busy, save]);
+
+  // Leaving the editor (another School Site tab, or another portal page)
+  // before the autosave above fires still saves the draft.
+  const pending = useRef(null);
+  useEffect(() => { pending.current = touched && dirty ? site : null; }, [site, touched, dirty]);
+  useEffect(() => () => {
+    if (pending.current) saveDraftSite(pending.current).catch(() => {});
+  }, []);
 
   const run = async (what, fn) => {
     setBusy(what); setNote(null);
@@ -902,7 +912,7 @@ export default function SiteBuilder() {
   );
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-57px)] lg:h-screen">
+    <div className={embedded ? 'flex flex-col flex-1 min-h-0' : 'flex flex-col h-[calc(100dvh-57px)] lg:h-screen'}>
       {/* Top bar */}
       <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 lg:px-4 py-2 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-white/5 shrink-0">
         <Link to="/admin/dashboard" className={barBtn} title="Back to the portal" aria-label="Back to the portal"><ArrowLeft size={18} /></Link>
@@ -969,8 +979,9 @@ export default function SiteBuilder() {
             </SiteContext.Provider>
           </div>
           <p className="text-xs text-slate-500 text-center mt-4 px-4">
-            Calendar, announcements, leadership and photos fill themselves from the portal. Edit them in{' '}
-            <Link to="/admin/publishing" className="text-blue-600 dark:text-blue-400">Publishing Hub</Link> and the calendar.
+            Calendar, announcements, leadership and photos fill themselves from the portal. Edit them on the{' '}
+            <Link to="/admin/site?tab=leadership" className="text-blue-600 dark:text-blue-400">Leadership</Link> and{' '}
+            <Link to="/admin/site?tab=photos" className="text-blue-600 dark:text-blue-400">Photo Gallery</Link> tabs above and in the calendar.
           </p>
         </div>
 

@@ -1,6 +1,7 @@
 // src/lib/hubPerms.js
 //
-// Which role permissions open each tab of the Personnel and Publishing hubs.
+// Which role permissions open each tab of the Personnel Hub and of School
+// Site (PUBLISHING_TABS: the tabs beside the site editor, once the Publishing Hub).
 // The hub route, its tabs and the sidebar link all read these lists, so they
 // can't disagree (a tab the route lets you into but then hides, or the
 // other way round, bounced people before: see the S5 Staff Hub bug).

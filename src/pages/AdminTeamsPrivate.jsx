@@ -268,7 +268,7 @@ export default function AdminTeamsPrivate() {
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <Shield size={32} className="mx-auto mb-3 opacity-40" />
           <p className="text-sm font-bold">No teams found</p>
-          <p className="text-xs mt-1">Create teams in the Publishing Hub → Teams tab</p>
+          <p className="text-xs mt-1">Create teams in School Site → Teams tab</p>
         </div>
       ) : (
         <div className="space-y-3">
