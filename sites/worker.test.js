@@ -149,3 +149,46 @@ describe('holding page with animations off', () => {
     }
   });
 });
+
+describe('legal pages', () => {
+  const FULL = { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' };
+  it('serves each site its own Terms and Privacy Policy, holding or full', async () => {
+    for (const env of [HOLD, FULL]) {
+      const club = await get('https://clubcadre.com/terms', env);
+      expect(club.status).toBe(200);
+      const ct = await club.text();
+      expect(ct).toContain('Terms of Service · ClubCadre');
+      expect(ct).toContain('about ClubCadre');
+      expect(await (await get('https://clubcadre.com/privacy/', env)).text()).toContain('The early-access form');
+      const cs = await (await get('https://cadresystems.org/terms', env)).text();
+      expect(cs).toContain('Website Terms of Use');
+      expect(await (await get('https://cadresystems.org/privacy', env)).text()).toContain('cadresystems.org (the &quot;Site&quot;)');
+    }
+  });
+  it('links every footer to the site\'s own pages, not cadetcadre.com', async () => {
+    for (const env of [HOLD, FULL]) {
+      for (const host of ['clubcadre.com', 'cadresystems.org']) {
+        const text = await (await get(`https://${host}/`, env)).text();
+        expect(text).toContain('href="/privacy"');
+        expect(text).toContain('href="/terms"');
+        expect(text).not.toContain('cadetcadre.com/privacy');
+        expect(text).not.toContain('cadetcadre.com/terms');
+      }
+    }
+  });
+  it('keeps ?site=clubcadre in links on preview hosts', async () => {
+    const text = await (await get('https://x.workers.dev/?site=clubcadre')).text();
+    expect(text).toContain('href="/privacy?site=clubcadre"');
+    const legal = await get('https://x.workers.dev/terms?site=clubcadre');
+    expect(legal.headers.get('X-Robots-Tag')).toBe('noindex');
+    expect(await legal.text()).toContain('href="/privacy?site=clubcadre"');
+  });
+  it('escapes the text and uses the page nonce', async () => {
+    const res = await get('https://clubcadre.com/privacy');
+    const n = res.headers.get('Content-Security-Policy').match(/'nonce-([^']+)'/)[1];
+    const text = await res.text();
+    expect(text).toContain(`<style nonce="${n}">`);
+    expect(text).not.toMatch(/<script/);
+    expect(text).toContain('<table>');
+  });
+});

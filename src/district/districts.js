@@ -81,3 +81,35 @@ export function certStatusText({ state, days }) {
   if (days === 0) return 'Expires today';
   return `Expires in ${days} day${days === 1 ? '' : 's'}`;
 }
+
+// Army annual compliance checklist (part 4). A school year is stored as the
+// year it starts; it starts in July.
+export const schoolYearOf = (now = new Date()) => (now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1);
+export const schoolYearLabel = (y) => `SY ${y}-${String((y + 1) % 100).padStart(2, '0')}`;
+
+export const CHECKED_BY = {
+  unit: 'Unit',
+  district: 'District',
+  either: 'Unit or district',
+};
+
+// Items in order, grouped by section: [{ section, items: [...] }]. Items with
+// no section come first, under null.
+export function groupItems(items = []) {
+  const sorted = [...items].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || String(a.created_at).localeCompare(String(b.created_at)));
+  const groups = new Map();
+  for (const it of sorted) {
+    const key = it.section || null;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(it);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a === null ? -1 : b === null ? 1 : 0))
+    .map(([section, list]) => ({ section, items: list }));
+}
+
+// Whether the viewer may tick an item: 'district' viewers for district and
+// either items, 'unit' viewers for unit and either items.
+export const canTick = (item, viewer) => item.checked_by === 'either' || item.checked_by === viewer;
+
+export const percent = (done, total) => (total ? Math.round((done / total) * 100) : 0);

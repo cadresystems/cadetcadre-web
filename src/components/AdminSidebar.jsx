@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { live } from '../lib/db';
+import { live, getCurrentSchool } from '../lib/db';
 import { useCanEditSite } from '../lib/schoolSite';
 import {
   UserCircle,
@@ -17,7 +17,6 @@ import {
   Tag,
   Users2,
   Briefcase,
-  Globe,
   X,
   ChevronLeft,
   ChevronRight,
@@ -33,6 +32,7 @@ import {
   UsersRound,
   FileText,
   BadgeCheck,
+  ClipboardCheck,
 } from 'lucide-react';
 import { featureOn } from '../lib/permissions';
 import { usePerms } from '../lib/usePerms';
@@ -160,6 +160,9 @@ const AdminSidebar = ({
   // Links follow the role's permission checkboxes (/admin/roles); the pages
   // and the database check the same permissions (src/lib/usePerms.js).
   const { can, canAny } = usePerms();
+  // The Army annual compliance checklist is for Army units only.
+  const [army, setArmy] = useState(false);
+  useEffect(() => { getCurrentSchool().then((s) => setArmy(s?.branch === 'army')); }, [user?.id]);
   const canEditSite = useCanEditSite(user, can('edit_website'));
   const isCommander    = userLevel >= COMMAND_LEVEL;
   const isS1S3Assistant = role === 'company_s1_assistant' || role === 'company_s3_assistant';
@@ -361,20 +364,20 @@ const AdminSidebar = ({
             <div className="h-8 cc-skeleton cc-skeleton--navy rounded-lg" />
             <div className="h-8 cc-skeleton cc-skeleton--navy rounded-lg" />
           </div>
-        ) : (isCommander || canSeePersonnel || canSeePublishing || can('post_announcements') || hasFullFundraiserAccess) && (
+        ) : (isCommander || canSeePersonnel || can('post_announcements') || hasFullFundraiserAccess) && (
           <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>
             {canSeePersonnel && !isS1S3Assistant && navLink('/admin/personnel', Users2, 'Personnel Hub')}
             {isCommander && (canSeeS1 || canSeeS2 || canSeeS3 || canSeeS4 || canSeeS5 || canSeeS6) && navLink('/admin/staff', Briefcase, 'Staff Shops')}
             {isCommander && on('events') && navLink('/admin/leadership-calendar', CalendarDays, 'Leadership Cal')}
             {hasFullFundraiserAccess && on('logistics') && navLink('/admin/fundraiser', Heart, 'Fundraiser')}
-            {canSeePublishing && navLink('/admin/publishing', Globe, 'Publishing Hub')}
             {on('announcements') && can('post_announcements') && userLevel < STAFF_LEVEL && userData?.company && navLink('/admin/announcements', Megaphone, 'Announcements')}
             {on('announcements') && can('post_announcements') && userLevel >= STAFF_LEVEL && navLink('/admin/announcements', Megaphone, 'Global Broadcast')}
           </div>
         )}
 
-        {/* School public site editor (instructors, S5, S6, and people they pick) */}
-        {!loading && canEditSite && (
+        {/* School Site: the public site editor plus Leadership, Documents,
+            Newsletters, Photos, Teams and Customization (was the Publishing Hub) */}
+        {!loading && (canEditSite || canSeePublishing) && (
           <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>
             {navLink('/admin/site', LayoutTemplate, 'School Site')}
           </div>
@@ -398,6 +401,7 @@ const AdminSidebar = ({
           {userLevel >= 95 && navLink('/admin/plc', UsersRound, 'My PLC')}
           {userLevel >= 95 && navLink('/admin/dd3200', FileText, 'My DD 3200')}
           {userLevel >= 95 && navLink('/admin/certifications', BadgeCheck, 'My Certifications')}
+          {army && can('work_compliance') && navLink('/admin/compliance', ClipboardCheck, 'Compliance Checklist')}
           {on('boards') && navLink('/admin/scholarships', GraduationCap, 'Scholarships')}
           {on('teams') && can('manage_teams') && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
         </div>

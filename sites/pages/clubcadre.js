@@ -212,7 +212,7 @@ function tiltScript(nonce) {
 </script>`;
 }
 
-export function clubCadrePage({ nonce, noindex, turnstileKey }) {
+export function clubCadrePage({ nonce, noindex, turnstileKey, link = (p) => p }) {
   const wordmark = 'Club<b>Cadre</b>';
   const body = `
 <div id="top"></div>
@@ -321,7 +321,7 @@ ${footer({
     blurb: 'ClubCadre is a Cadre Systems product for every club, team and honor society at your school. Coming 2027.',
     columns: [
       ['Product', [['#features', 'Features'], ['#how', 'How it works'], ['#pricing', 'Pricing'], ['#signup', 'Early access']]],
-      ['Company', [['https://cadresystems.org', 'Cadre Systems'], ['https://cadetcadre.com', 'CadetCadre for JROTC'], ['https://cadetcadre.com/privacy', 'Privacy'], ['https://cadetcadre.com/terms', 'Terms']]],
+      ['Company', [['https://cadresystems.org', 'Cadre Systems'], ['https://cadetcadre.com', 'CadetCadre for JROTC'], [link('/privacy'), 'Privacy'], [link('/terms'), 'Terms']]],
     ],
   })}
 ${scripts({ nonce, turnstileKey })}

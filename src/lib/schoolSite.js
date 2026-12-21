@@ -79,19 +79,28 @@ export function usePublishedSite() {
 export const canEditSite = (byPerm, uid, editors = []) =>
   !!byPerm || !!(uid && editors.includes(uid));
 
-// True when the signed-in user may edit the school site (for the nav link).
-export function useCanEditSite(user, byPerm) {
+// Whether the signed-in user may edit the school site, and whether that is
+// still being checked (people picked on the Editors tab need a lookup).
+export function useSiteEditAccess(user, byPerm) {
   const byRole = !!byPerm;
-  const [picked, setPicked] = useState(false);
   const uid = user?.uid;
+  const [picked, setPicked] = useState({ uid: null, ok: false });
   useEffect(() => {
     if (!uid || byRole) return undefined;
     let alive = true;
+    const done = ok => { if (alive) setPicked({ uid, ok }); };
     getCurrentSchool().then(school => school && supabase.from('school_sites')
       .select('editors').eq('school_id', school.id).maybeSingle())
-      .then(res => { if (alive) setPicked(!!res?.data?.editors?.includes(uid)); })
-      .catch(() => {});
+      .then(res => done(!!res?.data?.editors?.includes(uid)))
+      .catch(() => done(false));
     return () => { alive = false; };
   }, [uid, byRole]);
-  return byRole || picked;
+  if (byRole) return { canEdit: true, loading: false };
+  if (!uid) return { canEdit: false, loading: false };
+  return { canEdit: picked.uid === uid && picked.ok, loading: picked.uid !== uid };
+}
+
+// True when the signed-in user may edit the school site (for the nav link).
+export function useCanEditSite(user, byPerm) {
+  return useSiteEditAccess(user, byPerm).canEdit;
 }

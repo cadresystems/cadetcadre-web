@@ -85,7 +85,7 @@ const BATTALION_COMPANIES = ['Battalion', 'Zulu'];
 
 // Positions that auto-sync to the publicly-readable `leadership` Firestore
 // collection whenever a roster entry is saved. This keeps the public
-// Leadership page populated from the roster without manual Publishing Hub entries.
+// Leadership page populated from the roster without manual School Site leadership entries.
 // companyLevel: true → doc ID includes the company; false → fixed battalion-level doc ID.
 const LEADERSHIP_SYNC_CONFIG = {
   'Battalion Commander':        { docId: 'battalion_commander', role: 'Battalion Commander',   companyLevel: false },
@@ -732,7 +732,7 @@ const AdminRoster = ({ hideHeader = false }) => {
       // ── Roster → Leadership sync ─────────────────────────────────────────
       // If this entry holds a public-facing leadership position, mirror
       // name/rank/portrait into the publicly-readable `leadership` collection
-      // so the public Leadership page stays in sync without manual Publishing Hub entries.
+      // so the public Leadership page stays in sync without manual School Site leadership entries.
       try {
         const oldEntry   = editingId ? rosterEntries.find(e => e.id === editingId) : null;
         const oldDocId   = oldEntry?.position ? leadershipDocId(oldEntry.position, oldEntry.company, oldEntry.platoon, oldEntry.squad) : null;
@@ -758,7 +758,7 @@ const AdminRoster = ({ hideHeader = false }) => {
           // Only write portrait if we actually have one — preserves a manually-uploaded photo
           if (portrait) syncData.portrait = portrait;
           // Only the given fields change, so a quote or portrait set in the
-          // Publishing Hub is kept.
+          // School Site is kept.
           await saveLeadership(newDocId, syncData);
         }
       } catch (lErr) {

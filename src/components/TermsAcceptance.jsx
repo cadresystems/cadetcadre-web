@@ -84,7 +84,7 @@ const TermsAcceptance = ({ onAgree, saving = false, error = '', buttonLabel = 'I
           {checked && <Check size={12} strokeWidth={3} className="text-white" />}
         </span>
         <span className="text-[14px] leading-6 text-white">
-          I have read and agree to the {BRAND.company} Terms of Service and Privacy Policy.
+          I have read and agree to the {BRAND.name} Terms of Service and Privacy Policy.
         </span>
       </label>
 

@@ -5,7 +5,7 @@ import { useIdleLogout } from './hooks/useIdleLogout';
 import { ROLE_HIERARCHY, COMMAND_LEVEL, ADMIN_LEVEL } from './constants';
 import { canAccessRoute } from './lib/authz';
 import { usePerms } from './lib/usePerms';
-import { PERSONNEL_PERMS, PUBLISHING_PERMS } from './lib/hubPerms';
+import { PERSONNEL_PERMS } from './lib/hubPerms';
 import { useActiveOrg } from './contexts/OrgContext';
 import { isJrotc } from './lib/orgs';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -72,12 +72,11 @@ const AdminChangelog           = lazy(() => import('./pages/AdminChangelog'));
 const AdminLeadershipCalendar  = lazy(() => import('./pages/AdminLeadershipCalendar'));
 const AdminParticipation  = lazy(() => import('./pages/AdminParticipation'));
 const AdminS5             = lazy(() => import('./pages/AdminS5'));
-const SiteBuilder         = lazy(() => import('./pages/SiteBuilder'));
+const AdminSchoolSite     = lazy(() => import('./pages/AdminSchoolSite'));
 const SitePreview         = lazy(() => import('./pages/SitePreview'));
 const AdminStaff          = lazy(() => import('./pages/AdminStaff'));
 const AdminProgramsHub    = lazy(() => import('./pages/AdminProgramsHub'));
 const AdminLogsHub        = lazy(() => import('./pages/AdminLogsHub'));
-const AdminPublishingHub  = lazy(() => import('./pages/AdminPublishingHub'));
 const AdminRosterHub      = lazy(() => import('./pages/AdminRosterHub'));
 const AdminPersonnelHub   = lazy(() => import('./pages/AdminPersonnelHub'));
 const AdminCadetProfile   = lazy(() => import('./pages/AdminCadetProfile'));
@@ -91,6 +90,9 @@ const MyDd3200            = lazy(() => import('./pages/MyDd3200'));
 const DistrictDd3200      = lazy(() => import('./district/DistrictDd3200'));
 const MyCertifications    = lazy(() => import('./pages/MyCertifications'));
 const DistrictCertifications = lazy(() => import('./district/DistrictCertifications'));
+const MyCompliance        = lazy(() => import('./pages/MyCompliance'));
+const DistrictCompliance  = lazy(() => import('./district/DistrictCompliance'));
+const DistrictComplianceUnit = lazy(() => import('./district/DistrictCompliance').then((m) => ({ default: m.DistrictComplianceUnit })));
 // District staff portal (/admin/district): its own layout and pages.
 const DistrictLayout      = lazy(() => import('./district/DistrictLayout'));
 const DistrictHome        = lazy(() => import('./district/DistrictHome'));
@@ -228,6 +230,14 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm,
 // Where sign-in lands: My Record.
 const PortalHome = () => <Navigate to="/admin/my" replace />;
 
+// Old Publishing Hub links (/admin/publishing?tab=…) open the same tab of
+// School Site; with no tab, School Site picks the first one the user can use.
+function PublishingRedirect() {
+  const { search } = useLocation();
+  const tab = new URLSearchParams(search).get('tab');
+  return <Navigate to={tab ? `/admin/site?tab=${encodeURIComponent(tab)}` : '/admin/site'} replace />;
+}
+
 // Sends a school site's /privacy and /terms to the platform's single copy.
 // On test hosts, ?school= (empty) switches the tab back to the platform site.
 const ToPlatformPage = ({ path }) => {
@@ -364,6 +374,8 @@ const AppContent = () => {
             <Route path="plcs/:groupId" element={<DistrictPlcGroup />} />
             <Route path="dd3200" element={<DistrictDd3200 />} />
             <Route path="certifications" element={<DistrictCertifications />} />
+            <Route path="compliance" element={<DistrictCompliance />} />
+            <Route path="compliance/:schoolId" element={<DistrictComplianceUnit />} />
           </Route>
           <Route path="/admin/set-password" element={<SetPassword />} />
 
@@ -396,7 +408,9 @@ const AppContent = () => {
 
           <Route element={<AdminLayout />}>
             <Route path="/admin/dashboard" element={<PortalHome />} />
-            <Route path="/admin/site" element={<ProtectedRoute><SiteBuilder /></ProtectedRoute>} />
+            {/* School Site: site editor + Leadership, Content, Documents, Newsletters,
+                Photo Gallery, Teams, Customization (was the Publishing Hub). */}
+            <Route path="/admin/site" element={<ProtectedRoute><AdminSchoolSite /></ProtectedRoute>} />
             {/* Gated: S4 assistants, company command (CC/XO/1SG), S4 logistics,
                 and battalion command (adminLevel override). All lower tiers are
                 redirected — cadets, squad/platoon leadership don't have access. */}
@@ -441,25 +455,15 @@ const AppContent = () => {
             {/* Legacy personnel routes → Personnel Hub */}
             <Route path="/admin/users" element={<Navigate to="/admin/personnel?tab=accounts" replace />} />
 
-            {/* Legacy teams route → Publishing Hub */}
-            <Route path="/admin/teams" element={<Navigate to="/admin/publishing?tab=teams" replace />} />
-
-            {/* Publishing Hub: Leadership · Content · Documents · Newsletters ·
-                Photo Gallery · Battalion Stats · Customization */}
-            <Route
-              path="/admin/publishing"
-              element={
-                <ProtectedRoute perm={PUBLISHING_PERMS}>
-                  <AdminPublishingHub />
-                </ProtectedRoute>
-              }
-            />
-            {/* Legacy publishing routes → Publishing Hub */}
-            <Route path="/admin/leadership"  element={<Navigate to="/admin/publishing?tab=leadership"  replace />} />
-            <Route path="/admin/content"     element={<Navigate to="/admin/publishing?tab=content"     replace />} />
-            <Route path="/admin/documents"   element={<Navigate to="/admin/publishing?tab=documents"   replace />} />
-            <Route path="/admin/newsletters" element={<Navigate to="/admin/publishing?tab=newsletters" replace />} />
-            <Route path="/admin/photos"      element={<Navigate to="/admin/publishing?tab=photos"      replace />} />
+            {/* The Publishing Hub became part of School Site: old links land on
+                the same tab there (?tab= is kept). */}
+            <Route path="/admin/publishing"  element={<PublishingRedirect />} />
+            <Route path="/admin/teams"       element={<Navigate to="/admin/site?tab=teams"       replace />} />
+            <Route path="/admin/leadership"  element={<Navigate to="/admin/site?tab=leadership"  replace />} />
+            <Route path="/admin/content"     element={<Navigate to="/admin/site?tab=content"     replace />} />
+            <Route path="/admin/documents"   element={<Navigate to="/admin/site?tab=documents"   replace />} />
+            <Route path="/admin/newsletters" element={<Navigate to="/admin/site?tab=newsletters" replace />} />
+            <Route path="/admin/photos"      element={<Navigate to="/admin/site?tab=photos"      replace />} />
 
             {/* Programs Hub → Staff Hub S1 */}
             <Route path="/admin/programs"      element={<Navigate to="/admin/staff?tab=s1" replace />} />
@@ -510,9 +514,11 @@ const AppContent = () => {
             <Route path="/admin/dd3200" element={<ProtectedRoute minLevel={95}><MyDd3200 /></ProtectedRoute>} />
             {/* An instructor's own certifications (district staff see them at /admin/district/certifications) */}
             <Route path="/admin/certifications" element={<ProtectedRoute minLevel={95}><MyCertifications /></ProtectedRoute>} />
+            {/* The Army annual compliance checklist (the district works on it at /admin/district/compliance) */}
+            <Route path="/admin/compliance" element={<ProtectedRoute perm="work_compliance"><MyCompliance /></ProtectedRoute>} />
 
-            {/* Legacy companies route → Publishing Hub Customization tab */}
-            <Route path="/admin/companies" element={<Navigate to="/admin/publishing?tab=companies" replace />} />
+            {/* Legacy companies route → School Site Customization tab */}
+            <Route path="/admin/companies" element={<Navigate to="/admin/site?tab=companies" replace />} />
 
             {/* Legacy S1 route → Staff Hub */}
             <Route path="/admin/s1" element={<Navigate to="/admin/staff?tab=s1" replace />} />
