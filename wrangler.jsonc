@@ -40,10 +40,16 @@
   //                        which the deploy workflow creates if it's missing.
   // The deploy token needs Zone > Workers Routes > Edit and Zone > DNS > Edit
   // on cadetcadre.com.
+  //   app.clubcadre.com   Custom Domain: the ClubCadre portal (src/clubcadre).
+  //                        clubcadre.com itself stays on the cadre-sites
+  //                        Worker (sites/). The token needs the same two
+  //                        permissions on clubcadre.com (it already has them
+  //                        for cadre-sites).
   // Keep the workers.dev address up for testing.
   "workers_dev": true,
   "routes": [
     { "pattern": "cadetcadre.com", "custom_domain": true },
+    { "pattern": "app.clubcadre.com", "custom_domain": true },
     { "pattern": "*.cadetcadre.com/*", "zone_name": "cadetcadre.com" }
   ],
   "vars": {

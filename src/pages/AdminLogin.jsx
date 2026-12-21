@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, ArrowLeft, UserPlus, Loader2, Smartphone, Building2, Fingerprint, MessageSquare } from 'lucide-react';
 import { Lockup } from '../platform/Brand';
+import { ClubLockup } from '../clubcadre/Brand';
+import { inClubCadre, CLUB_MARKETING_URL } from '../clubcadre/product';
 import AuthFooter from '../platform/AuthFooter';
 import '../platform/platform.css';
 import { trustDevice } from '../hooks/useIdleLogout';
@@ -80,8 +82,17 @@ const OtpBoxes = ({ value, onChange }) => {
   );
 };
 
+// The same page is ClubCadre's log in (/club/login): ClubCadre's logo and
+// links, and signing in opens the club portal (/club).
+async function landingAfterSignIn(userId, club) {
+  const dest = await destinationAfterSignIn(userId);
+  if (!club) return dest;
+  return dest === '/admin/signup' ? '/club/signup' : '/club';
+}
+
 const AdminLogin = () => {
   usePageMeta({ title: 'Log in' });
+  const [club] = useState(() => inClubCadre());
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -130,7 +141,7 @@ const AdminLogin = () => {
       // Clear any stale soft-lock so the dashboard doesn't immediately show
       // the lock screen after a fresh sign-in.
       sessionStorage.removeItem('sessionLocked');
-      navigate(await destinationAfterSignIn(currentUser.id), { replace: true });
+      navigate(await landingAfterSignIn(currentUser.id, club), { replace: true });
     })();
     return () => { alive = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -157,8 +168,8 @@ const AdminLogin = () => {
     sessionStorage.removeItem('sessionLocked');
     const provider = sessionStorage.getItem(OAUTH_PENDING_KEY);
     sessionStorage.removeItem(OAUTH_PENDING_KEY);
-    const dest = await destinationAfterSignIn(authUser.id);
-    if (dest !== '/admin/signup') {
+    const dest = await landingAfterSignIn(authUser.id, club);
+    if (dest !== '/admin/signup' && dest !== '/club/signup') {
       writeLog({
         type: 'auth', action: 'login',
         description: provider === 'google' ? 'Signed in to the admin portal with Google'
@@ -326,10 +337,12 @@ const AdminLogin = () => {
   return (
     <div className="cc cc-auth">
       <div className="cc-auth__inner">
-        <Link to="/" className="cc-auth__brand" aria-label="CadetCadre home"><Lockup size={34} /></Link>
+        {club
+          ? <a href={CLUB_MARKETING_URL} className="cc-auth__brand" aria-label="ClubCadre home"><ClubLockup size={34} /></a>
+          : <Link to="/" className="cc-auth__brand" aria-label="CadetCadre home"><Lockup size={34} /></Link>}
 
         <div className="cc-card cc-auth__card">
-          <p className="cc-eyebrow">CadetCadre portal</p>
+          <p className="cc-eyebrow">{club ? 'ClubCadre' : 'CadetCadre portal'}</p>
           <h1 className="cc-h2">Log in</h1>
 
           {error && <div className="cc-alert" role="alert">{error}</div>}
@@ -338,7 +351,7 @@ const AdminLogin = () => {
           {/* ── STEP 1: Email + password ─────────────────────────── */}
           {!mfaResolver && (
             <>
-              <OAuthButtons returnPath="/admin" onError={setError} />
+              <OAuthButtons returnPath={club ? '/club/login' : '/admin'} onError={setError} />
               <form onSubmit={handleLogin} className="cc-form">
                 <label className="cc-field">
                   <span>Email</span>
@@ -365,8 +378,12 @@ const AdminLogin = () => {
               </form>
 
               <div className="cc-auth__alt">
-                <Link to="/admin/signup" className="cc-link"><UserPlus size={16} /> Joining your unit? Create a cadet account</Link>
-                <Link to="/request" className="cc-link"><Building2 size={16} /> New school? Request your school</Link>
+                {club ? (
+                  <Link to="/club/signup" className="cc-link"><UserPlus size={16} /> New to ClubCadre? Create an account with your club's code</Link>
+                ) : (<>
+                  <Link to="/admin/signup" className="cc-link"><UserPlus size={16} /> Joining your unit? Create a cadet account</Link>
+                  <Link to="/request" className="cc-link"><Building2 size={16} /> New school? Request your school</Link>
+                </>)}
               </div>
             </>
           )}
@@ -471,7 +488,9 @@ const AdminLogin = () => {
           )}
         </div>
 
-        <p className="cc-auth__foot"><Link to="/" className="cc-link"><ArrowLeft size={14} /> Back to cadetcadre.com</Link></p>
+        <p className="cc-auth__foot">{club
+          ? <a href={CLUB_MARKETING_URL} className="cc-link"><ArrowLeft size={14} /> Back to clubcadre.com</a>
+          : <Link to="/" className="cc-link"><ArrowLeft size={14} /> Back to cadetcadre.com</Link>}</p>
       </div>
       <AuthFooter />
     </div>

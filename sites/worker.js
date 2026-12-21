@@ -29,6 +29,16 @@ export const HOSTS = {
 };
 const LOWER = { cadresystems: '#4A90D9', clubcadre: '#3FB68B' };
 
+// The ClubCadre portal (src/clubcadre in the cadetcadre-web Worker).
+export const CLUB_PORTAL = 'https://app.clubcadre.com';
+export function clubPortalPath(pathname) {
+  const p = pathname.replace(/\/+$/, '') || '/';
+  if (p === '/login' || p === '/signin' || p === '/sign-in') return '/club/login';
+  if (p === '/signup' || p === '/sign-up' || p === '/join') return '/club/signup';
+  if (p === '/club' || p.startsWith('/club/')) return p;
+  return null;
+}
+
 // Which site and mode a request gets.
 export function resolve(url, env) {
   const host = url.hostname.toLowerCase();
@@ -151,6 +161,10 @@ export default {
       const body = r.preview ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n';
       return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
     }
+    // clubcadre.com/login (and /signin, /signup, /club...) open the ClubCadre
+    // portal, which runs in the CadetCadre app at app.clubcadre.com.
+    const portal = r.site === 'clubcadre' ? clubPortalPath(url.pathname) : null;
+    if (portal) return Response.redirect(`${CLUB_PORTAL}${portal}`, 302);
     // Each site's own Terms and Privacy Policy (sites/legal/), shown on the
     // holding page and the full site alike. Preview hosts keep ?site= in links.
     const link = (p) => (r.preview && r.site === 'clubcadre' ? `${p}?site=clubcadre` : p);

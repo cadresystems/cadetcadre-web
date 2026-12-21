@@ -1,7 +1,7 @@
 // cadre-sites Worker: host routing, the holding/full flags, and the form
 // forwarding to CadetCadre's /api/contact.
 import { describe, it, expect, vi } from 'vitest';
-import worker, { resolve, toContact } from './worker.js';
+import worker, { resolve, toContact, clubPortalPath } from './worker.js';
 
 const HOLD = { CADRESYSTEMS_SITE: 'holding', CLUBCADRE_SITE: 'holding' };
 const get = (url, env = HOLD, init) => worker.fetch(new Request(url, init), env);
@@ -16,6 +16,26 @@ describe('resolve', () => {
   it('previews the full sites on other hosts', () => {
     expect(resolve(new URL('https://cadre-sites.x.workers.dev/'), HOLD)).toMatchObject({ site: 'cadresystems', mode: 'full', preview: true });
     expect(resolve(new URL('https://x.workers.dev/?site=clubcadre&mode=holding'), HOLD)).toMatchObject({ site: 'clubcadre', mode: 'holding' });
+  });
+});
+
+describe('ClubCadre portal links', () => {
+  it('maps sign-in paths to the portal', () => {
+    expect(clubPortalPath('/login')).toBe('/club/login');
+    expect(clubPortalPath('/signin/')).toBe('/club/login');
+    expect(clubPortalPath('/signup')).toBe('/club/signup');
+    expect(clubPortalPath('/club/abc')).toBe('/club/abc');
+    expect(clubPortalPath('/')).toBeNull();
+    expect(clubPortalPath('/pricing')).toBeNull();
+  });
+  it('redirects clubcadre.com/login to app.clubcadre.com', async () => {
+    const res = await get('https://clubcadre.com/login');
+    expect(res.status).toBe(302);
+    expect(res.headers.get('Location')).toBe('https://app.clubcadre.com/club/login');
+  });
+  it('leaves cadresystems.org/login alone', async () => {
+    const res = await get('https://cadresystems.org/login');
+    expect(res.headers.get('Location')).toBe('https://cadresystems.org/');
   });
 });
 
