@@ -78,7 +78,7 @@ const TotpEnroll = ({ onDone, onSkip, skipLabel = 'Skip for now' }) => {
     <form onSubmit={verify} className="space-y-4">
       {factor && (
         <>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs text-slate-400 font-medium text-center">
             1. Open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password) and scan this code.
           </p>
           <div className="bg-white rounded-2xl p-3 w-44 h-44 mx-auto">
@@ -87,12 +87,16 @@ const TotpEnroll = ({ onDone, onSkip, skipLabel = 'Skip for now' }) => {
           <button
             type="button"
             onClick={copySecret}
-            className="w-full text-[10px] font-bold text-slate-500 hover:text-yellow-500 transition-colors flex items-center justify-center gap-1.5 break-all"
+            className="w-full text-[10px] font-bold text-slate-500 hover:text-yellow-500 transition-colors flex flex-col items-center gap-1"
           >
-            {copied ? <Check size={10} /> : <Copy size={10} />}
-            Can't scan? Enter this key: <span className="font-mono text-slate-300">{factor.secret}</span>
+            {/* Label and key on their own lines, so the long key stays centered. */}
+            <span className="flex items-center gap-1.5">
+              {copied ? <Check size={10} /> : <Copy size={10} />}
+              {copied ? 'Key copied' : "Can't scan? Enter this key:"}
+            </span>
+            <span className="font-mono text-slate-300 break-all text-center">{factor.secret}</span>
           </button>
-          <p className="text-xs text-slate-400 font-medium">2. Enter the 6-digit code the app shows.</p>
+          <p className="text-xs text-slate-400 font-medium text-center">2. Enter the 6-digit code the app shows.</p>
           <SmoothInput
             type="text"
             inputMode="numeric"
@@ -101,7 +105,7 @@ const TotpEnroll = ({ onDone, onSkip, skipLabel = 'Skip for now' }) => {
             placeholder="000000"
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-2xl font-black text-white text-center tracking-[0.5em] focus:border-yellow-500 outline-none transition-all"
+            className="w-full bg-black/40 border border-white/10 rounded-xl py-3 pr-4 pl-[calc(1rem+0.5em)] text-2xl font-black text-white text-center tracking-[0.5em] focus:border-yellow-500 outline-none transition-all"
             autoFocus
           />
         </>
