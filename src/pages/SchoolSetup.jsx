@@ -3,7 +3,7 @@
 // The setup wizard a new school goes through before the rest of the portal
 // opens (see SetupGate in src/platform/PortalGate.jsx):
 //   1. School info   name, logo, color, description, contact details
-//   2. Units         JROTC companies (instructors) and clubs (school admins)
+//   2. Units         JROTC companies, or clubs for a school without JROTC
 //   3. Roles         Discord-style roles and permissions per organization
 //   4. Features      which portal features each organization uses
 //   5. Cadets        the unit access code cadets sign up with, and the link
@@ -14,7 +14,7 @@
 // CadetCadre admins run it for a school at /admin/platform/setup?school=<id>;
 // then the school's instructors land here once to look it over ("Set up by
 // CadetCadre") and can still change anything. See
-// 20261221040000_admin_runs_setup.sql.
+// 20261221041000_admin_runs_setup.sql.
 // See docs/SCHOOL_SETUP.md.
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -276,10 +276,11 @@ function Clubs({ orgs, adminSchool }) {
   );
 }
 
-// Organizations this person sets up: the JROTC program for instructors, the
-// clubs for school admins.
+// Organizations this setup covers: a JROTC unit's setup covers only the JROTC
+// program (clubs are set up by the school's admin, outside it); a clubs-only
+// school's setup covers its clubs.
 const mine = (orgs, status) => (orgs || []).filter(o => o.status === 'active' && (
-  o.template === 'jrotc' ? status.jrotc_lead : status.school_admin));
+  status.jrotc_lead ? o.template === 'jrotc' : o.template !== 'jrotc' && status.school_admin));
 
 function OrgPicker({ list, value, onChange }) {
   if (list.length < 2) return null;
@@ -506,9 +507,13 @@ export default function SchoolSetup() {
     } catch (e) { setErr(e.message); setBusy(false); }
   };
   const cur = STEPS[step];
+  // A JROTC unit's setup is about the unit only: clubs are set up separately
+  // by the school's admin, so they don't appear here.
+  const jrotc = !!status.jrotc_lead;
+  const stepLabel = (s) => (jrotc && s.key === 'info' ? 'Unit' : jrotc && s.key === 'units' ? 'Companies' : !jrotc && s.key === 'units' ? 'Clubs' : s.label);
   const header = {
-    info: ['Tell us about your school', 'This is what cadets, parents and visitors see. You can change it any time.'],
-    units: ['Companies and clubs', status.jrotc_lead ? 'Set up the companies in your battalion.' : 'Add the clubs at your school.'],
+    info: [jrotc ? 'Tell us about your unit' : 'Tell us about your school', 'This is what cadets, parents and visitors see. You can change it any time.'],
+    units: jrotc ? ['Companies', 'Set up the companies in your battalion.'] : ['Clubs', 'Add the clubs at your school.'],
     roles: ['Roles and permissions', 'These are the default roles. Keep them as they are, rename them, turn some off, or create your own. Pick a role to choose what it can do.'],
     features: ['Pick your features', 'Turn off anything you don\'t use. It disappears from the portal, and you can turn it back on later.'],
     join: ['How cadets join', status.jrotc_lead ? 'Cadets create their own accounts with your unit\'s access code, then you approve them.' : 'Club members join with each club\'s own code, set on the Clubs page.'],
@@ -522,7 +527,7 @@ export default function SchoolSetup() {
       <header className="sticky top-0 z-20 bg-white/90 dark:bg-[#0D1B2A]/95 backdrop-blur border-b border-slate-200 dark:border-[#1F3247]">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-4">
           <Lockup size={24} wordSize={18} />
-          <span className="hidden sm:block text-sm font-semibold text-slate-500 dark:text-[#8296AD]">School setup</span>
+          <span className="hidden sm:block text-sm font-semibold text-slate-500 dark:text-[#8296AD]">{jrotc ? 'Unit setup' : 'School setup'}</span>
           {asAdmin && <span className="hidden sm:block text-sm font-semibold text-[#C9A84C]">for {school.name}</span>}
           {asAdmin
             ? <Link to="/admin/platform" className="ml-auto text-sm font-semibold text-[#1B6CA8]">Back to the platform console</Link>
@@ -543,7 +548,7 @@ export default function SchoolSetup() {
                       ${state === 'done' ? 'bg-emerald-500 text-white' : state === 'now' ? 'bg-[#1B6CA8] text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-500'}`}>
                       {state === 'done' ? <Check size={14} /> : <Icon size={14} />}
                     </span>
-                    <span className={`hidden md:inline text-xs font-bold uppercase tracking-wider ${state === 'now' ? 'text-[#C9A84C]' : 'text-slate-500'}`}>{s.label}</span>
+                    <span className={`hidden md:inline text-xs font-bold uppercase tracking-wider ${state === 'now' ? 'text-[#C9A84C]' : 'text-slate-500'}`}>{stepLabel(s)}</span>
                   </button>
                 </li>
               </React.Fragment>
@@ -556,7 +561,7 @@ export default function SchoolSetup() {
         {asAdmin && (
           <div className={`${card} p-4 mb-6 border-[#C9A84C]/40`} role="note">
             <p className="text-sm text-slate-700 dark:text-slate-300">
-              You're setting up <b>{school.name}</b> for its instructors. Everything saves as you go. When you finish, their portal
+              You're setting up <b>{school.name}</b>{jrotc ? '\'s JROTC unit' : ''} for its instructors. Everything saves as you go. When you finish, their portal
               opens and they see this setup once, marked as done by CadetCadre, so they can look it over and change anything.
             </p>
           </div>
@@ -579,14 +584,8 @@ export default function SchoolSetup() {
 
         {cur.key === 'info' && <SchoolInfo school={school} adminSchool={adminSchool} registerSave={registerSave} onSaved={() => getCurrentSchool().then(setSchool)} />}
         {cur.key === 'units' && (
-          <div className="grid lg:grid-cols-2 gap-4 items-start">
-            {status.jrotc_lead && <Companies registerSave={registerSave} />}
-            {status.school_admin ? <Clubs orgs={orgs} adminSchool={adminSchool} /> : (
-              <div className={`${card} p-4`}>
-                <h3 className="font-bold">Clubs</h3>
-                <p className="text-sm text-slate-500">Clubs like NHS and Key Club are run by your school's admin (an activities director or assistant principal). Once CadetCadre adds them, they set up the clubs.</p>
-              </div>
-            )}
+          <div className="max-w-xl">
+            {jrotc ? <Companies registerSave={registerSave} /> : <Clubs orgs={orgs} adminSchool={adminSchool} />}
           </div>
         )}
         {cur.key === 'roles' && <Roles orgs={orgs} status={status} />}
