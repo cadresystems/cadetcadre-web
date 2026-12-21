@@ -17,7 +17,6 @@ import {
   Tag,
   Users2,
   Briefcase,
-  Globe,
   X,
   ChevronLeft,
   ChevronRight,
@@ -374,20 +373,20 @@ const AdminSidebar = ({
             <div className="h-8 cc-skeleton cc-skeleton--navy rounded-lg" />
             <div className="h-8 cc-skeleton cc-skeleton--navy rounded-lg" />
           </div>
-        ) : (isCommander || canSeePersonnel || canSeePublishing || can('post_announcements') || hasFullFundraiserAccess) && (
+        ) : (isCommander || canSeePersonnel || can('post_announcements') || hasFullFundraiserAccess) && (
           <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>
             {canSeePersonnel && !isS1S3Assistant && navLink('/admin/personnel', Users2, 'Personnel Hub')}
             {isCommander && (canSeeS1 || canSeeS2 || canSeeS3 || canSeeS4 || canSeeS5 || canSeeS6) && navLink('/admin/staff', Briefcase, 'Staff Shops')}
             {isCommander && on('events') && navLink('/admin/leadership-calendar', CalendarDays, 'Leadership Cal')}
             {hasFullFundraiserAccess && on('logistics') && navLink('/admin/fundraiser', Heart, 'Fundraiser')}
-            {canSeePublishing && navLink('/admin/publishing', Globe, 'Publishing Hub')}
             {on('announcements') && can('post_announcements') && userLevel < STAFF_LEVEL && userData?.company && navLink('/admin/announcements', Megaphone, 'Announcements')}
             {on('announcements') && can('post_announcements') && userLevel >= STAFF_LEVEL && navLink('/admin/announcements', Megaphone, 'Global Broadcast')}
           </div>
         )}
 
-        {/* School public site editor (instructors, S5, S6, and people they pick) */}
-        {!loading && canEditSite && (
+        {/* School Site: the public site editor plus Leadership, Documents,
+            Newsletters, Photos, Teams and Customization (was the Publishing Hub) */}
+        {!loading && (canEditSite || canSeePublishing) && (
           <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>
             {navLink('/admin/site', LayoutTemplate, 'School Site')}
           </div>
