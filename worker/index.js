@@ -24,6 +24,7 @@ import storageDelete from './api/storage-delete.js';
 import syncMeetingLogs from './api/sync-meeting-logs.js';
 import uniformFormWebhook from './api/uniform-form-webhook.js';
 import upload from './api/upload.js';
+import privateFile from './api/private-file.js';
 import verifyCaptcha from './api/verify-captcha.js';
 import contact from './api/contact.js';
 import schoolRequest from './api/school-request.js';
@@ -37,6 +38,7 @@ export const ROUTES = {
   'leadership-calendar.ics': leadershipCalendar,
   notify,
   'notify-security': notifySecurity,
+  'private-file': privateFile,
   'push-key': pushKey,
   'school-request': schoolRequest,
   'send-push': sendPush,

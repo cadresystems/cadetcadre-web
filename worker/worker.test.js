@@ -71,6 +71,12 @@ beforeEach(() => {
       return Response.json(NEEDS_TWO_STEP.has(JSON.parse(init.body).p_user));
     }
     // Real tokens, signed above, never need the admin fallback below it.
+    if (url.pathname === '/rest/v1/rpc/take_private_file_ticket') {
+      const { p_token } = JSON.parse(init.body);
+      const row = env.tickets?.[p_token];
+      if (env.tickets) delete env.tickets[p_token];
+      return Response.json(row ? [row] : []);
+    }
     if (url.pathname === '/rest/v1/rpc/api_rate_limit_hit') return Response.json([{ hits: 1, ttl: 60 }]);
     if (url.pathname === '/rest/v1/contact_messages' && init.method === 'POST') {
       env.contactRows = [...(env.contactRows || []), JSON.parse(init.body)];
@@ -176,5 +182,33 @@ describe('file helpers', () => {
     expect(env.contactRows).toHaveLength(1);
     expect(env.contactRows[0]).toMatchObject({ name: 'Pat', email: 'pat@b.co', topic: 'pricing' });
     expect((await call('/api/contact')).status).toBe(405);
+  });
+
+  it('stores private files under the uploader and opens them only with a one-time ticket', async () => {
+    const up = (kind, body, type, token = 'tok-cadet') => call(`/api/private-file?kind=${kind}`, {
+      method: 'PUT', body, headers: { Authorization: `Bearer ${TOKENS[token] || token}`, 'Content-Type': type, 'X-File-Name': 'My%20DD3200.pdf' },
+    });
+    expect((await up('dd3200', PDF, 'application/pdf', 'bad')).status).toBe(401);
+    expect((await up('secret', PDF, 'application/pdf')).status).toBe(400);
+    expect((await up('dd3200', PNG, 'application/pdf')).status).toBe(415);
+    const res = await up('dd3200', PDF, 'application/pdf');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.fileKey).toMatch(new RegExp(`^private/${USERS['tok-cadet'].id}/dd3200/[0-9a-f-]{36}\\.pdf$`));
+    expect(body.fileName).toBe('My DD3200.pdf');
+    expect(env.FILES.store.has(body.fileKey)).toBe(true);
+
+    // Never through /files/, signed or not.
+    expect((await call(`/files/${body.fileKey}`)).status).toBe(404);
+
+    const ticket = 'a'.repeat(64);
+    env.tickets = { [ticket]: { file_key: body.fileKey, file_name: 'My DD3200.pdf' } };
+    const got = await call(`/api/private-file?t=${ticket}`);
+    expect(got.status).toBe(200);
+    expect(got.headers.get('Content-Type')).toBe('application/pdf');
+    expect(got.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(got.headers.get('Content-Disposition')).toContain('inline');
+    expect((await call(`/api/private-file?t=${ticket}`)).status).toBe(404); // used up
+    expect((await call('/api/private-file?t=nope')).status).toBe(404);
   });
 });

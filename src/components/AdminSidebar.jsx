@@ -31,6 +31,7 @@ import {
   ShieldCheck,
   Wrench,
   UsersRound,
+  FileText,
 } from 'lucide-react';
 import { featureOn } from '../lib/permissions';
 import { usePerms } from '../lib/usePerms';
@@ -408,6 +409,7 @@ const AdminSidebar = ({
         {/* ── MY TOOLS ───────────────────────────────────────── */}
         <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? '' : 'space-y-0.5'}`}>
           {userLevel >= 95 && navLink('/admin/plc', UsersRound, 'My PLC')}
+          {userLevel >= 95 && navLink('/admin/dd3200', FileText, 'My DD 3200')}
           {on('boards') && navLink('/admin/scholarships', GraduationCap, 'Scholarships')}
           {on('teams') && can('manage_teams') && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
         </div>

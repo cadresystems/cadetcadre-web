@@ -7,7 +7,7 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
-  Menu, X, ChevronLeft, ChevronRight, LayoutDashboard, UsersRound, Network, School, Power, Building2,
+  Menu, X, ChevronLeft, ChevronRight, LayoutDashboard, UsersRound, Network, School, Power, Building2, FileText,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -30,6 +30,7 @@ const DRAWER_QUERY = '(max-width: 1023.98px)';
 const DISTRICT_NAV = [
   { to: '/admin/district', icon: LayoutDashboard, label: 'Overview', end: true },
   { to: '/admin/district/plcs', icon: UsersRound, label: 'PLCs' },
+  { to: '/admin/district/dd3200', icon: FileText, label: 'DD 3200' },
 ];
 
 function useIsDrawer() {

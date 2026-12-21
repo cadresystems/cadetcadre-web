@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, School, GraduationCap, UsersRound, ShieldCheck, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, School, GraduationCap, UsersRound, ShieldCheck, ChevronRight, FileText } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { must } from '../lib/db';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -58,6 +58,15 @@ export default function DistrictHome() {
           <span className="min-w-0 flex-1">
             <span className="block font-bold text-slate-900 dark:text-white">PLCs</span>
             <span className={`block ${muted}`}>Groups of instructors from different schools, their leaders, attendance and notes.</span>
+          </span>
+          <ChevronRight size={18} className="text-slate-300 group-hover:text-[#1B6CA8]" />
+        </Link>
+
+        <Link to="/admin/district/dd3200" className={`${card} group flex items-center gap-4 hover:border-[#1B6CA8]/40 transition-colors`}>
+          <FileText size={28} className="text-[#1B6CA8] shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-slate-900 dark:text-white">DD 3200</span>
+            <span className={`block ${muted}`}>Each instructor's DD 3200, and who hasn't uploaded one.</span>
           </span>
           <ChevronRight size={18} className="text-slate-300 group-hover:text-[#1B6CA8]" />
         </Link>
