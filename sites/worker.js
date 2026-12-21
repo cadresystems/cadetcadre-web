@@ -21,6 +21,7 @@ import { favicon } from './lib/brand.js';
 import { holdingPage } from './pages/holding.js';
 import { cadreSystemsPage } from './pages/cadresystems.js';
 import { clubCadrePage } from './pages/clubcadre.js';
+import { legalPage } from './lib/legal.js';
 
 export const HOSTS = {
   'cadresystems.org': 'cadresystems',
@@ -150,6 +151,14 @@ export default {
       const body = r.preview ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n';
       return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
     }
+    // Each site's own Terms and Privacy Policy (sites/legal/), shown on the
+    // holding page and the full site alike. Preview hosts keep ?site= in links.
+    const link = (p) => (r.preview && r.site === 'clubcadre' ? `${p}?site=clubcadre` : p);
+    const legal = url.pathname.replace(/\/+$/, '');
+    if (legal === '/terms' || legal === '/privacy') {
+      const n = nonce();
+      return html(legalPage(r.site, legal.slice(1), { nonce: n, noindex: r.preview, link }), n, r.preview);
+    }
     if (url.pathname !== '/' && url.pathname !== '/index.html') {
       // One-page sites: send stray paths home (keeps preview params).
       return Response.redirect(`${url.origin}/${url.search}`, 302);
@@ -157,7 +166,7 @@ export default {
 
     const n = nonce();
     const turnstileKey = env.TURNSTILE_SITE_KEY || '';
-    const opts = { nonce: n, noindex: r.preview, turnstileKey };
+    const opts = { nonce: n, noindex: r.preview, turnstileKey, link };
     let body;
     if (r.mode === 'holding') body = holdingPage(r.site, opts);
     else if (r.site === 'clubcadre') body = clubCadrePage(opts);

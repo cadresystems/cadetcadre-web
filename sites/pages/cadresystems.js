@@ -48,7 +48,7 @@ const CSS = `
 .contact .ways small{display:block;color:var(--ink-muted);font-size:13.5px}
 `;
 
-export function cadreSystemsPage({ nonce, noindex, turnstileKey }) {
+export function cadreSystemsPage({ nonce, noindex, turnstileKey, link = (p) => p }) {
   const wordmark = 'Cadre <b>Systems</b>';
   const body = `
 <div id="top"></div>
@@ -133,7 +133,7 @@ ${footer({
     blurb: 'Software that runs student organizations. Home of CadetCadre, built for JROTC. ClubCadre, for every club, is coming in 2027.',
     columns: [
       ['Products', [['https://cadetcadre.com', 'CadetCadre'], ['https://clubcadre.com', 'ClubCadre']]],
-      ['Company', [['#about', 'About'], ['#contact', 'Contact'], ['https://cadetcadre.com/privacy', 'Privacy'], ['https://cadetcadre.com/terms', 'Terms']]],
+      ['Company', [['#about', 'About'], ['#contact', 'Contact'], [link('/privacy'), 'Privacy'], [link('/terms'), 'Terms']]],
     ],
   })}
 ${scripts({ nonce, turnstileKey })}`;
