@@ -126,3 +126,11 @@ school's instructors land on `/admin/setup` once with a "Set up by CadetCadre"
 banner and a **Looks good, go to the portal** button; they can change any step.
 Schools that finish setup themselves are marked reviewed at once. Migration:
 `20261221041000_admin_runs_setup.sql`.
+
+## District Army Instructors are not a school role
+
+DAIs work above the schools, in the district portal (`/admin/district`), so a
+school's JROTC program has no "District Army Instructor (DAI)" role and it
+isn't offered at sign-up or on the Users page
+(`20261221060000_dai_not_a_school_role.sql`). An account that already holds
+it keeps working and its school keeps the role until that account changes.

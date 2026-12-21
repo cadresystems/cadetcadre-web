@@ -72,7 +72,8 @@ do $$
 declare
   r record; i int := 0; uid uuid;
 begin
-  for r in select role from public.roles loop
+  -- DAI isn't a school role (20261221060000_dai_not_a_school_role.sql).
+  for r in select role from public.roles where role <> 'district_army_instructor' loop
     i := i + 1;
     uid := ('00000000-0000-0000-0000-1' || lpad(i::text, 11, '0'))::uuid;
     perform t.user(uid, 'a0000000-0000-0000-0000-000000000000', r.role);

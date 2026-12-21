@@ -114,10 +114,11 @@ export const MILITARY_RANKS = [
   '2LT', '1LT', 'CPT', 'MAJ', 'LTC', 'COL',
 ];
 
+// District Army Instructors aren't a school position: they work in the
+// district portal (/admin/district), so they aren't offered at sign-up.
 export const INSTRUCTOR_POSITIONS = [
   'Army Instructor',
   'Senior Army Instructor',
-  'District Army Instructor',
 ];
 
 export const INSTRUCTOR_ROLE_MAP = {
