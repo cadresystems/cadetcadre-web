@@ -33,6 +33,7 @@ import {
   FileText,
   BadgeCheck,
   ClipboardCheck,
+  ScrollText,
 } from 'lucide-react';
 import { featureOn } from '../lib/permissions';
 import { usePerms } from '../lib/usePerms';
@@ -163,6 +164,12 @@ const AdminSidebar = ({
   // The Army annual compliance checklist is for Army units only.
   const [army, setArmy] = useState(false);
   useEffect(() => { getCurrentSchool().then((s) => setArmy(s?.branch === 'army')); }, [user?.id]);
+  // District policy letters and MOIs: shown when the district shared any.
+  const [districtDocs, setDistrictDocs] = useState(0);
+  useEffect(() => {
+    if (!user?.id) return;
+    supabase.rpc('my_district_doc_count').then(({ data }) => setDistrictDocs(data || 0));
+  }, [user?.id]);
   const canEditSite = useCanEditSite(user, can('edit_website'));
   const isCommander    = userLevel >= COMMAND_LEVEL;
   const isS1S3Assistant = role === 'company_s1_assistant' || role === 'company_s3_assistant';
@@ -402,6 +409,7 @@ const AdminSidebar = ({
           {userLevel >= 95 && navLink('/admin/dd3200', FileText, 'My DD 3200')}
           {userLevel >= 95 && navLink('/admin/certifications', BadgeCheck, 'My Certifications')}
           {army && can('work_compliance') && navLink('/admin/compliance', ClipboardCheck, 'Compliance Checklist')}
+          {districtDocs > 0 && navLink('/admin/policies', ScrollText, 'District Policies')}
           {on('boards') && navLink('/admin/scholarships', GraduationCap, 'Scholarships')}
           {on('teams') && can('manage_teams') && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
         </div>

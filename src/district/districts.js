@@ -113,3 +113,13 @@ export function groupItems(items = []) {
 export const canTick = (item, viewer) => item.checked_by === 'either' || item.checked_by === viewer;
 
 export const percent = (done, total) => (total ? Math.round((done / total) * 100) : 0);
+
+// Policy letters and MOIs (part 5).
+export const DOC_KINDS = { policy_letter: 'Policy letter', moi: 'MOI' };
+export const DOC_VISIBILITY = {
+  everyone: { label: 'Everyone', short: 'Everyone', help: 'Cadets and instructors' },
+  instructors: { label: 'Instructors only', short: 'Instructors', help: 'SAI and AI' },
+  sai: { label: 'SAI only', short: 'SAI only', help: 'The Senior Army Instructor' },
+};
+// "PL #4: Uniform wear", or the title alone.
+export const docLabel = (d) => (d.number ? `${d.number}: ${d.title}` : d.title);

@@ -216,6 +216,11 @@ describe('file helpers', () => {
     expect((await up('dd3200', PDF, 'application/pdf', 'bad')).status).toBe(401);
     expect((await up('secret', PDF, 'application/pdf')).status).toBe(400);
     expect((await up('dd3200', PNG, 'application/pdf')).status).toBe(415);
+    // District documents are PDF only.
+    const img = await up('district_doc', PNG, 'image/png');
+    expect(img.status).toBe(415);
+    expect((await img.json()).error).toBe('Upload a PDF.');
+    expect((await up('district_doc', PDF, 'application/pdf')).status).toBe(200);
     const res = await up('dd3200', PDF, 'application/pdf');
     expect(res.status).toBe(200);
     const body = await res.json();

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { districtsOf, pickDistrict, nextGroupName, attendanceSummary, roleName, certStatus, certStatusText,
-  schoolYearOf, schoolYearLabel, groupItems, canTick, percent } from './districts';
+  schoolYearOf, schoolYearLabel, groupItems, canTick, percent, docLabel } from './districts';
 
 describe('district portal helpers', () => {
   const rows = [
@@ -88,5 +88,12 @@ describe('compliance checklist helpers', () => {
     expect(canTick({ checked_by: 'either' }, 'unit')).toBe(true);
     expect(percent(1, 3)).toBe(33);
     expect(percent(0, 0)).toBe(0);
+  });
+});
+
+describe('district documents', () => {
+  it('labels a document with its number when it has one', () => {
+    expect(docLabel({ number: 'PL #4', title: 'Uniform wear' })).toBe('PL #4: Uniform wear');
+    expect(docLabel({ number: null, title: 'Instructor evaluations' })).toBe('Instructor evaluations');
   });
 });
