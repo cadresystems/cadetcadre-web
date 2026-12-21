@@ -8,6 +8,7 @@ import { Lockup } from '../Brand';
 import '../platform.css';
 import { LEVELS, rankOf } from '../networkLevels';
 import { useUndoableDelete } from '../../contexts/UndoContext';
+import { districtsOf } from '../../district/districts';
 
 // Dashboard for people above the school: JROTC brigades / regions, national
 // organizations (honor society offices) and districts. Works for accounts with
@@ -80,6 +81,7 @@ export default function NetworkDashboard() {
         <div className="cc-wrap cc-nav__row">
           <Link to="/" aria-label="CadetCadre home"><Lockup /></Link>
           <div style={{ display: 'flex', gap: 8 }}>
+            {districtsOf(networks || []).length > 0 && <Link to="/admin/district" className="cc-btn cc-btn--primary cc-btn--sm">District portal</Link>}
             {isPlatform && <Link to="/admin/platform" className="cc-btn cc-btn--ghost cc-btn--sm">Platform console</Link>}
             {userData
               ? <Link to="/admin/my" className="cc-btn cc-btn--ghost cc-btn--sm">My school portal</Link>
