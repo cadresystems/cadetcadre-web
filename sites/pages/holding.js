@@ -66,7 +66,7 @@ footer a:hover{color:#fff}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 `;
 
-export function holdingPage(site, { nonce, noindex }) {
+export function holdingPage(site, { nonce, noindex, link = (p) => p }) {
   const s = SITES[site];
   const year = new Date().getUTCFullYear();
   const body = `
@@ -85,7 +85,7 @@ ${mark(s.lower, 560).replace('class="mark"', 'class="ghost"')}
 </div></div></main>
 <footer><div class="wrap">
   <span>© ${year} ${esc(s.footer)}</span>
-  <span><a href="https://cadetcadre.com/privacy">Privacy</a> · <a href="https://cadetcadre.com/terms">Terms</a></span>
+  <span><a href="${link('/privacy')}">Privacy</a> · <a href="${link('/terms')}">Terms</a></span>
 </div></footer>`;
   return page({
     title: s.title, description: s.description, canonical: s.canonical, nonce, noindex,
