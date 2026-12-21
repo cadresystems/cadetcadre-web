@@ -28,6 +28,9 @@ const TOKENS = {};
 for (const [name, u] of Object.entries(USERS)) TOKENS[name] = await signToken(u.id);
 TOKENS['tok-staff-aal1'] = await signToken(USERS['tok-staff'].id, 'aal1');
 USERS['tok-staff-aal1'] = USERS['tok-staff'];
+TOKENS['tok-cadet-aal1'] = await signToken(USERS['tok-cadet'].id, 'aal1');
+// Accounts that need two-step (app.two_step_required_of): staff here.
+const NEEDS_TWO_STEP = new Set([USERS['tok-staff'].id]);
 
 function fakeBucket() {
   const store = new Map();
@@ -64,6 +67,9 @@ beforeEach(() => {
       const u = Object.values(USERS).find((x) => x.id === id);
       return Response.json(u ? { user_id: u.id, school_id: SCHOOL, role: u.role, approved: u.approved, suspended: false } : null);
     }
+    if (url.pathname === '/rest/v1/rpc/two_step_required_of') {
+      return Response.json(NEEDS_TWO_STEP.has(JSON.parse(init.body).p_user));
+    }
     // Real tokens, signed above, never need the admin fallback below it.
     if (url.pathname === '/rest/v1/rpc/api_rate_limit_hit') return Response.json([{ hits: 1, ttl: 60 }]);
     if (url.pathname === '/rest/v1/contact_messages' && init.method === 'POST') {
@@ -90,6 +96,14 @@ describe('worker', () => {
   it('requires sign-in and approval to upload', async () => {
     expect((await put('s2-inspections/1_a.png', PNG, 'image/png', 'bad')).status).toBe(401);
     expect((await put('s2-inspections/1_a.png', PNG, 'image/png', 'tok-pending')).status).toBe(403);
+  });
+
+  it('refuses accounts that need two-step until the session passed it', async () => {
+    const res = await put(`${SCHOOL}/x/a.png`, PNG, 'image/png', 'tok-staff-aal1');
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe('Two-step verification setup required');
+    // A plain cadet doesn't need it, so a password-only session still works.
+    expect((await put(`${SCHOOL}/x/b.png`, PNG, 'image/png', 'tok-cadet-aal1')).status).not.toBe(403);
   });
 
   it('checks folder, type and contents', async () => {

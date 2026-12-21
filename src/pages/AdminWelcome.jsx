@@ -37,7 +37,7 @@ const StepPip = ({ number, active, done, label }) => (
 // Main component
 // ─────────────────────────────────────────────
 const AdminWelcome = () => {
-  const { user, userData, role } = useAuth();
+  const { user, userData, role, twoStepRequired } = useAuth();
   const navigate = useNavigate();
 
   // 'loading' | 'tos' | 'mfa' | 'completing'
@@ -49,7 +49,9 @@ const AdminWelcome = () => {
   const [tosError,  setTosError]  = useState('');
 
   const userLevel = ROLE_HIERARCHY[role] || 0;
-  const mfaMandatory = userLevel >= STAFF_LEVEL;
+  // Accounts that can see other people's information can't skip it (they're
+  // normally sent to src/pages/TwoStepRequired.jsx before they get here).
+  const mfaMandatory = twoStepRequired || userLevel >= STAFF_LEVEL;
   // Staff (70+) set up text message codes first when they're switched on;
   // the authenticator app stays one tap away.
   const smsOffered = mfaMandatory && SMS_2FA_ON;

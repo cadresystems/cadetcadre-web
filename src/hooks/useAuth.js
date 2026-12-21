@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase, profileToUserData, toAppUser } from '../lib/supabase';
+import { isTwoStepSetupError } from '../lib/twoStepLock';
 
 // The session's assurance level from its access token ('aal1' or 'aal2').
 export function sessionAal(session) {
@@ -13,12 +14,19 @@ export function sessionAal(session) {
 
 // One auth subscription for the whole app (shared through AuthContext).
 // Returns the same { user, role, userData, loading } shape the pages used
-// with Firebase, backed by Supabase Auth and the caller's profiles row.
+// with Firebase, backed by Supabase Auth and the caller's profiles row, plus:
+//   twoStepLocked    the account needs two-step and hasn't set it up: the
+//                    database refuses everything, so App shows only the
+//                    setup page (src/pages/TwoStepRequired.jsx)
+//   twoStepRequired  the account needs two-step (it may not remove its last
+//                    method); known once signed in, or from the lock
 export const useAuthInternal = () => {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [twoStepLocked, setTwoStepLocked] = useState(false);
+  const [twoStepRequired, setTwoStepRequired] = useState(false);
 
   useEffect(() => {
     let channel = null;
@@ -66,9 +74,23 @@ export const useAuthInternal = () => {
       const { data, error } = await supabase
         .from('profiles').select('*').eq('user_id', authUser.id).maybeSingle();
       if (currentKey !== key) return; // signed out, switched or stepped up meanwhile
+      // Needs two-step and hasn't set it up: nothing else will load, so
+      // hand over to the setup page. Setting it up turns the session aal2,
+      // which runs this again.
+      if (isTwoStepSetupError(error)) {
+        setTwoStepLocked(true);
+        setTwoStepRequired(true);
+        applyProfile(null);
+        setLoading(false);
+        return;
+      }
       if (error) console.warn('Profile load failed:', error.message);
+      setTwoStepLocked(false);
       applyProfile(data);
       setLoading(false);
+      supabase.rpc('my_two_step_required').then(({ data: req }) => {
+        if (currentKey === key) setTwoStepRequired(req === true);
+      });
 
       // Live updates: approval, role changes and suspension apply without a reload.
       channel = supabase
@@ -84,6 +106,8 @@ export const useAuthInternal = () => {
       if (!authUser) {
         if (channel) { supabase.removeChannel(channel); channel = null; }
         currentKey = null;
+        setTwoStepLocked(false);
+        setTwoStepRequired(false);
         setUser(null);
         setRole(null);
         setUserData(null);
@@ -107,5 +131,5 @@ export const useAuthInternal = () => {
     };
   }, []);
 
-  return { user, role, userData, loading };
+  return { user, role, userData, loading, twoStepLocked, twoStepRequired };
 };

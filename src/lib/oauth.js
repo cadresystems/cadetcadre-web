@@ -15,6 +15,7 @@
 
 import { supabase } from './supabase';
 import { authRedirectUrl } from './site';
+import { isTwoStepSetupError } from './twoStepLock';
 
 export const PROVIDERS = {
   google: { label: 'Google' },
@@ -80,8 +81,11 @@ export function oauthErrorMessage(code, desc = '') {
 // network or the platform, otherwise the sign-up page to finish their account
 // (someone new who just signed in with Google or Microsoft).
 export async function destinationAfterSignIn(userId) {
-  const { data: prof } = await supabase.from('profiles').select('user_id').eq('user_id', userId).maybeSingle();
-  if (prof) return '/admin/dashboard';
+  const { data: prof, error } = await supabase.from('profiles').select('user_id').eq('user_id', userId).maybeSingle();
+  // Locked until two-step is set up: the database answers nothing, and App
+  // shows the setup page on any portal page. After setup, the portal home
+  // sends each kind of account to its own place.
+  if (prof || isTwoStepSetupError(error)) return '/admin/dashboard';
   const [n, p] = await Promise.all([supabase.rpc('my_networks'), supabase.rpc('is_platform_admin')]);
   if ((n.data || []).length > 0 || p.data) return '/admin/network';
   return '/admin/signup';

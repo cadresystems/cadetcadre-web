@@ -2,7 +2,7 @@ import React, { useEffect, useEffectEvent, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { useIdleLogout } from './hooks/useIdleLogout';
-import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL, ADMIN_LEVEL } from './constants';
+import { ROLE_HIERARCHY, COMMAND_LEVEL, ADMIN_LEVEL } from './constants';
 import { canAccessRoute } from './lib/authz';
 import { usePerms } from './lib/usePerms';
 import { PERSONNEL_PERMS, PUBLISHING_PERMS } from './lib/hubPerms';
@@ -48,6 +48,7 @@ const AdminCompanies = lazy(() => import('./pages/AdminCompanies'));
 const AdminPhotos = lazy(() => import('./pages/AdminPhotos'));
 const MyProfile = lazy(() => import('./pages/MyProfile'));
 const AdminWelcome = lazy(() => import('./pages/AdminWelcome'));
+const TwoStepRequired = lazy(() => import('./pages/TwoStepRequired'));
 const SchoolSetup = lazy(() => import('./pages/SchoolSetup'));
 const AdminRoles = lazy(() => import('./pages/AdminRoles'));
 const AdminNewsletters = lazy(() => import('./pages/AdminNewsletters'));
@@ -204,28 +205,13 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm,
     return <Navigate to="/admin/my" replace />;
   }
 
-  // Legacy MFA gate: applies to staff-level accounts that existed before the
-  // onboarding wizard was introduced (no onboardingComplete field). New accounts
-  // handle 2FA through the welcome wizard above and won't hit this.
-  if (
-    userLevel >= STAFF_LEVEL &&
-    userData?.onboardingComplete !== false &&
-    location.pathname !== '/admin/profile' &&
-    !(user?.factors || []).some(f => f.status === 'verified')
-  ) {
-    return <Navigate to="/admin/profile?mfa=required" replace />;
-  }
+  // Two-step verification: accounts that need it and haven't set it up
+  // never get here (AppContent shows src/pages/TwoStepRequired.jsx).
 
   return children;
   })();
 
-  // Staff and instructors only get their powers after two-step (the database
-  // treats them as a basic member until then), so a new school's instructor
-  // who signs in before setting it up is sent to set it up, not to a notice.
-  const needsTwoStep = (ROLE_HIERARCHY[role] || 0) >= STAFF_LEVEL &&
-    !(user?.factors || []).some(f => f.status === 'verified');
-
-  return <SchoolStatusGate needsTwoStep={needsTwoStep}>{gated}</SchoolStatusGate>;
+  return <SchoolStatusGate>{gated}</SchoolStatusGate>;
 };
 
 // Where sign-in lands: the home page of the organization picked last
@@ -244,8 +230,12 @@ const ToPlatformPage = ({ path }) => {
   return null;
 };
 
+// Portal pages an account locked by two-step can still open: the log in page
+// and the password page. Everything else shows the setup page instead.
+const TWO_STEP_OPEN_PATHS = new Set(['/admin', '/admin/set-password']);
+
 const AppContent = () => {
-  const { user, loading } = useAuth();
+  const { user, loading, twoStepLocked } = useAuth();
   const location = useLocation();
   // Pass uid so the hook can check the trusted-device token for this user.
   useIdleLogout(!!user, user?.uid);
@@ -323,6 +313,18 @@ const AppContent = () => {
   if (loading) return (
     <PageLoader />
   );
+
+  // Anyone who can see other people's information must set up two-step
+  // verification first, with no skip: until then the database refuses all
+  // of their data, so every portal page (school, club, network, platform
+  // admin) shows only the setup page.
+  if (twoStepLocked && !TWO_STEP_OPEN_PATHS.has(location.pathname)) {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <TwoStepRequired />
+      </Suspense>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-screen">
