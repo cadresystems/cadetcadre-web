@@ -58,7 +58,7 @@ export default function NetworksPanel({ onChange }) {
     if (error) { setMsg(error.message); setBusy(false); return; }
     if (form.email.trim()) {
       const r = await supabase.rpc('network_add_member', { p_network: id, p_email: form.email.trim(), p_role: 'network_admin' });
-      if (r.error) setMsg(`Created, but the admin wasn't added: ${r.error.message}`);
+      if (r.error) setMsg(`Created, but the commander wasn't added: ${r.error.message}`);
     }
     if (!form.email.trim()) setMsg(`${form.name.trim()} added. Pick it under "Part of" when you set up a school.`);
     setForm(f => ({ ...f, name: '', email: '' }));
@@ -74,7 +74,7 @@ export default function NetworksPanel({ onChange }) {
     const { error } = await supabase.rpc('network_add_member', { p_network: n.id, p_email: email, p_role: 'network_admin' });
     setAdding(a => (error
       ? { ...a, busy: false, msg: error.message }
-      : { id: n.id, email: '', busy: false, msg: `${email} is now an admin of ${n.name}.`, ok: true }));
+      : { id: n.id, email: '', busy: false, msg: `${email} is now a commander of ${n.name}.`, ok: true }));
   };
 
   const move = async (n, parent) => {
@@ -143,7 +143,7 @@ export default function NetworksPanel({ onChange }) {
               </select></span>
             </label>
           )}
-          <label className="cc-field"><span>First admin's email <small>(optional)</small></span>
+          <label className="cc-field"><span>Commander's email <small>(optional)</small></span>
             <span className="cc-input"><input type="email" value={form.email} onChange={e => set('email', e.target.value)} /></span>
           </label>
         </div>
@@ -169,7 +169,7 @@ export default function NetworksPanel({ onChange }) {
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" aria-expanded={adding?.id === n.id}
-                  onClick={() => setAdding(a => (a?.id === n.id ? null : { id: n.id, email: '', msg: '' }))}>Add admin</button>
+                  onClick={() => setAdding(a => (a?.id === n.id ? null : { id: n.id, email: '', msg: '' }))}>Add commander</button>
                 <Link to={`/admin/network?n=${n.id}`} className="cc-btn cc-btn--ghost cc-btn--sm">Dashboard</Link>
                 {!hasChildren.has(n.id) && (
                   <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" aria-label={`Delete ${n.name}`} onClick={() => removeNetwork(n)}>
@@ -190,7 +190,7 @@ export default function NetworksPanel({ onChange }) {
             {adding?.id === n.id && (
               <form className="cc-addadmin" onSubmit={(e) => { e.preventDefault(); addAdmin(n); }}>
                 <label className="cc-field">
-                  <span>Admin's email <small>(they need a CadetCadre account)</small></span>
+                  <span>Commander's email <small>(they need a CadetCadre account)</small></span>
                   <span className="cc-input">
                     <input type="email" autoFocus value={adding.email} placeholder="name@example.org"
                       onChange={e => setAdding(a => ({ ...a, email: e.target.value, msg: '' }))} />

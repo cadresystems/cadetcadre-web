@@ -44,7 +44,7 @@ insert into public.attendance (school_id, organization_id, title, date, records)
   ('a0000000-0000-0000-0000-000000000000', current_setting('t.jrotc_a')::uuid, 'Drill', current_date,
    '{"x1": "present", "x2": "present", "x3": "late", "x4": "unexcused"}');
 
--- People with no school: brigade admin, brigade viewer, national admin; platform admin.
+-- People with no school: brigade commander, brigade staff, national admin; platform admin.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000e001', 'brigade.admin@example.org'),
   ('00000000-0000-0000-0000-00000000e002', 'brigade.viewer@example.org'),
@@ -70,12 +70,12 @@ select set_config('t.national', public.create_network('national_org', 'National 
 select set_config('t.state', public.create_network('national_org', 'NHS Florida', null, current_setting('t.national')::uuid)::text, false);
 select public.network_add_member(current_setting('t.brigade')::uuid, 'Brigade.Admin@example.org', 'network_admin');
 select public.network_add_member(current_setting('t.national')::uuid, 'national.admin@example.org', 'network_admin');
-select public.network_add_member(current_setting('t.state')::uuid, 'state.viewer@example.org', 'network_viewer');
+select public.network_add_member(current_setting('t.state')::uuid, 'state.viewer@example.org', 'network_staff');
 select t.fails($$ select public.network_add_member(current_setting('t.brigade')::uuid, 'nobody@example.org') $$, 'adding an unknown email fails');
 
 -- ── Network admin sets up ──────────────────────────────────────────────────
 select t.as('00000000-0000-0000-0000-00000000e001');
-select public.network_add_member(current_setting('t.brigade')::uuid, 'brigade.viewer@example.org', 'network_viewer');
+select public.network_add_member(current_setting('t.brigade')::uuid, 'brigade.viewer@example.org', 'network_staff');
 select public.set_network_join_code(current_setting('t.brigade')::uuid, 'BRIGADE-6-2027');
 select t.ok(public.network_has_join_code(current_setting('t.brigade')::uuid), 'brigade admin set a join code');
 select t.fails($$ select public.set_network_join_code(current_setting('t.national')::uuid, 'HIJACK-CODE') $$, 'brigade admin cannot touch another network');
@@ -84,8 +84,8 @@ select t.ok((select count(*) from public.network_people(current_setting('t.natio
 select t.ok((select count(*) from public.my_networks()) = 1, 'my_networks lists one network');
 
 select t.as('00000000-0000-0000-0000-00000000e002');
-select t.fails($$ select public.set_network_join_code(current_setting('t.brigade')::uuid, 'VIEWER-CODE-1') $$, 'viewers cannot set the code');
-select t.ok(not public.network_has_join_code(current_setting('t.brigade')::uuid), 'viewers are not told about the code');
+select t.fails($$ select public.set_network_join_code(current_setting('t.brigade')::uuid, 'VIEWER-CODE-1') $$, 'staff cannot set the code');
+select t.ok(not public.network_has_join_code(current_setting('t.brigade')::uuid), 'staff are not told about the code');
 
 select t.as('00000000-0000-0000-0000-00000000e003');
 select public.set_network_join_code(current_setting('t.national')::uuid, 'NHS-NATIONAL-1');
@@ -117,8 +117,8 @@ select t.as('00000000-0000-0000-0000-00000000b001');
 select set_config('t.link_b', public.request_network_link(current_setting('t.jrotc_b')::uuid, 'BRIGADE-6-2027')::text, false);
 
 -- ── Approval ───────────────────────────────────────────────────────────────
-select t.as('00000000-0000-0000-0000-00000000e002');  -- viewer
-select t.fails($$ select public.decide_network_link(current_setting('t.link_a')::uuid, true) $$, 'viewers cannot approve');
+select t.as('00000000-0000-0000-0000-00000000e002');  -- staff
+select t.fails($$ select public.network_add_member(current_setting('t.brigade')::uuid, 'state.viewer@example.org') $$, 'staff cannot add people');
 select t.ok((select count(*) from public.network_rollup(current_setting('t.brigade')::uuid)) = 0, 'nothing shows before approval');
 
 select t.as('00000000-0000-0000-0000-00000000e001');
@@ -150,7 +150,7 @@ select t.fails($$ select public.set_network_share_level(current_setting('t.link_
 select t.as('00000000-0000-0000-0000-00000000a001');
 select public.set_network_share_level(current_setting('t.link_a')::uuid, 'roster');
 
-select t.as('00000000-0000-0000-0000-00000000e002');  -- viewer can read the roster now
+select t.as('00000000-0000-0000-0000-00000000e002');  -- staff can read the roster now
 select t.ok((select count(*) from public.network_roster(current_setting('t.link_a')::uuid)) = 13, 'roster lists 13 cadets once shared');
 select t.ok((select hours_year from public.network_roster(current_setting('t.link_a')::uuid)
              where full_name like 'CADET 0000%' order by hours_year desc limit 1) = 5, 'roster shows approved hours only');
