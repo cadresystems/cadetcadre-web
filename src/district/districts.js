@@ -53,3 +53,31 @@ export function attendanceSummary(people = [], marks = {}) {
   }
   return out;
 }
+
+// Instructor certifications (part 3). goodTeacher is Army-only.
+export const CERT_TYPES = [
+  { key: 'first_aid', label: 'First Aid / CPR / AED', armyOnly: false },
+  { key: 'good_teacher', label: 'Good Teacher Certificate', armyOnly: true },
+];
+
+const dayNumber = (d) => Math.floor(Date.parse(`${String(d).slice(0, 10)}T00:00:00Z`) / 86400000);
+// Today as YYYY-MM-DD in the viewer's own time zone.
+export const localToday = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+// Where a certificate stands: missing, expired, soon (within 90 days, the
+// window the reminder emails start in) or ok, with the days left.
+export function certStatus(expiresOn, today = localToday()) {
+  if (!expiresOn) return { state: 'missing', days: null };
+  const days = dayNumber(expiresOn) - dayNumber(today);
+  if (days < 0) return { state: 'expired', days };
+  return { state: days <= 90 ? 'soon' : 'ok', days };
+}
+
+// "Expires in 12 days", "Expires today", "Expired 3 days ago", "Missing".
+export function certStatusText({ state, days }) {
+  if (state === 'missing') return 'Missing';
+  if (state === 'expired') return days === -1 ? 'Expired yesterday' : `Expired ${-days} days ago`;
+  if (days === 0) return 'Expires today';
+  return `Expires in ${days} day${days === 1 ? '' : 's'}`;
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { districtsOf, pickDistrict, nextGroupName, attendanceSummary, roleName } from './districts';
+import { districtsOf, pickDistrict, nextGroupName, attendanceSummary, roleName, certStatus, certStatusText } from './districts';
 
 describe('district portal helpers', () => {
   const rows = [
@@ -38,5 +38,24 @@ describe('district portal helpers', () => {
     expect(roleName('network_admin', 'district')).toBe('Commander');
     expect(roleName('network_staff', 'regiment')).toBe('Regiment Staff');
     expect(roleName('network_staff', 'district')).toBe('District Staff');
+  });
+});
+
+describe('certification status', () => {
+  it('sorts certificates into missing, expired, soon and ok', () => {
+    expect(certStatus(null, '2026-12-21')).toEqual({ state: 'missing', days: null });
+    expect(certStatus('2026-12-20', '2026-12-21')).toEqual({ state: 'expired', days: -1 });
+    expect(certStatus('2026-12-21', '2026-12-21')).toEqual({ state: 'soon', days: 0 });
+    expect(certStatus('2027-03-21', '2026-12-21')).toEqual({ state: 'soon', days: 90 });
+    expect(certStatus('2027-03-22', '2026-12-21')).toEqual({ state: 'ok', days: 91 });
+  });
+
+  it('says it in words', () => {
+    expect(certStatusText({ state: 'missing', days: null })).toBe('Missing');
+    expect(certStatusText({ state: 'expired', days: -1 })).toBe('Expired yesterday');
+    expect(certStatusText({ state: 'expired', days: -4 })).toBe('Expired 4 days ago');
+    expect(certStatusText({ state: 'soon', days: 0 })).toBe('Expires today');
+    expect(certStatusText({ state: 'soon', days: 1 })).toBe('Expires in 1 day');
+    expect(certStatusText({ state: 'ok', days: 200 })).toBe('Expires in 200 days');
   });
 });

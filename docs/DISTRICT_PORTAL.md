@@ -56,6 +56,30 @@ Migration `20261221050000_dd3200_private_files.sql`, tests
   above it) that the instructor's school is under can see or open it. Not other
   instructors, cadets, or CadetCadre platform admins.
 
+## Certifications
+
+Migration `20261221070000_district_certifications.sql`, tests
+`supabase/tests/certifications_test.sql`. Instructor page
+`/admin/certifications` (level 95+), district page
+`/admin/district/certifications`.
+
+- Two types: First Aid / CPR / AED (`first_aid`, every branch) and the Good
+  Teacher Certificate (`good_teacher`, Army schools only; the database refuses
+  it for other branches). Each upload has an expiration date (and an optional
+  issue date) and goes through the private-file path as kind `cert`.
+- Same visibility as the DD 3200: the instructor and their district's people.
+- Every upload is kept. The current certificate of a type is the one that
+  expires last, so a renewal replaces the old one.
+- Reminder emails: the Worker's daily cron (`worker/api/cert-reminders.js`,
+  same trigger as the activity digest, 10:00 UTC) asks `cert_reminders_due()`
+  for current certificates expiring within 90 days, then within 30 days, and
+  emails the instructor and the Commander, MPC and Staff of each district or
+  regiment over their school (not brigade or national). Sent reminders are
+  recorded (`mark_cert_reminded`) so each goes out once; a failed send is
+  retried the next day. A certificate uploaded with 30 days or less left gets
+  only the 30-day email. Needs `RESEND_API_KEY`. To run it by hand:
+  `POST /api/cert-reminders {"secret": "<CRON_SECRET>"}`.
+
 ## Private files
 
 Personnel files never get a shareable link. `PUT /api/private-file?kind=...`
@@ -69,5 +93,5 @@ serves `private/` keys. Code: `worker/api/private-file.js`,
 
 ## Coming in the next parts
 
-Certifications with 90 / 30 day reminder emails, the Army
-annual compliance checklist, and policy letters and DAI MOIs with versions.
+The Army annual compliance checklist, and policy letters and DAI MOIs with
+versions.
