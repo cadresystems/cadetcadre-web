@@ -90,6 +90,9 @@ const MyDd3200            = lazy(() => import('./pages/MyDd3200'));
 const DistrictDd3200      = lazy(() => import('./district/DistrictDd3200'));
 const MyCertifications    = lazy(() => import('./pages/MyCertifications'));
 const DistrictCertifications = lazy(() => import('./district/DistrictCertifications'));
+const MyCompliance        = lazy(() => import('./pages/MyCompliance'));
+const DistrictCompliance  = lazy(() => import('./district/DistrictCompliance'));
+const DistrictComplianceUnit = lazy(() => import('./district/DistrictCompliance').then((m) => ({ default: m.DistrictComplianceUnit })));
 // District staff portal (/admin/district): its own layout and pages.
 const DistrictLayout      = lazy(() => import('./district/DistrictLayout'));
 const DistrictHome        = lazy(() => import('./district/DistrictHome'));
@@ -341,6 +344,8 @@ const AppContent = () => {
             <Route path="plcs/:groupId" element={<DistrictPlcGroup />} />
             <Route path="dd3200" element={<DistrictDd3200 />} />
             <Route path="certifications" element={<DistrictCertifications />} />
+            <Route path="compliance" element={<DistrictCompliance />} />
+            <Route path="compliance/:schoolId" element={<DistrictComplianceUnit />} />
           </Route>
           <Route path="/admin/set-password" element={<SetPassword />} />
           {/* Welcome/onboarding wizard — no sidebar, accessible to any signed-in user */}
@@ -474,6 +479,8 @@ const AppContent = () => {
             <Route path="/admin/dd3200" element={<ProtectedRoute minLevel={95}><MyDd3200 /></ProtectedRoute>} />
             {/* An instructor's own certifications (district staff see them at /admin/district/certifications) */}
             <Route path="/admin/certifications" element={<ProtectedRoute minLevel={95}><MyCertifications /></ProtectedRoute>} />
+            {/* The Army annual compliance checklist (the district works on it at /admin/district/compliance) */}
+            <Route path="/admin/compliance" element={<ProtectedRoute perm="work_compliance"><MyCompliance /></ProtectedRoute>} />
 
             {/* Legacy companies route → Publishing Hub Customization tab */}
             <Route path="/admin/companies" element={<Navigate to="/admin/publishing?tab=companies" replace />} />

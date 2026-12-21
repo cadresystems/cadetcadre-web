@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { live } from '../lib/db';
+import { live, getCurrentSchool } from '../lib/db';
 import { useCanEditSite } from '../lib/schoolSite';
 import {
   UserCircle,
@@ -33,6 +33,7 @@ import {
   UsersRound,
   FileText,
   BadgeCheck,
+  ClipboardCheck,
 } from 'lucide-react';
 import { featureOn } from '../lib/permissions';
 import { usePerms } from '../lib/usePerms';
@@ -160,6 +161,9 @@ const AdminSidebar = ({
   // Links follow the role's permission checkboxes (/admin/roles); the pages
   // and the database check the same permissions (src/lib/usePerms.js).
   const { can, canAny } = usePerms();
+  // The Army annual compliance checklist is for Army units only.
+  const [army, setArmy] = useState(false);
+  useEffect(() => { getCurrentSchool().then((s) => setArmy(s?.branch === 'army')); }, [user?.id]);
   const canEditSite = useCanEditSite(user, can('edit_website'));
   const isCommander    = userLevel >= COMMAND_LEVEL;
   const isS1S3Assistant = role === 'company_s1_assistant' || role === 'company_s3_assistant';
@@ -398,6 +402,7 @@ const AdminSidebar = ({
           {userLevel >= 95 && navLink('/admin/plc', UsersRound, 'My PLC')}
           {userLevel >= 95 && navLink('/admin/dd3200', FileText, 'My DD 3200')}
           {userLevel >= 95 && navLink('/admin/certifications', BadgeCheck, 'My Certifications')}
+          {army && can('work_compliance') && navLink('/admin/compliance', ClipboardCheck, 'Compliance Checklist')}
           {on('boards') && navLink('/admin/scholarships', GraduationCap, 'Scholarships')}
           {on('teams') && can('manage_teams') && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
         </div>
