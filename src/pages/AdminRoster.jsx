@@ -87,7 +87,7 @@ const BATTALION_COMPANIES = ['Battalion', 'Zulu'];
 
 // Leadership positions (Battalion Commander, S-1 ... Squad Leader) reach the
 // public site on their own: the database rebuilds public.leadership whenever
-// the roster changes (20261221070000_leadership_auto_sync.sql).
+// the roster changes (20261221070500_leadership_auto_sync.sql).
 
 const EMPTY_FORM = {
   fullName: '', rank: '', position: '', secondaryPosition: '', company: '',
