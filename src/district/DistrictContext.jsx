@@ -20,6 +20,9 @@ export function DistrictProvider({ children }) {
   const [all, setAll] = useState(null);
   const [error, setError] = useState('');
   const [chosenId, setChosenId] = useState(null);
+  // Whether the account is one of the chosen district's own people (not just
+  // a CadetCadre platform admin looking in). null while checking.
+  const [member, setMember] = useState({ id: null, value: null });
   const wanted = params.get('n');
 
   useEffect(() => {
@@ -45,6 +48,7 @@ export function DistrictProvider({ children }) {
     const district = pickDistrict(all || [], wanted || chosenId || stored);
     const role = district?.role;
     return {
+      districtId: district?.id || null,
       districts: all,
       district,
       error,
@@ -52,8 +56,19 @@ export function DistrictProvider({ children }) {
       loading: all === null,
       isCommander: role === 'network_admin',
       isMpc: role === 'network_mpc',
+      isMember: district && member.id === district.id ? member.value : null,
     };
-  }, [all, wanted, chosenId, error, choose]);
+  }, [all, wanted, chosenId, error, choose, member]);
+
+  const districtId = value.districtId;
+  useEffect(() => {
+    if (!districtId) return undefined;
+    let alive = true;
+    supabase.rpc('district_is_member', { p_network: districtId }).then(({ data, error: e }) => {
+      if (alive) setMember({ id: districtId, value: e ? true : data === true });
+    });
+    return () => { alive = false; };
+  }, [districtId]);
 
   return <DistrictContext.Provider value={value}>{children}</DistrictContext.Provider>;
 }

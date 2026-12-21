@@ -12,6 +12,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { TableSkeleton } from '../components/Skeleton';
 import { openPrivateFile } from '../lib/privateFiles';
 import { useDistrict } from './DistrictContext';
+import PersonnelNotice from './PersonnelNotice';
 import { CERT_TYPES, certStatus, localToday } from './districts';
 import CertBadge from './CertBadge';
 import { card, btnGhost, muted, fmtDate } from './ui';
@@ -28,20 +29,21 @@ function certsOf(r) {
 const needsAttention = (r, today) => certsOf(r).some((c) => certStatus(c.expiresOn, today).state !== 'ok');
 
 export default function DistrictCertifications() {
-  const { district } = useDistrict();
+  const { district, isMember } = useDistrict();
   const [rows, setRows] = useState(null);
   const [filter, setFilter] = useState('all');
   const [error, setError] = useState('');
   const today = localToday();
 
   useEffect(() => {
+    if (isMember !== true) return undefined;
     let alive = true;
     supabase.rpc('district_certs', { p_network: district.id }).then((r) => {
       if (!alive) return;
       try { setRows(must(r) || []); } catch (e) { setError(e.message); setRows([]); }
     });
     return () => { alive = false; };
-  }, [district.id]);
+  }, [district.id, isMember]);
 
   const attention = (rows || []).filter((r) => needsAttention(r, today)).length;
   const shown = (rows || []).filter((r) => filter === 'all' || (filter === 'attention') === needsAttention(r, today));
@@ -60,7 +62,7 @@ export default function DistrictCertifications() {
       </p>
       {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300" role="alert">{error}</div>}
 
-      {rows === null ? <TableSkeleton rows={6} cols={3} /> : (
+      {isMember === false ? <PersonnelNotice /> : rows === null ? <TableSkeleton rows={6} cols={3} /> : (
         <section className={card}>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <p className="text-sm text-slate-700 dark:text-slate-200">

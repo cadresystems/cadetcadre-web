@@ -10,24 +10,26 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { TableSkeleton } from '../components/Skeleton';
 import { openPrivateFile } from '../lib/privateFiles';
 import { useDistrict } from './DistrictContext';
+import PersonnelNotice from './PersonnelNotice';
 import { card, btnGhost, muted, fmtDate } from './ui';
 
 const FILTERS = [['all', 'All'], ['missing', 'Missing'], ['on_file', 'On file']];
 
 export default function DistrictDd3200() {
-  const { district } = useDistrict();
+  const { district, isMember } = useDistrict();
   const [rows, setRows] = useState(null);
   const [filter, setFilter] = useState('all');
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (isMember !== true) return undefined;
     let alive = true;
     supabase.rpc('district_dd3200', { p_network: district.id }).then((r) => {
       if (!alive) return;
       try { setRows(must(r) || []); } catch (e) { setError(e.message); setRows([]); }
     });
     return () => { alive = false; };
-  }, [district.id]);
+  }, [district.id, isMember]);
 
   const onFile = (rows || []).filter((r) => r.form_id).length;
   const shown = (rows || []).filter((r) => filter === 'all' || (filter === 'missing' ? !r.form_id : !!r.form_id));
@@ -42,7 +44,7 @@ export default function DistrictDd3200() {
         meta="Instructors upload their own DD 3200 from their school portal. You see every instructor's newest one." />
       {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300" role="alert">{error}</div>}
 
-      {rows === null ? <TableSkeleton rows={6} cols={4} /> : (
+      {isMember === false ? <PersonnelNotice /> : rows === null ? <TableSkeleton rows={6} cols={4} /> : (
         <section className={card}>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <p className="text-sm text-slate-700 dark:text-slate-200">

@@ -143,3 +143,12 @@ select t.ok((select count(*) = 2 from public.compliance_checks), 'deleting an it
 reset role;
 
 select t.ok('work_compliance' = any(app.permission_keys()), 'the new permission is in the catalog');
+
+-- ── Platform admins (20261221100000) ──────────────────────────────────────
+set role authenticated;
+select t.as('00000000-0000-0000-0000-0000000000aa');
+select t.ok((select count(*) = 2 from public.district_compliance(current_setting('t.dist')::uuid, 2026)),
+  'a platform admin sees unit progress');
+insert into public.compliance_items (network_id, school_year, title) values (current_setting('t.dist')::uuid, 2026, 'Added by CadetCadre');
+select t.ok((select count(*) = 1 from public.compliance_items where title = 'Added by CadetCadre'), 'and can set up items');
+reset role;
