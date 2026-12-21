@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { inClubCadre } from '../clubcadre/product';
 
 const SITE_NAME = 'CadetCadre';
 const BASE_URL = 'https://cadetcadre.com';
@@ -29,7 +30,9 @@ const setMetaTag = (selector, attr, value) => {
  */
 export function usePageMeta({ title, description, path }) {
   useEffect(() => {
-    const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+    // The ClubCadre portal (/club, app.clubcadre.com) shares these pages.
+    const siteName = inClubCadre() ? 'ClubCadre' : SITE_NAME;
+    const fullTitle = title ? `${title} | ${siteName}` : siteName;
     document.title = fullTitle;
 
     if (description) {

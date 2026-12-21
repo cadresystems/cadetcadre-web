@@ -641,3 +641,6 @@ p.cc-newschool { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 /* Add an admin right on a network's card (Districts & networks tab). */
 .cc-addadmin { display: grid; grid-template-columns: minmax(0, 420px) auto auto; gap: 8px; align-items: end; margin-top: 12px; }
 @media (max-width: 560px) { .cc-addadmin { grid-template-columns: minmax(0, 1fr) auto; } .cc-addadmin .cc-field { grid-column: 1 / -1; } }
+
+/* ClubCadre: the second word is Club Green instead of brass (src/clubcadre/Brand.jsx). */
+.cc-wordmark--club span { color: #3FB68B; }
