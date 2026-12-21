@@ -215,9 +215,12 @@ const AdminUsers = ({ hideHeader = false }) => {
   // Exception: always include the editing record's existing role so the
   // dropdown displays correctly even when it's at/above the user's level
   // (e.g. an SAI editing another SAI's pending approval).
+  // DAIs aren't a school role (they work in the district portal), so it's
+  // only shown for an account that already has it.
   const ROLE_OPTIONS = Object.entries(ROLE_LABELS)
     .filter(([slug]) =>
-      (ROLE_HIERARCHY[slug] || 0) < userLevel || slug === editingRecord?.role
+      slug === editingRecord?.role
+      || ((ROLE_HIERARCHY[slug] || 0) < userLevel && slug !== 'district_army_instructor')
     );
   const { companies: COMPANIES } = useCompanies();
 
@@ -1053,7 +1056,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                     }}
                   >
                     {isInstructorRecord
-                      ? INSTRUCTOR_POSITIONS.map(p => <option key={p} value={p} className="bg-white dark:bg-slate-900">{p}</option>)
+                      ? [...INSTRUCTOR_POSITIONS, ...(formData.position && !INSTRUCTOR_POSITIONS.includes(formData.position) ? [formData.position] : [])].map(p => <option key={p} value={p} className="bg-white dark:bg-slate-900">{p}</option>)
                       : JROTC_POSITIONS.map(p => <option key={p} value={p} className="bg-white dark:bg-slate-900">{p}</option>)
                     }
                   </select>

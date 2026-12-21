@@ -19,8 +19,8 @@ insert into public.school_admins (school_id, user_id) values
 select t.ok((select setup_completed_at is null from public.schools where slug = 'school-a'),
             'A new school starts with setup not done');
 select t.ok((select count(*) from public.organization_roles r
-             where r.organization_id = app.jrotc_org_id('a0000000-0000-0000-0000-000000000000')) = 31,
-            'The JROTC program gets its own copy of the 31 JROTC roles');
+             where r.organization_id = app.jrotc_org_id('a0000000-0000-0000-0000-000000000000')) = 30,
+            'The JROTC program gets its own copy of the 30 JROTC school roles (no DAI)');
 
 set role authenticated;
 
