@@ -25,6 +25,7 @@ import { sniffMatches } from '../lib/files.js';
 const MB = 1024 * 1024;
 export const PRIVATE_KINDS = {
   dd3200: { types: ['application/pdf', 'image/jpeg', 'image/png'], maxBytes: 10 * MB },
+  cert: { types: ['application/pdf', 'image/jpeg', 'image/png'], maxBytes: 10 * MB },
 };
 const EXT = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
 

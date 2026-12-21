@@ -43,7 +43,8 @@ Subscriptions are in `public.push_subscriptions`. Send from the Worker with
    - `RESEND_API_KEY`: Resend dashboard → API Keys
    - `VAPID_PRIVATE_KEY`: from `npx web-push generate-vapid-keys` (private key)
    - `TURNSTILE_SECRET_KEY`: Cloudflare → Turnstile → your widget → secret key
-   - `CRON_SECRET`: any random string (only for starting the digest by hand)
+   - `CRON_SECRET`: any random string (only for starting the digest or the
+     certification reminders by hand)
    - `GOOGLE_SERVICE_ACCOUNT` (optional): service-account JSON for the
      meeting-log Google Sheets sync
    - `SENTRY_DSN` (optional): Sentry → Settings → Projects → cadetcadre-web →

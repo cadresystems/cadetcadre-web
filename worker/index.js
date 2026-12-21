@@ -5,7 +5,8 @@
 //   /files/<key>  → a file from R2 (worker/lib/files.js)
 //   anything else → the static site; unknown paths fall back to index.html
 //
-// The cron trigger in wrangler.jsonc runs the daily activity digest.
+// The cron trigger in wrangler.jsonc runs the daily activity digest and the
+// certification reminder emails.
 
 import * as Sentry from '@sentry/cloudflare';
 import { fail } from './lib/http.js';
@@ -14,6 +15,7 @@ import { serveFile } from './lib/files.js';
 import activityDigest, { runActivityDigest } from './api/activity-digest.js';
 import adminUpdateAccount from './api/admin-update-account.js';
 import calendarIcs from './api/calendar.ics.js';
+import certReminders, { runCertReminders } from './api/cert-reminders.js';
 import cloudinarySign from './api/cloudinary-sign.js';
 import leadershipCalendar from './api/leadership-calendar.ics.js';
 import notify from './api/notify.js';
@@ -33,6 +35,7 @@ export const ROUTES = {
   'activity-digest': activityDigest,
   'admin-update-account': adminUpdateAccount,
   'calendar.ics': calendarIcs,
+  'cert-reminders': certReminders,
   'cloudinary-sign': cloudinarySign,
   contact,
   'leadership-calendar.ics': leadershipCalendar,
@@ -95,6 +98,13 @@ export const handler = {
       (err) => {
         console.error('activity digest failed:', err?.stack || err);
         Sentry.captureException(err, { tags: { cron: 'activity-digest' } });
+      },
+    ));
+    ctx.waitUntil(runCertReminders(env, { now: new Date(event.scheduledTime) }).then(
+      (r) => console.log('cert reminders:', JSON.stringify(r)),
+      (err) => {
+        console.error('cert reminders failed:', err?.stack || err);
+        Sentry.captureException(err, { tags: { cron: 'cert-reminders' } });
       },
     ));
   },
