@@ -11,8 +11,11 @@ A new school's portal stays closed until its setup is finished
 4. The portal opens for everyone at the school.
 
 Steps: School info (name, short name, logo, accent color, description,
-address, contact email, phone, website) -> Units (JROTC companies for
-instructors, clubs for school admins) -> Roles -> Features -> Cadets -> Done.
+address, contact email, phone, website) -> Units (a JROTC unit's setup
+covers only the unit: companies, and roles/features of the JROTC program; a
+school without JROTC sets up its clubs here instead. Clubs at a JROTC school
+are set up by the school's admin from the Clubs page) -> Roles -> Features ->
+Cadets -> Done.
 Cadets asks instructors for the unit access code (stored only as its SHA-256
 in setting `signupCode`; required on first setup so cadets can join) and shows
 the sign-up link `cadetcadre.com/admin/signup?unit=<slug>`, which preselects the
