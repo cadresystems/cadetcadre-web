@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Loader2, Check, X, ExternalLink, Send, Copy, Reply, Plus } from 'lucide-react';
+import { Loader2, Check, X, ExternalLink, Send, Copy, Reply, Plus, Wand2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { schoolSiteUrl } from '../../lib/site';
 import { useAuth } from '../../contexts/AuthContext';
@@ -149,6 +149,12 @@ function LeadCard({ l, messages, places, onPlacesChanged, onSetUp, onSendForm, o
             title="Email them the request form with every answer filled in, to check and send">
             {busy ? <Loader2 className="animate-spin" size={14} /> : <Send size={14} />} {sentToCheck ? 'Send the form again' : 'Let them set it up'}
           </button>
+        )}
+        {l.status === 'approved' && l.school_id && (
+          <Link to={`/admin/platform/setup?school=${l.school_id}`} className="cc-btn cc-btn--primary cc-btn--sm"
+            title="Run the school's setup steps (info, units, roles, features, cadets) for them">
+            <Wand2 size={14} /> Set up their portal
+          </Link>
         )}
         {l.status === 'approved' && !l.accepted_at && (
           <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" disabled={busy} onClick={() => onResend(l)}>

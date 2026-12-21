@@ -110,3 +110,16 @@ meeting/AAR edits) still follow the role itself.
 `organizations.modules` (null = the template's list). For JROTC, turning a
 feature off hides its pages from the sidebar and closes them
 (`FEATURE_OF_PATH` in `src/lib/permissions.js`, checked in `ProtectedRoute`).
+
+## CadetCadre admins can run setup for a school (2026-12-21)
+
+On an approved request, **Set up their portal** opens the same wizard at
+`/admin/platform/setup?school=<id>`. The wizard's functions take an optional
+`p_school` that only platform admins can use (`app.setup_school()`), and
+`src/lib/db.js` `setSchoolOverride()` points settings at that school while the
+wizard is open. The cadet access code is optional for the admin. Finishing
+sets `setup_completed_at` but leaves `setup_reviewed_at` empty, so the
+school's instructors land on `/admin/setup` once with a "Set up by CadetCadre"
+banner and a **Looks good, go to the portal** button; they can change any step.
+Schools that finish setup themselves are marked reviewed at once. Migration:
+`20261221040000_admin_runs_setup.sql`.

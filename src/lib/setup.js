@@ -8,26 +8,29 @@ import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { useAuth } from '../contexts/AuthContext';
 
-export async function fetchSetupStatus() {
-  const { data, error } = await supabase.rpc('school_setup_status');
+// schoolId: only for CadetCadre admins setting a school up for it.
+export async function fetchSetupStatus(schoolId) {
+  const { data, error } = await supabase.rpc('school_setup_status', schoolId ? { p_school: schoolId } : {});
   if (error) throw error;
   return data || null;
 }
 
-export function useSetupStatus() {
+export function useSetupStatus(schoolId) {
   const { user } = useAuth();
   const uid = user?.uid;
-  const [state, setState] = useState({ uid: null, status: null });
+  const key = `${uid}:${schoolId || ''}`;
+  const [state, setState] = useState({ key: null, status: null });
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
     if (!uid) return undefined;
-    fetchSetupStatus()
-      .then(s => { if (alive) setState({ uid, status: s }); })
-      .catch(() => { if (alive) setState({ uid, status: null }); });
+    fetchSetupStatus(schoolId)
+      .then(s => { if (alive) setState({ key, status: s }); })
+      .catch(() => { if (alive) setState({ key, status: null }); });
     return () => { alive = false; };
-  }, [uid]);
-  const ready = !!uid && state.uid === uid;
-  return { status: ready ? state.status : null, loading: !!uid && !ready };
+  }, [uid, schoolId, key, tick]);
+  const ready = !!uid && state.key === key;
+  return { status: ready ? state.status : null, loading: !!uid && !ready, reload: () => setTick(t => t + 1) };
 }
 
 // Paths that stay open while a school is still being set up.

@@ -344,6 +344,8 @@ const AppContent = () => {
           <Route path="/admin/welcome" element={<ProtectedRoute><AdminWelcome /></ProtectedRoute>} />
           {/* New school setup wizard (full page; SetupGate sends new schools here) */}
           <Route path="/admin/setup" element={<ProtectedRoute clubRoute><SchoolSetup /></ProtectedRoute>} />
+          {/* The same wizard, run by a CadetCadre admin for a school (?school=<id>; the database checks) */}
+          <Route path="/admin/platform/setup" element={<SchoolSetup />} />
 
           {/* --- PROTECTED ADMIN ROUTES (wrapped in AdminLayout for persistent sidebar) --- */}
           {/* AdminLayout is a pathless layout route that renders <AdminSidebar /> +

@@ -138,7 +138,15 @@ function slugFromLocation() {
   return import.meta.env.VITE_DEFAULT_SCHOOL_SLUG || null;
 }
 
+// A CadetCadre admin running a school's setup for it (/admin/platform/setup)
+// works on that school instead of their own. See setSchoolOverride().
+let overrideId = null;
+
 async function resolveSchool() {
+  if (overrideId) {
+    const { data } = await supabase.from('schools').select('*').eq('id', overrideId).maybeSingle();
+    return data || null;
+  }
   const { data: { session } } = await supabase.auth.getSession();
   if (session) {
     const { data } = await supabase.from('profiles').select('school_id').eq('user_id', session.user.id).maybeSingle();
@@ -165,7 +173,12 @@ export function getCurrentSchool() {
 
 export function resetCurrentSchool() { schoolPromise = null; }
 
+// Platform admins only (the database refuses everyone else): make every
+// helper here (settings, current school) use this school until cleared.
+export function setSchoolOverride(id) { overrideId = id || null; schoolPromise = null; }
+
 supabase.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_OUT') overrideId = null;
   if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') resetCurrentSchool();
 });
 
