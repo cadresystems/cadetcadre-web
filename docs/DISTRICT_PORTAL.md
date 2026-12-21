@@ -80,6 +80,27 @@ Migration `20261221070000_district_certifications.sql`, tests
   only the 30-day email. Needs `RESEND_API_KEY`. To run it by hand:
   `POST /api/cert-reminders {"secret": "<CRON_SECRET>"}`.
 
+## Army annual compliance checklist
+
+Migration `20261221080000_army_compliance.sql`, tests
+`supabase/tests/compliance_test.sql`. District page `/admin/district/compliance`
+(Unit progress and Items tabs, one unit at `/admin/district/compliance/<school>`),
+unit page `/admin/compliance`.
+
+- One checklist per Army unit per school year (`school_year` = the year it
+  starts, July to June). The district's people set the year's items
+  (`compliance_items`: section, title, details, who checks it off) and can add
+  items any time; an empty year offers to copy last year's items. Every Army
+  unit under the district starts the year blank.
+- Who checks an item off: `unit` (the unit's SAI and AI, and roles with the new
+  `work_compliance` permission; Battalion Commander has it through
+  Administrator, and instructors can give it to other roles in Roles &
+  Permissions), `district` (the Commander, MPC or Staff), or `either`.
+- Answers (`compliance_checks`, one per item per unit) hold done, a note, and
+  who checked it and when. Units see only their own; the district sees all of
+  its Army units' answers and progress (`district_compliance`). Non-Army units
+  get no checklist. Deleting an item deletes its answers.
+
 ## Private files
 
 Personnel files never get a shareable link. `PUT /api/private-file?kind=...`
@@ -93,5 +114,4 @@ serves `private/` keys. Code: `worker/api/private-file.js`,
 
 ## Coming in the next parts
 
-The Army annual compliance checklist, and policy letters and DAI MOIs with
-versions.
+Policy letters and DAI MOIs with versions.

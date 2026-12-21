@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, School, GraduationCap, UsersRound, ShieldCheck, ChevronRight, FileText, BadgeCheck } from 'lucide-react';
+import { LayoutDashboard, School, GraduationCap, UsersRound, ShieldCheck, ChevronRight, FileText, BadgeCheck, ClipboardCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { must } from '../lib/db';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -76,6 +76,15 @@ export default function DistrictHome() {
           <span className="min-w-0 flex-1">
             <span className="block font-bold text-slate-900 dark:text-white">Certifications</span>
             <span className={`block ${muted}`}>First Aid / CPR / AED and Good Teacher Certificates, and who is missing or expiring.</span>
+          </span>
+          <ChevronRight size={18} className="text-slate-300 group-hover:text-[#1B6CA8]" />
+        </Link>
+
+        <Link to="/admin/district/compliance" className={`${card} group flex items-center gap-4 hover:border-[#1B6CA8]/40 transition-colors`}>
+          <ClipboardCheck size={28} className="text-[#1B6CA8] shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-slate-900 dark:text-white">Compliance checklist</span>
+            <span className={`block ${muted}`}>The Army annual checklist: set this year's items and follow each unit's progress.</span>
           </span>
           <ChevronRight size={18} className="text-slate-300 group-hover:text-[#1B6CA8]" />
         </Link>

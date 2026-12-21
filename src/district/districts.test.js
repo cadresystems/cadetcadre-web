@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { districtsOf, pickDistrict, nextGroupName, attendanceSummary, roleName, certStatus, certStatusText } from './districts';
+import { districtsOf, pickDistrict, nextGroupName, attendanceSummary, roleName, certStatus, certStatusText,
+  schoolYearOf, schoolYearLabel, groupItems, canTick, percent } from './districts';
 
 describe('district portal helpers', () => {
   const rows = [
@@ -57,5 +58,35 @@ describe('certification status', () => {
     expect(certStatusText({ state: 'soon', days: 0 })).toBe('Expires today');
     expect(certStatusText({ state: 'soon', days: 1 })).toBe('Expires in 1 day');
     expect(certStatusText({ state: 'ok', days: 200 })).toBe('Expires in 200 days');
+  });
+});
+
+describe('compliance checklist helpers', () => {
+  it('names school years', () => {
+    expect(schoolYearOf(new Date(2026, 11, 21))).toBe(2026);
+    expect(schoolYearOf(new Date(2027, 5, 30))).toBe(2026);
+    expect(schoolYearOf(new Date(2027, 6, 1))).toBe(2027);
+    expect(schoolYearLabel(2026)).toBe('SY 2026-27');
+    expect(schoolYearLabel(2099)).toBe('SY 2099-00');
+  });
+
+  it('groups items by section, unsectioned first, in order', () => {
+    const items = [
+      { id: 'b', section: 'Supply', sort: 2, created_at: '1' },
+      { id: 'a', section: 'Supply', sort: 1, created_at: '2' },
+      { id: 'c', section: null, sort: 5, created_at: '3' },
+      { id: 'd', section: 'Admin', sort: 3, created_at: '4' },
+    ];
+    expect(groupItems(items).map((g) => [g.section, g.items.map((i) => i.id)]))
+      .toEqual([[null, ['c']], ['Supply', ['a', 'b']], ['Admin', ['d']]]);
+  });
+
+  it('knows who ticks what', () => {
+    expect(canTick({ checked_by: 'unit' }, 'unit')).toBe(true);
+    expect(canTick({ checked_by: 'unit' }, 'district')).toBe(false);
+    expect(canTick({ checked_by: 'district' }, 'district')).toBe(true);
+    expect(canTick({ checked_by: 'either' }, 'unit')).toBe(true);
+    expect(percent(1, 3)).toBe(33);
+    expect(percent(0, 0)).toBe(0);
   });
 });

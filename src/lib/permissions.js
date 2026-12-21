@@ -4,7 +4,7 @@
 // off. Every organization (the JROTC program, each club) has its own roles in
 // organization_roles: name, level, permissions, on/off. "administrator" means
 // every permission. Keep PERMISSIONS in sync with app.permission_keys() in
-// supabase/migrations/20261207040000_school_setup.sql. See docs/SCHOOL_SETUP.md.
+// the newest migration that defines it (20261221080000_army_compliance.sql). See docs/SCHOOL_SETUP.md.
 
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
@@ -59,6 +59,8 @@ export const PERMISSIONS = [
   { key: 'manage_teams', group: 'programs', templates: JROTC, label: 'Manage teams',
     help: 'Drill, Raiders, Color Guard and the rest.' },
   { key: 'write_logs', group: 'programs', templates: BOTH, label: 'Write meeting and after-action logs' },
+  { key: 'work_compliance', group: 'programs', templates: JROTC, label: 'Work on the compliance checklist',
+    help: 'Check off items on the Army annual compliance checklist for the district. Army units only.' },
 
   { key: 'manage_supply', group: 'logistics', templates: JROTC, label: 'Manage uniforms and supply requests' },
   { key: 'manage_fundraisers', group: 'logistics', templates: BOTH, label: 'Manage fundraisers and orders' },

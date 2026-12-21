@@ -1,18 +1,23 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import {
   PERMISSIONS, PERMISSION_GROUPS, permissionsFor, featuresFor, featureOn, hasPermission, roleLock, FEATURE_OF_PATH,
 } from './permissions';
 
-const sql = readFileSync(new URL('../../supabase/migrations/20261207040000_school_setup.sql', import.meta.url), 'utf8');
-const sqlKeys = [...sql.match(/create function app\.permission_keys\(\)[\s\S]*?select array\[[\s\S]*?\]/)[0].matchAll(/'([a-z_]+)'/g)].map(m => m[1]);
+// The newest migration that defines app.permission_keys() wins.
+const migrations = new URL('../../supabase/migrations/', import.meta.url);
+const keysRe = /create (?:or replace )?function app\.permission_keys\(\)[\s\S]*?select array\[[\s\S]*?\]/;
+const sql = readdirSync(migrations).filter(f => f.endsWith('.sql')).sort()
+  .map(f => readFileSync(new URL(f, migrations), 'utf8')).filter(t => keysRe.test(t)).pop();
+const setupSql = readFileSync(new URL('20261207040000_school_setup.sql', migrations), 'utf8');
+const sqlKeys = [...sql.match(keysRe)[0].matchAll(/'([a-z_]+)'/g)].map(m => m[1]);
 
 describe('permission catalog', () => {
   it('matches app.permission_keys() in the database', () => {
     expect(PERMISSIONS.map(p => p.key).sort()).toEqual([...sqlKeys].sort());
   });
   it('has the 28 permissions Arthuro approved, each in a known group', () => {
-    expect(PERMISSIONS).toHaveLength(28);
+    expect(PERMISSIONS).toHaveLength(29);
     const groups = PERMISSION_GROUPS.map(g => g.key);
     for (const p of PERMISSIONS) expect(groups).toContain(p.group);
   });
@@ -21,10 +26,10 @@ describe('permission catalog', () => {
     expect(club).not.toContain('manage_supply');
     expect(club).not.toContain('edit_website');
     expect(club).toContain('administrator');
-    expect(permissionsFor('jrotc')).toHaveLength(28);
+    expect(permissionsFor('jrotc')).toHaveLength(29);
   });
   it('every default permission in the database is a known key', () => {
-    const block = sql.match(/create function app\.default_role_permissions[\s\S]*?\$\$;/)[0];
+    const block = setupSql.match(/create function app\.default_role_permissions[\s\S]*?\$\$;/)[0];
     const used = [...block.matchAll(/'([a-z_]+)'/g)].map(m => m[1]).filter(k => !['jrotc'].includes(k));
     const roleNames = new Set([...block.matchAll(/when '([a-z0-9_]+)'/g)].map(m => m[1]));
     for (const k of used) if (!roleNames.has(k)) expect(sqlKeys).toContain(k);
