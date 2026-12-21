@@ -13,7 +13,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Menu, MessageSquare, Bug, Lightbulb, MessageCircle, X, Send, Loader2 } from 'lucide-react';
 import AdminSidebar from './AdminSidebar';
-import { ActiveOrgName } from './OrgSwitcher';
+import { UnitName } from './UnitBadge';
 import { Mark } from '../platform/Brand';
 import { OrgProvider } from '../contexts/OrgContext';
 import SessionLockScreen from './SessionLockScreen';
@@ -259,7 +259,7 @@ const AdminLayout = () => {
           </button>
           <Mark size={22} />
           <span className="text-white font-bold text-sm uppercase tracking-wide select-none truncate">
-            <ActiveOrgName />
+            <UnitName />
           </span>
         </div>
 

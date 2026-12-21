@@ -16,8 +16,7 @@ import { ROLE_LABELS, ROLE_HIERARCHY, STAFF_LEVEL, PORTAL_VERSION } from '../con
 import { getInitials } from '../utils/getInitials';
 import { usePageMeta } from '../hooks/usePageMeta';
 import CadetTour from '../components/CadetTour';
-import { useMyOrganizations, hoursRules, hoursYearStart } from '../lib/orgs';
-import { isJrotc } from '../lib/orgSwitch';
+import { useMyOrganizations, hoursRules, hoursYearStart, isJrotc } from '../lib/orgs';
 import { AdminPageSkeleton } from '../components/Skeleton';
 
 const _slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
@@ -333,17 +332,12 @@ const CadetPortal = () => {
                 ×
               </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 {
                   title: 'Welcome to CadetCadre',
                   desc: 'Your unit\u2019s roster, calendar, announcements, awards and more, all in one place.',
                   link: '/admin/changelog',
-                },
-                {
-                  title: 'Clubs',
-                  desc: 'Join your school\u2019s other clubs from the Clubs page and switch between them from the sidebar.',
-                  link: '/admin/organizations',
                 },
                 {
                   title: 'Face ID sign-in',

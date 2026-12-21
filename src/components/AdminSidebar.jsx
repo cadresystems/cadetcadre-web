@@ -23,7 +23,7 @@ import {
   ChevronRight,
   CalendarDays,
   Award,
-  LayoutDashboard,
+  Settings,
   Clock,
   GraduationCap,
   Shield,
@@ -42,9 +42,9 @@ import { clearDeviceTrust, isDeviceTrusted } from '../hooks/useIdleLogout';
 import { getInitials } from '../utils/getInitials';
 import { Lockup, Mark } from '../platform/Brand';
 import '../platform/platform.css';
-import OrgSwitcher from './OrgSwitcher';
+import UnitBadge from './UnitBadge';
 import { useActiveOrg } from '../contexts/OrgContext';
-import { isJrotc } from '../lib/orgSwitch';
+import { isJrotc, canManageUnit } from '../lib/orgs';
 import { trapTab, getFocusable } from '../lib/a11y';
 
 // Below lg the sidebar is a slide-in drawer.
@@ -69,14 +69,11 @@ const AdminSidebar = ({
 }) => {
   const { user, userData, role, loading } = useAuth();
   const location = useLocation();
-  const { activeOrg, orgs } = useActiveOrg();
+  const { activeOrg: unit, orgs } = useActiveOrg();
   // Features the school turned off in setup hide their pages (src/lib/permissions.js).
   const jrotcModules = orgs.find(o => isJrotc(o))?.modules;
   const on = (feature) => featureOn(jrotcModules, feature);
   const { status: setupStatus } = useSetupStatus();
-  // A club picked in the switcher shows the club's nav; JROTC (or no pick
-  // yet, for a JROTC account) keeps the battalion nav below.
-  const clubOrg = activeOrg && !isJrotc(activeOrg) ? activeOrg : null;
   const [, setRequestCount] = useState(0);
   const [, setSupplyCount]  = useState(0);
   const [, setIsOnTeam] = useState(false);
@@ -184,8 +181,7 @@ const AdminSidebar = ({
   const canSeeS6 = role === 's6_technology' || role === 'company_s6_assistant' || role === 's5_public_affairs' || userLevel >= ADMIN_LEVEL
     || canAny('view_stats', 'view_activity_log');
 
-  // A JROTC account still waiting for staff approval can only use the club
-  // pages (see clubRoute in App.jsx), so its nav shows just those.
+  // An account still waiting for staff approval only sees its approval status.
   const pendingApproval = userData?.approved === false && userData?.jrotc !== false;
 
   const isActive = (path) => location.pathname === path;
@@ -282,8 +278,8 @@ const AdminSidebar = ({
         </button>
       </div>
 
-      {/* ── Organization switcher (JROTC / clubs) ─────────────────────────────── */}
-      <OrgSwitcher collapsed={collapsed} onNavigate={onClose} />
+      {/* ── The user's unit and role (CadetCadre is JROTC only; clubs are ClubCadre) ── */}
+      <UnitBadge collapsed={collapsed} />
 
       {/* ── Profile quick link ────────────────────────────────────────────────── */}
       {collapsed ? (
@@ -344,11 +340,10 @@ const AdminSidebar = ({
           )}
         </Link>
 
-        {pendingApproval && !clubOrg ? (
+        {pendingApproval ? (
           /* ── WAITING FOR APPROVAL: only the pages this account can open ── */
           <div className={`${collapsed ? '' : 'space-y-0.5'}`}>
             {navLink('/admin/my', Clock, 'Approval Status')}
-            {navLink('/admin/organizations', Users2, 'Clubs')}
             {!collapsed && (
               <p className="mx-1 mt-3 px-3 py-2.5 rounded-lg border border-[#C9A84C]/25 bg-[#C9A84C]/[0.07] text-[11px] leading-snug text-[#B4C0CF]">
                 <span className="block mb-0.5 font-bold uppercase tracking-wider text-[10px] text-[#C9A84C]">Pending approval</span>
@@ -356,18 +351,9 @@ const AdminSidebar = ({
               </p>
             )}
           </div>
-        ) : clubOrg || userData?.jrotc === false ? (
-          /* ── CLUB (picked in the switcher; club-only accounts always) ── */
-          <div className={`${collapsed ? '' : 'space-y-0.5'}`}>
-            {clubOrg && navLink('/admin/club', LayoutDashboard, 'Club Home')}
-            {clubOrg?.modules.includes('events') && navLink('/admin/club/events', CalendarDays, 'Calendar')}
-            {clubOrg?.modules.includes('service_hours') && navLink('/admin/service-hours', Clock, 'Service Hours')}
-            {navLink('/admin/organizations', Users2, 'All Clubs')}
-          </div>
-        ) : (
+        ) : userData?.jrotc === false ? null : (
         <>
-        {userData?.jrotc !== false && navLink('/admin/my', Award, 'My Record')}
-        {navLink('/admin/organizations', Users2, 'Clubs')}
+        {navLink('/admin/my', Award, 'My Record')}
 
         {loading ? (
           <div className="space-y-1.5 mt-3 px-1">
@@ -417,11 +403,13 @@ const AdminSidebar = ({
         </>
         )}
 
-        {/* ── SCHOOL SETUP (instructors and school admins; Manage roles opens the role editor) ── */}
-        {!pendingApproval && (setupStatus?.can_setup || (!clubOrg && can('manage_roles'))) && (
+        {/* ── SCHOOL SETUP (instructors; Manage roles opens the role editor; Unit Settings
+             for "Manage settings" and instructors) ── */}
+        {!pendingApproval && (setupStatus?.can_setup || can('manage_roles') || canManageUnit(unit)) && (
           <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? '' : 'space-y-0.5'}`}>
             {setupStatus?.can_setup && navLink('/admin/setup', Wrench, 'School Setup')}
-            {navLink('/admin/roles', ShieldCheck, 'Roles & Permissions')}
+            {canManageUnit(unit) && navLink('/admin/unit', Settings, 'Unit Settings')}
+            {(setupStatus?.can_setup || can('manage_roles')) && navLink('/admin/roles', ShieldCheck, 'Roles & Permissions')}
           </div>
         )}
 

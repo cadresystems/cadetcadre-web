@@ -1,50 +1,30 @@
 // src/contexts/OrgContext.jsx
 //
-// The organization the portal is scoped to (JROTC, NHS, Key Club…). A student
-// in JROTC and in clubs flips between them with the switcher in the sidebar;
-// the nav and organization pages follow the choice. The choice is saved per
-// account on this device. See docs/ORGANIZATIONS.md.
+// The organizations the signed-in user belongs to, and the one the portal is
+// scoped to. In CadetCadre that is always the school's JROTC unit: clubs are
+// a separate product (ClubCadre), so there is no organization switcher here.
+// The organizations tables still hold clubs for ClubCadre. See
+// docs/ORGANIZATIONS.md.
 //
-// This only picks what the screens show. What a person can read is still
-// decided by the database (row-level security), so picking a club never
-// opens JROTC records and the other way round.
+// What a person can read is decided by the database (row-level security),
+// not by this context.
 
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { useAuth } from './AuthContext';
-import { useMyOrganizations } from '../lib/orgs';
-import { pickActiveOrg, readStoredOrg, storeOrg, switchableOrgs, canPick } from '../lib/orgSwitch';
+import React, { createContext, useContext, useMemo } from 'react';
+import { useMyOrganizations, isJrotc } from '../lib/orgs';
 
 const OrgContext = createContext(null);
 
 export const OrgProvider = ({ children }) => {
-  const { user } = useAuth();
-  const uid = user?.uid;
   const { orgs, loading } = useMyOrganizations();
-  // Picked id per account; read from storage until the user picks again.
-  const [picked, setPicked] = useState({ uid: null, id: null });
-  const storedId = picked.uid === uid ? picked.id : readStoredOrg(uid);
-
-  const activeOrg = useMemo(() => pickActiveOrg(orgs, storedId), [orgs, storedId]);
-
-  const setActiveOrg = useCallback((id) => {
-    const org = orgs.find((o) => o.id === id);
-    if (!canPick(org)) return;
-    storeOrg(uid, id);
-    setPicked({ uid, id });
-  }, [orgs, uid]);
-
-  const value = useMemo(() => ({
-    orgs,
-    switchable: switchableOrgs(orgs),
-    activeOrg,
-    setActiveOrg,
-    loading,
-  }), [orgs, activeOrg, setActiveOrg, loading]);
-
+  const activeOrg = useMemo(
+    () => orgs.find((o) => isJrotc(o) && o.membershipStatus === 'active') || null,
+    [orgs],
+  );
+  const value = useMemo(() => ({ orgs, activeOrg, loading }), [orgs, activeOrg, loading]);
   return <OrgContext.Provider value={value}>{children}</OrgContext.Provider>;
 };
 
-const NONE = { orgs: [], switchable: [], activeOrg: null, setActiveOrg: () => {}, loading: false };
+const NONE = { orgs: [], activeOrg: null, loading: false };
 
-// Outside the provider (public pages) there is no active organization.
+// Outside the provider (public pages) there is no organization.
 export const useActiveOrg = () => useContext(OrgContext) || NONE;

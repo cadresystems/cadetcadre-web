@@ -122,6 +122,7 @@ export const FEATURE_OF_PATH = {
   '/admin/teams': 'teams',
   '/admin/teams-private': 'teams',
   '/admin/scholarships': 'boards',
+  '/admin/service-hours': 'service_hours',
 };
 
 // True when the feature is on. Unknown features and a missing list count as on.

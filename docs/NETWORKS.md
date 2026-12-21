@@ -54,8 +54,9 @@ look. A role on a parent network carries to the networks under it.
 - `/admin/network`: the dashboard (totals cards, linked units/chapters, CSV
   export, requests, names where shared, join code, people). Works for accounts
   with no school profile; the portal sends such accounts here.
-- Clubs page (`/admin/organizations`) > Manage > an organization: link to a
+- Unit Settings (`/admin/unit`, instructors 95+): link the JROTC unit to a
   network, choose totals or totals and names, unlink, see network activity.
+  (Clubs linking to national organizations moves to ClubCadre.)
 - Platform console (`/admin/platform`) > Networks: create a network and add its
   first admin.
 
@@ -66,7 +67,7 @@ look. A role on a parent network carries to the networks under it.
    user), then sets a password at `/admin/set-password`.
 2. Platform console > Networks > New network, with the first admin's email.
 3. The admin opens `/admin/network`, sets a join code and adds staff.
-4. Units or chapters enter the code on their Clubs page; the network approves.
+4. Units enter the code on their Unit Settings page; the network approves.
 
 ## Later
 
