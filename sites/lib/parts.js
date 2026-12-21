@@ -116,7 +116,7 @@ export function form({ kind, fields, button, doneTitle, doneText, note, turnstil
     ${fields}
     ${updates ? `<label class="optin"><input type="checkbox" name="updates" value="yes"><span>Keep me updated about ${esc(updates)}<small>News and launch updates by email, now and then. Unsubscribe any time.</small></span></label>` : ''}
     <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
-    ${turnstileKey ? `<div class="cf-turnstile" data-sitekey="${esc(turnstileKey)}" data-theme="light"></div>` : ''}
+    ${turnstileKey ? `<div class="cf-turnstile" data-sitekey="${esc(turnstileKey)}" data-theme="light" data-error-callback="cadreTurnstileError"></div>` : ''}
     <button class="btn btn--primary" type="submit">${esc(button)} <span class="arrow" aria-hidden="true">→</span></button>
     <p class="status" role="alert"></p>
     ${note ? `<p class="note">${esc(note)}</p>` : ''}
@@ -137,8 +137,12 @@ export function scripts({ nonce, turnstileKey }) {
   if(btn&&nav){btn.addEventListener('click',function(){var o=nav.classList.toggle('open');btn.setAttribute('aria-expanded',o)});
     nav.addEventListener('click',function(e){if(e.target.tagName==='A'){nav.classList.remove('open');btn.setAttribute('aria-expanded','false')}})}
   var f=document.getElementById('interest');if(!f)return;
-  var st=f.querySelector('.status'),sb=f.querySelector('button[type=submit]');
+  var st=f.querySelector('.status'),sb=f.querySelector('button[type=submit]'),tsCode='';
   function err(m){st.textContent=m;st.className='status err'}
+  // The spam check reports why it failed (110200 = this website is not on the
+  // Turnstile widget's hostname list). Show it instead of failing silently.
+  window.cadreTurnstileError=function(code){tsCode=String(code||'');
+    err(/^1102/.test(tsCode)?'The spam check is not set up for this website yet (error '+tsCode+'). Please try again later.':'The spam check could not load (error '+tsCode+'). Refresh the page and try again.')};
   f.addEventListener('submit',function(e){
     e.preventDefault();st.className='status';
     var d={kind:f.dataset.kind};new FormData(f).forEach(function(v,k){d[k]=String(v).trim()});
@@ -146,6 +150,7 @@ export function scripts({ nonce, turnstileKey }) {
     if(!d.name)return err('Enter your name.');
     if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(d.email||''))return err('Enter a valid email address.');
     if(f.querySelector('[name=message][required]')&&(d.message||'').length<5)return err('Write a short message.');
+    if(f.querySelector('.cf-turnstile')&&!d.captchaToken)return err(tsCode?'The spam check did not load (error '+tsCode+'). Refresh the page and try again.':'Wait for the spam check to finish, then send again.');
     sb.disabled=true;var label=sb.innerHTML;sb.textContent='Sending…';
     fetch('/api/interest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
       .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong. Try again in a minute.')})})
