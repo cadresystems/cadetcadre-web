@@ -8,7 +8,7 @@ import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
   Menu, X, ChevronLeft, ChevronRight, LayoutDashboard, UsersRound, Network, School, Power, Building2, FileText,
-  BadgeCheck, ClipboardCheck,
+  BadgeCheck, ClipboardCheck, ScrollText,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -26,13 +26,14 @@ import '../platform/platform.css';
 const LINE = 'border-[#1F3247]';
 const DRAWER_QUERY = '(max-width: 1023.98px)';
 
-// The district's pages. Policy letters come with the next part.
+// The district's pages.
 const DISTRICT_NAV = [
   { to: '/admin/district', icon: LayoutDashboard, label: 'Overview', end: true },
   { to: '/admin/district/plcs', icon: UsersRound, label: 'PLCs' },
   { to: '/admin/district/dd3200', icon: FileText, label: 'DD 3200' },
   { to: '/admin/district/certifications', icon: BadgeCheck, label: 'Certifications' },
   { to: '/admin/district/compliance', icon: ClipboardCheck, label: 'Compliance' },
+  { to: '/admin/district/policies', icon: ScrollText, label: 'Policy letters' },
 ];
 
 function useIsDrawer() {

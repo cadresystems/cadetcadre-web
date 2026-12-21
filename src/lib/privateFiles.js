@@ -10,10 +10,11 @@ export const PRIVATE_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,i
 export const PRIVATE_MAX_MB = 10;
 
 // A message for a file the Worker would refuse, or null when it looks fine.
-export function privateFileProblem(file) {
+// pdfOnly / maxMb match the kind's limits in worker/api/private-file.js.
+export function privateFileProblem(file, { pdfOnly = false, maxMb = PRIVATE_MAX_MB } = {}) {
   if (!file) return 'Choose a file.';
-  if (!ACCEPT.includes(file.type)) return 'Upload a PDF, JPEG or PNG.';
-  if (file.size > PRIVATE_MAX_MB * 1024 * 1024) return `The file is larger than ${PRIVATE_MAX_MB} MB.`;
+  if (pdfOnly ? file.type !== 'application/pdf' : !ACCEPT.includes(file.type)) return pdfOnly ? 'Upload a PDF.' : 'Upload a PDF, JPEG or PNG.';
+  if (file.size > maxMb * 1024 * 1024) return `The file is larger than ${maxMb} MB.`;
   if (!file.size) return 'The file is empty.';
   return null;
 }
@@ -26,8 +27,8 @@ async function accessToken() {
 }
 
 // Resolves to { fileKey, fileName, bytes, contentType }.
-export async function uploadPrivateFile(kind, file) {
-  const problem = privateFileProblem(file);
+export async function uploadPrivateFile(kind, file, limits) {
+  const problem = privateFileProblem(file, limits);
   if (problem) throw new Error(problem);
   const res = await fetch(`/api/private-file?kind=${encodeURIComponent(kind)}`, {
     method: 'PUT',

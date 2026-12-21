@@ -91,6 +91,8 @@ const MyCertifications    = lazy(() => import('./pages/MyCertifications'));
 const DistrictCertifications = lazy(() => import('./district/DistrictCertifications'));
 const MyCompliance        = lazy(() => import('./pages/MyCompliance'));
 const DistrictCompliance  = lazy(() => import('./district/DistrictCompliance'));
+const DistrictPolicies    = lazy(() => import('./district/DistrictPolicies'));
+const DistrictPolicyLetters = lazy(() => import('./pages/DistrictPolicyLetters'));
 const DistrictComplianceUnit = lazy(() => import('./district/DistrictCompliance').then((m) => ({ default: m.DistrictComplianceUnit })));
 // District staff portal (/admin/district): its own layout and pages.
 const DistrictLayout      = lazy(() => import('./district/DistrictLayout'));
@@ -353,6 +355,7 @@ const AppContent = () => {
             <Route path="certifications" element={<DistrictCertifications />} />
             <Route path="compliance" element={<DistrictCompliance />} />
             <Route path="compliance/:schoolId" element={<DistrictComplianceUnit />} />
+            <Route path="policies" element={<DistrictPolicies />} />
           </Route>
           <Route path="/admin/set-password" element={<SetPassword />} />
           {/* Welcome/onboarding wizard — no sidebar, accessible to any signed-in user */}
@@ -480,6 +483,8 @@ const AppContent = () => {
             <Route path="/admin/certifications" element={<ProtectedRoute minLevel={95}><MyCertifications /></ProtectedRoute>} />
             {/* The Army annual compliance checklist (the district works on it at /admin/district/compliance) */}
             <Route path="/admin/compliance" element={<ProtectedRoute perm="work_compliance"><MyCompliance /></ProtectedRoute>} />
+            {/* District policy letters and MOIs, by visibility (the district uploads them at /admin/district/policies) */}
+            <Route path="/admin/policies" element={<ProtectedRoute><DistrictPolicyLetters /></ProtectedRoute>} />
 
             {/* Legacy companies route → School Site Customization tab */}
             <Route path="/admin/companies" element={<Navigate to="/admin/site?tab=companies" replace />} />

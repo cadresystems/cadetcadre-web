@@ -26,6 +26,7 @@ const MB = 1024 * 1024;
 export const PRIVATE_KINDS = {
   dd3200: { types: ['application/pdf', 'image/jpeg', 'image/png'], maxBytes: 10 * MB },
   cert: { types: ['application/pdf', 'image/jpeg', 'image/png'], maxBytes: 10 * MB },
+  district_doc: { types: ['application/pdf'], maxBytes: 20 * MB },
 };
 const EXT = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
 
@@ -46,7 +47,7 @@ async function uploadPrivate(request, env) {
   if (!kind) return fail(400, 'Unknown file kind');
 
   const type = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-  if (!kind.types.includes(type)) return fail(415, 'Upload a PDF, JPEG or PNG.');
+  if (!kind.types.includes(type)) return fail(415, kind.types.length === 1 ? 'Upload a PDF.' : 'Upload a PDF, JPEG or PNG.');
   const declared = Number(request.headers.get('Content-Length') || 0);
   if (declared > kind.maxBytes) return fail(413, tooLarge(declared, kind.maxBytes));
   const bytes = await request.arrayBuffer();

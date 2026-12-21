@@ -101,6 +101,23 @@ unit page `/admin/compliance`.
   its Army units' answers and progress (`district_compliance`). Non-Army units
   get no checklist. Deleting an item deletes its answers.
 
+## Policy letters and MOIs
+
+Migration `20261221090000_district_policies.sql`, tests
+`supabase/tests/district_policies_test.sql`. District page
+`/admin/district/policies`, school page `/admin/policies` ("District Policies"
+in the sidebar once the district has shared something with the viewer).
+
+- The district's Commander (the DAI) uploads PDFs (20 MB) as policy letters or
+  MOIs, with an optional number. Each document has a visibility: Everyone
+  (cadets and instructors at schools under the district), Instructors only
+  (level 95+) or SAI only (level 100+). The district's own people see all.
+- A new upload becomes version N+1 and the current version; earlier versions
+  are kept. The Commander can make an earlier version current again or delete
+  one (the newest left takes over). Schools only ever see and open the current
+  version; the district sees the whole history.
+- Files use the private-file path (kind `district_doc`, PDF only).
+
 ## Private files
 
 Personnel files never get a shareable link. `PUT /api/private-file?kind=...`
@@ -112,6 +129,3 @@ row-level security and returns a one-time ticket good for 2 minutes;
 serves `private/` keys. Code: `worker/api/private-file.js`,
 `src/lib/privateFiles.js`. Deleting a row leaves the R2 object (cleanup later).
 
-## Coming in the next parts
-
-Policy letters and DAI MOIs with versions.
