@@ -18,6 +18,8 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import CadetTour from '../components/CadetTour';
 import { useMyOrganizations, hoursRules, hoursYearStart, isJrotc } from '../lib/orgs';
 import { AdminPageSkeleton } from '../components/Skeleton';
+import InstructorPanels from './InstructorHome';
+import { isInstructorRole } from '../lib/instructors';
 
 const _slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
 
@@ -275,6 +277,9 @@ const CadetPortal = () => {
   const platoon     = rosterDoc?.platoon  || '';
   const portrait    = userData?.portrait  || null;
   const latestPt    = ptRecords[0] || null;
+  // SAI and AI see instructor panels (DD 3200, certs, PLC, deadlines) in
+  // place of the cadet record. Cadet officers (BC, XO...) keep the cadet view.
+  const isInstructor = isInstructorRole(role);
 
   // Fundraiser totals
   const totalRaised   = fundraiserEntries.reduce((s, e) => s + (e.amount || 0), 0);
@@ -398,8 +403,8 @@ const CadetPortal = () => {
                 </Link>
               </div>
 
-              {/* Quick stats */}
-              <div className="flex gap-8 mt-5 flex-wrap">
+              {/* Quick stats (cadets only: instructors have no ribbons or PT) */}
+              {!isInstructor && <div className="flex gap-8 mt-5 flex-wrap">
                 <div>
                   <p className="text-2xl font-black text-yellow-500 leading-none">{ribbons.length}</p>
                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-0.5">Ribbons</p>
@@ -410,7 +415,7 @@ const CadetPortal = () => {
                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-0.5">Latest PT</p>
                   </div>
                 )}
-              </div>
+              </div>}
             </div>
           </div>
         </div>
@@ -420,6 +425,7 @@ const CadetPortal = () => {
 
           {/* Left column */}
           <div className="lg:col-span-2 space-y-6">
+            {isInstructor ? <InstructorPanels userId={user?.uid} /> : (<>
 
             {/* Ribbon Rack */}
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
@@ -738,6 +744,7 @@ const CadetPortal = () => {
                 </div>
               )}
             </section>
+            </>)}
           </div>
 
           {/* Right column */}
