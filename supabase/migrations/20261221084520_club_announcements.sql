@@ -50,6 +50,8 @@ begin
     new.author_name := old.author_name;
     new.created_at := old.created_at;
   end if;
+  new.pinned := coalesce(new.pinned, false);
+  new.body := coalesce(new.body, '');
   new.updated_at := now();
   return new;
 end $$;

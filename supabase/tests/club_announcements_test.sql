@@ -39,6 +39,11 @@ select t.fails($$insert into public.org_announcements (organization_id, title)
 select t.fails($$insert into public.org_announcements (organization_id, title)
                  values (app.jrotc_org_id('a0000000-0000-0000-0000-000000000000'), 'x')$$,
                'No club announcements on the JROTC organization');
+insert into public.org_announcements (id, organization_id, title, body, pinned) values
+  ('a1000000-0000-0000-0000-000000000002', '0a000000-0000-0000-0000-00000000000a', 'Bulk', null, null);
+select t.ok((select not pinned and body = '' from public.org_announcements where id = 'a1000000-0000-0000-0000-000000000002'),
+            'Missing pinned/body (bulk inserts) become false/empty');
+delete from public.org_announcements where id = 'a1000000-0000-0000-0000-000000000002';
 select t.ok(t.rows($$update public.org_announcements set pinned = true$$) = 1, 'Adviser pins');
 
 select t.as('00000000-0000-0000-0000-00000000c003');  -- NHS member

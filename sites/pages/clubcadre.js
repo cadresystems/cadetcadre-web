@@ -216,7 +216,7 @@ export function clubCadrePage({ nonce, noindex, turnstileKey }) {
   const wordmark = 'Club<b>Cadre</b>';
   const body = `
 <div id="top"></div>
-${topbar({ lower: '#3FB68B', wordmark, sub: 'A Cadre Systems product', links: [['#features', 'Features'], ['#how', 'How it works'], ['#pricing', 'Pricing']], cta: { href: '#signup', label: 'Get early access' } })}
+${topbar({ lower: '#3FB68B', wordmark, sub: 'A Cadre Systems product', links: [['#features', 'Features'], ['#how', 'How it works'], ['#pricing', 'Pricing'], ['https://app.clubcadre.com/club/login', 'Sign in']], cta: { href: '#signup', label: 'Get early access' } })}
 <main>
 <section class="hero">${ORBS}<div class="wrap">
   <div>

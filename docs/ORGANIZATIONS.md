@@ -1,5 +1,8 @@
 # Organizations
 
+> **ClubCadre portal (2026-12-21):** clubs now have their own portal at
+> `app.clubcadre.com` (and `/club` on cadetcadre.com). See docs/CLUBCADRE.md.
+>
 > **Clubs are not part of CadetCadre (2026-12-21).** Clubs belong to a
 > separate product, ClubCadre (coming 2027). The CadetCadre portal shows only
 > the school's JROTC unit: no Clubs page, no club pages, no Club member
