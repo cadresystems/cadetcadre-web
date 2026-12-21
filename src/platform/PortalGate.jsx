@@ -44,7 +44,8 @@ export default function SchoolStatusGate({ children }) {
   if (school === undefined) return null;
   if (!school) return children;
   if (school.status === 'active') {
-    return school.setup_completed_at ? children : <SetupGate school={school}>{children}</SetupGate>;
+    if (!school.setup_completed_at) return <SetupGate school={school}>{children}</SetupGate>;
+    return school.setup_reviewed_at ? children : <ReviewGate>{children}</ReviewGate>;
   }
 
   if (school.status === 'pending') {
@@ -69,6 +70,22 @@ export default function SchoolStatusGate({ children }) {
       <p><b>{school.name}</b> is paused on CadetCadre. Contact your instructors or CadetCadre for details.</p>
     </PortalNotice>
   );
+}
+
+// CadetCadre set the school up for it: the instructors (and school admins)
+// land on the setup page once to look it over; everyone else goes on.
+function ReviewGate({ children }) {
+  const location = useLocation();
+  const [status, setStatus] = useState(undefined);
+  useEffect(() => {
+    let live = true;
+    fetchSetupStatus().then(s => { if (live) setStatus(s); }).catch(() => { if (live) setStatus(null); });
+    return () => { live = false; };
+  }, []);
+  if (SETUP_OPEN_PATHS.includes(location.pathname)) return children;
+  if (status === undefined) return null;
+  if (status?.can_setup && status.by_cadetcadre) return <Navigate to="/admin/setup" replace />;
+  return children;
 }
 
 // A new school's portal stays closed until its setup wizard is finished. The
