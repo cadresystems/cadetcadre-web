@@ -21,12 +21,15 @@ async function accessToken() {
   return token;
 }
 
-export async function uploadToR2(file, path, { onProgress, contentType } = {}) {
+// school: only for CadetCadre admins uploading on a school's behalf (setup
+// wizard run from /admin/platform/setup); the Worker checks they're an admin.
+export async function uploadToR2(file, path, { onProgress, contentType, school } = {}) {
   const token = await accessToken();
   const type = contentType || file.type || 'application/octet-stream';
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('PUT', `/api/upload?path=${encodeURIComponent(path)}`);
+    const forSchool = school ? `&school=${encodeURIComponent(school)}` : '';
+    xhr.open('PUT', `/api/upload?path=${encodeURIComponent(path)}${forSchool}`);
     xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     xhr.setRequestHeader('Content-Type', type);
     xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name || path.split('/').pop()));

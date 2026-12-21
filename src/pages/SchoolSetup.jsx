@@ -110,7 +110,7 @@ function SchoolInfo({ school, onSaved, registerSave, adminSchool }) {
     if (!file) return;
     setUploading(true); setErr('');
     try {
-      const { url } = await uploadToR2(file, `media/branding/${Date.now()}-${safeFileName(file.name)}`);
+      const { url } = await uploadToR2(file, `media/branding/${Date.now()}-${safeFileName(file.name)}`, { school: adminSchool || undefined });
       setF(v => ({ ...v, logo: url }));
     } catch (e) { setErr(e.message); } finally { setUploading(false); }
   };

@@ -20,7 +20,10 @@ const USERS = {
   'tok-cadet': { id: '00000000-0000-0000-0000-0000000000a1', role: 'cadet', approved: true },
   'tok-staff': { id: '00000000-0000-0000-0000-0000000000a2', role: 's1_adjutant', approved: true },
   'tok-pending': { id: '00000000-0000-0000-0000-0000000000a3', role: 'cadet', approved: false },
+  // A CadetCadre admin with no school profile (platform_admins only).
+  'tok-platform': { id: '00000000-0000-0000-0000-0000000000a4', noProfile: true },
 };
+const OTHER_SCHOOL = 'b0000000-0000-0000-0000-000000000000';
 // Real signed JWTs (see signToken above), so staff tokens carry a verified
 // 'aal2' claim, same as a real two-step sign-in. tok-staff-aal1 is the same
 // account before its second step (still needs to exist for any test of that).
@@ -64,8 +67,16 @@ beforeEach(() => {
     }
     if (url.pathname === '/rest/v1/profiles') {
       const id = (url.searchParams.get('user_id') || '').replace('eq.', '');
-      const u = Object.values(USERS).find((x) => x.id === id);
+      const u = Object.values(USERS).find((x) => x.id === id && !x.noProfile);
       return Response.json(u ? { user_id: u.id, school_id: SCHOOL, role: u.role, approved: u.approved, suspended: false } : null);
+    }
+    if (url.pathname === '/rest/v1/platform_admins') {
+      const id = (url.searchParams.get('user_id') || '').replace('eq.', '');
+      return Response.json(id === USERS['tok-platform'].id ? { user_id: id } : null);
+    }
+    if (url.pathname === '/rest/v1/schools') {
+      const id = (url.searchParams.get('id') || '').replace('eq.', '');
+      return Response.json([SCHOOL, OTHER_SCHOOL].includes(id) ? { id } : null);
     }
     if (url.pathname === '/rest/v1/rpc/two_step_required_of') {
       return Response.json(NEEDS_TWO_STEP.has(JSON.parse(init.body).p_user));
@@ -104,6 +115,20 @@ describe('worker', () => {
     expect((await res.json()).error).toBe('Two-step verification setup required');
     // A plain cadet doesn't need it, so a password-only session still works.
     expect((await put(`${SCHOOL}/x/b.png`, PNG, 'image/png', 'tok-cadet-aal1')).status).not.toBe(403);
+  });
+
+  it('lets a CadetCadre admin upload for a school with ?school=', async () => {
+    const forSchool = (school, token) => call(
+      `/api/upload?path=${encodeURIComponent('media/branding/logo.png')}&school=${school}`,
+      { method: 'PUT', body: PNG, headers: { Authorization: `Bearer ${TOKENS[token]}`, 'Content-Type': 'image/png' } },
+    );
+    const ok = await forSchool(OTHER_SCHOOL, 'tok-platform');
+    expect(ok.status).toBe(200);
+    expect(env.FILES.store.has(`${OTHER_SCHOOL}/media/branding/logo.png`)).toBe(true);
+    expect((await forSchool('c0000000-0000-0000-0000-000000000000', 'tok-platform')).status).toBe(404);
+    // Anyone else can't pick the school, and an admin without ?school= has no school.
+    expect((await forSchool(OTHER_SCHOOL, 'tok-cadet')).status).toBe(403);
+    expect((await put('media/branding/logo.png', PNG, 'image/png', 'tok-platform')).status).toBe(403);
   });
 
   it('checks folder, type and contents', async () => {
