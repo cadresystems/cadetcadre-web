@@ -8,7 +8,6 @@ import { Lockup } from '../Brand';
 import NetworksPanel from './NetworksPanel';
 import SchoolSetupForm from './SchoolSetupForm';
 import { MessageThread, ReplyBox } from './LeadConversation';
-import SchoolAdminsPanel from './SchoolAdminsPanel';
 import DeletionRequestsPanel, { loadDeletionRequests } from './DeletionRequestsPanel';
 import '../platform.css';
 
@@ -389,9 +388,6 @@ export default function PlatformAdmin() {
                 <button role="tab" aria-selected={tab === 'networks'} className={tab === 'networks' ? 'on' : ''} onClick={() => setTab('networks')}>
                   Districts & networks
                 </button>
-                <button role="tab" aria-selected={tab === 'admins'} className={tab === 'admins' ? 'on' : ''} onClick={() => setTab('admins')}>
-                  School admins
-                </button>
               </div>
               {error && <div className="cc-alert" role="alert">{error}</div>}
               {tab === 'messages' && (
@@ -423,7 +419,6 @@ export default function PlatformAdmin() {
               )}
               {tab === 'deletions' && <DeletionRequestsPanel onChange={setOpenDeletions} />}
               {tab === 'networks' && <NetworksPanel onChange={loadPlaces} />}
-              {tab === 'admins' && <SchoolAdminsPanel />}
               {LIST_TABS.includes(tab) && !adding && (
                 <p className="cc-newschool">
                   <button type="button" className="cc-btn cc-btn--primary cc-btn--sm" onClick={() => setAdding(true)}>

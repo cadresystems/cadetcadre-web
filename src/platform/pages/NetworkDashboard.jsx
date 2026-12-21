@@ -340,7 +340,7 @@ function Network({ net, onOpen }) {
           <p className="cc-body" style={{ marginTop: 8 }}>
             {isDistrict
               ? 'No organizations at your schools use CadetCadre yet.'
-              : `No ${unitWord(net)} yet. Share your join code with them; they enter it on their Clubs page and you approve the request here.`}
+              : `No ${unitWord(net)} yet. Share your join code with them; they enter it on their Unit Settings page and you approve the request here.`}
           </p>
         )}
         {rows && rows.length > 0 && (
@@ -489,7 +489,7 @@ function NetworkAdmin({ net }) {
     setHasCode(!!value.trim());
     setCode('');
     setCodeMsg(value.trim()
-      ? `Saved. Send "${value.trim()}" to the ${unitWord(net)} you want. Their ${net.kind === 'jrotc_command' ? 'SAI or AI' : 'adviser or school admin'} enters it on the Clubs page.`
+      ? `Saved. Send "${value.trim()}" to the ${unitWord(net)} you want. Their ${net.kind === 'jrotc_command' ? 'SAI or AI' : 'adviser or school admin'} enters it on the Unit Settings page.`
       : 'Code removed. Requests with the old code stop working.');
   };
 

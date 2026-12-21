@@ -9,6 +9,13 @@ import { supabase } from './supabase';
 import { live } from './db';
 import { useAuth } from '../contexts/AuthContext';
 
+export const isJrotc = (o) => o?.template === 'jrotc';
+
+// Who opens Unit Settings: the "Manage settings" box on their JROTC role
+// (name, yearly hours goal), or instructors 95+ (the brigade link).
+export const canManageUnit = (unit) => !!unit && (
+  (unit.perms || []).some(p => p === 'administrator' || p === 'manage_settings') || (unit.level || 0) >= 95);
+
 export const LEADER_LEVEL = 70;
 export const ORG_ADMIN_LEVEL = 80;
 

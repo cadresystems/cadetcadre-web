@@ -16,7 +16,7 @@
 import { useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useActiveOrg } from '../contexts/OrgContext';
-import { isJrotc } from './orgSwitch';
+import { isJrotc } from './orgs';
 import { hasPermission } from './permissions';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 

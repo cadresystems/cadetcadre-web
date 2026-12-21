@@ -1,9 +1,8 @@
 // src/pages/AdminRoles.jsx
 //
 // Roles and permissions after setup: the same Discord-style editor as the
-// setup wizard, for every organization this person may manage roles in
-// (instructors: the JROTC program; school admins: every club; anyone whose
-// role has "Manage roles": that organization). See docs/SCHOOL_SETUP.md.
+// setup wizard, for the school's JROTC program (instructors, and anyone whose
+// role has "Manage roles"). See docs/SCHOOL_SETUP.md.
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -26,11 +25,12 @@ export default function AdminRoles() {
     if (statusLoading || orgsLoading) return undefined;
     let alive = true;
     (async () => {
+      // CadetCadre edits the JROTC program's roles only; clubs' roles belong to ClubCadre.
       const { data: all } = await supabase.from('organizations').select('*').eq('status', 'active')
-        .order('template', { ascending: false }).order('name');
+        .eq('template', 'jrotc');
       const out = [];
       for (const o of all || []) {
-        if (o.template === 'jrotc' ? status?.jrotc_lead : status?.school_admin) { out.push(o); continue; }
+        if (status?.jrotc_lead) { out.push(o); continue; }
         if (!mine.some(m => m.id === o.id && m.membershipStatus === 'active')) continue;
         const { data: perms } = await supabase.rpc('my_permissions', { p_org: o.id });
         if (hasPermission(perms, 'manage_roles')) out.push(o);
@@ -54,7 +54,7 @@ export default function AdminRoles() {
       {list === null ? (
         <ListSkeleton rows={3} avatar={false} />
       ) : list.length === 0 ? (
-        <p className="text-sm text-slate-500">You don't manage roles in any of your organizations.</p>
+        <p className="text-sm text-slate-500">You don't manage your unit's roles.</p>
       ) : (
         <>
           {list.length > 1 && (

@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, Suspense, lazy } from 'react';
+import React, { useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { useIdleLogout } from './hooks/useIdleLogout';
@@ -7,7 +7,7 @@ import { canAccessRoute } from './lib/authz';
 import { usePerms } from './lib/usePerms';
 import { PERSONNEL_PERMS, PUBLISHING_PERMS } from './lib/hubPerms';
 import { useActiveOrg } from './contexts/OrgContext';
-import { isJrotc, isSharedPath, orgHome } from './lib/orgSwitch';
+import { isJrotc } from './lib/orgs';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ConfirmProvider } from './contexts/ConfirmContext';
 import { UndoProvider } from './contexts/UndoContext';
@@ -82,9 +82,7 @@ const AdminPersonnelHub   = lazy(() => import('./pages/AdminPersonnelHub'));
 const AdminCadetProfile   = lazy(() => import('./pages/AdminCadetProfile'));
 const CadetPortal         = lazy(() => import('./pages/CadetPortal'));
 const AdminServiceHours   = lazy(() => import('./pages/AdminServiceHours'));
-const Organizations       = lazy(() => import('./pages/Organizations'));
-const ClubHome            = lazy(() => import('./pages/ClubHome'));
-const ClubEvents          = lazy(() => import('./pages/ClubEvents'));
+const UnitSettings        = lazy(() => import('./pages/UnitSettings'));
 const AdminAttendance     = lazy(() => import('./pages/AdminAttendance'));
 const AdminScholarshipBoard = lazy(() => import('./pages/AdminScholarshipBoard'));
 const MyPlc               = lazy(() => import('./pages/MyPlc'));
@@ -122,28 +120,15 @@ const RouteFallback = () => (
 // Hubs open to anyone whose role has one of their tabs' permissions
 // (src/lib/hubPerms.js; the sidebar uses the same lists).
 
-// clubRoute: pages that work for any club member, so an account still waiting
-// for JROTC approval (or a club-only account) can use them. Data stays limited
-// by row-level security to the organizations the user belongs to.
+// beforeApproval: setup pages an instructor may need before their own account
+// is approved (School Setup, Roles & Permissions). They check access inside.
 // perm: a JROTC role permission (or a list: any of them) the page needs, from
 // the role's checkboxes at /admin/roles. Used instead of minLevel/allowedRoles.
-const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm, clubRoute = false }) => {
+const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm, beforeApproval = false }) => {
   const { user, role, userData, loading } = useAuth();
   const location = useLocation();
-  const { orgs, activeOrg, setActiveOrg } = useActiveOrg();
+  const { orgs } = useActiveOrg();
   const { canAny, loading: permsLoading } = usePerms();
-
-  // Opening a JROTC page (a link, bookmark or the back button) while a club
-  // is picked in the switcher moves the portal back to JROTC, so the nav
-  // matches the page. Pages for any organization keep the current pick.
-  // Runs when the page changes, not when the pick changes, so picking a club
-  // from a JROTC page isn't undone before the switcher navigates away.
-  const jrotcId = orgs.find(o => isJrotc(o) && o.membershipStatus === 'active')?.id;
-  const onClub = !!activeOrg && !isJrotc(activeOrg);
-  const backToJrotc = useEffectEvent(() => { if (onClub) setActiveOrg(jrotcId); });
-  useEffect(() => {
-    if (!clubRoute && jrotcId && !isSharedPath(location.pathname)) backToJrotc();
-  }, [location.pathname, jrotcId, clubRoute]);
 
   if (loading) return (
     <PageLoader />
@@ -162,12 +147,17 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm,
   // Approval gate: account must be approved by staff before accessing any portal page.
   // approved is set to false on signup and flipped to true when an admin approves the account.
   // Absent field (undefined) = existing account = treated as approved.
-  // Club-only accounts (NHS, Key Club… but not JROTC) use the club pages only.
-  if (userData?.jrotc === false && !clubRoute) {
-    return <Navigate to="/admin/club" replace />;
+  // Club-only accounts (NHS, Key Club… made before clubs left CadetCadre)
+  // have no JROTC pages; clubs move to their own product, ClubCadre.
+  if (userData?.jrotc === false) {
+    return (
+      <PortalNotice title="Clubs are moving to ClubCadre">
+        <p>This is a club member account. Clubs are getting their own home, ClubCadre, coming in 2027. Your club's adviser will share how to sign in there.</p>
+      </PortalNotice>
+    );
   }
 
-  if (userData && userData.approved === false && !clubRoute) {
+  if (userData && userData.approved === false && !beforeApproval) {
     return (
       <PortalNotice title="Waiting for approval">
         <p>Your account is waiting for approval from your unit's instructors or staff. You'll get an email once it's approved.</p>
@@ -207,9 +197,9 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm,
   }
 
   // Features the school turned off in setup (organizations.modules of the
-  // JROTC program) close their pages. Club pages follow the club's own list.
+  // JROTC program) close their pages.
   const jrotcModules = orgs.find(o => isJrotc(o))?.modules;
-  if (!clubRoute && !featureOn(jrotcModules, FEATURE_OF_PATH[location.pathname])) {
+  if (!featureOn(jrotcModules, FEATURE_OF_PATH[location.pathname])) {
     return <Navigate to="/admin/my" replace />;
   }
 
@@ -222,13 +212,8 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm,
   return <SchoolStatusGate>{gated}</SchoolStatusGate>;
 };
 
-// Where sign-in lands: the home page of the organization picked last
-// (My Record for JROTC, Club home for a club).
-const PortalHome = () => {
-  const { activeOrg, loading } = useActiveOrg();
-  if (loading) return <PageLoader />;
-  return <Navigate to={activeOrg ? orgHome(activeOrg) : '/admin/my'} replace />;
-};
+// Where sign-in lands: My Record.
+const PortalHome = () => <Navigate to="/admin/my" replace />;
 
 // Sends a school site's /privacy and /terms to the platform's single copy.
 // On test hosts, ?school= (empty) switches the tab back to the platform site.
@@ -358,7 +343,7 @@ const AppContent = () => {
           {/* Welcome/onboarding wizard — no sidebar, accessible to any signed-in user */}
           <Route path="/admin/welcome" element={<ProtectedRoute><AdminWelcome /></ProtectedRoute>} />
           {/* New school setup wizard (full page; SetupGate sends new schools here) */}
-          <Route path="/admin/setup" element={<ProtectedRoute clubRoute><SchoolSetup /></ProtectedRoute>} />
+          <Route path="/admin/setup" element={<ProtectedRoute beforeApproval><SchoolSetup /></ProtectedRoute>} />
           {/* The same wizard, run by a CadetCadre admin for a school (?school=<id>; the database checks) */}
           <Route path="/admin/platform/setup" element={<SchoolSetup />} />
 
@@ -550,22 +535,18 @@ const AppContent = () => {
               element={<ProtectedRoute><CadetPortal /></ProtectedRoute>}
             />
 
-            {/* Clubs: join, manage and create organizations at your school */}
-            <Route path="/admin/organizations" element={<ProtectedRoute clubRoute><Organizations /></ProtectedRoute>} />
+            {/* Unit settings: name, yearly service-hour goal, brigade link (checks inside).
+                Clubs are a separate product (ClubCadre); the old Clubs page address lands here. */}
+            <Route path="/admin/unit" element={<ProtectedRoute><UnitSettings /></ProtectedRoute>} />
+            <Route path="/admin/organizations" element={<Navigate to="/admin/unit" replace />} />
 
-            {/* Roles and permissions of the JROTC program and clubs (Discord-style) */}
-            <Route path="/admin/roles" element={<ProtectedRoute clubRoute><AdminRoles /></ProtectedRoute>} />
+            {/* Roles and permissions of the JROTC program (Discord-style) */}
+            <Route path="/admin/roles" element={<ProtectedRoute beforeApproval><AdminRoles /></ProtectedRoute>} />
 
-            {/* Club home — the club picked in the sidebar's organization switcher */}
-            <Route path="/admin/club" element={<ProtectedRoute clubRoute><ClubHome /></ProtectedRoute>} />
-
-            {/* Club calendar and attendance for the club picked in the switcher */}
-            <Route path="/admin/club/events" element={<ProtectedRoute clubRoute><ClubEvents /></ProtectedRoute>} />
-
-            {/* Service Hours — for every organization the user belongs to; rules per organization */}
+            {/* Service Hours — the unit's, with its own logging and review rules */}
             <Route
               path="/admin/service-hours"
-              element={<ProtectedRoute clubRoute><AdminServiceHours /></ProtectedRoute>}
+              element={<ProtectedRoute><AdminServiceHours /></ProtectedRoute>}
             />
 
             {/* Attendance — events/practices/meetings (NOT class attendance) */}

@@ -1,7 +1,7 @@
 // src/pages/AdminServiceHours.jsx
-// Service hours for any organization the user belongs to (JROTC, NHS, Key Club…).
-// Each organization sets who logs and who reviews (organizations.settings.service_hours);
-// JROTC keeps its rules: command 45+ log their own, staff 70+ review.
+// Service hours of the user's JROTC unit. The unit sets its yearly goal on
+// Unit Settings (organizations.settings.service_hours); command 45+ log their
+// own, "Manage service hours" reviews. Clubs log hours in ClubCadre instead.
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { hasPermission } from '../lib/permissions';
@@ -11,8 +11,7 @@ import { rowsToDocs } from '../lib/rows';
 import { useAuth } from '../contexts/AuthContext';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { writeLog } from '../lib/writeLog';
-import { useActiveOrg } from '../contexts/OrgContext';
-import { useMyOrganizations, hoursRules, hoursYearStart, downloadCsv } from '../lib/orgs';
+import { useMyOrganizations, hoursRules, isJrotc, hoursYearStart, downloadCsv } from '../lib/orgs';
 import {
   Clock, CheckCircle, XCircle, Plus, User, Calendar,
   Phone, ChevronDown, ChevronUp, Loader2, Award, Download, FileText,
@@ -235,17 +234,10 @@ export default function AdminServiceHours({ hideHeader = false }) {
   const { user, userData } = useAuth();
   const { orgs, loading: orgsLoading } = useMyOrganizations();
   const hoursOrgs = useMemo(
-    () => orgs.filter(o => o.membershipStatus === 'active' && o.level > 0 && o.modules.includes('service_hours')),
+    () => orgs.filter(o => isJrotc(o) && o.membershipStatus === 'active' && o.level > 0 && o.modules.includes('service_hours')),
     [orgs],
   );
-  // On its own page the organization follows the portal's switcher; inside
-  // the JROTC staff hub (hideHeader) it starts on JROTC and switches locally,
-  // so the hub's nav stays on JROTC.
-  const { activeOrg, setActiveOrg } = useActiveOrg();
-  const [localOrgId, setLocalOrgId] = useState(null);
-  const orgId = hideHeader ? localOrgId : activeOrg?.id;
-  const setOrgId = hideHeader ? setLocalOrgId : setActiveOrg;
-  const org = hoursOrgs.find(o => o.id === orgId) || hoursOrgs.find(o => o.template === 'jrotc') || hoursOrgs[0] || null;
+  const org = hoursOrgs[0] || null;
   const rules = hoursRules(org);
   // "Manage service hours" (Roles & Permissions) reviews and logs for others.
   const canReview = !!org && hasPermission(org.perms, 'manage_service_hours');
@@ -305,7 +297,7 @@ export default function AdminServiceHours({ hideHeader = false }) {
   const myApprovedYear = mine.filter(e => e.status === 'approved' && (e.date || '') >= yearStart)
     .reduce((s, e) => s + Number(e.totalHours || 0), 0);
   const totalPending = entries.filter(e => e.status === 'pending').length;
-  // The organization's own yearly requirement (Clubs page / unit settings).
+  // The unit's own yearly requirement (Unit Settings).
   // No built-in state goal: requirements differ by state and district.
   const goal = rules.required;
   const goalLabel = `Goal (${rules.required}h)`;
@@ -338,8 +330,8 @@ export default function AdminServiceHours({ hideHeader = false }) {
         {header}
         <div className="text-center py-12 text-slate-400 dark:text-slate-600">
           <Award size={32} className="mx-auto mb-3 opacity-40" />
-          <p className="text-sm font-bold">No organizations with service hours</p>
-          <p className="text-xs mt-1">Join a club on the Clubs page to log hours with it.</p>
+          <p className="text-sm font-bold">Service hours aren't open to you yet</p>
+          <p className="text-xs mt-1">They open once your unit approves your account and turns on service hours.</p>
         </div>
       </div>
     );
@@ -348,20 +340,6 @@ export default function AdminServiceHours({ hideHeader = false }) {
   return (
     <div className={hideHeader ? 'w-full space-y-6' : 'p-4 md:p-6 space-y-6'}>
       {header}
-
-      {hoursOrgs.length > 1 && (
-        <div className="flex flex-wrap gap-1 bg-slate-100 dark:bg-white/5 rounded-lg p-1 w-fit">
-          {hoursOrgs.map(o => (
-            <button
-              key={o.id}
-              onClick={() => { setOrgId(o.id); setShowForm(false); setFilter('all'); setView('entries'); }}
-              className={`text-xs font-bold px-3 py-1 rounded-md transition-colors ${org?.id === o.id ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
-            >
-              {o.shortName || o.name}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* Stats row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
