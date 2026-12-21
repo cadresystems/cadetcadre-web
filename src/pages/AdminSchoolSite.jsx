@@ -2,19 +2,20 @@
 //
 // School Site: one place to manage a school's public page. The site editor
 // (pages, blocks, theme, publish) sits beside the tabs that used to be the
-// Publishing Hub: Leadership, Content, Documents, Newsletters, Photo Gallery,
-// Teams and Customization. Each tab follows the role's permissions
-// (src/lib/hubPerms.js); the editor follows "Edit website" plus the people
-// picked on its Editors panel.
+// Publishing Hub: Content, Documents, Newsletters, Photo Gallery, Teams and
+// Customization. Leadership has no tab: it fills itself from the roster
+// (pick positions in the site editor's Leadership block). Each tab follows
+// the role's permissions (src/lib/hubPerms.js); the editor follows "Edit
+// website" plus the people picked on its Editors panel.
 //
-// Deep-link with ?tab=editor | leadership | content | documents |
+// Deep-link with ?tab=editor | content | documents |
 // newsletters | photos | teams | companies. The old /admin/publishing links
 // redirect here (App.jsx).
 
 import React, { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  LayoutTemplate, Users, FileText, FolderOpen, Newspaper, Image, Building2, ShieldAlert, Globe,
+  LayoutTemplate, FileText, FolderOpen, Newspaper, Image, Building2, ShieldAlert, Globe,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePerms } from '../lib/usePerms';
@@ -24,7 +25,6 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { AdminPageSkeleton } from '../components/Skeleton';
 
 const SiteBuilder = lazy(() => import('./SiteBuilder'));
-const AdminLeadership = lazy(() => import('./AdminLeadership'));
 const AdminContent = lazy(() => import('./AdminContent'));
 const AdminDocuments = lazy(() => import('./AdminDocuments'));
 const AdminNewsletters = lazy(() => import('./AdminNewsletters'));
@@ -34,7 +34,6 @@ const AdminCompanies = lazy(() => import('./AdminCompanies'));
 
 const TABS = [
   { key: 'editor', label: 'Site editor', icon: LayoutTemplate },
-  { key: 'leadership', label: 'Leadership', icon: Users, Page: AdminLeadership },
   { key: 'content', label: 'Content', icon: FileText, Page: AdminContent },
   { key: 'documents', label: 'Documents', icon: FolderOpen, Page: AdminDocuments },
   { key: 'newsletters', label: 'Newsletters', icon: Newspaper, Page: AdminNewsletters },

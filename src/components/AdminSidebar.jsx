@@ -382,8 +382,8 @@ const AdminSidebar = ({
           </div>
         )}
 
-        {/* School Site: the public site editor plus Leadership, Documents,
-            Newsletters, Photos, Teams and Customization (was the Publishing Hub) */}
+        {/* School Site: the public site editor plus Documents, Newsletters,
+            Photos, Teams and Customization (was the Publishing Hub) */}
         {!loading && (canEditSite || canSeePublishing) && (
           <div className={`${collapsed ? '' : 'space-y-0.5'} mt-1`}>
             {navLink('/admin/site', LayoutTemplate, 'School Site')}

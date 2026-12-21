@@ -16,7 +16,6 @@ export const PERSONNEL_TABS = {
 };
 
 export const PUBLISHING_TABS = {
-  leadership: ['edit_website'],
   content: ['edit_website'],
   documents: ['manage_documents'],
   newsletters: ['publish_newsletters'],

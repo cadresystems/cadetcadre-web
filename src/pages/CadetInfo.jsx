@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Shield, Star, Users, Award, Target, Scale, GraduationCap, ChevronRight } from 'lucide-react';
 import { livePageContent } from '../lib/db';
-import { liveLeadership, liveInstructors } from '../lib/roster';
+import { livePublicLeadership, liveInstructors } from '../lib/roster';
 import { DEFAULT_CADET_INFO } from '../data/defaultPageContent';
 import { usePageMeta } from '../hooks/usePageMeta';
 import Reveal from '../components/Reveal';
@@ -106,7 +106,7 @@ const CadetInfo = () => {
   });
   // Local states for dynamic data layers
   const [commandStaff, setCommandStaff] = useState({ bc: 'Loading...', xo: 'Loading...', csm: 'Loading...' });
-  const [instructors, setInstructors] = useState({ sai: 'LTC Johnson', ai: '1SG Chevrestt' });
+  const [instructors, setInstructors] = useState({ sai: 'Not Assigned', ai: 'Not Assigned' });
   const [content, setContent] = useState(DEFAULT_CADET_INFO);
 
   // --- COMPONENT DATA FETCHING (LIVE FIRESTORE) ---
@@ -115,32 +115,19 @@ const CadetInfo = () => {
       if (value) setContent({ ...DEFAULT_CADET_INFO, ...value });
     });
 
-    const unsubLeadership = liveLeadership((rows) => {
-      let tempStaff = { bc: 'Not Assigned', xo: 'Not Assigned', csm: 'Not Assigned' };
-      rows.forEach(meta => {
-        if (!meta.role || !meta.name) return;
-        const cleanRole = meta.role.toLowerCase().replace(/[\s-_]/g, '');
-        // Only battalion-level entries (no company) for all three top positions.
-        // Company XOs share role "Executive Officer" with the battalion XO, so
-        // without this check the last company XO (sorted by doc ID) overwrites
-        // the battalion XO and the wrong name is displayed.
-        const isBattalionEntry = !meta.company || meta.company.trim() === '' || meta.company.trim().toLowerCase() === 'none';
-        if (cleanRole === 'battalioncommander') tempStaff.bc = meta.name;
-        if ((cleanRole === 'executiveofficer' || cleanRole === 'battalionxo') && isBattalionEntry) tempStaff.xo = meta.name;
-        if (cleanRole === 'commandsergeantmajor') tempStaff.csm = meta.name;
-      });
-      setCommandStaff(tempStaff);
-    });
+    // Filled from the roster; a name withheld by the photo release shows the rank.
+    const unsubLeadership = livePublicLeadership((rows) => {
+      const shown = (slot) => {
+        const e = rows.find(r => r.slot === slot);
+        return e ? (e.name || e.rank || 'Not Assigned') : 'Not Assigned';
+      };
+      setCommandStaff({ bc: shown('battalion_commander'), xo: shown('battalion_xo'), csm: shown('battalion_csm') });
+    }, () => setCommandStaff({ bc: 'Not Assigned', xo: 'Not Assigned', csm: 'Not Assigned' }));
 
+    // From the SAI/AI accounts.
     const unsubInstructors = liveInstructors((rows) => {
-      let tempInstructors = { sai: 'LTC Johnson', ai: '1SG Chevrestt' }; // Fallback defaults
-      rows.forEach(meta => {
-        if (!meta.type || !meta.name) return;
-        const cleanType = meta.type.toUpperCase().trim();
-        if (cleanType === 'SAI') tempInstructors.sai = meta.name;
-        if (cleanType === 'AI') tempInstructors.ai = meta.name;
-      });
-      setInstructors(tempInstructors);
+      const find = (type) => rows.find(r => (r.type || '').toUpperCase().trim() === type)?.name || 'Not Assigned';
+      setInstructors({ sai: find('SAI'), ai: find('AI') });
     });
 
     return () => { unsubContent(); unsubLeadership(); unsubInstructors(); };

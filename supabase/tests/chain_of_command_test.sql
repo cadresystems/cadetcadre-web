@@ -49,7 +49,8 @@ begin
   for tbl in select c.table_name from information_schema.columns c
              join information_schema.tables tb using (table_schema, table_name)
              where c.table_schema = 'public' and c.column_name = 'organization_id'
-               and tb.table_type = 'BASE TABLE' and c.table_name not in ('memberships', 'org_signup_codes', 'organization_roles')
+               and tb.table_type = 'BASE TABLE' and c.table_name not in ('memberships', 'org_signup_codes', 'organization_roles',
+                                                                  'instructors')  -- public: shown on the school's website
   loop
     begin
       execute format('select count(*) from public.%I where organization_id = %L', tbl, current_setting('t.jrotc')) into n;

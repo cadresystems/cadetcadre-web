@@ -4,7 +4,7 @@
 // Albums are stored in pageContent/photos.albums in Firestore.
 // Each album: { id, title, count, coverImage, albumUrl }
 // Cover images are uploaded to Cloudinary (same unsigned upload preset as
-// AdminLeadership and AdminTeams); external album URLs link to Google Photos.
+// AdminTeams); external album URLs link to Google Photos.
 
 import React, { useState, useEffect } from 'react';
 import { livePageContent, setPageContent } from '../lib/db';
