@@ -2,8 +2,9 @@
 
 > **Clubs are not part of CadetCadre (2026-12-21).** Clubs belong to a
 > separate product, ClubCadre (coming 2027). The CadetCadre portal shows only
-> the school's JROTC unit: no Clubs page, no organization switcher, no Club
-> member sign-up, no School admins tab. `/admin/organizations` now redirects
+> the school's JROTC unit: no Clubs page, no club pages, no Club member
+> sign-up, no School admins tab. The sidebar switcher shows the unit; the
+> user's clubs and "Join or browse clubs" link out to clubcadre.com. `/admin/organizations` now redirects
 > to Unit Settings (`/admin/unit`), which keeps the JROTC unit's name, yearly
 > service-hour goal and brigade link. The database below (organizations,
 > memberships, school_admins, club tables and policies) is unchanged and kept

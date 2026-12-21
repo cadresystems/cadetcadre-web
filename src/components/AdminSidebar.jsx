@@ -42,7 +42,7 @@ import { clearDeviceTrust, isDeviceTrusted } from '../hooks/useIdleLogout';
 import { getInitials } from '../utils/getInitials';
 import { Lockup, Mark } from '../platform/Brand';
 import '../platform/platform.css';
-import UnitBadge from './UnitBadge';
+import OrgSwitcher from './OrgSwitcher';
 import { useActiveOrg } from '../contexts/OrgContext';
 import { isJrotc, canManageUnit } from '../lib/orgs';
 import { trapTab, getFocusable } from '../lib/a11y';
@@ -278,8 +278,8 @@ const AdminSidebar = ({
         </button>
       </div>
 
-      {/* ── The user's unit and role (CadetCadre is JROTC only; clubs are ClubCadre) ── */}
-      <UnitBadge collapsed={collapsed} />
+      {/* ── Organization switcher: the unit here; clubs open ClubCadre ── */}
+      <OrgSwitcher collapsed={collapsed} />
 
       {/* ── Profile quick link ────────────────────────────────────────────────── */}
       {collapsed ? (
