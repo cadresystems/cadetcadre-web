@@ -21,7 +21,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Building2, Users2, ShieldCheck, LayoutGrid, PartyPopper, Check, ChevronLeft, ChevronRight,
-  Loader2, Plus, Trash2, Upload, RotateCcw, Power, KeyRound, Copy,
+  Loader2, Plus, Trash2, Upload, RotateCcw, Power, KeyRound, Copy, Pipette,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getCurrentSchool, resetCurrentSchool, setSchoolOverride, getSetting, setSetting, live, must } from '../lib/db';
@@ -155,8 +155,19 @@ function SchoolInfo({ school, onSaved, registerSave, adminSchool }) {
                 className={`w-8 h-8 rounded-full border-2 ${f.accent.toLowerCase() === c.toLowerCase() ? 'border-[#C9A84C] scale-110' : 'border-transparent'} transition-transform`}
                 style={{ background: c }} />
             ))}
-            <input type="color" value={f.accent} onChange={set('accent')} aria-label="Pick any color"
-              className="w-8 h-8 rounded-full border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer" />
+            {/* Native color inputs draw a square swatch, so the input is hidden over a round swatch. */}
+            {(() => {
+              const custom = !ACCENTS.some(c => c.toLowerCase() === f.accent.toLowerCase());
+              return (
+                <label title="Pick any color"
+                  className={`relative w-8 h-8 rounded-full border-2 cursor-pointer flex items-center justify-center transition-transform focus-within:ring-2 focus-within:ring-[#C9A84C]/60 ${custom ? 'border-[#C9A84C] scale-110' : 'border-transparent'}`}
+                  style={{ background: custom ? f.accent : 'conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444)' }}>
+                  {!custom && <Pipette size={13} className="text-white drop-shadow" aria-hidden="true" />}
+                  <input type="color" value={f.accent} onChange={set('accent')} aria-label="Pick any color"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                </label>
+              );
+            })()}
           </div>
         </Field>
         <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-white/10">
