@@ -3,7 +3,7 @@
 // Yearly photo release, marked per cadet on the roster by the S1 (or anyone
 // who can edit member records). It decides what the public site shows of a
 // cadet in a leadership position; the database applies it in
-// public.public_leadership() (20261221070000_leadership_auto_sync.sql).
+// public.public_leadership() (20261221070500_leadership_auto_sync.sql).
 // A cadet nobody has marked yet counts as not cleared.
 
 export const PHOTO_RELEASE = [

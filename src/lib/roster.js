@@ -96,7 +96,7 @@ export const formEventsFromRows = (rows) => (rows || []).map(formEventFromRow);
 // ── Public chain of command: leadership and instructors ─────────────────────
 // Readable without signing in, so the queries filter to the current school.
 // Both fill themselves: leadership from the roster, instructors from the
-// SAI/AI accounts (20261221070000_leadership_auto_sync.sql).
+// SAI/AI accounts (20261221070500_leadership_auto_sync.sql).
 
 // Runs `build(query)` for `table`, limited to the current school, now and on
 // every change. Returns an unsubscribe function, like onSnapshot.

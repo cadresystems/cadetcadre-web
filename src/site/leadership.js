@@ -2,7 +2,7 @@
 //
 // The positions a school's Leadership page can show. `slot` matches
 // leadership.slot, which the database fills from the roster
-// (app.leadership_slots in 20261221070000_leadership_auto_sync.sql).
+// (app.leadership_slots in 20261221070500_leadership_auto_sync.sql).
 // Schools tick which ones show in the site editor (Leadership block);
 // `on` marks the ones ticked until they change it.
 

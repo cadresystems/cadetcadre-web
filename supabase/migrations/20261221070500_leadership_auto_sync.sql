@@ -261,8 +261,8 @@ do $$
 begin
   if to_regclass('importer.collections') is not null then
     insert into importer.collections (collection, table_name, mode, pass, note) values
-      ('leadership',  null, 'skip', 9, 'fills itself from the roster (20261221070000_leadership_auto_sync.sql)'),
-      ('instructors', null, 'skip', 9, 'fills itself from instructor accounts (20261221070000_leadership_auto_sync.sql)')
+      ('leadership',  null, 'skip', 9, 'fills itself from the roster (20261221070500_leadership_auto_sync.sql)'),
+      ('instructors', null, 'skip', 9, 'fills itself from instructor accounts (20261221070500_leadership_auto_sync.sql)')
     on conflict (collection) do update set table_name = null, mode = 'skip', note = excluded.note;
   end if;
 end $$;
