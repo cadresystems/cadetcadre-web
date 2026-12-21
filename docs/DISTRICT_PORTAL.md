@@ -13,7 +13,9 @@ property) stays as it is and links here.
 | `/admin/district` | Overview: schools, instructors, PLC groups, district staff |
 | `/admin/district/plcs` | PLC groups, who isn't in one yet, New group (Commander) |
 | `/admin/district/plcs/:id` | One group: leader, people, meetings, attendance, notes |
+| `/admin/district/dd3200` | Every instructor's newest DD 3200, who's missing one |
 | `/admin/plc` (school portal) | My PLC: the groups an instructor leads or is in |
+| `/admin/dd3200` (school portal) | My DD 3200: upload, view, delete your own |
 
 Code: `src/district/` (layout, context, pages, `districts.js` helpers with
 tests), `src/pages/MyPlc.jsx`. A person on more than one district picks it in
@@ -43,7 +45,29 @@ Migration `20261221040000_district_plcs.sql`, tests
   `district_instructors()`, `plc_groups_overview()`, `plc_group_people()` and
   `my_plcs()`, because instructors can't read other schools' profiles.
 
+## DD 3200
+
+Migration `20261221050000_dd3200_private_files.sql`, tests
+`supabase/tests/dd3200_test.sql`.
+
+- Instructors (level 95+) upload their own (PDF, JPEG or PNG, 10 MB). Every
+  upload is kept; the newest is current. They can delete their own.
+- Only the instructor and the Commander, MPC and Staff of a district (or a level
+  above it) that the instructor's school is under can see or open it. Not other
+  instructors, cadets, or CadetCadre platform admins.
+
+## Private files
+
+Personnel files never get a shareable link. `PUT /api/private-file?kind=...`
+stores the file in R2 at `private/<uploader id>/<kind>/<random>`; the row may
+only point at the uploader's own keys. To open one, the page calls
+`private_file_ticket(kind, id)`, which reads the row with the caller's own
+row-level security and returns a one-time ticket good for 2 minutes;
+`GET /api/private-file?t=<ticket>` trades it for the file. `/files/` never
+serves `private/` keys. Code: `worker/api/private-file.js`,
+`src/lib/privateFiles.js`. Deleting a row leaves the R2 object (cleanup later).
+
 ## Coming in the next parts
 
-DD 3200 uploads, certifications with 90 / 30 day reminder emails, the Army
+Certifications with 90 / 30 day reminder emails, the Army
 annual compliance checklist, and policy letters and DAI MOIs with versions.

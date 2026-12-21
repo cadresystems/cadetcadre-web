@@ -88,6 +88,8 @@ const ClubEvents          = lazy(() => import('./pages/ClubEvents'));
 const AdminAttendance     = lazy(() => import('./pages/AdminAttendance'));
 const AdminScholarshipBoard = lazy(() => import('./pages/AdminScholarshipBoard'));
 const MyPlc               = lazy(() => import('./pages/MyPlc'));
+const MyDd3200            = lazy(() => import('./pages/MyDd3200'));
+const DistrictDd3200      = lazy(() => import('./district/DistrictDd3200'));
 // District staff portal (/admin/district): its own layout and pages.
 const DistrictLayout      = lazy(() => import('./district/DistrictLayout'));
 const DistrictHome        = lazy(() => import('./district/DistrictHome'));
@@ -350,6 +352,7 @@ const AppContent = () => {
             <Route index element={<DistrictHome />} />
             <Route path="plcs" element={<DistrictPlcs />} />
             <Route path="plcs/:groupId" element={<DistrictPlcGroup />} />
+            <Route path="dd3200" element={<DistrictDd3200 />} />
           </Route>
           <Route path="/admin/set-password" element={<SetPassword />} />
           {/* Welcome/onboarding wizard — no sidebar, accessible to any signed-in user */}
@@ -479,6 +482,8 @@ const AppContent = () => {
             <Route path="/admin/profile" element={<ProtectedRoute><MyProfile /></ProtectedRoute>} />
             {/* District PLC groups an instructor leads or is in */}
             <Route path="/admin/plc" element={<ProtectedRoute minLevel={95}><MyPlc /></ProtectedRoute>} />
+            {/* An instructor's own DD 3200 (district staff see it at /admin/district/dd3200) */}
+            <Route path="/admin/dd3200" element={<ProtectedRoute minLevel={95}><MyDd3200 /></ProtectedRoute>} />
 
             {/* Legacy companies route → Publishing Hub Customization tab */}
             <Route path="/admin/companies" element={<Navigate to="/admin/publishing?tab=companies" replace />} />
