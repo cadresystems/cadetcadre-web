@@ -120,3 +120,12 @@ one unit's items and requests by item, never cadet names
 `network_audit`. A "Request forms" card holds the place of property request
 forms (to design later). Viewer is gone; existing viewers became Staff. No
 limit on how many of each. Migration: `20261221020000_network_roles_mpc.sql`.
+
+## What each level's dashboard lists (2026-12-21)
+
+A level lists the levels directly under it (national: brigades; brigade:
+regiments / districts; regiment or district: its schools), each with the
+totals of everything under it and an Open button. Units linked straight to a
+level that also has levels under it are listed separately. JROTC levels show
+members and service hours only: no meeting-hour goals or attendance (JROTC
+units don't track those here). Club organizations keep them.

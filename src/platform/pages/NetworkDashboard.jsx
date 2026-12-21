@@ -117,7 +117,7 @@ export default function NetworkDashboard() {
                   ))}
                 </div>
               )}
-              {net && <Network key={net.id} net={net} />}
+              {net && <Network key={net.id} net={net} onOpen={(id) => { setSelected(id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
             </>
           )}
         </div>
@@ -126,8 +126,10 @@ export default function NetworkDashboard() {
   );
 }
 
-function Network({ net }) {
+function Network({ net, onOpen }) {
   const isDistrict = net.kind === 'district';
+  // JROTC units don't track meeting-hour goals or attendance here (Arthuro, 2026-12-20).
+  const isJrotc = net.kind === 'jrotc_command';
   const canApprove = !isDistrict && ['network_admin', 'network_mpc', 'network_staff'].includes(net.role);
   const isAdmin = !isDistrict && net.role === 'network_admin';
   const canProperty = net.kind === 'jrotc_command' && ['network_admin', 'network_mpc'].includes(net.role);
@@ -136,6 +138,10 @@ function Network({ net }) {
   const [requests, setRequests] = useState([]);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(null);
+  // The levels the caller can see and which level each link hangs on, so the
+  // list shows only the level directly below this one.
+  const [nets, setNets] = useState([]);
+  const [linkNet, setLinkNet] = useState({});
 
   const [tick, setTick] = useState(0);
   const load = () => setTick(t => t + 1);
@@ -147,10 +153,16 @@ function Network({ net }) {
         ? await supabase.rpc('district_rollup', { p_district: net.id })
         : await supabase.rpc('network_rollup', { p_network: net.id });
       const q = canApprove ? await supabase.rpc('network_requests', { p_network: net.id }) : { data: [] };
+      const [n, l] = isDistrict ? [{ data: [] }, { data: [] }] : await Promise.all([
+        supabase.from('networks').select('id, name, kind, level, branch, parent_id, status'),
+        supabase.from('network_links').select('id, network_id').eq('status', 'active'),
+      ]);
       if (!alive) return;
       setError(r.error?.message || q.error?.message || '');
       setRows(r.data || []);
       setRequests(q.data || []);
+      setNets(n.data || []);
+      setLinkNet(Object.fromEntries((l.data || []).map(x => [x.id, x.network_id])));
     })();
     return () => { alive = false; };
   }, [net.id, isDistrict, canApprove, tick]);
@@ -164,9 +176,9 @@ function Network({ net }) {
       members: list.reduce((s, r) => s + (r.active_members || 0), 0),
       hours: list.reduce((s, r) => s + Number(r.hours_year || 0), 0),
       attendance: rates.length ? rates.reduce((s, r) => s + Number(r.attendance_rate), 0) / rates.length : null,
-      showAttendance: list.some(r => r.template === 'jrotc'),
+      showAttendance: !isJrotc && list.some(r => r.template === 'jrotc'),
     };
-  }, [rows]);
+  }, [rows, isJrotc]);
 
   const decide = async (id, approve) => {
     const { error: err } = await supabase.rpc('decide_network_link', { p_link: id, p_approve: approve });
@@ -186,12 +198,49 @@ function Network({ net }) {
   });
   const shownRows = rows && links.visible(rows, 'link_id');
 
-  const exportCsv = () => downloadCsv(`${net.name} totals.csv`,
-    ['School', 'City', 'State', 'Organization', 'Active members', 'Pending members', 'Approved hours this year',
-     'Pending hours', 'Hours required each', 'Members meeting requirement', 'Attendance %', 'Sharing'],
-    (rows || []).map(r => [r.school_name, r.city, r.state, r.org_name, r.active_members, r.pending_members, r.hours_year,
-      r.hours_pending, r.required, r.small ? 'fewer than 10 members' : r.meeting_required,
-      r.small ? 'fewer than 10 members' : r.attendance_rate, r.share_level === 'roster' ? 'totals and names' : 'totals']));
+  // The levels directly under this one, each with the totals of everything
+  // under it; units linked straight to this level are listed on their own.
+  const byId = Object.fromEntries(nets.map(n => [n.id, n]));
+  const children = nets.filter(n => n.parent_id === net.id && n.status === 'active')
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const childFor = (nid) => {
+    let cur = byId[nid];
+    for (let i = 0; cur && i < 20; i += 1) {
+      if (cur.parent_id === net.id) return cur.id;
+      cur = byId[cur.parent_id];
+    }
+    return null;
+  };
+  const childOfRow = (r) => {
+    const nid = linkNet[r.link_id];
+    return !nid || nid === net.id ? null : childFor(nid);
+  };
+  const directRows = (shownRows || []).filter(r => !childOfRow(r));
+  const childTotals = children.map(c => {
+    const list = (shownRows || []).filter(r => childOfRow(r) === c.id);
+    return {
+      ...c,
+      units: list.length,
+      schools: new Set(list.map(r => r.school_name)).size,
+      members: list.reduce((t, r) => t + (r.active_members || 0), 0),
+      hours: list.reduce((t, r) => t + Number(r.hours_year || 0), 0),
+    };
+  });
+  const childWords = [...new Set(children.map(c => (c.kind === 'jrotc_command' ? LEVELS[c.level] || 'Level' : 'Network')))]
+    .map(w => (w.endsWith('s') ? w : `${w}s`)).join(' and ');
+
+  const exportCsv = () => (isJrotc
+    ? downloadCsv(`${net.name} totals.csv`,
+      ['School', 'City', 'State', 'Organization', 'Under', 'Active members', 'Pending members', 'Approved hours this year',
+       'Pending hours', 'Sharing'],
+      (rows || []).map(r => [r.school_name, r.city, r.state, r.org_name, r.network_name, r.active_members, r.pending_members,
+        r.hours_year, r.hours_pending, r.share_level === 'roster' ? 'totals and names' : 'totals']))
+    : downloadCsv(`${net.name} totals.csv`,
+      ['School', 'City', 'State', 'Organization', 'Active members', 'Pending members', 'Approved hours this year',
+       'Pending hours', 'Hours required each', 'Members meeting requirement', 'Attendance %', 'Sharing'],
+      (rows || []).map(r => [r.school_name, r.city, r.state, r.org_name, r.active_members, r.pending_members, r.hours_year,
+        r.hours_pending, r.required, r.small ? 'fewer than 10 members' : r.meeting_required,
+        r.small ? 'fewer than 10 members' : r.attendance_rate, r.share_level === 'roster' ? 'totals and names' : 'totals'])));
 
   return (
     <>
@@ -239,10 +288,48 @@ function Network({ net }) {
         </section>
       )}
 
+      {children.length > 0 && (
+        <section style={{ marginTop: 32 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <h2 className="cc-h3">{childWords} under {net.name}</h2>
+            {rows && rows.length > 0 && (
+              <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={exportCsv}><Download size={14} /> Export all units</button>
+            )}
+          </div>
+          <div className="cc-table-wrap">
+            <table className="cc-table">
+              <thead>
+                <tr>
+                  <th>Name</th><th className="num">{unitWord(net)[0].toUpperCase() + unitWord(net).slice(1)}</th><th className="num">Schools</th>
+                  <th className="num">Members</th><th className="num">Hours this year</th><th aria-label="Open" />
+                </tr>
+              </thead>
+              <tbody>
+                {childTotals.map(c => (
+                  <tr key={c.id}>
+                    <td><b>{c.name}</b><br /><small>{kindLabel(c)}</small></td>
+                    <td className="num">{rows ? c.units : '…'}</td>
+                    <td className="num">{rows ? c.schools : '…'}</td>
+                    <td className="num">{rows ? num(c.members) : '…'}</td>
+                    <td className="num">{rows ? num(c.hours) : '…'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => onOpen?.(c.id)}>Open</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {(children.length === 0 || directRows.length > 0) && (
       <section style={{ marginTop: 32 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <h2 className="cc-h3">{isDistrict ? 'Organizations' : `Linked ${unitWord(net)}`}</h2>
-          {rows && rows.length > 0 && (
+          <h2 className="cc-h3">
+            {isDistrict ? 'Organizations' : children.length > 0 ? `${unitWord(net)[0].toUpperCase() + unitWord(net).slice(1)} directly under ${net.name}` : `Linked ${unitWord(net)}`}
+          </h2>
+          {rows && rows.length > 0 && children.length === 0 && (
             <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={exportCsv}><Download size={14} /> Export CSV</button>
           )}
         </div>
@@ -260,23 +347,25 @@ function Network({ net }) {
               <thead>
                 <tr>
                   <th>School</th><th>Organization</th><th className="num">Members</th><th className="num">Hours this year</th>
-                  <th className="num">Meeting hours goal</th>{totals.showAttendance && <th className="num">Attendance</th>}
+                  {!isJrotc && <th className="num">Meeting hours goal</th>}{totals.showAttendance && <th className="num">Attendance</th>}
                   {!isDistrict && <th>Sharing</th>}{!isDistrict && <th aria-label="Actions" />}
                 </tr>
               </thead>
               <tbody>
-                {shownRows.map(r => (
+                {(children.length > 0 ? directRows : shownRows).map(r => (
                   <React.Fragment key={r.link_id}>
                     <tr>
                       <td><b>{r.school_name}</b><br /><small>{[r.city, r.state].filter(Boolean).join(', ')}</small></td>
                       <td>{r.org_name}{r.network_name !== net.name && !isDistrict && <><br /><small>{r.network_name}</small></>}</td>
                       <td className="num">{num(r.active_members)}{r.pending_members > 0 && <><br /><small>+{r.pending_members} pending</small></>}</td>
                       <td className="num">{num(r.hours_year)}{Number(r.hours_pending) > 0 && <><br /><small>+{num(r.hours_pending)} pending</small></>}</td>
-                      <td className="num">
-                        {r.required === null ? <small>no goal set</small>
-                          : r.small ? <small>fewer than 10 members</small>
-                          : `${r.meeting_required} of ${r.active_members}`}
-                      </td>
+                      {!isJrotc && (
+                        <td className="num">
+                          {r.required === null ? <small>no goal set</small>
+                            : r.small ? <small>fewer than 10 members</small>
+                            : `${r.meeting_required} of ${r.active_members}`}
+                        </td>
+                      )}
                       {totals.showAttendance && (
                         <td className="num">
                           {r.template !== 'jrotc' ? '' : r.small ? <small>fewer than 10</small>
@@ -311,9 +400,12 @@ function Network({ net }) {
         <p className="cc-listitem__meta" style={{ marginTop: 12 }}>
           {isDistrict
             ? (net.role === 'jrotc_district' ? 'JROTC district accounts see JROTC units only.' : 'District accounts see clubs only. JROTC records stay in the JROTC chain of command.')
-            : 'Schools choose whether to share names. Rates are hidden for groups under 10 members. Each school can see when your network looked at its data.'}
+            : isJrotc
+              ? 'Schools choose whether to share names. Each school can see when your level looked at its data.'
+              : 'Schools choose whether to share names. Rates are hidden for groups under 10 members. Each school can see when your network looked at its data.'}
         </p>
       </section>
+      )}
 
       {isAdmin && <NetworkAdmin net={net} />}
       </>)}
