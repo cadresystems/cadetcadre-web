@@ -70,7 +70,7 @@ export default function DistrictPlcs() {
           <div className="grid gap-4 sm:grid-cols-2">
             {groups.map((g) => (
               <Link key={g.id} to={`/admin/district/plcs/${g.id}`}
-                className={`${card} group block hover:border-[#1B6CA8]/40 transition-colors`}>
+                className={`${card} group block min-w-0 hover:border-[#1B6CA8]/40 transition-colors`}>
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <h2 className="text-lg font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white truncate">{g.name}</h2>
@@ -116,8 +116,8 @@ export default function DistrictPlcs() {
 
 function Stat({ label: l, value, small }) {
   return (
-    <div className="rounded-md bg-slate-50 dark:bg-white/[0.03] px-2 py-2">
-      <dd className={`${small ? 'text-sm' : 'text-xl'} font-bold text-slate-900 dark:text-white`}>{value}</dd>
+    <div className="min-w-0 rounded-md bg-slate-50 dark:bg-white/[0.03] px-2 py-2">
+      <dd className={`${small ? 'text-xs sm:text-sm leading-tight py-0.5' : 'text-xl'} font-bold text-slate-900 dark:text-white`}>{value}</dd>
       <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{l}</dt>
     </div>
   );

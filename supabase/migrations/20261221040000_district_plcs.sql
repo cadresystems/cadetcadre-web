@@ -236,7 +236,11 @@ grant select, insert, delete on public.plc_attendance to authenticated;
 -- the trigger check the new row).
 grant update (meeting_id, user_id, status) on public.plc_attendance to authenticated;
 
-create policy plc_groups_read on public.plc_groups for select to authenticated using (app.plc_reader(id));
+-- Uses the row's own columns, not app.plc_reader(id): during an insert ...
+-- returning, a lookup of the new row by id doesn't see it yet.
+create policy plc_groups_read on public.plc_groups for select to authenticated using (
+  app.in_network(network_id) or app.is_platform_admin() or leader_id = auth.uid()
+  or exists (select 1 from public.plc_members m where m.group_id = id and m.user_id = auth.uid()));
 create policy plc_groups_insert on public.plc_groups for insert to authenticated
   with check (app.network_admin(network_id));
 create policy plc_groups_update on public.plc_groups for update to authenticated
@@ -290,7 +294,7 @@ begin
     raise exception 'only the district''s people see its instructors' using errcode = '42501';
   end if;
   return query
-  select distinct on (p.user_id) p.user_id, coalesce(nullif(p.full_name, ''), u.email), u.email, 'instructor'::text,
+  select distinct on (p.user_id) p.user_id, coalesce(nullif(p.full_name, ''), u.email)::text, u.email::text, 'instructor'::text,
          s.id, s.name, coalesce(r.label, p.role), pm.group_id
   from public.network_links l
   join public.organizations o on o.id = l.organization_id and o.template = 'jrotc' and o.status = 'active'
@@ -302,7 +306,7 @@ begin
   where l.status = 'active' and l.network_id in (select id from app.network_and_below(p_network))
     and app.network_sees_school(l.network_id, l.school_id)
   union all
-  select m.user_id, coalesce(nullif(p.full_name, ''), u.raw_user_meta_data #>> '{profile,full_name}', u.email), u.email,
+  select m.user_id, coalesce(nullif(p.full_name, ''), u.raw_user_meta_data #>> '{profile,full_name}', u.email)::text, u.email::text,
          'district'::text, null::uuid, null::text,
          case m.role when 'network_admin' then 'Commander' when 'network_mpc' then 'Military Property Custodian'
                      else 'District Staff' end,

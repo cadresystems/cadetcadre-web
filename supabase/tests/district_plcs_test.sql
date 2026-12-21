@@ -48,6 +48,11 @@ insert into public.plc_groups (network_id, name, leader_id)
 values (current_setting('t.dist')::uuid, 'Group B', '00000000-0000-0000-0000-0000000000c2');
 select set_config('t.gb', (select id::text from public.plc_groups where name = 'Group B'), false);
 select t.ok(true, 'the Commander makes groups led by an instructor and by District Staff');
+-- The app inserts with .select() (insert ... returning), which needs the new
+-- row to pass the read policy in the same statement.
+select t.ok(t.rows($$ with x as (insert into public.plc_groups (network_id, name) values (current_setting('t.dist')::uuid, 'Group Z') returning id)
+                    select id from x $$) = 1, 'the Commander can create a group and read it back at once');
+delete from public.plc_groups where name = 'Group Z';
 select t.fails($$ insert into public.plc_groups (network_id, name, leader_id)
   values (current_setting('t.dist')::uuid, 'Group C', '00000000-0000-0000-0000-000000000031') $$,
   'an instructor from a school outside the district can''t lead');
