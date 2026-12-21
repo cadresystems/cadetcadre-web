@@ -17,8 +17,14 @@ import { useUndoableDelete } from '../../contexts/UndoContext';
 
 const BRANCH = { army: 'Army', air_force: 'Air Force', navy: 'Navy', marine_corps: 'Marine Corps' };
 const COMMAND = { army: 'Brigade', air_force: 'Region', navy: 'Area', marine_corps: 'Region' };
+// Roles above the school: Commander, then Staff, which is the Military
+// Property Custodian or the level's staff ("Brigade Staff"). See
+// 20261221020000_network_roles_mpc.sql.
+const STAFF_WORD = { regiment: 'Regiment', district: 'District', brigade: 'Brigade', national: 'Command' };
+const staffLabel = (n) => `${(n && STAFF_WORD[n.level]) || (n?.kind === 'national_org' ? 'Command' : '')} Staff`.trim();
+const roleLabel = (role, n) => (role === 'network_staff' ? staffLabel(n) : ROLE[role] || role);
 const ROLE = {
-  network_admin: 'Admin', network_staff: 'Staff', network_viewer: 'Viewer',
+  network_admin: 'Commander', network_mpc: 'Military Property Custodian', network_staff: 'Staff',
   district_admin: 'District admin', district_viewer: 'District viewer', jrotc_district: 'JROTC district',
 };
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
@@ -122,8 +128,10 @@ export default function NetworkDashboard() {
 
 function Network({ net }) {
   const isDistrict = net.kind === 'district';
-  const canApprove = !isDistrict && ['network_admin', 'network_staff'].includes(net.role);
+  const canApprove = !isDistrict && ['network_admin', 'network_mpc', 'network_staff'].includes(net.role);
   const isAdmin = !isDistrict && net.role === 'network_admin';
+  const canProperty = net.kind === 'jrotc_command' && ['network_admin', 'network_mpc'].includes(net.role);
+  const [view, setView] = useState('overview');
   const [rows, setRows] = useState(null);
   const [requests, setRequests] = useState([]);
   const [error, setError] = useState('');
@@ -187,10 +195,16 @@ function Network({ net }) {
 
   return (
     <>
-      <p className="cc-eyebrow">{kindLabel(net)} · {ROLE[net.role] || net.role}</p>
+      <p className="cc-eyebrow">{kindLabel(net)} · {roleLabel(net.role, net)}</p>
       <h1 className="cc-h2">{net.name}</h1>
       {error && <div className="cc-alert" role="alert">{error}</div>}
-
+      {canProperty && (
+        <div className="cc-tabs" role="tablist" style={{ marginTop: 16, marginBottom: 8 }}>
+          <button role="tab" aria-selected={view === 'overview'} className={view === 'overview' ? 'on' : ''} onClick={() => setView('overview')}>Overview</button>
+          <button role="tab" aria-selected={view === 'property'} className={view === 'property' ? 'on' : ''} onClick={() => setView('property')}>Property</button>
+        </div>
+      )}
+      {view === 'property' && canProperty ? <Property net={net} /> : (<>
       <div className="cc-stats">
         <Stat label={`Linked ${unitWord(net)}`} value={rows ? totals.orgs : '…'} />
         <Stat label="Schools" value={rows ? totals.schools : '…'} />
@@ -302,6 +316,7 @@ function Network({ net }) {
       </section>
 
       {isAdmin && <NetworkAdmin net={net} />}
+      </>)}
     </>
   );
 }
@@ -356,7 +371,7 @@ function NetworkAdmin({ net }) {
   const [codeMsg, setCodeMsg] = useState('');
   const [people, setPeople] = useState([]);
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState('network_viewer');
+  const [role, setRole] = useState('network_staff');
   const [msg, setMsg] = useState('');
 
   const [tick, setTick] = useState(0);
@@ -425,12 +440,14 @@ function NetworkAdmin({ net }) {
       <div className="cc-card">
         <h2 className="cc-h3">People</h2>
         <p className="cc-body" style={{ marginTop: 8 }}>
-          Admins manage people and the code. Staff approve requests. Viewers only look. Everyone needs a CadetCadre account first.
+          The Commander manages people and the join code. Staff approve units that ask to join and see the totals. The Military
+          Property Custodian does what Staff does and also sees the property records of every unit under {net.name}.
+          Everyone needs a CadetCadre account first.
         </p>
         <div className="cc-list" style={{ marginTop: 12 }}>
           {members.visible(people, 'user_id').map(p => (
             <div key={p.user_id} style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
-              <span>{p.full_name ? `${p.full_name} · ` : ''}{p.email}<br /><small className="cc-listitem__meta">{ROLE[p.role]}{p.title ? ` · ${p.title}` : ''}</small></span>
+              <span>{p.full_name ? `${p.full_name} · ` : ''}{p.email}<br /><small className="cc-listitem__meta">{roleLabel(p.role, net)}{p.title ? ` · ${p.title}` : ''}</small></span>
               <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => remove(p)}>Remove</button>
             </div>
           ))}
@@ -441,9 +458,9 @@ function NetworkAdmin({ net }) {
           </span>
           <span className="cc-input">
             <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role">
-              <option value="network_viewer">Viewer</option>
-              <option value="network_staff">Staff</option>
-              <option value="network_admin">Admin</option>
+              <option value="network_staff">{staffLabel(net)}</option>
+              <option value="network_mpc">Military Property Custodian</option>
+              <option value="network_admin">Commander</option>
             </select>
           </span>
           <button type="button" className="cc-btn cc-btn--primary cc-btn--sm" disabled={!email.includes('@')} onClick={add}>Add</button>
@@ -454,3 +471,148 @@ function NetworkAdmin({ net }) {
   );
 }
 
+
+// Commander and MPC: the property records of every JROTC unit under the
+// level. Counts per unit, then one unit's items and requests (no cadet
+// names). Request forms come later; the card at the bottom holds their place.
+function Property({ net }) {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+  const [open, setOpen] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('network_property_units', { p_network: net.id }).then(({ data, error: err }) => {
+      if (!alive) return;
+      setError(err?.message || '');
+      setRows(data || []);
+    });
+    return () => { alive = false; };
+  }, [net.id]);
+
+  const sum = (k) => (rows || []).reduce((s, r) => s + (r[k] || 0), 0);
+  const exportCsv = () => downloadCsv(`${net.name} property.csv`,
+    ['School', 'Unit', 'Property items', 'Retired items', 'Last inspection', 'Inspection status', 'Uniform requests pending',
+     'Uniform requests approved', 'Uniform items issued this year', 'Supply requests pending', 'Supply requests approved'],
+    (rows || []).map(r => [r.school_name, r.org_name, r.items, r.items_retired, fmtDate(r.last_inspection_at), r.last_inspection_status,
+      r.uniform_pending, r.uniform_approved, r.uniform_issued_year, r.supply_pending, r.supply_approved]));
+
+  return (
+    <>
+      {error && <div className="cc-alert" role="alert">{error}</div>}
+      <div className="cc-stats">
+        <Stat label="Units" value={rows ? rows.length : '…'} />
+        <Stat label="Property items" value={rows ? num(sum('items')) : '…'} />
+        <Stat label="Uniform requests open" value={rows ? num(sum('uniform_pending') + sum('uniform_approved')) : '…'} />
+        <Stat label="Supply requests open" value={rows ? num(sum('supply_pending') + sum('supply_approved')) : '…'} />
+      </div>
+
+      <section style={{ marginTop: 32 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <h2 className="cc-h3">Units' property</h2>
+          {rows && rows.length > 0 && (
+            <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={exportCsv}><Download size={14} /> Export CSV</button>
+          )}
+        </div>
+        {rows === null && <p className="cc-body"><Loader2 className="animate-spin" size={16} /> Loading…</p>}
+        {rows && rows.length === 0 && (
+          <p className="cc-body" style={{ marginTop: 8 }}>No JROTC units under {net.name} yet.</p>
+        )}
+        {rows && rows.length > 0 && (
+          <div className="cc-table-wrap">
+            <table className="cc-table">
+              <thead>
+                <tr>
+                  <th>School</th><th className="num">Property items</th><th>Last inspection</th>
+                  <th className="num">Uniform requests</th><th className="num">Supply requests</th><th aria-label="Details" />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(r => (
+                  <React.Fragment key={r.link_id}>
+                    <tr>
+                      <td><b>{r.school_name}</b><br /><small>{r.org_name}{r.network_name !== net.name ? ` · ${r.network_name}` : ''}</small></td>
+                      <td className="num">{num(r.items)}{r.items_retired > 0 && <><br /><small>+{r.items_retired} retired</small></>}</td>
+                      <td>{r.last_inspection_at ? <>{fmtDate(r.last_inspection_at)}<br /><small>{r.last_inspection_status}</small></> : <small>none yet</small>}</td>
+                      <td className="num">{r.uniform_pending} pending<br /><small>{r.uniform_approved} approved · {r.uniform_issued_year} issued this year</small></td>
+                      <td className="num">{r.supply_pending} pending<br /><small>{r.supply_approved} approved</small></td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => setOpen(open === r.link_id ? null : r.link_id)}>
+                          Records {open === r.link_id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                        </button>
+                      </td>
+                    </tr>
+                    {open === r.link_id && (
+                      <tr><td colSpan={6}><PropertyDetail linkId={r.link_id} title={`${r.org_name} · ${r.school_name}`} /></td></tr>
+                    )}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="cc-listitem__meta" style={{ marginTop: 12 }}>
+          Read-only. Each unit's records are kept by its own S4 and instructors; cadet names are never shown here. Each school can see when
+          your level looked at its property records.
+        </p>
+      </section>
+
+      <section className="cc-card" style={{ marginTop: 32 }}>
+        <h2 className="cc-h3">Request forms</h2>
+        <p className="cc-body" style={{ marginTop: 8 }}>
+          Coming soon: send and track property request forms between {net.name} and its units from here.
+        </p>
+      </section>
+    </>
+  );
+}
+
+const SECTION = { item: 'Property items', uniform: 'Uniform requests', supply: 'Supply requests' };
+
+function PropertyDetail({ linkId, title }) {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('network_property_detail', { p_link: linkId }).then(({ data, error: err }) => {
+      if (!alive) return;
+      setError(err?.message || '');
+      setRows(data || []);
+    });
+    return () => { alive = false; };
+  }, [linkId]);
+
+  if (error) return <p className="cc-alert" role="alert">{error}</p>;
+  if (rows === null) return <p className="cc-body"><Loader2 className="animate-spin" size={16} /> Loading…</p>;
+  if (rows.length === 0) return <p className="cc-listitem__meta">{title} has no property records yet.</p>;
+  return (
+    <div style={{ display: 'grid', gap: 16, padding: '8px 0' }}>
+      {Object.keys(SECTION).map(sec => {
+        const list = rows.filter(r => r.section === sec);
+        if (list.length === 0) return null;
+        return (
+          <div key={sec}>
+            <p className="cc-eyebrow" style={{ margin: '0 0 6px' }}>{SECTION[sec]}</p>
+            <table className="cc-table">
+              <thead>
+                {sec === 'item'
+                  ? <tr><th>Item</th><th>Area</th><th>Serial number</th><th>Status</th></tr>
+                  : <tr><th>Item</th>{sec === 'supply' && <th>Category</th>}<th>Status</th><th className="num">Requests</th>{sec === 'supply' && <th className="num">Quantity</th>}<th>Latest</th></tr>}
+              </thead>
+              <tbody>
+                {list.map((r, i) => (sec === 'item'
+                  ? <tr key={i}><td>{r.name}</td><td>{r.area}</td><td>{r.serial_number}</td><td>{r.status}</td></tr>
+                  : (
+                    <tr key={i}>
+                      <td>{r.name}</td>{sec === 'supply' && <td>{r.area}</td>}<td>{r.status}</td><td className="num">{r.requests}</td>
+                      {sec === 'supply' && <td className="num">{num(r.quantity)}</td>}<td>{fmtDate(r.last_at)}</td>
+                    </tr>
+                  )))}
+              </tbody>
+            </table>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

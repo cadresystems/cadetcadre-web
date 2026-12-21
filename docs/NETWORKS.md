@@ -41,7 +41,7 @@ Cadre Systems (platform admins: support, logged)
 | Table | Holds |
 |---|---|
 | `networks` | kind, name, branch (JROTC only), `level` (JROTC only: regiment, district, brigade, national, other), branch optional (none = all branches), `parent_id`, status |
-| `network_members` | user, network, role `network_admin` / `network_staff` / `network_viewer` |
+| `network_members` | user, network, role `network_admin` (Commander) / `network_mpc` (Military Property Custodian) / `network_staff` ("Brigade Staff", "District Staff", "Command Staff") |
 | `network_join_codes` | hashed code per network (functions only) |
 | `network_links` | network, organization, status `requested` / `active` / `declined` / `ended`, `share_level` `rollup` / `roster`, who did what when |
 | `network_audit` | who looked at or changed what (functions only) |
@@ -105,3 +105,18 @@ roster and `network_links` reads. Admins can move a level
 The dashboard (/admin/network, `?n=<id>` opens one) lists a person's networks
 highest first. Admins are added on the
 Districts & networks tab with an inline email field, not a browser popup.
+
+## Roles above the school (2026-12-21)
+
+**Commander** (`network_admin`) manages people and the join code, approves
+units and sees property. **Staff** is either the **Military Property
+Custodian** (`network_mpc`) or the level's staff (`network_staff`, shown as
+"Brigade Staff", "District Staff", "Regiment Staff" or "Command Staff"). Both
+approve units and see totals; the MPC and the Commander also get the
+**Property** tab: per unit counts of property items (`s2_items`), last
+inspection, open uniform and supply requests (`network_property_units()`), and
+one unit's items and requests by item, never cadet names
+(`network_property_detail()`). Views are logged as `property` in
+`network_audit`. A "Request forms" card holds the place of property request
+forms (to design later). Viewer is gone; existing viewers became Staff. No
+limit on how many of each. Migration: `20261221020000_network_roles_mpc.sql`.
