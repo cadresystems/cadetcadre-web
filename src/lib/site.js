@@ -4,6 +4,9 @@
 //                                      central login, portal)
 //   <slug>.cadetcadre.com           -> that school's public site
 //
+//   app.clubcadre.com               -> the ClubCadre portal (src/clubcadre); its
+//                                      links to the platform go to cadetcadre.com
+//
 // The test hosts (workers.dev, localhost) show the platform site, and ?school=<slug> switches the tab to a school's
 // public site (remembered for the tab; ?school= with no value switches back).
 //
@@ -11,12 +14,16 @@
 // to the platform origin, because a Supabase session is stored per origin.
 
 const ROOT_DOMAINS = ['cadetcadre.com'];
+const CLUB_APP_HOST = 'app.clubcadre.com';  // src/clubcadre/product.js
 const PLATFORM_SUBDOMAINS = new Set(['www', 'app']);
 const STORAGE_KEY = 'siteSchool';
 
 function compute() {
   if (typeof window === 'undefined') return { mode: 'platform', slug: null, realDomain: false, platformOrigin: '' };
   const { hostname, protocol, port } = window.location;
+  if (hostname === CLUB_APP_HOST) {
+    return { mode: 'club', slug: null, realDomain: true, platformOrigin: `https://${ROOT_DOMAINS[0]}` };
+  }
   const root = ROOT_DOMAINS.find(d => hostname === d || hostname.endsWith(`.${d}`));
 
   if (root) {
@@ -88,7 +95,9 @@ export function authRedirectUrl(path = '/admin') {
   const override = (import.meta.env.VITE_AUTH_REDIRECT_ORIGIN || '').trim().replace(/\/+$/, '');
   if (override) return `${override}${path}`;
   if (typeof window === 'undefined') return `${LIVE_ORIGIN}${path}`;
-  const { realDomain } = getSite();
+  const { realDomain, mode } = getSite();
+  // ClubCadre's own address signs in on itself.
+  if (mode === 'club') return `${window.location.origin}${path}`;
   const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   return realDomain || local ? platformUrl(path) : `${LIVE_ORIGIN}${path}`;
 }

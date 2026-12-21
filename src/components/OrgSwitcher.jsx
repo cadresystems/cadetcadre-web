@@ -2,11 +2,13 @@
 //
 // Switcher at the top of the portal sidebar. CadetCadre itself is JROTC only,
 // so the user's unit is the one place here; their clubs, and "Join or browse
-// clubs", open ClubCadre (clubcadre.com), where clubs live. See
+// clubs", open the ClubCadre portal (/club, src/clubcadre), where clubs live.
+// It's the same app, so the person stays signed in. See
 // src/contexts/OrgContext.jsx and docs/ORGANIZATIONS.md.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronsUpDown, ExternalLink, Plus, Shield, Users2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, ChevronsUpDown, ArrowRight, Plus, Shield, Users2 } from 'lucide-react';
 import { useActiveOrg } from '../contexts/OrgContext';
 import { useAuth } from '../contexts/AuthContext';
 import { Wordmark } from '../platform/Brand';
@@ -15,8 +17,7 @@ import { useMenuKeys } from '../lib/a11y';
 
 const orgLabel = (o) => o?.shortName || o?.name || '';
 
-// ClubCadre's address. It will open the club itself once ClubCadre is live
-// and shares sign-in with CadetCadre (login.cadresystems.org).
+// ClubCadre's marketing site.
 export const CLUBCADRE_URL = `https://${SISTER.domain}`;
 
 // The unit gets a brass badge, a club a command-blue one, and "no unit yet"
@@ -116,7 +117,7 @@ export default function OrgSwitcher({ collapsed = false }) {
           <div className="mt-1 pt-1 border-t border-slate-100 dark:border-white/5">
             <p className="px-2 pt-1 pb-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Clubs on {SISTER.name}</p>
             {clubs.map(c => (
-              <a key={c.id} role="menuitem" href={CLUBCADRE_URL} target="_blank" rel="noopener noreferrer"
+              <Link key={c.id} role="menuitem" to={c.membershipStatus === 'active' ? `/club/${c.id}` : '/club'}
                  onClick={() => setOpen(false)} className={`${item} hover:bg-slate-100 dark:hover:bg-white/5`}>
                 <OrgBadge org={c} club />
                 <span className="min-w-0 flex-1">
@@ -125,17 +126,17 @@ export default function OrgSwitcher({ collapsed = false }) {
                     {c.membershipStatus === 'pending' ? 'Request pending' : `Open in ${SISTER.name}`}
                   </span>
                 </span>
-                <ExternalLink size={13} className="text-slate-400 shrink-0" />
-              </a>
+                <ArrowRight size={13} className="text-slate-400 shrink-0" />
+              </Link>
             ))}
-            <a role="menuitem" href={CLUBCADRE_URL} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}
+            <Link role="menuitem" to="/club" onClick={() => setOpen(false)}
                className={`${item} text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5`}>
               <span className="w-7 h-7 rounded-md border border-dashed border-slate-300 dark:border-white/20 flex items-center justify-center shrink-0">
                 <Plus size={14} />
               </span>
               <span className="flex-1">Join or browse clubs</span>
-              <ExternalLink size={13} className="text-slate-400 shrink-0" />
-            </a>
+              <ArrowRight size={13} className="text-slate-400 shrink-0" />
+            </Link>
           </div>
         </div>
       )}

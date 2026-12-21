@@ -13,6 +13,7 @@ import { ConfirmProvider } from './contexts/ConfirmContext';
 import { UndoProvider } from './contexts/UndoContext';
 import { setAnalyticsAdminMode } from './lib/analytics';
 import { getSite, platformUrl } from './lib/site';
+import { isClubPath } from './clubcadre/product';
 
 // --- COMPONENTS ---
 import CookieConsent from './components/CookieConsent';
@@ -100,6 +101,15 @@ const DistrictHome        = lazy(() => import('./district/DistrictHome'));
 const DistrictPlcs        = lazy(() => import('./district/DistrictPlcs'));
 const DistrictPlcGroup    = lazy(() => import('./district/DistrictPlcs').then(m => ({ default: m.DistrictPlcGroup })));
 const AdminAFIPrep          = lazy(() => import('./pages/AdminAFIPrep'));
+// ClubCadre portal (/club, and everything on app.clubcadre.com): src/clubcadre.
+const ClubLayout        = lazy(() => import('./clubcadre/ClubLayout'));
+const ClubsIndex        = lazy(() => import('./clubcadre/ClubPages').then(m => ({ default: m.ClubsIndex })));
+const ClubOverview      = lazy(() => import('./clubcadre/ClubPages').then(m => ({ default: m.ClubOverview })));
+const ClubAnnouncements = lazy(() => import('./clubcadre/ClubPages').then(m => ({ default: m.ClubAnnouncements })));
+const ClubCalendar      = lazy(() => import('./clubcadre/ClubPages').then(m => ({ default: m.ClubCalendar })));
+const ClubMembers       = lazy(() => import('./clubcadre/ClubPages').then(m => ({ default: m.ClubMembers })));
+const ClubManage        = lazy(() => import('./clubcadre/ClubManage').then(m => ({ default: m.ClubManage })));
+const SchoolClubs       = lazy(() => import('./clubcadre/ClubManage').then(m => ({ default: m.SchoolClubs })));
 const AdminTeamsPrivate     = lazy(() => import('./pages/AdminTeamsPrivate'));
 
 // --- CADET CADRE PLATFORM SITE (cadetcadre.com) ---
@@ -157,8 +167,9 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm,
   // have no JROTC pages; clubs move to their own product, ClubCadre.
   if (userData?.jrotc === false) {
     return (
-      <PortalNotice title="Clubs are moving to ClubCadre">
-        <p>This is a club member account. Clubs are getting their own home, ClubCadre, coming in 2027. Your club's adviser will share how to sign in there.</p>
+      <PortalNotice title="Your clubs are on ClubCadre">
+        <p>This is a club member account. Clubs have their own home, ClubCadre, with the same sign-in.</p>
+        <a href="/club" className="cc-btn cc-btn--primary cc-btn--block" style={{ marginTop: 20 }}>Open ClubCadre</a>
       </PortalNotice>
     );
   }
@@ -239,7 +250,7 @@ const ToPlatformPage = ({ path }) => {
 
 // Portal pages an account locked by two-step can still open: the log in page
 // and the password page. Everything else shows the setup page instead.
-const TWO_STEP_OPEN_PATHS = new Set(['/admin', '/admin/set-password']);
+const TWO_STEP_OPEN_PATHS = new Set(['/admin', '/admin/set-password', '/club/login', '/club/signup']);
 
 const AppContent = () => {
   const { user, loading, twoStepLocked } = useAuth();
@@ -261,13 +272,25 @@ const AppContent = () => {
     setAnalyticsAdminMode(location.pathname.startsWith('/admin'));
   }, [location.pathname]);
 
-  // The portal (and its login); everything else is a public site.
-  const isAdminPage = location.pathname.startsWith('/admin') || location.pathname === '/uniform-requests';
+  // The portal (and its login); everything else is a public site. The
+  // ClubCadre portal (/club) counts as a portal page too.
+  const isClubPage = isClubPath(location.pathname);
+  const isAdminPage = location.pathname.startsWith('/admin') || location.pathname === '/uniform-requests' || isClubPage;
 
   // cadetcadre.com shows the platform site; <slug>.cadetcadre.com shows that
   // school's public site (src/lib/site.js). The portal (/admin/*) and its
   // login live only on the platform site.
   const site = getSite();
+
+  // app.clubcadre.com is the ClubCadre portal only: its other addresses go to
+  // /club, and the legal pages to cadetcadre.com's single copy.
+  if (site.mode === 'club' && !isClubPage) {
+    if (location.pathname === '/privacy' || location.pathname === '/terms') {
+      window.location.replace(platformUrl(location.pathname));
+      return null;
+    }
+    return <Navigate to={location.pathname === '/login' || location.pathname === '/admin' ? '/club/login' : '/club'} replace />;
+  }
 
   if (site.mode === 'school' && site.realDomain && isAdminPage) {
     // Sign-up keeps the school it started from (?unit=<slug>).
@@ -358,6 +381,19 @@ const AppContent = () => {
             <Route path="policies" element={<DistrictPolicies />} />
           </Route>
           <Route path="/admin/set-password" element={<SetPassword />} />
+
+          {/* ClubCadre portal (src/clubcadre): its own log in, sign-up and layout. */}
+          <Route path="/club/login" element={<AdminLogin />} />
+          <Route path="/club/signup" element={<SignUp />} />
+          <Route path="/club" element={<ClubLayout />}>
+            <Route index element={<ClubsIndex />} />
+            <Route path="school" element={<SchoolClubs />} />
+            <Route path=":orgId" element={<ClubOverview />} />
+            <Route path=":orgId/announcements" element={<ClubAnnouncements />} />
+            <Route path=":orgId/calendar" element={<ClubCalendar />} />
+            <Route path=":orgId/members" element={<ClubMembers />} />
+            <Route path=":orgId/manage" element={<ClubManage />} />
+          </Route>
           {/* Welcome/onboarding wizard — no sidebar, accessible to any signed-in user */}
           <Route path="/admin/welcome" element={<ProtectedRoute><AdminWelcome /></ProtectedRoute>} />
           {/* New school setup wizard (full page; SetupGate sends new schools here) */}
