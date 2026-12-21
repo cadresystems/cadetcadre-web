@@ -28,7 +28,7 @@ const formatCooldown = (seconds) => {
 };
 
 const MyProfile = () => {
-  const { user, userData, role } = useAuth();
+  const { user, userData, role, twoStepRequired } = useAuth();
   const confirm = useConfirm();
   const { theme, setTheme } = useThemeContext();
   const navigate = useNavigate();
@@ -36,8 +36,10 @@ const MyProfile = () => {
 
   // mfaRequired: redirected here because 2FA enrollment is mandatory for this role
   const mfaRequired = new URLSearchParams(location.search).get('mfa') === 'required';
-  // mfaMandatory: this user's level requires 2FA regardless of how they got here
-  const mfaMandatory = (ROLE_HIERARCHY[role] || 0) >= STAFF_LEVEL;
+  // mfaMandatory: this account can see other people's information, so 2FA is
+  // required (app.two_step_required_of in the database) and the last method
+  // can't be removed.
+  const mfaMandatory = twoStepRequired || (ROLE_HIERARCHY[role] || 0) >= STAFF_LEVEL;
   const [phone, setPhone] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);

@@ -44,13 +44,26 @@ select t.ok(app.two_step_ok(), 'cadet with only an unfinished setup is not block
 select t.ok((select count(*) from public.roster) = 2, 'cadet without two-step reads the roster at aal1');
 select t.ok(app.my_level() = 1 and app.my_role() = 'cadet', 'cadet keeps their level and role');
 
--- ── Staff without two-step: basic member only ───────────────────────────────
+-- ── Staff without two-step: locked out until it's set up ────────────────────
+-- (20261221030000_two_step_for_data_access: anyone who can see other people's
+-- information needs two-step, and gets nothing until it's set up.)
 select t.as_aal1('00000000-0000-0000-0000-0000000000a3');
+select t.ok(app.two_step_required(), 'S1 needs two-step');
+select t.ok(not app.two_step_ok(), 'S1 without two-step has not passed');
 select t.ok(app.my_level() = 1, 'S1 without two-step is level 1 at aal1');
 select t.ok(app.my_role() is null, 'S1 without two-step has no role at aal1');
 select t.ok(not app.is_user_manager(), 'S1 without two-step cannot manage users');
-select t.ok((select count(*) from public.profiles) = 1, 'S1 without two-step still reads their own profile');
-select t.ok((select count(*) from public.roster) = 2, 'S1 without two-step reads the roster like a cadet');
+select t.ok((select count(*) from public.profiles) = 0, 'S1 without two-step cannot read even their own profile');
+select t.ok((select count(*) from public.roster) = 0, 'S1 without two-step cannot read the roster');
+select t.fails($$select app.check_request()$$, 'pre-request check rejects S1 without two-step');
+do $$ begin
+  perform app.check_request();
+  raise exception 'expected the setup error';
+exception when insufficient_privilege then
+  if sqlerrm <> 'Two-step verification setup required' then
+    raise exception 'FAIL: wrong message for a missing setup: %', sqlerrm;
+  end if;
+end $$;
 
 -- ── Staff with two-step ─────────────────────────────────────────────────────
 select t.as_aal1('00000000-0000-0000-0000-0000000000a1');

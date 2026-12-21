@@ -10,6 +10,8 @@
 // ROLE_HIERARCHY, or 0 for an unapproved or suspended account, or 1 for a
 // staff-level (70+) account whose session hasn't passed two-step
 // verification yet (same as app.my_level() in SQL — keep the two in step).
+// An account that needs two-step (anyone who can see other people's
+// information) and hasn't passed it is refused outright (403).
 // On failure this throws a Response, so handlers can do
 //   try { ... } catch (e) { if (e instanceof Response) return e; throw e; }
 // or let the router turn it into the reply (worker/index.js does).
@@ -41,6 +43,17 @@ function getJwks(env) {
   return jwks.set;
 }
 
+// The 'aal' claim of a token, unverified: only for a token Supabase Auth has
+// already accepted (verifyAccessToken's fallback below).
+function tokenAal(token) {
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(part)).aal || null;
+  } catch {
+    return null;
+  }
+}
+
 // Returns { id, email } for a valid access token, or null. Tries the project's
 // public signing keys first (no round trip); falls back to asking Supabase Auth,
 // which also covers projects still on the legacy shared-secret keys.
@@ -60,10 +73,9 @@ export async function verifyAccessToken(env, token) {
   try {
     const { data, error } = await adminClient(env).auth.getUser(token);
     if (error || !data?.user) return null;
-    // The admin API doesn't return the session's aal, so this path (used
-    // only when the project's signing keys reject the token outright) can't
-    // tell: treat the caller as aal1, same as a missing claim above.
-    return { id: data.user.id, email: data.user.email || null, aal2: false };
+    // Supabase Auth just confirmed this token is genuine, so its own 'aal'
+    // claim can be read as is. Anything unreadable counts as aal1.
+    return { id: data.user.id, email: data.user.email || null, aal2: tokenAal(token) === 'aal2' };
   } catch {
     return null;
   }
@@ -96,6 +108,16 @@ export async function loadPermissions(env, profile, aal2 = false) {
   return data || [];
 }
 
+// Does this account need two-step verification? True for everyone who can
+// see other people's information (app.two_step_required_of in SQL,
+// 20261221030000_two_step_for_data_access.sql). Asked only for sessions that
+// haven't passed two-step, so a normal aal2 request costs nothing extra.
+export async function twoStepRequired(env, userId) {
+  const { data, error } = await adminClient(env).rpc('two_step_required_of', { p_user: userId });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
 // Does this list of permissions include key? Administrator means all.
 export function hasPerm(perms, key) {
   const list = perms || [];
@@ -107,6 +129,11 @@ export async function requireUser(request, env, opts = {}) {
   if (!token) throw fail(401, 'Missing auth token');
   const user = await verifyAccessToken(env, token);
   if (!user) throw fail(401, 'Invalid or expired auth token');
+  // Same lock as the database: an account that needs two-step gets nothing
+  // until this session passed it (src/pages/TwoStepRequired.jsx).
+  if (!user.aal2 && await twoStepRequired(env, user.id)) {
+    throw fail(403, 'Two-step verification setup required');
+  }
   const profile = await loadProfile(env, user.id, user.aal2);
   if (!profile && !opts.allowNoProfile) throw fail(403, 'User not found');
   if (opts.minLevel && (profile?.level || 0) < opts.minLevel) throw fail(403, 'Insufficient permission');

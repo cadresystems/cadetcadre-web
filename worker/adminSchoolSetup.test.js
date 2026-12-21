@@ -5,6 +5,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import worker from './index.js';
 import { missingForApprove } from './api/school-request.js';
 
+// Not signed with the project's keys, so the Worker asks Supabase Auth
+// (the /auth/v1/user stub below); its claims say two-step was passed.
+const ADMIN_TOKEN = `x.${btoa(JSON.stringify({ aal: 'aal2' })).replace(/=+$/, '')}.y`;
 const ADMIN = { id: '11111111-1111-4111-8111-111111111111', email: 'admin@cadresystems.org' };
 let env;
 let leads;
@@ -49,7 +52,7 @@ beforeEach(() => {
     if (url.pathname === '/rest/v1/rpc/api_rate_limit_hit') return Response.json([{ hits: 1, ttl: 60 }]);
     if (url.pathname.endsWith('/jwks.json')) return Response.json({ keys: [] });
     if (url.pathname === '/auth/v1/user') {
-      const ok = (init.headers?.Authorization || init.headers?.authorization || new Headers(init.headers).get('Authorization')) === 'Bearer admin-token';
+      const ok = (init.headers?.Authorization || init.headers?.authorization || new Headers(init.headers).get('Authorization')) === `Bearer ${ADMIN_TOKEN}`;
       return ok ? Response.json({ id: ADMIN.id, email: ADMIN.email }) : Response.json({ msg: 'bad' }, { status: 401 });
     }
     if (url.pathname === '/rest/v1/profiles') return Response.json(null);
@@ -92,7 +95,7 @@ beforeEach(() => {
 
 const api = (body, admin = true) => worker.fetch(new Request('https://site.test/api/school-request', {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json', ...(admin ? { Authorization: 'Bearer admin-token' } : {}) },
+  headers: { 'Content-Type': 'application/json', ...(admin ? { Authorization: `Bearer ${ADMIN_TOKEN}` } : {}) },
   body: JSON.stringify(body),
 }), env, { waitUntil() {} });
 
