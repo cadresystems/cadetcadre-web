@@ -106,3 +106,15 @@ select t.ok((select current_version_id = current_setting('t.v2')::uuid from publ
 delete from public.district_docs where id = current_setting('t.pl1')::uuid;
 select t.ok((select count(*) = 2 from public.district_doc_versions), 'deleting a document deletes its versions');
 reset role;
+
+-- ── Platform admins (20261221100000) ──────────────────────────────────────
+set role authenticated;
+select t.as('00000000-0000-0000-0000-0000000000aa');
+select t.ok((select count(*) = 2 from public.district_docs), 'a platform admin sees the district''s documents');
+select t.ok((select count(*) = 2 from public.district_doc_list(current_setting('t.dist')::uuid)), 'and the district list');
+select t.ok(not public.district_is_member(current_setting('t.dist')::uuid), 'but isn''t one of the district''s people');
+select t.as('00000000-0000-0000-0000-0000000000c2');
+select t.ok(public.district_is_member(current_setting('t.dist')::uuid), 'District Staff is');
+select t.as('00000000-0000-0000-0000-000000000011');
+select t.ok((select count(*) = 2 from public.district_doc_list()), 'the school list still shows only the SAI''s own district');
+reset role;
