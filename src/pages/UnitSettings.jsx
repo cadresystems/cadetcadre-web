@@ -26,6 +26,7 @@ import { hoursRules } from '../lib/orgs';
 import { hasPermission } from '../lib/permissions';
 import { usePerms } from '../lib/usePerms';
 import { useSetupStatus } from '../lib/setup';
+import { getVisit } from '../lib/visit';
 import { announceCodeChange } from '../lib/accessCode';
 import { card, input, label, primary, useOrganizations } from '../lib/setupUi';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -110,7 +111,7 @@ export default function UnitSettings() {
           ))}
         </>
       )}
-      <MyNetworksLink />
+      {!getVisit() && <MyNetworksLink />}
     </div>
   );
 }
@@ -245,7 +246,8 @@ function MyNetworksLink() {
 const NETWORK_STATUS = { requested: 'Waiting for the network to approve', active: 'Linked', declined: 'Declined by the network', ended: 'Ended' };
 
 // A place for a join code from the unit's brigade, region or district. Networks
-// already linked are listed under it. Only the school side chooses what is shared. See docs/NETWORKS.md.
+// already linked are listed under it. What a network sees isn't the unit's
+// choice; the unit can see each time it looked. See docs/NETWORKS.md.
 function OrgNetworks({ org }) {
   const confirm = useConfirm();
   const [links, setLinks] = useState(null);
@@ -277,22 +279,11 @@ function OrgNetworks({ org }) {
     const { error } = await supabase.rpc('request_network_link', { p_org: org.id, p_code: code });
     if (error) { setMsg(error.message); return; }
     setCode(''); setPreview(null);
-    setMsg('Request sent. The network sees nothing until it approves, and then only totals unless you turn on names.');
+    setMsg('Request sent. You\'re linked once the network approves it.');
     load();
   };
-  const share = async (l, level) => {
-    if (level === 'roster') {
-      const ok = await confirm(
-        `${l.network_name} will see each cadet's name, role and service hours, in addition to totals. You can turn this off at any time, and you'll see each time they look.`,
-        { title: 'Share names with this network?' });
-      if (!ok) return;
-    }
-    const { error } = await supabase.rpc('set_network_share_level', { p_link: l.link_id, p_level: level });
-    if (error) setMsg(error.message);
-    load();
-  };
-  const end = async (l) => {
-    const ok = await confirm(`${l.network_name} stops seeing ${org.name} right away.`, { title: l.status === 'requested' ? 'Withdraw this request?' : 'Unlink from this network?', destructive: true });
+  const withdraw = async (l) => {
+    const ok = await confirm(`${l.network_name} won't be able to approve it anymore. You can ask again with the code.`, { title: 'Withdraw this request?', destructive: true });
     if (!ok) return;
     const { error } = await supabase.rpc('end_network_link', { p_link: l.link_id });
     if (error) setMsg(error.message);
@@ -306,13 +297,13 @@ function OrgNetworks({ org }) {
 
   const current = (links || []).filter(l => l.status === 'active' || l.status === 'requested');
   const ACTION = { rollup: 'Viewed totals', roster: 'Viewed names', link_requested: 'Link requested', link_approved: 'Link approved',
-    link_declined: 'Link declined', link_ended: 'Link ended', share_changed: 'Sharing changed' };
+    link_declined: 'Link declined', link_ended: 'Link ended', share_changed: 'Sharing changed', property: 'Viewed property', visit: 'Visited your portal' };
 
   return (
     <div className={`${card} p-4 sm:p-5 space-y-3`}>
       <div>
         <h2 className="font-bold text-slate-900 dark:text-white">Network join code</h2>
-        <p className="text-sm text-slate-500">Got a code from your brigade, region or district? Enter it here. They see unit totals only, unless you turn on names.</p>
+        <p className="text-sm text-slate-500">Got a code from your brigade, region or district? Enter it here to link your unit. Your district can open your unit&rsquo;s records; a brigade or region sees totals.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <input className={`${input} w-auto flex-1 min-w-[10rem] max-w-sm`} placeholder="Join code" aria-label="Network join code"
@@ -332,13 +323,9 @@ function OrgNetworks({ org }) {
               {l.status === 'active' && l.last_viewed_at && ` · last looked ${new Date(l.last_viewed_at).toLocaleDateString()}`}
             </span>
           </span>
-          {l.status === 'active' && (
-            <select className={`${input} w-auto py-1`} value={l.share_level} onChange={e => share(l, e.target.value)} aria-label="What this network sees">
-              <option value="rollup">Totals only</option>
-              <option value="roster">Totals and names</option>
-            </select>
+          {l.status === 'requested' && (
+            <button className={`${small} text-slate-400 hover:text-red-500`} onClick={() => withdraw(l)}>Withdraw</button>
           )}
-          <button className={`${small} text-slate-400 hover:text-red-500`} onClick={() => end(l)}>{l.status === 'requested' ? 'Withdraw' : 'Unlink'}</button>
         </div>
       ))}
       {(links || []).length > 0 && (

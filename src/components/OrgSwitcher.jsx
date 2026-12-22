@@ -14,6 +14,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Wordmark } from '../platform/Brand';
 import { SISTER } from '../platform/brand';
 import { useMenuKeys } from '../lib/a11y';
+import { getVisit } from '../lib/visit';
 
 const orgLabel = (o) => o?.shortName || o?.name || '';
 
@@ -114,7 +115,7 @@ export default function OrgSwitcher({ collapsed = false }) {
             </p>
           )}
 
-          <div className="mt-1 pt-1 border-t border-slate-100 dark:border-white/5">
+          {!getVisit() && <div className="mt-1 pt-1 border-t border-slate-100 dark:border-white/5">
             <p className="px-2 pt-1 pb-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Clubs on {SISTER.name}</p>
             {clubs.map(c => (
               <Link key={c.id} role="menuitem" to={c.membershipStatus === 'active' ? `/club/${c.id}` : '/club'}
@@ -137,7 +138,7 @@ export default function OrgSwitcher({ collapsed = false }) {
               <span className="flex-1">Join or browse clubs</span>
               <ArrowRight size={13} className="text-slate-400 shrink-0" />
             </Link>
-          </div>
+          </div>}
         </div>
       )}
     </div>

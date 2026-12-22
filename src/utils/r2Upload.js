@@ -9,6 +9,7 @@
 
 import { supabase } from '../lib/supabase';
 import { reportError } from '../lib/monitoring';
+import { assertNotVisiting } from '../lib/visit';
 
 export function safeFileName(name) {
   return String(name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -24,6 +25,7 @@ async function accessToken() {
 // school: only for CadetCadre admins uploading on a school's behalf (setup
 // wizard run from /admin/platform/setup); the Worker checks they're an admin.
 export async function uploadToR2(file, path, { onProgress, contentType, school } = {}) {
+  assertNotVisiting();
   const token = await accessToken();
   const type = contentType || file.type || 'application/octet-stream';
   return new Promise((resolve, reject) => {

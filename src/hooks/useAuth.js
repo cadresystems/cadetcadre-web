@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase, profileToUserData, toAppUser } from '../lib/supabase';
 import { isTwoStepSetupError } from '../lib/twoStepLock';
+import { termsAcceptedFields } from '../lib/terms';
+import { getVisit, clearVisit, VISIT_ROLE } from '../lib/visit';
 
 // The session's assurance level from its access token ('aal1' or 'aal2').
 export function sessionAal(session) {
@@ -71,6 +73,23 @@ export const useAuthInternal = () => {
         return;
       }
 
+      // District staff visiting a school: the portal opens as that school's
+      // SAI. The person's own profile (if any) stays out of it.
+      const visit = getVisit();
+      if (visit && visit.userId === authUser.id) {
+        setTwoStepLocked(false);
+        setTwoStepRequired(true);
+        setUserData({
+          uid: authUser.id, schoolId: visit.schoolId, email: authUser.email,
+          fullName: authUser.user_metadata?.profile?.full_name || authUser.email,
+          role: VISIT_ROLE, approved: true, ...termsAcceptedFields(),
+        });
+        setRole(VISIT_ROLE);
+        setLoading(false);
+        return;
+      }
+      if (visit) clearVisit(); // someone else signed in on this tab
+
       const { data, error } = await supabase
         .from('profiles').select('*').eq('user_id', authUser.id).maybeSingle();
       if (currentKey !== key) return; // signed out, switched or stepped up meanwhile
@@ -106,6 +125,7 @@ export const useAuthInternal = () => {
       if (!authUser) {
         if (channel) { supabase.removeChannel(channel); channel = null; }
         currentKey = null;
+        clearVisit();
         setTwoStepLocked(false);
         setTwoStepRequired(false);
         setUser(null);

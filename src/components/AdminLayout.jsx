@@ -19,6 +19,8 @@ import { OrgProvider } from '../contexts/OrgContext';
 import SessionLockScreen from './SessionLockScreen';
 import ErrorBoundary from './ErrorBoundary';
 import PortalFooter from './PortalFooter';
+import VisitBanner from './VisitBanner';
+import { getVisit } from '../lib/visit';
 import { supabase } from '../lib/supabase';
 import { must, toRow } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
@@ -263,6 +265,8 @@ const AdminLayout = () => {
           </span>
         </div>
 
+        <VisitBanner />
+
         {/* A page still downloading (lazy route) shows a skeleton inside the
             portal frame, so the sidebar stays put instead of the whole screen
             flashing to the full-page loader. */}
@@ -275,7 +279,7 @@ const AdminLayout = () => {
       </div>
 
       {/* Floating feedback button — always visible on admin pages */}
-      {!fullEditor && <FeedbackWidget />}
+      {!fullEditor && !getVisit() && <FeedbackWidget />}
 
       {/* Session soft-lock overlay — shown on idle, cleared by password re-entry */}
       {locked && <SessionLockScreen onUnlock={() => setLocked(false)} />}
