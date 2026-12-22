@@ -4,8 +4,8 @@ import { supabase, profileToUserData } from '../lib/supabase';
 import { fromRow, getCurrentSchoolId } from '../lib/db';
 import { SPECIAL_TEAM_PUBLIC_COLUMNS } from '../lib/teams';
 import {
-  ArrowLeft, Shield, Award, Star, BookOpen,
-  Loader2, CalendarDays, UserCircle, Users, Clock
+  ArrowLeft, Shield, Award, Star,
+  Loader2, CalendarDays, UserCircle, Users
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -81,9 +81,7 @@ const CommanderInfo = () => {
               displayName: leader.name || userData.fullName || userData.displayName || userData.name || "Unknown Cadet",
               displayRank: leader.rank || userData.rank || "Cadet",
               displayRole: (leader.teamRole || leader.role || "Team Officer").toUpperCase(),
-              profileImg: profileImg,
-              mission: userData.bio || userData.missionStatement || "No mission statement currently filed.",
-              availability: userData.practiceDays || "No schedule filed"
+              profileImg: profileImg
             };
           }));
 
@@ -162,30 +160,13 @@ const CommanderInfo = () => {
                   </div>
 
                   <div className="space-y-4 relative z-10">
-                    <div className="bg-slate-50 dark:bg-black/20 p-4 rounded-md border border-slate-100 dark:border-white/5">
-                      <div className="flex items-center gap-2 mb-1">
-                        <BookOpen size={10} className="text-yellow-600 dark:text-yellow-500" />
-                        <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Leadership Bio</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed italic">
-                        "{officer.mission}"
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
+                    <div>
                       <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-md border border-slate-100 dark:border-white/5">
                         <div className="flex items-center gap-1 mb-1">
                           <Star size={10} className="text-yellow-600 dark:text-yellow-500" />
                           <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase">Training</span>
                         </div>
                         <p className="text-[10px] font-bold text-slate-900 dark:text-white uppercase">{officer.letLevel || 'N/A'}</p>
-                      </div>
-                      <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-md border border-slate-100 dark:border-white/5">
-                        <div className="flex items-center gap-1 mb-1">
-                          <Clock size={10} className="text-yellow-600 dark:text-yellow-500" />
-                          <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase">Available</span>
-                        </div>
-                        <p className="text-[10px] font-bold text-slate-900 dark:text-white uppercase truncate">{officer.availability}</p>
                       </div>
                     </div>
                   </div>

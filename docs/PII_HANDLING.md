@@ -13,7 +13,6 @@ this document doesn't enforce anything by itself.
 | Phone number | `users` (optional, self-entered) | Staff contact convenience - never required |
 | Rank, position, company, platoon, squad, LET level | `users` | Chain-of-command structure the whole app is built around |
 | Gender | `users` | Drives uniform-sizing options in Uniform Requests |
-| Bio, practice days | `users` (`dossier`, team leads only) | Shown on the public Teams page for team leadership |
 | Uniform request history (cadet name, item, size, notes) | `uniform_requests` | Uniform issuance workflow |
 | Camp attendance (name, rank, company) | `camps.attendees` | Battalion Stats / attendance record |
 | Task/order assignment | `tasks`, `orders` | Chain-of-command messaging |
