@@ -1,14 +1,14 @@
 // src/pages/UnitSettings.jsx
 //
 // Everything about the unit that can be changed after setup, one section at a
-// time (?section=info | companies | clubs | roles | features | join | network):
+// time (?section=info | companies | clubs | roles | features | join):
 //   Unit info      school name, logo, contact details, plus the JROTC program's
-//                  name and yearly service-hour goal
+//                  name, yearly service-hour goal, and a place for a network's
+//                  join code (brigade, region, district)
 //   Companies      (or Clubs, for a school without JROTC)
 //   Roles          the Discord-style role editor
 //   Features       which portal features the unit uses
 //   Cadet sign-up  the unit access code and sign-up link
-//   Brigade        the link to the unit's brigade or region
 // New schools go through the same sections once in the setup wizard
 // (src/pages/SchoolSetup.jsx); School Setup and Roles & Permissions used to be
 // pages of their own. Each person sees only the sections they can change.
@@ -16,7 +16,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Settings, Building2, Users2, ShieldCheck, LayoutGrid, KeyRound, Network, Check, Loader2 } from 'lucide-react';
+import { Settings, Building2, Users2, ShieldCheck, LayoutGrid, KeyRound, Check, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getCurrentSchool, must } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
@@ -47,8 +47,9 @@ export default function UnitSettings() {
   const canSetup = !!status?.can_setup;
   const jrotc = !!status?.jrotc_lead;
   const canEdit = hasPermission(unit?.perms, 'manage_settings');
+  const canLink = (unit?.level || 0) >= 95;
   const sections = [
-    { key: 'info', label: jrotc || !canSetup ? 'Unit info' : 'School info', icon: Building2, show: canSetup || canEdit,
+    { key: 'info', label: jrotc || !canSetup ? 'Unit info' : 'School info', icon: Building2, show: canSetup || canEdit || canLink,
       help: 'What cadets, parents and visitors see.' },
     { key: 'companies', label: 'Companies', icon: Users2, show: canSetup && jrotc, help: 'The companies in your battalion.' },
     { key: 'clubs', label: 'Clubs', icon: Users2, show: canSetup && !jrotc, help: 'The clubs at your school.' },
@@ -58,8 +59,6 @@ export default function UnitSettings() {
       help: 'Turn off anything you don\'t use. It disappears from the portal, and you can turn it back on later. Changes save right away.' },
     { key: 'join', label: 'Cadet sign-up', icon: KeyRound, show: canSetup && jrotc,
       help: 'Cadets create their own accounts with your unit\'s access code, then you approve them.' },
-    { key: 'network', label: 'Brigade or region', icon: Network, show: (unit?.level || 0) >= 95,
-      help: 'Link the unit to your JROTC brigade or region.' },
   ].filter(s => s.show);
 
   const current = sections.find(s => s.key === params.get('section')) || sections[0];
@@ -68,7 +67,7 @@ export default function UnitSettings() {
   if (!loading && currentKey && !opened.includes(currentKey)) setOpened([...opened, currentKey]);
 
   const body = {
-    info: () => <InfoSection canSetup={canSetup} unit={canEdit ? unit : null} />,
+    info: () => <InfoSection canSetup={canSetup} unit={canEdit ? unit : null} linkOrg={canLink ? unit : null} />,
     companies: () => <div className="max-w-xl"><SaveSection>{save => <Companies registerSave={save} />}</SaveSection></div>,
     clubs: () => <div className="max-w-xl"><WithOrgs>{orgs => <Clubs orgs={orgs} />}</WithOrgs></div>,
     // Someone who only has "Manage roles" edits their own unit's roles.
@@ -77,7 +76,6 @@ export default function UnitSettings() {
       : <WithOrgs>{orgs => <Roles orgs={orgs} status={status} />}</WithOrgs>),
     features: () => <div className="max-w-3xl"><WithOrgs>{orgs => <Features orgs={orgs} status={status} />}</WithOrgs></div>,
     join: () => <JoinSection />,
-    network: () => <OrgNetworks org={unit} />,
   };
 
   return (
@@ -158,7 +156,7 @@ function useSchool() {
   return [school, reload];
 }
 
-function InfoSection({ canSetup, unit }) {
+function InfoSection({ canSetup, unit, linkOrg }) {
   const [school, reload] = useSchool();
   return (
     <div className="space-y-6 max-w-5xl">
@@ -174,6 +172,7 @@ function InfoSection({ canSetup, unit }) {
           <SaveSection>{save => <ProgramSettings key={unit.id} org={unit} registerSave={save} />}</SaveSection>
         </div>
       )}
+      {linkOrg && <OrgNetworks org={linkOrg} />}
     </div>
   );
 }
@@ -245,7 +244,8 @@ function MyNetworksLink() {
 
 const NETWORK_STATUS = { requested: 'Waiting for the network to approve', active: 'Linked', declined: 'Declined by the network', ended: 'Ended' };
 
-// Links the unit to its JROTC brigade or region. Only the school side chooses what is shared. See docs/NETWORKS.md.
+// A place for a join code from the unit's brigade, region or district. Networks
+// already linked are listed under it. Only the school side chooses what is shared. See docs/NETWORKS.md.
 function OrgNetworks({ org }) {
   const confirm = useConfirm();
   const [links, setLinks] = useState(null);
@@ -309,10 +309,19 @@ function OrgNetworks({ org }) {
     link_declined: 'Link declined', link_ended: 'Link ended', share_changed: 'Sharing changed' };
 
   return (
-    <div className={`${card} p-4 space-y-3 max-w-3xl`}>
-      <p className="text-sm text-slate-500">
-        Link the unit to your JROTC brigade or region so its staff see unit totals (members, hours, attendance). Names are shared only if you turn them on.
-      </p>
+    <div className={`${card} p-4 sm:p-5 space-y-3`}>
+      <div>
+        <h2 className="font-bold text-slate-900 dark:text-white">Network join code</h2>
+        <p className="text-sm text-slate-500">Got a code from your brigade, region or district? Enter it here. They see unit totals only, unless you turn on names.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <input className={`${input} w-auto flex-1 min-w-[10rem] max-w-sm`} placeholder="Join code" aria-label="Network join code"
+               value={code} onChange={e => { setCode(e.target.value); setPreview(null); }} autoComplete="off" />
+        {preview
+          ? <button className={`${small} bg-[#1B6CA8] hover:bg-[#175d91] text-white`} onClick={request}>Ask to join {preview.name}</button>
+          : <button className={`${small} bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-white`} disabled={code.trim().length < 8} onClick={check}>Check code</button>}
+      </div>
+      {msg && <p className="text-xs text-slate-500">{msg}</p>}
       {current.map(l => (
         <div key={l.link_id} className="flex flex-wrap items-center gap-2 text-sm">
           <span className="flex-1 min-w-[10rem] text-slate-700 dark:text-slate-300">
@@ -332,14 +341,6 @@ function OrgNetworks({ org }) {
           <button className={`${small} text-slate-400 hover:text-red-500`} onClick={() => end(l)}>{l.status === 'requested' ? 'Withdraw' : 'Unlink'}</button>
         </div>
       ))}
-      <div className="flex flex-wrap gap-2">
-        <input className={`${input} w-auto flex-1 min-w-[10rem]`} placeholder="Join code from the network"
-               value={code} onChange={e => { setCode(e.target.value); setPreview(null); }} autoComplete="off" />
-        {preview
-          ? <button className={`${small} bg-[#1B6CA8] hover:bg-[#175d91] text-white`} onClick={request}>Ask to join {preview.name}</button>
-          : <button className={`${small} bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-white`} disabled={code.trim().length < 8} onClick={check}>Check code</button>}
-      </div>
-      {msg && <p className="text-xs text-slate-500">{msg}</p>}
       {(links || []).length > 0 && (
         <button className="text-xs font-bold text-slate-500 underline" onClick={showAudit}>{audit ? 'Hide' : 'Show'} network activity</button>
       )}

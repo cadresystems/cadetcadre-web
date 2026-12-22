@@ -38,7 +38,7 @@ The wizard and Unit Settings share the same sections
 | Unit info: JROTC program name, yearly service-hour goal | "Manage settings" |
 | Companies (Clubs for a school without JROTC), Features, Cadet sign-up | Instructors, school admins |
 | Roles & permissions | Instructors, school admins, "Manage roles" |
-| Brigade or region | Instructors (95+) |
+| Unit info: network join code (brigade, region, district) | Instructors (95+) |
 
 Reset a school to see the wizard again (SQL editor):
 `update schools set setup_completed_at = null where slug = 'test-school';`
