@@ -340,14 +340,14 @@ const CadetPortal = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 {
-                  title: 'Welcome to CadetCadre',
-                  desc: 'Your unit\u2019s roster, calendar, announcements, awards and more, all in one place.',
+                  title: 'Version 2.5 is here',
+                  desc: 'See everything added in December: undo for deletes, a new school site, instructor tools and more.',
                   link: '/admin/changelog',
                 },
                 {
-                  title: 'Face ID sign-in',
-                  desc: 'Add a passkey in My Profile to sign in with Face ID, Touch ID or Windows Hello instead of a code.',
-                  link: '/admin/profile',
+                  title: 'Your clubs, in ClubCadre',
+                  desc: 'Clubs have their own home now, with a calendar, announcements and members.',
+                  link: '/club',
                 },
               ].map(item => (
                 <Link

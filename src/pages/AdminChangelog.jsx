@@ -114,19 +114,62 @@ const AdminChangelog = () => {
 
       {/* Stats bar */}
       <div className="flex flex-wrap mb-6 rounded-2xl border border-slate-200 dark:border-white/5 bg-white dark:bg-slate-900/40 overflow-hidden">
-        <Stat value="2.0" label="Current" />
-        <Stat value="45" label="Updates" />
+        <Stat value="2.5" label="Current" />
+        <Stat value="109" label="Updates" />
         <Stat value="Dec 2026" label="Launched" />
       </div>
 
-      <Minor version="v2.0" title="CadetCadre" date="Dec 2 – 6, 2026" isMajor defaultOpen>
-        <Release versions="v2.0.0" date="Dec 6" title="The CadetCadre look" isCurrent changes={<>
+      <Minor version="v2.5" title="Schools and districts" date="Dec 5 – 21, 2026" isMajor defaultOpen>
+        <Release versions="v2.5.0" date="Dec 21" title="Instructors, compliance and leadership" isCurrent changes={<>
+          <C type="feat">Instructors get their own home page: DD 3200, First Aid / CPR / AED card, PLC group and upcoming deadlines</C>
+          <C type="feat">My Certifications: instructors upload their certificates, and reminder emails go out 90 and 30 days before one expires</C>
+          <C type="feat">Army annual compliance checklist: units check off their items and the district follows their progress</C>
+          <C type="feat">District Policies: policy letters and MOIs from your district, always the current version</C>
+          <C type="feat">School Site and Publishing Hub are now one page, with a tab for each part of your public site</C>
+          <C type="feat">The public Leadership page fills itself in from the roster and instructor accounts</C>
+          <C type="law">Photo release on each roster entry decides whether a cadet&rsquo;s name and photo show on the public Leadership page</C>
+          <C type="feat">Clubs moved to ClubCadre, with their own home, calendar, announcements and members. Open yours from the sidebar switcher</C>
+          <C type="feat">New Unit Settings page for the unit&rsquo;s name, description and yearly service-hour goal</C>
+        </>} />
+        <Release versions="v2.4.0" date="Dec 20" title="District portal and two-step verification" changes={<>
+          <C type="feat">District staff portal with PLC groups, meetings and attendance</C>
+          <C type="feat">Instructors upload their DD 3200 privately; only they and their district&rsquo;s staff can open it</C>
+          <C type="feat">Dashboards for regiments, districts, brigades and national organizations, each showing the level below it</C>
+          <C type="sec">Two-step verification is required for everyone who can see other people&rsquo;s information</C>
+          <C type="feat">CadetCadre can set up a school&rsquo;s account for its instructor</C>
+          <C type="feat">Confirmation emails after you send the contact form or request your school</C>
+          <C type="fix">Password reset links open the reset page instead of the homepage</C>
+        </>} />
+        <Release versions="v2.3.0" date="Dec 17" title="Easier start for new schools" changes={<>
+          <C type="feat">School setup asks for your cadet access code and gives you a sign-up link to share</C>
+          <C type="fix">New instructors who sign in again before finishing two-step verification can continue their school&rsquo;s setup</C>
+          <C type="fix">The About page on school sites is no longer blank</C>
+          <C type="fix">Blue/Gold days only show on the calendar if your school turns them on</C>
+        </>} />
+        <Release versions="v2.2.0" date="Dec 7 – 8" title="Smoother pages and more privacy choices" changes={<>
+          <C type="feat">Request your school in six short questions, with no password needed</C>
+          <C type="feat">Undo: most deletes can be taken back for 5 seconds</C>
+          <C type="perf">Pages show their layout while they load, and check marks respond right away</C>
+          <C type="feat">Better keyboard use, contrast and button sizes, especially on phones</C>
+          <C type="law">Choose your cookie settings, and request account deletion from My Profile</C>
+          <C type="feat">New look for cadetcadre.com, plus sites for Cadre Systems and ClubCadre</C>
+          <C type="fix">School request and contact forms send again</C>
+        </>} />
+        <Release versions="v2.1.0" date="Dec 5 – 7" title="Your school site, setup and roles" changes={<>
+          <C type="feat">School site editor: click the live page to edit it, add photos, videos, maps and more, then preview and publish</C>
+          <C type="feat">Setup wizard walks new schools through school info, companies, roles and features</C>
+          <C type="feat">Roles &amp; Permissions: rename roles and choose exactly what each one can do</C>
+          <C type="sec">Role permissions and two-step verification are enforced by the database, not only on the page</C>
+        </>} />
+      </Minor>
+
+      <Minor version="v2.0" title="CadetCadre" date="Dec 2 – 6, 2026" isMajor>
+        <Release versions="v2.0.0" date="Dec 6" title="The CadetCadre look" changes={<>
           <C type="feat">Every portal page restyled in the CadetCadre colors: command navy, brass and command blue, with Rajdhani headings</C>
           <C type="feat">Sidebar, terms screen and the &ldquo;Session paused&rdquo; screen match the CadetCadre login</C>
           <C type="feat">Service-hour goals come from your unit&rsquo;s own settings instead of one state&rsquo;s rules</C>
         </>} />
         <Release versions="v1.10" date="Dec 5" title="Sign-in and security" changes={<>
-          <C type="feat">Sign in with Face ID, Touch ID or Windows Hello (passkeys)</C>
           <C type="feat">Sign in with Google or Microsoft</C>
           <C type="feat">Branded account emails for sign-up, password reset and two-step verification</C>
           <C type="sec">Passwords need 12+ characters with a letter and a number, and are checked against known leaked passwords</C>
