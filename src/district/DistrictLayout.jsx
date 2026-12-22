@@ -29,6 +29,7 @@ const DRAWER_QUERY = '(max-width: 1023.98px)';
 // The district's pages.
 const DISTRICT_NAV = [
   { to: '/admin/district', icon: LayoutDashboard, label: 'Overview', end: true },
+  { to: '/admin/district/schools', icon: School, label: 'Schools' },
   { to: '/admin/district/plcs', icon: UsersRound, label: 'PLCs' },
   { to: '/admin/district/dd3200', icon: FileText, label: 'DD 3200' },
   { to: '/admin/district/certifications', icon: BadgeCheck, label: 'Certifications' },

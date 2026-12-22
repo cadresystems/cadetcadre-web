@@ -146,8 +146,10 @@ select t.fails($$ insert into public.network_links (network_id, organization_id,
 select t.fails($$ update public.network_links set share_level = 'roster' where id = current_setting('t.link_a')::uuid $$, 'network cannot raise sharing itself');
 select t.fails($$ select public.set_network_share_level(current_setting('t.link_a')::uuid, 'roster') $$, 'network cannot raise sharing by function');
 
--- ── School turns on names ──────────────────────────────────────────────────
+-- ── CadetCadre turns on names (not the unit: 20261222 district_school_visit) ─
 select t.as('00000000-0000-0000-0000-00000000a001');
+select t.fails($$ select public.set_network_share_level(current_setting('t.link_a')::uuid, 'roster') $$, 'the unit''s SAI does not set what a JROTC network sees');
+select t.as('00000000-0000-0000-0000-00000000f001');
 select public.set_network_share_level(current_setting('t.link_a')::uuid, 'roster');
 
 select t.as('00000000-0000-0000-0000-00000000e002');  -- staff can read the roster now
@@ -186,6 +188,8 @@ select t.ok((select count(*) from public.my_networks()) = 2, 'national admin rea
 
 -- ── Ending a link ──────────────────────────────────────────────────────────
 select t.as('00000000-0000-0000-0000-00000000a001');
+select t.fails($$ select public.end_network_link(current_setting('t.link_a')::uuid) $$, 'the unit cannot unlink itself from a JROTC network');
+select t.as('00000000-0000-0000-0000-00000000e001');
 select public.end_network_link(current_setting('t.link_a')::uuid);
 select t.as('00000000-0000-0000-0000-00000000e001');
 select t.ok((select count(*) from public.network_rollup(current_setting('t.brigade')::uuid)) = 0, 'ended link disappears at once');
@@ -194,6 +198,8 @@ select t.as('00000000-0000-0000-0000-00000000a001');
 select t.ok((select share_level from public.org_networks(current_setting('t.jrotc_a')::uuid)) = 'rollup', 'sharing resets to totals when a link ends');
 select public.request_network_link(current_setting('t.jrotc_a')::uuid, 'BRIGADE-6-2027');
 select t.ok((select status from public.org_networks(current_setting('t.jrotc_a')::uuid)) = 'requested', 're-joining needs approval again');
+select public.end_network_link(current_setting('t.link_a')::uuid);
+select t.ok((select status from public.org_networks(current_setting('t.jrotc_a')::uuid)) = 'ended', 'the unit can take back a request that is not approved yet');
 
 -- ── Districts keep their lanes ─────────────────────────────────────────────
 select t.as('00000000-0000-0000-0000-00000000d001');

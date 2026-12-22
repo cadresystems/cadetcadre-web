@@ -4,6 +4,7 @@
 // public by design (row-level security in supabase/migrations protects the
 // data); they come from VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.
 
+import { visitFetch } from './visit';
 import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -14,6 +15,8 @@ if (!url || !key) {
 }
 
 export const supabase = createClient(url || 'http://localhost:54321', key || 'missing-key', {
+  // Adds the visited school to each request during a district visit.
+  global: { fetch: visitFetch },
   auth: {
     persistSession: true,
     autoRefreshToken: true,

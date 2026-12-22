@@ -46,6 +46,7 @@ import OrgSwitcher from './OrgSwitcher';
 import { useActiveOrg } from '../contexts/OrgContext';
 import { isJrotc, canManageUnit } from '../lib/orgs';
 import { trapTab, getFocusable } from '../lib/a11y';
+import { getVisit } from '../lib/visit';
 
 // Below lg the sidebar is a slide-in drawer.
 const DRAWER_QUERY = '(max-width: 1023.98px)';
@@ -79,6 +80,8 @@ const AdminSidebar = ({
   const [, setIsOnTeam] = useState(false);
   const asideRef = useRef(null);
   const isDrawer = useIsDrawer();
+  // District staff visiting this school: no links to pages about themselves.
+  const visiting = !!getVisit();
 
   // Phone drawer: when it opens, focus moves into it, Tab stays inside and
   // Escape closes it; closing hands focus back to the menu button. While it
@@ -291,7 +294,7 @@ const AdminSidebar = ({
       <OrgSwitcher collapsed={collapsed} />
 
       {/* ── Profile quick link ────────────────────────────────────────────────── */}
-      {collapsed ? (
+      {collapsed && !visiting ? (
         /* Icon-only avatar in collapsed mode */
         <div className="hidden lg:flex justify-center mb-3">
           <Link
@@ -310,7 +313,7 @@ const AdminSidebar = ({
         </div>
       ) : null}
       {/* Full profile card — always visible on mobile, visible on desktop only when expanded */}
-      <Link
+      {!visiting && <Link
         to="/admin/profile"
         onClick={onClose}
         className={`${collapsed ? 'lg:hidden' : ''} flex items-center gap-2.5 mb-4 px-2 py-2 rounded-xl border ${LINE} hover:border-[#36506B] hover:bg-white/[0.03] transition-colors group`}
@@ -328,12 +331,12 @@ const AdminSidebar = ({
             {userData?.fullName || 'Cadet'}
           </p>
         </div>
-      </Link>
+      </Link>}
 
       {/* ── Navigation ───────────────────────────────────────────────────────── */}
       <nav className={`flex-1 ${collapsed ? 'lg:overflow-visible space-y-0.5' : 'overflow-y-auto -mx-1 px-1'}`}>
         {/* Back to home */}
-        <Link
+        {!visiting && <Link
           to="/"
           onClick={onClose}
           className={`relative group flex items-center ${
@@ -347,7 +350,7 @@ const AdminSidebar = ({
               Back to Home
             </span>
           )}
-        </Link>
+        </Link>}
 
         {pendingApproval ? (
           /* ── WAITING FOR APPROVAL: only the pages this account can open ── */
@@ -362,7 +365,7 @@ const AdminSidebar = ({
           </div>
         ) : userData?.jrotc === false ? null : (
         <>
-        {navLink('/admin/my', Award, 'My Record')}
+        {navLink('/admin/my', visiting ? Home : Award, visiting ? 'Overview' : 'My Record')}
 
         {loading ? (
           <div className="space-y-1.5 mt-3 px-1">
@@ -403,11 +406,11 @@ const AdminSidebar = ({
 
         {/* ── MY TOOLS ───────────────────────────────────────── */}
         <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? '' : 'space-y-0.5'}`}>
-          {userLevel >= 95 && navLink('/admin/plc', UsersRound, 'My PLC')}
-          {userLevel >= 95 && navLink('/admin/dd3200', FileText, 'My DD 3200')}
-          {userLevel >= 95 && navLink('/admin/certifications', BadgeCheck, 'My Certifications')}
+          {userLevel >= 95 && !visiting && navLink('/admin/plc', UsersRound, 'My PLC')}
+          {userLevel >= 95 && !visiting && navLink('/admin/dd3200', FileText, 'My DD 3200')}
+          {userLevel >= 95 && !visiting && navLink('/admin/certifications', BadgeCheck, 'My Certifications')}
           {army && can('work_compliance') && navLink('/admin/compliance', ClipboardCheck, 'Compliance Checklist')}
-          {districtDocs > 0 && navLink('/admin/policies', ScrollText, 'District Policies')}
+          {districtDocs > 0 && !visiting && navLink('/admin/policies', ScrollText, 'District Policies')}
           {on('boards') && navLink('/admin/scholarships', GraduationCap, 'Scholarships')}
           {on('teams') && can('manage_teams') && navLink('/admin/teams-private', Shield, 'Teams (Internal)')}
         </div>

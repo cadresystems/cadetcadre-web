@@ -29,11 +29,14 @@ Cadre Systems (platform admins: support, logged)
    `network_rollup()` returns per-organization counts and rates from
    `app.org_stats()`; rates are withheld when an organization has fewer than 10
    active members. `network_roster()` returns names, roles and hours only when the
-   school set the link to `roster` (`set_network_share_level`, school side only).
+   link is set to `roster` (`set_network_share_level`: a club's leaders for a club,
+   CadetCadre admins for a JROTC unit). A district's own people don't need it: they
+   visit the school (docs/DISTRICT_PORTAL.md).
 4. **Everything is logged** in `network_audit` (one row per organization per
    totals view, one per roster view, plus link changes). The school sees it with
    `org_networks()` / `org_network_audit()`.
-5. **Either side can end a link** (`end_network_link`). Access stops at once and
+5. **Ending a link** (`end_network_link`): the network or CadetCadre for a JROTC unit
+   (the unit can only withdraw a request), either side for a club. Access stops at once and
    sharing resets to totals; re-joining needs approval again.
 
 ## Tables
@@ -55,7 +58,7 @@ look. A role on a parent network carries to the networks under it.
   export, requests, names where shared, join code, people). Works for accounts
   with no school profile; the portal sends such accounts here.
 - Unit Settings > Unit info (`/admin/unit`, instructors 95+): enter a join code to link the JROTC unit to a
-  network, choose totals or totals and names, unlink, see network activity.
+  network, withdraw a request, see network activity.
   (Clubs linking to national organizations moves to ClubCadre.)
 - Platform console (`/admin/platform`) > Networks: create a network and add its
   first admin.

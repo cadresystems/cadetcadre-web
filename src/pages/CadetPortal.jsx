@@ -19,6 +19,8 @@ import CadetTour from '../components/CadetTour';
 import { useMyOrganizations, hoursRules, hoursYearStart, isJrotc } from '../lib/orgs';
 import { AdminPageSkeleton } from '../components/Skeleton';
 import InstructorPanels from './InstructorHome';
+import VisitHome from './VisitHome';
+import { getVisit } from '../lib/visit';
 import { isInstructorRole } from '../lib/instructors';
 
 const _slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
@@ -269,7 +271,9 @@ const CadetPortal = () => {
   }
 
   // Surface display values — prefer roster doc, fall back to users doc
-  const displayName = rosterDoc?.fullName || userData?.fullName || 'Cadet';
+  // District staff visiting (src/lib/visit.js): the page is about the school.
+  const visit = getVisit();
+  const displayName = visit?.schoolName || rosterDoc?.fullName || userData?.fullName || 'Cadet';
   const rank        = rosterDoc?.rank     || userData?.rank     || '';
   const company     = rosterDoc?.company  || userData?.company  || '';
   const position    = rosterDoc?.position || userData?.position || '';
@@ -314,7 +318,7 @@ const CadetPortal = () => {
       <main className="p-6 md:p-10">
 
         {/* ── What's New banner ────────────────────────────────────────────── */}
-        {!bannerDismissed && (
+        {!bannerDismissed && !visit && (
           <div className="bg-white dark:bg-slate-900 border border-yellow-400/40 dark:border-yellow-500/30 rounded-3xl p-6 mb-8 shadow-sm">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-center gap-3">
@@ -395,12 +399,12 @@ const CadetPortal = () => {
                   </p>
                 </div>
 
-                <Link
+                {!visit && <Link
                   to="/admin/profile"
                   className="text-[10px] font-black uppercase tracking-widest text-yellow-500 hover:text-yellow-400 border border-yellow-500/30 hover:border-yellow-500/60 px-4 py-2 rounded-md transition-all shrink-0"
                 >
                   Edit Profile
-                </Link>
+                </Link>}
               </div>
 
               {/* Quick stats (cadets only: instructors have no ribbons or PT) */}
@@ -425,7 +429,7 @@ const CadetPortal = () => {
 
           {/* Left column */}
           <div className="lg:col-span-2 space-y-6">
-            {isInstructor ? <InstructorPanels userId={user?.uid} /> : (<>
+            {isInstructor ? (visit ? <VisitHome /> : <InstructorPanels userId={user?.uid} />) : (<>
 
             {/* Ribbon Rack */}
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
