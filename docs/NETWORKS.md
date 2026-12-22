@@ -54,7 +54,7 @@ look. A role on a parent network carries to the networks under it.
 - `/admin/network`: the dashboard (totals cards, linked units/chapters, CSV
   export, requests, names where shared, join code, people). Works for accounts
   with no school profile; the portal sends such accounts here.
-- Unit Settings (`/admin/unit`, instructors 95+): link the JROTC unit to a
+- Unit Settings > Unit info (`/admin/unit`, instructors 95+): enter a join code to link the JROTC unit to a
   network, choose totals or totals and names, unlink, see network activity.
   (Clubs linking to national organizations moves to ClubCadre.)
 - Platform console (`/admin/platform`) > Networks: create a network and add its
