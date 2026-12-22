@@ -50,7 +50,6 @@ const MyProfile = lazy(() => import('./pages/MyProfile'));
 const AdminWelcome = lazy(() => import('./pages/AdminWelcome'));
 const TwoStepRequired = lazy(() => import('./pages/TwoStepRequired'));
 const SchoolSetup = lazy(() => import('./pages/SchoolSetup'));
-const AdminRoles = lazy(() => import('./pages/AdminRoles'));
 const AdminNewsletters = lazy(() => import('./pages/AdminNewsletters'));
 const AdminCadetChallenge = lazy(() => import('./pages/AdminCadetChallenge'));
 const AdminRoster         = lazy(() => import('./pages/AdminRoster'));
@@ -136,7 +135,7 @@ const RouteFallback = () => (
 // (src/lib/hubPerms.js; the sidebar uses the same lists).
 
 // beforeApproval: setup pages an instructor may need before their own account
-// is approved (School Setup, Roles & Permissions). They check access inside.
+// is approved (setup wizard, Unit Settings). They check access inside.
 // perm: a JROTC role permission (or a list: any of them) the page needs, from
 // the role's checkboxes at /admin/roles. Used instead of minLevel/allowedRoles.
 const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm, beforeApproval = false }) => {
@@ -586,13 +585,14 @@ const AppContent = () => {
               element={<ProtectedRoute><CadetPortal /></ProtectedRoute>}
             />
 
-            {/* Unit settings: name, yearly service-hour goal, brigade link (checks inside).
+            {/* Unit settings: everything from setup, each part on its own, plus the yearly
+                service-hour goal and brigade link (checks inside).
                 Clubs are a separate product (ClubCadre); the old Clubs page address lands here. */}
-            <Route path="/admin/unit" element={<ProtectedRoute><UnitSettings /></ProtectedRoute>} />
+            <Route path="/admin/unit" element={<ProtectedRoute beforeApproval><UnitSettings /></ProtectedRoute>} />
             <Route path="/admin/organizations" element={<Navigate to="/admin/unit" replace />} />
 
-            {/* Roles and permissions of the JROTC program (Discord-style) */}
-            <Route path="/admin/roles" element={<ProtectedRoute beforeApproval><AdminRoles /></ProtectedRoute>} />
+            {/* Roles and permissions are a section of Unit Settings; old links land there */}
+            <Route path="/admin/roles" element={<Navigate to="/admin/unit?section=roles" replace />} />
 
             {/* Service Hours — the unit's, with its own logging and review rules */}
             <Route
