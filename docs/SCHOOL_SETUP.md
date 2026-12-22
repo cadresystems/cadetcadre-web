@@ -22,8 +22,23 @@ the sign-up link `cadetcadre.com/admin/signup?unit=<slug>`, which preselects the
 school. A school site's sign-up link adds `?unit=` on its way to the platform.
 Each step saves as it goes. Others at the school who sign in before it's
 finished see "Your school is getting set up". Schools that existed before
-this change count as set up. Instructors and school admins can reopen
-`/admin/setup` from the sidebar (School Setup) at any time.
+this change count as set up.
+
+## After setup: Unit Settings (`/admin/unit`, `src/pages/UnitSettings.jsx`)
+
+Setup runs once. When a school is set up (and looked over, if CadetCadre did
+it), `/admin/setup` redirects to Unit Settings, where each part is a section
+with its own save (`?section=`). `/admin/roles` redirects to the Roles section.
+The wizard and Unit Settings share the same sections
+(`src/components/SetupPanels.jsx`).
+
+| Section | Who sees it |
+|---|---|
+| Unit info: school profile | Instructors, school admins |
+| Unit info: JROTC program name, yearly service-hour goal | "Manage settings" |
+| Companies (Clubs for a school without JROTC), Features, Cadet sign-up | Instructors, school admins |
+| Roles & permissions | Instructors, school admins, "Manage roles" |
+| Brigade or region | Instructors (95+) |
 
 Reset a school to see the wizard again (SQL editor):
 `update schools set setup_completed_at = null where slug = 'test-school';`
@@ -81,7 +96,7 @@ meeting/AAR edits) still follow the role itself.
 |---|---|
 | administrator | Everything below |
 | manage_settings | School settings (per setting, `app.setting_perm`), club settings |
-| manage_roles | Roles & Permissions (`/admin/roles`) |
+| manage_roles | Unit Settings, Roles & permissions (`/admin/unit?section=roles`) |
 | manage_clubs | Companies tab (with edit_website / manage_documents) |
 | approve_members | Approve or deny new accounts, create accounts, access/signup codes, club join requests |
 | assign_roles | Change someone's role (accounts, club members) |

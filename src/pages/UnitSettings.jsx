@@ -1,86 +1,225 @@
 // src/pages/UnitSettings.jsx
 //
-// Settings of the school's JROTC unit (its organizations row): name,
-// description, yearly service-hour goal, and the link to the unit's brigade
-// or region. These used to live on the Clubs page, which left CadetCadre when
-// clubs moved to their own product (ClubCadre). Membership follows each
-// cadet's role and is managed on the Personnel Hub. See docs/ORGANIZATIONS.md.
+// Everything about the unit that can be changed after setup, one section at a
+// time (?section=info | companies | clubs | roles | features | join | network):
+//   Unit info      school name, logo, contact details, plus the JROTC program's
+//                  name and yearly service-hour goal
+//   Companies      (or Clubs, for a school without JROTC)
+//   Roles          the Discord-style role editor
+//   Features       which portal features the unit uses
+//   Cadet sign-up  the unit access code and sign-up link
+//   Brigade        the link to the unit's brigade or region
+// New schools go through the same sections once in the setup wizard
+// (src/pages/SchoolSetup.jsx); School Setup and Roles & Permissions used to be
+// pages of their own. Each person sees only the sections they can change.
+// See docs/SCHOOL_SETUP.md and docs/ORGANIZATIONS.md.
 
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Settings, Building2, Users2, ShieldCheck, LayoutGrid, KeyRound, Network, Check, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { must } from '../lib/db';
+import { getCurrentSchool, must } from '../lib/db';
+import { useAuth } from '../contexts/AuthContext';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { useActiveOrg } from '../contexts/OrgContext';
-import { hoursRules, canManageUnit } from '../lib/orgs';
+import { hoursRules } from '../lib/orgs';
 import { hasPermission } from '../lib/permissions';
+import { usePerms } from '../lib/usePerms';
+import { useSetupStatus } from '../lib/setup';
+import { announceCodeChange } from '../lib/accessCode';
+import { card, input, label, primary, useOrganizations } from '../lib/setupUi';
 import AdminPageHeader from '../components/AdminPageHeader';
+import RoleEditor from '../components/RoleEditor';
+import { SchoolInfo, Companies, Clubs, Roles, Features, JoinCode } from '../components/SetupPanels';
 import { ListSkeleton } from '../components/Skeleton';
-import { Settings } from 'lucide-react';
 
-const card = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl';
-const input = 'w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-yellow-500 outline-none';
-const btn = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-md transition-colors disabled:opacity-50';
+const small = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-md transition-colors disabled:opacity-50';
 
 export default function UnitSettings() {
-  const { activeOrg: unit, loading } = useActiveOrg();
+  const { activeOrg: unit, loading: unitLoading } = useActiveOrg();
+  const { status, loading: statusLoading } = useSetupStatus();
+  const { can, loading: permsLoading } = usePerms();
+  const [params, setParams] = useSearchParams();
+  // Sections already opened stay mounted, so switching between them keeps
+  // anything typed but not saved yet.
+  const [opened, setOpened] = useState([]);
+
+  const canSetup = !!status?.can_setup;
+  const jrotc = !!status?.jrotc_lead;
   const canEdit = hasPermission(unit?.perms, 'manage_settings');
-  const canLink = (unit?.level || 0) >= 95;
+  const sections = [
+    { key: 'info', label: jrotc || !canSetup ? 'Unit info' : 'School info', icon: Building2, show: canSetup || canEdit,
+      help: 'What cadets, parents and visitors see.' },
+    { key: 'companies', label: 'Companies', icon: Users2, show: canSetup && jrotc, help: 'The companies in your battalion.' },
+    { key: 'clubs', label: 'Clubs', icon: Users2, show: canSetup && !jrotc, help: 'The clubs at your school.' },
+    { key: 'roles', label: 'Roles & permissions', icon: ShieldCheck, show: canSetup || can('manage_roles'),
+      help: 'Pick a role to rename it, turn it off, or choose what it can do. Built-in roles can be turned off and back on; roles you create can be deleted.' },
+    { key: 'features', label: 'Features', icon: LayoutGrid, show: canSetup,
+      help: 'Turn off anything you don\'t use. It disappears from the portal, and you can turn it back on later. Changes save right away.' },
+    { key: 'join', label: 'Cadet sign-up', icon: KeyRound, show: canSetup && jrotc,
+      help: 'Cadets create their own accounts with your unit\'s access code, then you approve them.' },
+    { key: 'network', label: 'Brigade or region', icon: Network, show: (unit?.level || 0) >= 95,
+      help: 'Link the unit to your JROTC brigade or region.' },
+  ].filter(s => s.show);
+
+  const current = sections.find(s => s.key === params.get('section')) || sections[0];
+  const currentKey = current?.key;
+  const loading = (unitLoading && !unit) || statusLoading || permsLoading;
+  if (!loading && currentKey && !opened.includes(currentKey)) setOpened([...opened, currentKey]);
+
+  const body = {
+    info: () => <InfoSection canSetup={canSetup} unit={canEdit ? unit : null} />,
+    companies: () => <div className="max-w-xl"><SaveSection>{save => <Companies registerSave={save} />}</SaveSection></div>,
+    clubs: () => <div className="max-w-xl"><WithOrgs>{orgs => <Clubs orgs={orgs} />}</WithOrgs></div>,
+    // Someone who only has "Manage roles" edits their own unit's roles.
+    roles: () => (!jrotc && can('manage_roles') && unit
+      ? <RoleEditor key={unit.id} org={unit} />
+      : <WithOrgs>{orgs => <Roles orgs={orgs} status={status} />}</WithOrgs>),
+    features: () => <div className="max-w-3xl"><WithOrgs>{orgs => <Features orgs={orgs} status={status} />}</WithOrgs></div>,
+    join: () => <JoinSection />,
+    network: () => <OrgNetworks org={unit} />,
+  };
 
   return (
-    <div className="p-4 md:p-6 space-y-5 max-w-4xl">
+    <div className="flex-1 p-6 md:p-10 w-full">
       <AdminPageHeader title="Unit settings" icon={Settings} />
-      {loading && !unit ? (
+      {loading ? (
         <ListSkeleton rows={3} avatar={false} />
-      ) : !canManageUnit(unit) ? (
+      ) : !current ? (
         <p className="text-sm text-slate-500">Your role can't change the unit's settings.</p>
       ) : (
-        <div className={`${card} p-4 space-y-4`}>
-          <p className="text-sm text-slate-500">Cadets join the unit with its access code, and their role decides what they see. Manage people on the <Link className="underline" to="/admin/personnel">Personnel Hub</Link>.</p>
-          {canEdit && <OrgSettings key={unit.id} org={unit} />}
-          {canLink && <OrgNetworks org={unit} />}
-        </div>
+        <>
+          {sections.length > 1 && (
+            <div className="flex gap-2 mb-6 flex-wrap -mt-4" role="tablist" aria-label="Unit settings sections">
+              {sections.map(({ key, label: text, icon: Icon }) => (
+                <button key={key} type="button" role="tab" id={`unit-tab-${key}`} aria-controls={`unit-panel-${key}`}
+                  aria-selected={key === currentKey} onClick={() => setParams({ section: key }, { replace: true })}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                    key === currentKey
+                      ? 'bg-yellow-500 text-slate-950 shadow-md shadow-yellow-500/20'
+                      : 'bg-white dark:bg-slate-900/40 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-white/5 hover:text-slate-600 dark:hover:text-slate-300'
+                  }`}>
+                  <Icon size={13} /> {text}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-3xl mb-5">{current.help}</p>
+          {sections.filter(s => opened.includes(s.key)).map(s => (
+            <div key={s.key} role="tabpanel" id={`unit-panel-${s.key}`} aria-labelledby={`unit-tab-${s.key}`} hidden={s.key !== currentKey}>
+              {body[s.key]()}
+            </div>
+          ))}
+        </>
       )}
       <MyNetworksLink />
     </div>
   );
 }
 
-function OrgSettings({ org }) {
-  const rules = hoursRules(org);
-  const [form, setForm] = useState({
-    name: org.name, description: org.description || '',
-    required: rules.required ?? '',
-  });
-  const [saved, setSaved] = useState('');
+// A section with its own Save button. children(registerSave) hands over the
+// function that saves it; it returns false when there was nothing to save.
+function SaveSection({ children }) {
+  const fn = useRef(null);
+  const registerSave = useCallback((f) => { fn.current = f; return () => { fn.current = null; }; }, []);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null); // { ok, text }
   const save = async () => {
-    setSaved('');
+    if (!fn.current) return;
+    setBusy(true); setMsg(null);
     try {
-      const settings = { ...(org.settings || {}) };
-      settings.service_hours = { ...(settings.service_hours || {}) };
-      if (form.required === '' || form.required === null) delete settings.service_hours.required;
-      else settings.service_hours.required = Number(form.required);
-      must(await supabase.from('organizations').update({
-        name: form.name.trim(), description: form.description.trim() || null, settings,
-      }).eq('id', org.id));
-      setSaved('Saved');
-    } catch (e) { setSaved(e.message); }
+      const result = await fn.current();
+      setMsg(result === false ? { ok: true, text: 'Nothing to change' } : { ok: true, text: 'Saved' });
+    } catch (e) { setMsg({ ok: false, text: e.message }); } finally { setBusy(false); }
   };
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const edited = () => { if (msg) setMsg(null); };
   return (
-    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/5">
-      <p className="text-[10px] uppercase font-black text-slate-400 flex items-center gap-1"><Settings size={11} /> Settings</p>
-      <div className="grid sm:grid-cols-2 gap-2">
-        <input className={input} value={form.name} onChange={e => set('name', e.target.value)} aria-label="Unit name" />
-        <input className={`${input} sm:col-span-2`} placeholder="Short description" value={form.description} onChange={e => set('description', e.target.value)} />
-        <label className="text-xs text-slate-500 sm:col-span-2 flex items-center gap-2">
-          Service hours required each school year
-          <input className={`${input} w-24`} type="number" min="0" step="1" value={form.required} onChange={e => set('required', e.target.value)} placeholder="none" />
-        </label>
+    <div className="space-y-4">
+      <div onChange={edited} onClick={edited}>{children(registerSave)}</div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={`${primary} w-40`} onClick={save} disabled={busy} aria-busy={busy || undefined}>
+          {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Save changes
+        </button>
+        {msg && <span role={msg.ok ? 'status' : 'alert'} className={`text-sm font-semibold ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>{msg.text}</span>}
       </div>
-      <div className="flex items-center gap-2">
-        <button className={`${btn} bg-yellow-500 hover:bg-yellow-400 text-slate-950`} onClick={save}>Save</button>
-        {saved && <span className="text-xs text-slate-500">{saved}</span>}
+    </div>
+  );
+}
+
+function WithOrgs({ children }) {
+  const orgs = useOrganizations();
+  return orgs === null ? <ListSkeleton rows={3} avatar={false} /> : children(orgs);
+}
+
+function useSchool() {
+  const [school, setSchool] = useState(null);
+  const reload = useCallback(() => getCurrentSchool().then(setSchool), []);
+  useEffect(() => { reload(); }, [reload]);
+  return [school, reload];
+}
+
+function InfoSection({ canSetup, unit }) {
+  const [school, reload] = useSchool();
+  return (
+    <div className="space-y-6 max-w-5xl">
+      {canSetup && (
+        <div className={`${card} p-4 sm:p-5`}>
+          {school
+            ? <SaveSection>{save => <SchoolInfo school={school} registerSave={save} onSaved={reload} />}</SaveSection>
+            : <ListSkeleton rows={3} avatar={false} />}
+        </div>
+      )}
+      {unit && (
+        <div className={`${card} p-4 sm:p-5`}>
+          <SaveSection>{save => <ProgramSettings key={unit.id} org={unit} registerSave={save} />}</SaveSection>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function JoinSection() {
+  const [school] = useSchool();
+  const { user, userData, role } = useAuth();
+  if (!school) return <ListSkeleton rows={2} avatar={false} />;
+  return (
+    <div className="max-w-5xl">
+      <SaveSection>
+        {save => <JoinCode school={school} registerSave={save} updatedBy={userData?.fullName || 'admin'}
+          onCodeSet={() => announceCodeChange({ user, userData, role })} />}
+      </SaveSection>
+    </div>
+  );
+}
+
+// The JROTC program itself (its organizations row).
+function ProgramSettings({ org, registerSave }) {
+  const [form, setForm] = useState(() => ({
+    name: org.name,
+    required: hoursRules(org).required ?? '',
+  }));
+  useEffect(() => registerSave(async () => {
+    if (form.name.trim().length < 2) throw new Error('Enter the program\'s name.');
+    const settings = { ...(org.settings || {}) };
+    settings.service_hours = { ...(settings.service_hours || {}) };
+    if (form.required === '' || form.required === null) delete settings.service_hours.required;
+    else settings.service_hours.required = Number(form.required);
+    must(await supabase.from('organizations').update({
+      name: form.name.trim(), settings,
+    }).eq('id', org.id));
+  }), [form, org, registerSave]);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="font-bold text-slate-900 dark:text-white">JROTC program</h2>
+        <p className="text-sm text-slate-500">Cadets join with the unit's access code, and their role decides what they see. Manage people on the <Link className="underline" to="/admin/personnel">Personnel Hub</Link>.</p>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-4">
+        <label><span className={label}>Program name</span>
+          <input className={input} value={form.name} onChange={set('name')} maxLength={120} /></label>
+        <label><span className={label}>Service hours required each school year</span>
+          <input className={input} type="number" min="0" step="1" value={form.required} onChange={set('required')} placeholder="none" /></label>
       </div>
     </div>
   );
@@ -170,9 +309,8 @@ function OrgNetworks({ org }) {
     link_declined: 'Link declined', link_ended: 'Link ended', share_changed: 'Sharing changed' };
 
   return (
-    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/5">
-      <p className="text-[10px] uppercase font-black text-slate-400">Brigade or region</p>
-      <p className="text-xs text-slate-500">
+    <div className={`${card} p-4 space-y-3 max-w-3xl`}>
+      <p className="text-sm text-slate-500">
         Link the unit to your JROTC brigade or region so its staff see unit totals (members, hours, attendance). Names are shared only if you turn them on.
       </p>
       {current.map(l => (
@@ -191,15 +329,15 @@ function OrgNetworks({ org }) {
               <option value="roster">Totals and names</option>
             </select>
           )}
-          <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => end(l)}>{l.status === 'requested' ? 'Withdraw' : 'Unlink'}</button>
+          <button className={`${small} text-slate-400 hover:text-red-500`} onClick={() => end(l)}>{l.status === 'requested' ? 'Withdraw' : 'Unlink'}</button>
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
         <input className={`${input} w-auto flex-1 min-w-[10rem]`} placeholder="Join code from the network"
                value={code} onChange={e => { setCode(e.target.value); setPreview(null); }} autoComplete="off" />
         {preview
-          ? <button className={`${btn} bg-yellow-500 hover:bg-yellow-400 text-slate-950`} onClick={request}>Ask to join {preview.name}</button>
-          : <button className={`${btn} bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-white`} disabled={code.trim().length < 8} onClick={check}>Check code</button>}
+          ? <button className={`${small} bg-[#1B6CA8] hover:bg-[#175d91] text-white`} onClick={request}>Ask to join {preview.name}</button>
+          : <button className={`${small} bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-white`} disabled={code.trim().length < 8} onClick={check}>Check code</button>}
       </div>
       {msg && <p className="text-xs text-slate-500">{msg}</p>}
       {(links || []).length > 0 && (

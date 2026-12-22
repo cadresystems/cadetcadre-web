@@ -4,6 +4,7 @@ import { must, liveSetting, setSetting, getSetting } from '../lib/db';
 import { liveProfiles, listProfiles } from '../lib/profiles';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
+import { announceCodeChange } from '../lib/accessCode';
 import { Navigate } from 'react-router-dom';
 import {
   UserCog, Search, CheckCircle2,
@@ -836,29 +837,7 @@ const AdminUsers = ({ hideHeader = false }) => {
                   updatedBy: userData?.fullName || 'admin',
                 }, { merge: false });
 
-                // Security-flagged log entry — visible in Admin Log under Security
-                writeLog({
-                  type: 'account',
-                  action: 'access_code_changed',
-                  description: `⚑ Battalion signup access code was changed by ${userData?.fullName || 'an admin'}.`,
-                  userId: user?.uid || '',
-                  userFullName: userData?.fullName || 'admin',
-                  userRole: role || '',
-                  category: 'security',
-                });
-
-                // Push notification to all staff (70+) — non-blocking
-                user?.getIdToken?.().then(idToken => {
-                  fetch('/api/send-push', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      idToken,
-                      title: '🔐 Security Alert',
-                      body: `Battalion access code was changed by ${userData?.fullName || 'an admin'}. Update your records.`,
-                    }),
-                  }).catch(() => { /* push failure is non-fatal */ });
-                }).catch(() => { /* token error is non-fatal */ });
+                announceCodeChange({ user, userData, role });
 
                 setCodeInput('');
                 setCodeStatus('saved');

@@ -27,8 +27,6 @@ import {
   GraduationCap,
   Shield,
   LayoutTemplate,
-  ShieldCheck,
-  Wrench,
   UsersRound,
   FileText,
   BadgeCheck,
@@ -417,13 +415,11 @@ const AdminSidebar = ({
         </>
         )}
 
-        {/* ── SCHOOL SETUP (instructors; Manage roles opens the role editor; Unit Settings
-             for "Manage settings" and instructors) ── */}
+        {/* ── UNIT SETTINGS (instructors, school admins, "Manage settings" and "Manage roles";
+             the page shows each person the sections they can change) ── */}
         {!pendingApproval && (setupStatus?.can_setup || can('manage_roles') || canManageUnit(unit)) && (
           <div className={`mt-3 pt-3 border-t ${LINE} ${collapsed ? '' : 'space-y-0.5'}`}>
-            {setupStatus?.can_setup && navLink('/admin/setup', Wrench, 'School Setup')}
-            {canManageUnit(unit) && navLink('/admin/unit', Settings, 'Unit Settings')}
-            {(setupStatus?.can_setup || can('manage_roles')) && navLink('/admin/roles', ShieldCheck, 'Roles & Permissions')}
+            {navLink('/admin/unit', Settings, 'Unit Settings')}
           </div>
         )}
 
