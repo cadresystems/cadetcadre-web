@@ -23,6 +23,7 @@ import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
 
 const emptyAlbum = () => ({
   id: Date.now(),
@@ -45,6 +46,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
   const [dataLoading, setDataLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null); // { type: 'success'|'error', msg }
+  const toastTimer = useToastTimer();
   const [showModal, setShowModal] = useState(false);
   const [editAlbum, setEditAlbum] = useState(null); // album being added/edited
   const [uploading, setUploading] = useState(false);
@@ -66,7 +68,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
 
   const showStatus = (type, msg) => {
     setStatus({ type, msg });
-    setTimeout(() => setStatus(null), 3500);
+    toastTimer.start(() => setStatus(null), 3500);
   };
 
   const handleSave = async () => {
@@ -160,7 +162,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
         {/* Status toast (inline) */}
         <AnimatePresence>
           {status && (
-            <motion.div
+            <motion.div {...toastTimer.hold}
               initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
               className={`flex items-center gap-2 p-4 rounded-2xl text-sm font-bold mb-6 ${
                 status.type === 'success'
@@ -255,7 +257,7 @@ const AdminPhotos = ({ hideHeader = false }) => {
         {showModal && editAlbum && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => setShowModal(false)} />
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-3xl max-w-lg w-full shadow-2xl overflow-y-auto max-h-[90vh]">
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-3xl max-w-lg w-full shadow-2xl overflow-y-auto max-h-[90vh]">
               <div className="flex justify-between items-center mb-8">
                 <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                   {albums.find(a => a.id === editAlbum.id) ? 'Edit Album' : 'Add Album'}

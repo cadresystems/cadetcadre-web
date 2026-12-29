@@ -23,6 +23,7 @@ import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL, JROTC_POSITION
 import { usePerms } from '../lib/usePerms';
 import { ListSkeleton } from '../components/Skeleton';
 import { useUndoableDelete } from '../contexts/UndoContext';
+import AsyncButton from '../components/AsyncButton';
 
 const inputClass =
   'w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-3 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white transition-colors';
@@ -906,7 +907,7 @@ const AdminEvents = ({ hideHeader = false }) => {
                         <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded border ${PSTYLE[t.priority || 'medium']}`}>{t.priority || 'med'}</span>
                         <span className={`text-[10px] font-bold tabular-nums ${t.dueDate < today ? 'text-red-500' : 'text-slate-400'}`}>{fmtDate(t.dueDate)}</span>
                         <button onClick={() => setEditingTask({ ...t })} className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-all"><Edit3 size={12} /></button>
-                        <button onClick={() => deleteTask(t.id)} className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 transition-all"><Trash2 size={12} /></button>
+                        <AsyncButton onClick={() => deleteTask(t.id)} className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 transition-all" icon={<Trash2 size={12} />} />
                       </div>
                     </div>
                     );

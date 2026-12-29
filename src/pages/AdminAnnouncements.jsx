@@ -19,6 +19,8 @@ import FormDisplay from '../components/FormDisplay';
 import { usePerms } from '../lib/usePerms';
 import { RowsSkeleton } from '../components/Skeleton';
 import { useUndoableDelete } from '../contexts/UndoContext';
+import { useToastTimer } from '../hooks/useToastTimer';
+import { barFill } from '../lib/barFill';
 
 const AdminAnnouncements = () => {
   const { user, userData, role } = useAuth();
@@ -40,6 +42,7 @@ const AdminAnnouncements = () => {
   const { visible: visibleAnnouncements, removeLater: removeAnnouncement } = useUndoableDelete('announcements');
   const { visible: visibleCompanyPosts, removeLater: removeCompanyPost } = useUndoableDelete('company_announcements');
   const [toast, setToast] = useState(null);
+  const toastTimer = useToastTimer();
   const [poll, setPoll]               = useState(null); // global broadcast poll
   const [companyPoll, setCompanyPoll] = useState(null); // company post poll
   const [form, setForm]               = useState(null); // global broadcast form
@@ -67,7 +70,7 @@ const AdminAnnouncements = () => {
 
   const showToast = (type, msg) => {
     setToast({ type, msg });
-    setTimeout(() => setToast(null), 4000);
+    toastTimer.start(() => setToast(null), 4000);
   };
 
   useEffect(() => {
@@ -218,8 +221,13 @@ const AdminAnnouncements = () => {
     });
   };
 
+  const [broadcasting, setBroadcasting] = useState(false); // the button is off until the post is saved
   const handleBroadcast = async (e) => {
     e.preventDefault();
+    setBroadcasting(true);
+    try { await sendBroadcast(); } finally { setBroadcasting(false); }
+  };
+  const sendBroadcast = async () => {
     setUploadError('');
     setEmailStats(null);
     try {
@@ -434,7 +442,7 @@ const AdminAnnouncements = () => {
                 )}
                 {uploadProgress !== null && (
                   <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/5 overflow-hidden mt-1">
-                    <div className="h-full bg-yellow-500 transition-all" style={{ width: `${uploadProgress}%` }} />
+                    <div className="h-full bg-yellow-500 transition-transform" style={barFill(uploadProgress)} />
                   </div>
                 )}
                 {uploadError && <p className="text-[10px] text-red-500 ml-1">{uploadError}</p>}
@@ -443,8 +451,8 @@ const AdminAnnouncements = () => {
               <PollCompose value={poll} onChange={setPoll} />
               <FormCompose value={form} onChange={setForm} />
 
-              <button type="submit" disabled={sent || uploadProgress !== null} className={`w-full font-black py-4 rounded-md uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all ${sent ? "bg-green-600 text-white" : "bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20 disabled:opacity-60"}`}>
-                {sent ? "SENT" : uploadProgress !== null ? `Uploading… ${uploadProgress}%` : "SEND BROADCAST"}
+              <button type="submit" disabled={sent || broadcasting || uploadProgress !== null} className={`w-full font-black py-4 rounded-md uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all ${sent ? "bg-green-600 text-white" : "bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg shadow-yellow-500/20 disabled:opacity-60"}`}>
+                {sent ? "SENT" : uploadProgress !== null ? `Uploading… ${uploadProgress}%` : broadcasting ? "SENDING…" : "SEND BROADCAST"}
               </button>
 
               {/* Email recipient breakdown — shown after a broadcast is sent */}
@@ -613,7 +621,7 @@ const AdminAnnouncements = () => {
                     )}
                     {companyPdfProgress !== null && (
                       <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/5 overflow-hidden mt-1">
-                        <div className="h-full bg-yellow-500 transition-all" style={{ width: `${companyPdfProgress}%` }} />
+                        <div className="h-full bg-yellow-500 transition-transform" style={barFill(companyPdfProgress)} />
                       </div>
                     )}
                     {companyPdfError && <p className="text-[10px] text-red-500 ml-1">{companyPdfError}</p>}
@@ -701,7 +709,7 @@ const AdminAnnouncements = () => {
       {/* TOAST */}
       <AnimatePresence>
         {toast && (
-          <motion.div
+          <motion.div {...toastTimer.hold}
             initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}
             className={`fixed bottom-8 right-8 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200] ${
               toast.type === 'success' ? 'bg-yellow-500 text-slate-950' : 'bg-red-600 text-white'

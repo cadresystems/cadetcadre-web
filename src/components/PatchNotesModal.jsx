@@ -128,7 +128,7 @@ const PatchNotesModal = () => {
               })}
             </div>
 
-            <div className="px-6 pt-4 pb-6">
+            <div className="px-6 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
               <button
                 onClick={dismiss}
                 className="w-full bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-600 text-slate-950 font-black uppercase text-[11px] tracking-widest py-3.5 rounded-xl transition-all"

@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LayoutDashboard, School, GraduationCap, UsersRound, ShieldCheck, ChevronRight, FileText, BadgeCheck, ClipboardCheck, ScrollText } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { must } from '../lib/db';
+import { live, must } from '../lib/db';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { StatCardsSkeleton } from '../components/Skeleton';
 import { useDistrict } from './DistrictContext';
@@ -18,20 +18,17 @@ export default function DistrictHome() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    let alive = true;
-    Promise.all([
-      supabase.rpc('district_instructors', { p_network: district.id }),
-      supabase.rpc('plc_groups_overview', { p_network: district.id }),
-      supabase.rpc('district_schools', { p_network: district.id }),
-    ]).then(([i, g, s]) => {
-      if (!alive) return;
-      try {
-        const people = must(i) || [];
-        const ins = people.filter((p) => p.kind === 'instructor');
-        setData({ ins, staff: people.filter((p) => p.kind === 'district'), schools: must(s) || [], groups: must(g) || [] });
-      } catch (e) { setError(e.message); setData({ ins: [], staff: [], schools: [], groups: [] }); }
-    });
-    return () => { alive = false; };
+    return live(async () => {
+      const [i, g, s] = await Promise.all([
+        supabase.rpc('district_instructors', { p_network: district.id }),
+        supabase.rpc('plc_groups_overview', { p_network: district.id }),
+        supabase.rpc('district_schools', { p_network: district.id }),
+      ]);
+      return { data: { people: must(i) || [], groups: must(g) || [], schools: must(s) || [] } };
+    }, [], ({ people, groups, schools }) => {
+      setData({ ins: people.filter((p) => p.kind === 'instructor'), staff: people.filter((p) => p.kind === 'district'), schools, groups });
+      setError('');
+    }, (e) => { setError(e.message); setData({ ins: [], staff: [], schools: [], groups: [] }); });
   }, [district.id]);
 
   const word = district.level === 'regiment' ? 'regiment' : 'district';

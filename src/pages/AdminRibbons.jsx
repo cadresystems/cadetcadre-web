@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton, CardGridSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -70,10 +71,11 @@ const AdminRibbons = () => {
   const [filterRibbon, setFilterRibbon] = useState('');          // '' | 'athletic' | 'physical_fitness'
   const [issuing,      setIssuing]      = useState(null);        // awardId being issued
   const [toast,        setToast]        = useState(null);
+  const toastTimer = useToastTimer();
 
   const showToast = (msg) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3500);
+    toastTimer.start(() => setToast(null), 3500);
   };
 
   // ── Data ─────────────────────────────────────────────────────────────────────
@@ -331,7 +333,7 @@ const AdminRibbons = () => {
       {/* Toast */}
       <AnimatePresence>
         {toast && (
-          <motion.div
+          <motion.div {...toastTimer.hold}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}

@@ -57,8 +57,9 @@ p{margin:0}
 .wordmark__name{font-family:Rajdhani,Inter,sans-serif;font-weight:700;font-size:24px;line-height:1;letter-spacing:.1em;text-transform:uppercase;color:#fff}
 .wordmark__name b{font-weight:700;color:var(--accent)}
 .wordmark__sub{font-family:Rajdhani,Inter,sans-serif;font-weight:600;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:Rajdhani,Inter,sans-serif;font-weight:700;font-size:15px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;border-radius:10px;padding:13px 22px;border:1px solid transparent;cursor:pointer;line-height:20px;transition:background .15s,border-color .15s,color .15s,transform .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:Rajdhani,Inter,sans-serif;font-weight:700;font-size:15px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;border-radius:10px;padding:13px 22px;border:1px solid transparent;cursor:pointer;line-height:20px;transition:background .15s,border-color .15s,color .15s,transform .15s,scale .12s}
 .btn:hover{transform:translateY(-1px)}
+.btn:active{scale:.97}
 .btn--primary{background:var(--blue);color:#fff}
 .btn--primary:hover{background:var(--steel);color:var(--navy)}
 .btn--ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}

@@ -26,6 +26,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import { AdminPageSkeleton, RosterRowSkeleton } from '../components/Skeleton';
 import { usePerms } from '../lib/usePerms';
 import { ACCOUNT_PERMS } from '../lib/hubPerms';
+import { useToastTimer } from '../hooks/useToastTimer';
 
 // Keeps the battalion roster in step with a portal account ("portal is
 // master"). With createIfMissing it also links a same-name roster entry or
@@ -167,6 +168,7 @@ const AdminUsers = ({ hideHeader = false }) => {
   const [rosterLoading, setRosterLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [status, setStatus] = useState(null);
+  const toastTimer = useToastTimer();
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
@@ -500,7 +502,7 @@ const AdminUsers = ({ hideHeader = false }) => {
 
   const showStatus = (msg) => {
     setStatus(msg);
-    setTimeout(() => setStatus(null), 3000);
+    toastTimer.start(() => setStatus(null), 3000);
   };
 
   // Changes the cadet's actual Firebase Auth login email via a server-side
@@ -857,7 +859,7 @@ const AdminUsers = ({ hideHeader = false }) => {
         {(showAddModal || editingRecord) && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => { setShowAddModal(false); setEditingRecord(null); }} />
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-3xl max-w-2xl w-full shadow-2xl overflow-y-auto max-h-[90vh]">
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-3xl max-w-2xl w-full shadow-2xl overflow-y-auto max-h-[90vh]">
               <h2 className="text-3xl font-display font-bold uppercase mb-8 tracking-wide text-slate-900 dark:text-white">
                 {editingRecord ? 'Edit Personnel' : 'New Personnel Record'}
               </h2>
@@ -1211,7 +1213,7 @@ const AdminUsers = ({ hideHeader = false }) => {
       {/* Success/Error Status Toast */}
       <AnimatePresence>
         {status && (
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="fixed bottom-8 right-8 bg-yellow-500 text-slate-950 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200]">
+          <motion.div {...toastTimer.hold} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="fixed bottom-8 right-8 bg-yellow-500 text-slate-950 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200]">
             <CheckCircle2 size={18} /> {status}
           </motion.div>
         )}

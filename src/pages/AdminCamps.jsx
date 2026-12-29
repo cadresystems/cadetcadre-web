@@ -15,6 +15,8 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import DatePicker from '../components/DatePicker';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
+import AsyncButton from '../components/AsyncButton';
 
 const initialCampForm = { name: '', date: '', location: '', notes: '', attendeeCount: '', attendeeNotes: '' };
 
@@ -34,6 +36,8 @@ const AdminCamps = ({ hideHeader = false }) => {
   const [campForm, setCampForm] = useState(initialCampForm);
   const [deleteConfirm, setDeleteConfirm] = useState({ open: false, id: null, name: '' });
   const [status, setStatus] = useState(null);
+  const toastTimer = useToastTimer();
+  const [saving, setSaving] = useState(false); // sending: the button is off until it's done
 
   useEffect(() => {
     if (!isAuthorized) return;
@@ -51,7 +55,7 @@ const AdminCamps = ({ hideHeader = false }) => {
 
   const showStatus = (msg) => {
     setStatus(msg);
-    setTimeout(() => setStatus(null), 3000);
+    toastTimer.start(() => setStatus(null), 3000);
   };
 
   const openAdd = () => { setEditingCamp(null); setCampForm(initialCampForm); setShowModal(true); };
@@ -59,6 +63,7 @@ const AdminCamps = ({ hideHeader = false }) => {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
       // Only the form's own fields (campForm also carries id/createdBy when editing).
       const payload = blankToNull({
@@ -87,6 +92,8 @@ const AdminCamps = ({ hideHeader = false }) => {
     } catch (err) {
       console.error("Camp save failed:", err);
       showStatus("Save Failed");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -161,7 +168,7 @@ const AdminCamps = ({ hideHeader = false }) => {
         {showModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => setShowModal(false)} />
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-3xl max-w-2xl w-full shadow-2xl overflow-y-auto max-h-[90vh]">
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }} className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 md:p-10 rounded-3xl max-w-2xl w-full shadow-2xl overflow-y-auto max-h-[90vh]">
               <div className="flex justify-between items-center mb-8">
                 <h2 className="text-3xl font-display font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                   {editingCamp ? 'Edit Camp' : 'Log New Camp'}
@@ -216,8 +223,8 @@ const AdminCamps = ({ hideHeader = false }) => {
                   <p className="text-[10px] text-slate-400 dark:text-slate-600 mt-1 ml-1">One cadet per line. Free text — no required format.</p>
                 </div>
 
-                <button type="submit" className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-md hover:bg-yellow-400 transition-all mt-4 text-sm shadow-lg shadow-yellow-500/20">
-                  {editingCamp ? 'Update Camp' : 'Save Camp'}
+                <button type="submit" disabled={saving} className="disabled:opacity-60 w-full bg-yellow-500 text-slate-950 font-black uppercase py-5 rounded-md hover:bg-yellow-400 transition-all mt-4 text-sm shadow-lg shadow-yellow-500/20">
+                  {saving ? 'Saving…' : editingCamp ? 'Update Camp' : 'Save Camp'}
                 </button>
               </form>
             </motion.div>
@@ -233,7 +240,7 @@ const AdminCamps = ({ hideHeader = false }) => {
             <h3 className="text-xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Delete Camp Record?</h3>
             <p className="text-slate-500 text-xs mb-8 leading-relaxed">Permanently remove <span className="text-red-600 font-bold">{deleteConfirm.name}</span> and its attendance record.</p>
             <div className="flex flex-col gap-3">
-              <button onClick={handleDelete} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
+              <AsyncButton onClick={handleDelete} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</AsyncButton>
               <button onClick={() => setDeleteConfirm({ open: false, id: null, name: '' })} className="w-full py-4 rounded-md font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-slate-100 dark:bg-white/5">Cancel</button>
             </div>
           </div>
@@ -243,7 +250,7 @@ const AdminCamps = ({ hideHeader = false }) => {
       {/* STATUS TOAST */}
       <AnimatePresence>
         {status && (
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="fixed bottom-8 right-8 bg-yellow-500 text-slate-950 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200]">
+          <motion.div {...toastTimer.hold} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="fixed bottom-8 right-8 bg-yellow-500 text-slate-950 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200]">
             <CheckCircle2 size={18} /> {status}
           </motion.div>
         )}

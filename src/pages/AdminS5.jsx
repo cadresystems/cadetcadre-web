@@ -44,6 +44,9 @@ import { normalizeCompany } from '../utils/normalizeCompany';
 import DatePicker from '../components/DatePicker';
 import { AdminPageSkeleton, ListSkeleton, RowsSkeleton } from '../components/Skeleton';
 import { useUndo, useUndoableDelete } from '../contexts/UndoContext';
+import { useToastTimer } from '../hooks/useToastTimer';
+import { barFill } from '../lib/barFill';
+import AsyncButton from '../components/AsyncButton';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -137,9 +140,10 @@ const AdminS5 = ({ hideHeader = false }) => {
   const fileInputRef                  = useRef(null);
 
   const [toast, setToast] = useState(null);
+  const toastTimer = useToastTimer();
   const showToast = (msg, isError = false) => {
     setToast({ msg, isError });
-    setTimeout(() => setToast(null), 4000);
+    toastTimer.start(() => setToast(null), 4000);
   };
 
   const resetCreate = () => {
@@ -672,7 +676,7 @@ const AdminS5 = ({ hideHeader = false }) => {
               )}
               {saving && pdfFile && uploadPct > 0 && uploadPct < 100 && (
                 <div className="mt-2 h-1.5 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
-                  <div className="h-full bg-yellow-500 rounded-full transition-all" style={{ width: `${uploadPct}%` }} />
+                  <div className="h-full bg-yellow-500 rounded-full transition-transform" style={barFill(uploadPct)} />
                 </div>
               )}
             </div>
@@ -897,12 +901,10 @@ const AdminS5 = ({ hideHeader = false }) => {
                                   </span>
                                 )}
                                 {isEditing && (
-                                  <button
-                                    onClick={e => { e.stopPropagation(); handleDeleteTask(task, t.id); }}
+                                  <AsyncButton
+                                    onClick={e => { e.stopPropagation(); return handleDeleteTask(task, t.id); }}
                                     className="p-1 text-slate-300 hover:text-red-500 transition-colors rounded"
-                                  >
-                                    <Trash2 size={12} />
-                                  </button>
+                                   icon={<Trash2 size={12} />} />
                                 )}
                               </div>
 
@@ -919,12 +921,10 @@ const AdminS5 = ({ hideHeader = false }) => {
                                             <GripVertical size={10} className="text-slate-200 dark:text-slate-700 flex-shrink-0" />
                                             <span className="flex-1 text-xs text-slate-600 dark:text-slate-400">{s.title}</span>
                                             {isEditing && (
-                                              <button
+                                              <AsyncButton
                                                 onClick={() => handleDeleteSubtask(task, t.id, s.id)}
                                                 className="p-0.5 text-slate-300 hover:text-red-500 transition-colors rounded"
-                                              >
-                                                <X size={11} />
-                                              </button>
+                                               icon={<X size={11} />} />
                                             )}
                                           </div>
                                         );
@@ -1116,7 +1116,7 @@ const AdminS5 = ({ hideHeader = false }) => {
 
       {/* Toast */}
       {toast && (
-        <div className={`fixed bottom-6 right-6 text-xs font-black uppercase tracking-widest px-5 py-3 rounded-2xl shadow-xl z-50 ${
+        <div {...toastTimer.hold} className={`fixed bottom-6 right-6 text-xs font-black uppercase tracking-widest px-5 py-3 rounded-2xl shadow-xl z-50 ${
           toast.isError ? 'bg-rose-600 text-white' : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
         }`}>
           {toast.msg}

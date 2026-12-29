@@ -60,6 +60,9 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import CadetSearch from '../components/CadetSearch';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton, DetailSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
+import Collapse from '../components/Collapse';
+import AsyncButton from '../components/AsyncButton';
 
 // ── Sizing constants ───────────────────────────────────────────────────────────
 
@@ -195,6 +198,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
   const [acknowledging,  setAcknowledging]  = useState(false);
   const [deleteConf,     setDeleteConf]     = useState(null);
   const [toast,          setToast]          = useState(null);
+  const toastTimer = useToastTimer();
   const [dataLoading,    setDataLoading]    = useState(true);
   const [detectingLeader,setDetectingLeader]= useState(false);
   // Bump to force the uniformSizes subscription to restart (used after
@@ -414,8 +418,8 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
   // ── Toast ─────────────────────────────────────────────────────────────────────
   const showToast = useCallback(msg => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3500);
-  }, []);
+    toastTimer.start(() => setToast(null), 3500);
+  }, [toastTimer]);
 
   // ── Modal helpers ─────────────────────────────────────────────────────────────
   const openCreate = () => {
@@ -953,51 +957,43 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
               </span>
               <ChevronDown size={13} className={`transition-transform duration-200 ${showConfigPanel ? 'rotate-180' : ''}`} />
             </button>
-            <AnimatePresence initial={false}>
-              {showConfigPanel && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}
-                  className="overflow-hidden"
+            <Collapse open={showConfigPanel}>
+              <div className="p-4 space-y-3 border-t border-slate-100 dark:border-white/5">
+                <p className="text-[10px] text-slate-400 leading-relaxed">
+                  Check the size categories this company must provide. Cadets with records missing checked fields will show as <strong className="text-yellow-600 dark:text-yellow-400">Incomplete</strong>. Unchecked columns are still visible and editable — they just won't count against completeness.
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {ALL_COLUMNS.map(col => {
+                    const active = configCols.includes(col.key);
+                    return (
+                      <button
+                        key={col.key} type="button"
+                        onClick={() => setConfigCols(prev =>
+                          active ? prev.filter(k => k !== col.key) : [...prev, col.key]
+                        )}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all text-left ${
+                          active
+                            ? 'bg-yellow-500/10 border-yellow-500/30 text-yellow-700 dark:text-yellow-400'
+                            : 'border-slate-200 dark:border-white/10 text-slate-400 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className={`w-3.5 h-3.5 rounded flex-shrink-0 flex items-center justify-center border ${active ? 'bg-yellow-500 border-yellow-500' : 'border-slate-300 dark:border-white/30'}`}>
+                          {active && <Check size={9} className="text-slate-950" />}
+                        </div>
+                        {col.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  onClick={handleSaveConfig} disabled={savingConfig}
+                  className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-60 text-slate-950 font-black text-[10px] uppercase tracking-widest px-4 py-2 rounded-xl transition-all"
                 >
-                  <div className="p-4 space-y-3 border-t border-slate-100 dark:border-white/5">
-                    <p className="text-[10px] text-slate-400 leading-relaxed">
-                      Check the size categories this company must provide. Cadets with records missing checked fields will show as <strong className="text-yellow-600 dark:text-yellow-400">Incomplete</strong>. Unchecked columns are still visible and editable — they just won't count against completeness.
-                    </p>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {ALL_COLUMNS.map(col => {
-                        const active = configCols.includes(col.key);
-                        return (
-                          <button
-                            key={col.key} type="button"
-                            onClick={() => setConfigCols(prev =>
-                              active ? prev.filter(k => k !== col.key) : [...prev, col.key]
-                            )}
-                            className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all text-left ${
-                              active
-                                ? 'bg-yellow-500/10 border-yellow-500/30 text-yellow-700 dark:text-yellow-400'
-                                : 'border-slate-200 dark:border-white/10 text-slate-400 hover:border-slate-300'
-                            }`}
-                          >
-                            <div className={`w-3.5 h-3.5 rounded flex-shrink-0 flex items-center justify-center border ${active ? 'bg-yellow-500 border-yellow-500' : 'border-slate-300 dark:border-white/30'}`}>
-                              {active && <Check size={9} className="text-slate-950" />}
-                            </div>
-                            {col.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <button
-                      onClick={handleSaveConfig} disabled={savingConfig}
-                      className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-60 text-slate-950 font-black text-[10px] uppercase tracking-widest px-4 py-2 rounded-xl transition-all"
-                    >
-                      {savingConfig ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />}
-                      Save Configuration
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  {savingConfig ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />}
+                  Save Configuration
+                </button>
+              </div>
+            </Collapse>
           </div>
         )}
 
@@ -1213,7 +1209,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
             onClick={e => e.target === e.currentTarget && closeModal()}
           >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl"
             >
               <div className="p-6 border-b border-blue-100 dark:border-white/5 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
@@ -1377,7 +1373,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
         {finalizeConf && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-green-200 dark:border-green-500/20 rounded-3xl p-6 max-w-sm w-full">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-md bg-green-500/10 flex items-center justify-center flex-shrink-0">
@@ -1440,7 +1436,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
         {ackConf && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-500/20 rounded-3xl p-8 max-w-sm w-full text-center">
               <CheckCircle2 className="mx-auto text-blue-500 mb-4" size={32} />
               <h3 className="font-black uppercase text-sm tracking-widest mb-2">Acknowledge Changes?</h3>
@@ -1472,7 +1468,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
         {reopenConf && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-yellow-200 dark:border-yellow-500/20 rounded-3xl p-8 max-w-sm w-full text-center">
               <Unlock className="mx-auto text-yellow-500 mb-4" size={32} />
               <h3 className="font-black uppercase text-sm tracking-widest mb-2">Reopen Uniform Sizes?</h3>
@@ -1503,7 +1499,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
         {deleteConf && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-500/20 rounded-3xl p-8 max-w-sm w-full text-center">
               <Trash2 className="mx-auto text-red-500 mb-4" size={32} />
               <h3 className="font-black uppercase text-sm tracking-widest mb-2">Delete Sizes?</h3>
@@ -1515,10 +1511,10 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
                   className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400">
                   Cancel
                 </button>
-                <button onClick={handleDelete}
+                <AsyncButton onClick={handleDelete}
                   className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest">
                   Delete
-                </button>
+                </AsyncButton>
               </div>
             </motion.div>
           </motion.div>
@@ -1528,7 +1524,7 @@ const AdminUniformSizes = ({ hideHeader = false }) => {
       {/* Toast */}
       <AnimatePresence>
         {toast && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
+          <motion.div {...toastTimer.hold} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
             className="fixed bottom-6 right-6 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-black uppercase tracking-widest px-5 py-3 rounded-2xl shadow-xl z-50">
             {toast}
           </motion.div>

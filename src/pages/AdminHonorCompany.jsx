@@ -24,6 +24,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
 import { useUndoableDelete } from '../contexts/UndoContext';
+import AsyncButton from '../components/AsyncButton';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -942,9 +943,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                           <span key={cat} className="flex items-center gap-1.5 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 rounded-lg px-3 py-1.5 text-[10px] font-black uppercase">
                             {cat}
                             <span className="text-slate-400 font-normal normal-case">/{maxScore}pts</span>
-                            <button onClick={() => removeCategory(cat)} aria-label={`Remove category ${cat}`} className="text-slate-400 hover:text-red-500 transition-colors">
-                              <X size={10} />
-                            </button>
+                            <AsyncButton onClick={() => removeCategory(cat)} aria-label={`Remove category ${cat}`} className="text-slate-400 hover:text-red-500 transition-colors" icon={<X size={10} />} />
                           </span>
                         );
                       })}
@@ -1112,18 +1111,16 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-2">
-                              <button
+                              <AsyncButton
                                 onClick={() => approvePending(entry)}
                                 className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider px-2.5 py-1.5 rounded-lg bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-500/20 border border-green-200 dark:border-green-500/20 transition-all"
-                              >
-                                <CheckCircle2 size={10} /> Approve
-                              </button>
-                              <button
+                               icon={<CheckCircle2 size={10} />}>Approve
+                              </AsyncButton>
+                              <AsyncButton
                                 onClick={() => rejectPending(entry)}
                                 className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider px-2.5 py-1.5 rounded-lg bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20 border border-red-200 dark:border-red-500/20 transition-all"
-                              >
-                                <XCircle size={10} /> Reject
-                              </button>
+                               icon={<XCircle size={10} />}>Reject
+                              </AsyncButton>
                             </div>
                           </td>
                         </tr>
@@ -1539,7 +1536,7 @@ const AdminHonorCompany = ({ hideHeader = false }) => {
 
       {/* ═══ LOG MODAL ══════════════════════════════════════════════════════ */}
       {logOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] bg-black/50">
           <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm shadow-2xl border border-slate-200 dark:border-white/5">
             <div className="flex items-center justify-between px-6 pt-6 pb-0 mb-5">
               <h2 className="text-sm font-display font-bold uppercase text-slate-900 dark:text-white flex items-center gap-2">

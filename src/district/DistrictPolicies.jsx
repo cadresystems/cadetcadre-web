@@ -15,6 +15,7 @@ import { uploadPrivateFile, openPrivateFile, privateFileProblem } from '../lib/p
 import { useDistrict } from './DistrictContext';
 import { DOC_KINDS, DOC_VISIBILITY, docLabel } from './districts';
 import { card, btnPrimary, btnGhost, btnDanger, input, label, muted, fmtDate } from './ui';
+import { useLoadRetry } from '../hooks/useLoadRetry';
 
 const ERR = 'mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300';
 const PDF = { pdfOnly: true, maxMb: 20 };
@@ -264,11 +265,12 @@ export default function DistrictPolicies() {
   const [error, setError] = useState('');
   const [openKinds, setOpenKinds] = useState({ policy_letter: true, moi: true });
   const { visible, removeLater } = useUndoableDelete('district_docs');
+  const retry = useLoadRetry();
 
-  const load = useCallback(async () => {
-    try { setDocs(must(await supabase.rpc('district_doc_list', { p_network: district.id })) || []); }
-    catch (e) { setError(e.message); setDocs((d) => d || []); }
-  }, [district.id]);
+  const load = useCallback(async function load() {
+    try { setDocs(must(await supabase.rpc('district_doc_list', { p_network: district.id })) || []); retry.ok(); }
+    catch (e) { setError(e.message); setDocs((d) => d || []); retry.failed(e, () => { setError(''); return load(); }); }
+  }, [district.id, retry]);
   useEffect(() => { load(); }, [load]);
 
   const shown = visible(docs || []);

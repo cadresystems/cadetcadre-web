@@ -26,6 +26,7 @@ import { Navigate } from 'react-router-dom';
 import ScrambleText from '../components/ScrambleText';
 import { usePerms } from '../lib/usePerms';
 import { ListSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -191,10 +192,11 @@ const AdminLog = ({ hideHeader = false }) => {
   const [notes,        setNotes]        = useState('');
   const [saving,       setSaving]       = useState(false);
   const [notification, setNotification] = useState(null);
+  const toastTimer = useToastTimer();
 
   const showNotify = (msg, type = 'success') => {
     setNotification({ msg, type });
-    setTimeout(() => setNotification(null), 3500);
+    toastTimer.start(() => setNotification(null), 3500);
   };
 
   const resetModal = () => {
@@ -270,7 +272,7 @@ const AdminLog = ({ hideHeader = false }) => {
       {/* Notification */}
       <AnimatePresence>
         {notification && (
-          <motion.div
+          <motion.div {...toastTimer.hold}
             initial={{ opacity: 0, y: -50, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: -50, x: '-50%' }}
@@ -455,9 +457,9 @@ const AdminLog = ({ hideHeader = false }) => {
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <div onClick={resetModal} className="absolute inset-0 bg-slate-950/80" />
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.97, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
+              exit={{ scale: 0.97, opacity: 0 }}
               className="relative bg-slate-900 border border-white/10 w-full max-w-md rounded-3xl shadow-2xl p-8"
             >
               <div className="flex items-center justify-between mb-6">

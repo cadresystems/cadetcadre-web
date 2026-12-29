@@ -5,6 +5,7 @@ import { Lockup } from './Brand';
 import { BRAND, SISTER } from './brand';
 import { openCookieSettings } from '../lib/analytics';
 import './platform.css';
+import LoadRetry from '../components/LoadRetry';
 
 const NAV = [
   { to: '/features', label: 'Features' },
@@ -97,7 +98,7 @@ export default function PlatformLayout() {
   return (
     <div className="cc">
       <Nav />
-      <main><Outlet /></main>
+      <main><LoadRetry /><Outlet /></main>
       <Footer />
     </div>
   );

@@ -16,6 +16,7 @@ import { Lock, LogOut, Loader2, Eye, EyeOff } from 'lucide-react';
 import Avatar from './Avatar';
 import Turnstile from './Turnstile';
 import { Lockup } from '../platform/Brand';
+import { useShake } from '../hooks/useShake';
 import '../platform/platform.css';
 
 const SessionLockScreen = ({ onUnlock }) => {
@@ -25,6 +26,8 @@ const SessionLockScreen = ({ onUnlock }) => {
   const [error,     setError]     = useState('');
   const [loading,   setLoading]   = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [wrong, setWrong] = useState(false); // the password itself was refused
+  const [fieldRef, shake] = useShake();
   const captchaRef = useRef(null);
   const handleUnlock = async (e) => {
     e.preventDefault();
@@ -45,6 +48,8 @@ const SessionLockScreen = ({ onUnlock }) => {
     } catch (err) {
       if (err?.code === 'invalid_credentials') {
         setError('Incorrect password — try again.');
+        setWrong(true);
+        shake();
       } else if (err?.status === 429) {
         setError('Too many attempts. Wait a moment then try again.');
       } else {
@@ -90,13 +95,14 @@ const SessionLockScreen = ({ onUnlock }) => {
           <form onSubmit={handleUnlock} className="cc-form" style={{ marginTop: 24 }}>
             <label className="cc-field">
               <span>Password</span>
-              <span className="cc-input">
+              <span className="cc-input" ref={fieldRef}>
                 <Lock size={17} aria-hidden />
                 <input
                   type={showPw ? 'text' : 'password'}
                   autoComplete="current-password"
                   value={password}
-                  onChange={e => { setPassword(e.target.value); setError(''); }}
+                  onChange={e => { setPassword(e.target.value); setError(''); setWrong(false); }}
+                  aria-invalid={wrong || undefined}
                   autoFocus
                 />
                 <button type="button" onClick={() => setShowPw(v => !v)} className="cc-input__btn"

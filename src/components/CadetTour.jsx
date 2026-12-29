@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import StepSlide from './StepSlide';
 import { X, Award, CalendarDays, LayoutGrid, UserCircle } from 'lucide-react';
 
 export const CADET_TOUR_KEY = 'cadetTourSeen_v1';
@@ -83,7 +84,6 @@ const CadetTour = () => {
           onClick={(e) => { if (e.target === e.currentTarget) dismiss(); }}
         >
           <motion.div
-            key={step}
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 20, opacity: 0 }}
@@ -112,7 +112,7 @@ const CadetTour = () => {
             </div>
 
             {/* Content */}
-            <div className="px-6 pt-5 pb-4">
+            <StepSlide step={step} className="px-6 pt-5 pb-4">
               <h2 className="text-xl font-display font-bold uppercase tracking-wide text-white leading-tight mb-3">
                 {title}
               </h2>
@@ -122,10 +122,10 @@ const CadetTour = () => {
               <p className="text-[11px] font-bold text-slate-500 italic">
                 {hint}
               </p>
-            </div>
+            </StepSlide>
 
             {/* Progress + action */}
-            <div className="px-6 pb-6 flex items-center justify-between gap-4">
+            <div className="px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] flex items-center justify-between gap-4">
               <div className="flex gap-1.5">
                 {STEPS.map((_, i) => (
                   <button

@@ -15,6 +15,8 @@ import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
+import AsyncButton from '../components/AsyncButton';
+import { useToastTimer } from '../hooks/useToastTimer';
 
 const AdminTeams = ({ hideHeader = false }) => {
   const { user, role, userData, loading: authLoading } = useAuth();
@@ -31,6 +33,7 @@ const AdminTeams = ({ hideHeader = false }) => {
     requirements: '', disciplines: '', leadership: [], photo: ''
   });
 
+  const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [personnel, setPersonnel] = useState([]);
 
@@ -109,14 +112,16 @@ const AdminTeams = ({ hideHeader = false }) => {
   const teamSpecificRole = userInTeam?.teamRole || 'Team Member';
   const canEditMainFields = isPowerUser || teamSpecificRole === "Commander" || teamSpecificRole === "Co-Commander";
 
+  const toastTimer = useToastTimer();
   const triggerStatus = (type, msg = '') => {
     setShowStatus(type);
     setStatusMsg(msg);
-    setTimeout(() => { setShowStatus(null); setStatusMsg(''); }, 4000);
+    toastTimer.start(() => { setShowStatus(null); setStatusMsg(''); }, 4000);
   };
 
   const handleSaveTeam = async (e) => {
     e.preventDefault();
+    setSaving(true);
     const docId = editingId || formData.name.toLowerCase().replace(/\s+/g, '-');
     const commanderEmails = formData.leadership.map(l => l.email?.toLowerCase().trim()).filter(Boolean);
     const commanderUids   = formData.leadership.map(l => l.uid).filter(Boolean);
@@ -148,7 +153,7 @@ const AdminTeams = ({ hideHeader = false }) => {
         userId: user?.uid || '', userFullName: userData?.fullName || '',
         userRole: role || '', targetId: docId, targetName: formData.name,
       });
-    } catch { triggerStatus('error'); }
+    } catch { triggerStatus('error'); } finally { setSaving(false); }
   };
 
   const addLeader = () => {
@@ -219,7 +224,7 @@ const AdminTeams = ({ hideHeader = false }) => {
 
       {/* STATUS TOAST */}
       {showStatus && (
-        <div className={`fixed top-8 right-8 z-[100] flex items-center gap-3 p-4 rounded-2xl border shadow-2xl animate-in fade-in slide-in-from-top-4 ${
+        <div {...toastTimer.hold} className={`fixed top-8 right-8 z-[100] flex items-center gap-3 p-4 rounded-2xl border shadow-2xl animate-in fade-in slide-in-from-top-4 ${
           showStatus === 'success' ? 'bg-green-500/10 border-green-500/50 text-green-600 dark:text-green-400' : 'bg-red-500/10 border-red-500/50 text-red-600 dark:text-red-400'
         }`}>
           {showStatus === 'success' ? <CheckCircle2 size={18} /> : <ShieldAlert size={18} />}
@@ -325,10 +330,10 @@ const AdminTeams = ({ hideHeader = false }) => {
                   </div>
                 ))}
 
-                <button type="submit" disabled={!canEditMainFields} className={`w-full py-5 rounded-md font-black uppercase text-xs tracking-[0.25em] transition-all flex items-center justify-center gap-3 shadow-2xl ${
+                <button type="submit" disabled={!canEditMainFields || saving} className={`w-full py-5 rounded-md font-black uppercase text-xs tracking-[0.25em] transition-all flex items-center justify-center gap-3 shadow-2xl ${
                   canEditMainFields ? 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 hover:-translate-y-1 shadow-yellow-500/20' : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed opacity-50'
                 }`}>
-                  <Save size={18} /> Synchronize Operational Data
+                  {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />} Synchronize Operational Data
                 </button>
               </form>
             </div>
@@ -366,7 +371,7 @@ const AdminTeams = ({ hideHeader = false }) => {
             <h3 className="text-2xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Decommission Unit?</h3>
             <p className="text-slate-500 text-xs mb-10 leading-relaxed">Permanent erasure of the <span className="text-red-600 font-bold">{deleteConfirm.name}</span> dossier. This action is irreversible.</p>
             <div className="flex flex-col gap-3">
-              <button onClick={async () => {
+              <AsyncButton onClick={async () => {
                   try {
                     must(await supabase.from('special_teams').delete().eq('key', deleteConfirm.id));
                     setDeleteConfirm({ open: false, id: null, name: '' });
@@ -378,7 +383,7 @@ const AdminTeams = ({ hideHeader = false }) => {
                       userRole: role || '', targetId: deleteConfirm.id, targetName: deleteConfirm.name,
                     });
                   } catch { triggerStatus('error'); }
-                }} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Purge</button>
+                }} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Purge</AsyncButton>
               <button onClick={() => setDeleteConfirm({ open: false, id: null, name: '' })} className="w-full py-4 rounded-md font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-slate-100 dark:bg-white/5">Abort Mission</button>
             </div>
           </div>

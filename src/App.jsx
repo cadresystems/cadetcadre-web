@@ -24,6 +24,7 @@ import { needsTermsAcceptance } from './lib/terms';
 import { FEATURE_OF_PATH, featureOn } from './lib/permissions';
 import SchoolStatusGate, { PortalNotice } from './platform/PortalGate';
 import PageLoader from './platform/Loading';
+import Tooltips from './components/Tooltips';
 import { useScrollToHash } from './hooks/useScrollToHash';
 
 // --- PAGES ---
@@ -677,6 +678,7 @@ export default function App() {
     <ThemeProvider>
       <ConfirmProvider>
         <UndoProvider>
+          <Tooltips />
         <Router>
           <div className="bg-slate-50 dark:bg-slate-950 min-h-screen font-sans text-slate-900 dark:text-white">
             <AppContent />

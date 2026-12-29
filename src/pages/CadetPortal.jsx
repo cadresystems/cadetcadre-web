@@ -22,6 +22,7 @@ import InstructorPanels from './InstructorHome';
 import VisitHome from './VisitHome';
 import { getVisit } from '../lib/visit';
 import { isInstructorRole } from '../lib/instructors';
+import { barFill } from '../lib/barFill';
 
 const _slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
 
@@ -578,7 +579,7 @@ const CadetPortal = () => {
                           <span>{g.label}</span><span>{g.value.toFixed(1)}h</span>
                         </div>
                         <div className="h-2 bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden">
-                          <div className={`h-full rounded-full transition-all ${g.pct>=100?'bg-emerald-500':'bg-yellow-500'}`} style={{width:`${g.pct}%`}} />
+                          <div className={`h-full rounded-full transition-transform ${g.pct>=100?'bg-emerald-500':'bg-yellow-500'}`} style={barFill(g.pct)} />
                         </div>
                         <p className="text-[10px] text-slate-400 mt-1">{g.pct}% — {g.pct>=100?'Requirement met!':'Not yet met'}</p>
                       </div>

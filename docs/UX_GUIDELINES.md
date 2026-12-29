@@ -62,6 +62,53 @@ The setup wizard's action bar is pinned to the bottom of the screen. Back
 keeps its slot on step 1 (hidden), Continue has a fixed width with one icon
 slot, and errors show above the bar, so the buttons never move between steps.
 
+Steps slide in the direction of travel: wrap the step's content in
+`<StepSlide step={n}>` (`src/components/StepSlide.jsx`). Next comes in from the
+right, Back from the left. Keep the action bar outside it.
+
+## Motion
+
+The shared styles are in the "Interactions" section of `src/index.css`.
+
+- **Press:** every button scales to 0.97 while held. This is automatic; opt out
+  with `data-no-press`. Things that appear scale up from 0.97, never from 0.
+- **Wrong answer:** a refused password or code turns red and shakes sideways
+  (`useShake()`, `src/hooks/useShake.js`). Clear the red when they type again.
+- **Opening and closing:** use `<Collapse open={...}>`
+  (`src/components/Collapse.jsx`) or a plain `<details>`. Don't measure heights
+  in JavaScript.
+- **Move with `transform`**, not `top`, `left`, `width` or `height`. A progress
+  bar uses `barFill(percent)` (`src/lib/barFill.js`). The sidebar's width is the
+  exception, because the page beside it has to reflow.
+- **Theme switch:** `ThemeContext` turns transitions off for that one frame
+  (`src/lib/themeSwitch.js`), so the whole page changes at once.
+- **Tooltips:** just set `title`. `src/components/Tooltips.jsx` shows it after
+  300ms the first time, then instantly for the rest of the visit.
+- **Reduce Motion:** what the user causes (press, shake, step slide, collapse)
+  stays, smaller and shorter. Only motion that plays by itself stops.
+
+## Messages that close themselves
+
+A page's own toast uses `useToastTimer()` (`src/hooks/useToastTimer.js`), and
+spreads `{...toastTimer.hold}` on the toast, so resting the mouse on it stops
+the countdown. Undo toasts already do this.
+
+## When something doesn't load
+
+Never leave a skeleton up, or an empty list that looks like real data. Loads
+made with `live()` report failures by themselves, and `<LoadRetry />` in each
+layout shows "Some of this page didn't load" with **Try again**. For data that
+doesn't change live, use `live(load, [], onData, onError)`; for a page with its
+own load function, `useLoadRetry()` (`src/hooks/useLoadRetry.js`). A load the
+person isn't allowed to make is not a failure.
+
+## Forms
+
+- Check a field when the person leaves it, not on every keystroke. A good
+  answer may show at once; a complaint waits.
+- Turn the submit button off before the first `await`, so a double click can't
+  send twice.
+
 ## Type and numbers
 
 - Numbers: the portal (`.portal-main`) uses same-width digits everywhere, so

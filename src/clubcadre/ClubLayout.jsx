@@ -25,6 +25,7 @@ import PageLoader from '../platform/Loading';
 import AuthFooter from '../platform/AuthFooter';
 import { ClubLockup, ClubMark } from './Brand';
 import { CLUB_MARKETING_URL, isClubHost } from './product';
+import LoadRetry from '../components/LoadRetry';
 import '../platform/platform.css';
 
 // ── Context: the person's clubs and the open one ───────────────────────────
@@ -237,6 +238,7 @@ export default function ClubLayout() {
           </header>
           {current && <ClubTabs club={current} isSchoolAdmin={isSchoolAdmin} />}
           <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6">
+            <LoadRetry />
             <ErrorBoundary name="clubcadre">
               <Outlet />
             </ErrorBoundary>

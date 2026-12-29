@@ -12,6 +12,7 @@ import AsyncButton from '../components/AsyncButton';
 import { RowsSkeleton } from '../components/Skeleton';
 import { uploadPrivateFile, openPrivateFile, privateFileProblem, PRIVATE_ACCEPT, PRIVATE_MAX_MB } from '../lib/privateFiles';
 import { card, btnPrimary, btnGhost, btnDanger, input, label, muted } from '../district/ui';
+import { useLoadRetry } from '../hooks/useLoadRetry';
 
 const fmt = (d) => new Date(d).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
@@ -22,13 +23,15 @@ export default function MyDd3200() {
   const [error, setError] = useState('');
   const inputRef = useRef(null);
   const { visible, removeLater } = useUndoableDelete('dd3200_forms');
+  const retry = useLoadRetry();
 
-  const load = useCallback(async () => {
+  const load = useCallback(async function load() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       setForms(must(await supabase.from('dd3200_forms').select('*').eq('user_id', user.id).order('uploaded_at', { ascending: false })) || []);
-    } catch (e) { setError(e.message); setForms((f) => f || []); }
-  }, []);
+      retry.ok();
+    } catch (e) { setError(e.message); setForms((f) => f || []); retry.failed(e, () => { setError(''); return load(); }); }
+  }, [retry]);
   useEffect(() => { load(); }, [load]);
 
   const upload = async () => {

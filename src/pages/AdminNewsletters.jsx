@@ -17,6 +17,8 @@ import { uploadPdfToStorage } from '../utils/storageUpload';
 import DatePicker from '../components/DatePicker';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
+import AsyncButton from '../components/AsyncButton';
 
 const EMPTY_FORM = {
   title: '', issue: '', date: '', summary: '', body: '',
@@ -50,6 +52,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
   const [saving, setSaving]           = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [status, setStatus]           = useState(null); // 'success' | 'error'
+  const toastTimer = useToastTimer();
 
   useEffect(() => {
     if (!isAuthorized) return;
@@ -92,7 +95,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
     } catch (err) {
       console.error('PDF upload failed:', err);
       setStatus('error');
-      setTimeout(() => setStatus(null), 4000);
+      toastTimer.start(() => setStatus(null), 4000);
     } finally {
       setUploading(false);
     }
@@ -114,7 +117,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
         must(await supabase.from('newsletters').insert(payload));
       }
       setStatus('success');
-      setTimeout(() => setStatus(null), 3000);
+      toastTimer.start(() => setStatus(null), 3000);
       closeModal();
       writeLog({
         type: 'newsletter', action: editingId ? 'update' : 'create',
@@ -125,7 +128,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
     } catch (err) {
       console.error('Save failed:', err);
       setStatus('error');
-      setTimeout(() => setStatus(null), 3000);
+      toastTimer.start(() => setStatus(null), 3000);
     } finally {
       setSaving(false);
     }
@@ -137,7 +140,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
       must(await supabase.from('newsletters').delete().eq('id', id));
       setDeleteConfirm(null);
       setStatus('success');
-      setTimeout(() => setStatus(null), 3000);
+      toastTimer.start(() => setStatus(null), 3000);
       writeLog({
         type: 'newsletter', action: 'delete',
         description: `Deleted newsletter: "${item?.title || id}"`,
@@ -146,7 +149,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
       });
     } catch {
       setStatus('error');
-      setTimeout(() => setStatus(null), 3000);
+      toastTimer.start(() => setStatus(null), 3000);
     }
   };
 
@@ -177,7 +180,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
         {/* Status toast */}
         <AnimatePresence>
           {status && (
-            <motion.div
+            <motion.div {...toastTimer.hold}
               initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
               className={`mb-6 flex items-center gap-3 p-4 rounded-2xl text-sm font-bold ${status === 'success' ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-red-500/10 text-red-500'}`}
             >
@@ -250,7 +253,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80"
           >
             <motion.div
-              initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }}
+              initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl"
             >
               <div className="p-8">
@@ -360,7 +363,7 @@ const AdminNewsletters = ({ hideHeader = false }) => {
             className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/90"
           >
             <motion.div
-              initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.96 }}
+              initial={{ scale: 0.97 }} animate={{ scale: 1 }} exit={{ scale: 0.97 }}
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-8 rounded-3xl max-w-sm w-full shadow-2xl text-center"
             >
               <div className="w-12 h-12 rounded-md bg-red-500/10 flex items-center justify-center mx-auto mb-4">
@@ -374,9 +377,9 @@ const AdminNewsletters = ({ hideHeader = false }) => {
                 <button onClick={() => setDeleteConfirm(null)} className="flex-1 py-3 rounded-md font-black uppercase text-xs bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-slate-200 dark:hover:bg-white/10 transition-all">
                   Cancel
                 </button>
-                <button onClick={() => handleDelete(deleteConfirm.id)} className="flex-1 py-3 rounded-md font-black uppercase text-xs bg-red-500 text-white hover:bg-red-600 transition-all">
+                <AsyncButton onClick={() => handleDelete(deleteConfirm.id)} className="flex-1 py-3 rounded-md font-black uppercase text-xs bg-red-500 text-white hover:bg-red-600 transition-all">
                   Delete
-                </button>
+                </AsyncButton>
               </div>
             </motion.div>
           </motion.div>

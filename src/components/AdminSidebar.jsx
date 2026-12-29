@@ -200,7 +200,7 @@ const AdminSidebar = ({
   // Sidebar palette (CadetCadre brand kit): command-navy rail in both themes,
   // command-blue active item, brass accents.
   const LINE = 'border-[#1F3247]';
-  const tooltip = 'pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-[#0D1B2A] border border-[#1F3247] text-white text-xs font-bold rounded-lg whitespace-nowrap z-[200] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 group-focus-within:opacity-100 transition-all duration-200 shadow-lg';
+  const tooltip = 'cc-navtip pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-[#0D1B2A] border border-[#1F3247] text-white text-xs font-bold rounded-lg whitespace-nowrap z-[200] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 group-focus-within:opacity-100 transition-all duration-200 shadow-lg';
 
   // ── Nav item helper ───────────────────────────────────────────────────────────
   // Accepts an Icon component (not element) so size can be conditional.

@@ -14,6 +14,7 @@ import { needsTermsAcceptance, termsAcceptedFields } from '../lib/terms';
 import { BRAND } from '../platform/brand';
 import { Lockup } from '../platform/Brand';
 import PageLoader from '../platform/Loading';
+import StepSlide from '../components/StepSlide';
 
 const DISPLAY_FONT = { fontFamily: "'Rajdhani', 'Barlow Semi Condensed', system-ui, sans-serif" };
 
@@ -119,7 +120,7 @@ const AdminWelcome = () => {
       </div>
 
       {/* Card */}
-      <div className="w-full max-w-md bg-[#0D1B2A] border border-[#1F3247] rounded-2xl p-6 shadow-2xl">
+      <div className="w-full max-w-md bg-[#0D1B2A] border border-[#1F3247] rounded-2xl p-6 shadow-2xl overflow-hidden">
 
         {/* Step indicators */}
         <div className="flex items-center gap-2 mb-8">
@@ -128,6 +129,7 @@ const AdminWelcome = () => {
           <StepPip number={2} active={step === 'mfa'} done={false} label="2FA" />
         </div>
 
+        <StepSlide step={step === 'mfa' ? 1 : 0}>
         {/* ── Step 2: Two-step verification ── */}
         {step === 'mfa' && (
           <div className="space-y-5">
@@ -189,6 +191,7 @@ const AdminWelcome = () => {
             <TermsAcceptance onAgree={acceptTos} saving={tosSaving} error={tosError} buttonLabel="Agree and continue" />
           </div>
         )}
+        </StepSlide>
       </div>
 
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-700 mt-8">

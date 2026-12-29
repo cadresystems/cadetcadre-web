@@ -40,8 +40,19 @@ export default function AsyncButton({
       aria-busy={busy || undefined}
       className={className}
     >
-      {busy ? <Loader2 size={spinnerSize} className="animate-spin shrink-0" aria-hidden /> : icon}
-      {children}
+      {icon ? (
+        <>
+          {busy ? <Loader2 size={spinnerSize} className="animate-spin shrink-0" aria-hidden /> : icon}
+          {children}
+        </>
+      ) : (
+        // No icon to swap: the spinner sits over the faded label, so the
+        // button's size doesn't change.
+        <span className="relative inline-flex items-center justify-center">
+          <span className={busy ? 'opacity-20' : undefined}>{children}</span>
+          {busy && <Loader2 size={spinnerSize} className="absolute animate-spin" aria-hidden />}
+        </span>
+      )}
     </button>
   );
 }

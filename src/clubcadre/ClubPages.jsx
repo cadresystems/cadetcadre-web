@@ -26,6 +26,7 @@ import { ListSkeleton } from '../components/Skeleton';
 import { ClubEventsPanel } from './ClubEventsPanel';
 import { useClubs } from './ClubLayout';
 import { card, input, btn, btnPrimary, sectionTitle, JOIN_LABEL, fmtDate, fmtWhen } from './ui';
+import AsyncButton from '../components/AsyncButton';
 
 // ── Data hooks ─────────────────────────────────────────────────────────────
 
@@ -371,10 +372,8 @@ function ClubAnnouncementsBody({ club }) {
         : shown.map(a => (
           <AnnouncementCard key={a.id} a={a} actions={canPost && (
             <div className="flex gap-1 shrink-0">
-              <button type="button" className={`${btn} text-slate-400 hover:text-emerald-600`} onClick={() => togglePin(a)}
-                aria-label={a.pinned ? 'Unpin' : 'Pin'} title={a.pinned ? 'Unpin' : 'Pin'}>
-                {a.pinned ? <PinOff size={13} /> : <Pin size={13} />}
-              </button>
+              <AsyncButton className={`${btn} text-slate-400 hover:text-emerald-600`} onClick={() => togglePin(a)}
+                aria-label={a.pinned ? 'Unpin' : 'Pin'} title={a.pinned ? 'Unpin' : 'Pin'} icon={a.pinned ? <PinOff size={13} /> : <Pin size={13} />} />
               <button type="button" className={`${btn} text-slate-400 hover:text-slate-700`} onClick={() => setEditing(a)} aria-label="Edit" title="Edit">
                 <Pencil size={13} />
               </button>

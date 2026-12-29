@@ -209,7 +209,7 @@ export default function RoleEditor({ org }) {
 
           {err && <p className="text-sm text-red-500">{err}</p>}
 
-          <div className="flex flex-wrap items-center gap-2 pt-1 sticky bottom-0 bg-white dark:bg-slate-900 py-2">
+          <div className="flex flex-wrap items-center gap-2 sticky bottom-0 bg-white dark:bg-slate-900 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
             <button type="button" className={`${btn} bg-[#1B6CA8] hover:bg-[#175d91] text-white`} disabled={busy || !dirty} onClick={save}>
               {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
               {picked === 'new' ? 'Create role' : 'Save changes'}

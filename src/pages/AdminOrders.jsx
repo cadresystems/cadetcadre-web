@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ScrambleText from '../components/ScrambleText';
+import { useToastTimer } from '../hooks/useToastTimer';
+import AsyncButton from '../components/AsyncButton';
 
 const AdminOrders = () => {
   const { user, userData, role } = useAuth();
@@ -39,6 +41,7 @@ const AdminOrders = () => {
   const [recentOrders,     setRecentOrders]     = useState([]);
   const [deleteConfirm,    setDeleteConfirm]    = useState({ show: false, id: null });
   const [errorMessage,     setErrorMessage]     = useState(null);
+  const errorTimer = useToastTimer();
 
   // ── Task state ───────────────────────────────────────────────────────────────
   const [taskText,         setTaskText]         = useState('');
@@ -47,6 +50,7 @@ const AdminOrders = () => {
   const [recentTasks,      setRecentTasks]      = useState([]);
   const [taskDeleteConf,   setTaskDeleteConf]   = useState(null);
   const [toast,            setToast]            = useState(null);
+  const toastTimer = useToastTimer();
 
   // ── Target audience lists ────────────────────────────────────────────────────
   const ALL_TARGETS = [
@@ -107,12 +111,12 @@ const AdminOrders = () => {
   // ── Helpers ───────────────────────────────────────────────────────────────────
   const showError = (msg) => {
     setErrorMessage(msg);
-    setTimeout(() => setErrorMessage(null), 4000);
+    errorTimer.start(() => setErrorMessage(null), 4000);
   };
 
   const showToast = (type, msg) => {
     setToast({ type, msg });
-    setTimeout(() => setToast(null), 4000);
+    toastTimer.start(() => setToast(null), 4000);
   };
 
   const toggleTarget = (t) => {
@@ -242,7 +246,7 @@ const AdminOrders = () => {
 
       {/* Error toast */}
       {errorMessage && (
-        <div className="fixed top-8 right-8 z-[110] flex items-center gap-4 bg-red-600 text-white px-6 py-4 rounded-2xl shadow-2xl animate-in slide-in-from-right duration-300">
+        <div {...errorTimer.hold} className="fixed top-8 right-8 z-[110] flex items-center gap-4 bg-red-600 text-white px-6 py-4 rounded-2xl shadow-2xl animate-in slide-in-from-right duration-300">
           <AlertTriangle size={20} />
           <p className="text-[10px] font-black uppercase tracking-widest">{errorMessage}</p>
           <button onClick={() => setErrorMessage(null)} aria-label="Dismiss error" className="ml-4 hover:rotate-90 transition-transform">
@@ -449,7 +453,7 @@ const AdminOrders = () => {
             <h3 className="text-xl font-display font-bold text-slate-900 dark:text-white uppercase tracking-wide mb-2">Confirm <span className="text-red-500">Destruction</span></h3>
             <p className="text-blue-600 dark:text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] mb-8 leading-relaxed px-4">This transmission will be permanently scrubbed.</p>
             <div className="flex flex-col gap-3">
-              <button onClick={confirmOrderDelete} className="w-full py-4 bg-red-600 hover:bg-red-500 text-white font-black uppercase text-[10px] tracking-[0.2em] rounded-md transition-all shadow-xl shadow-red-600/20">Confirm Destruction</button>
+              <AsyncButton onClick={confirmOrderDelete} className="w-full py-4 bg-red-600 hover:bg-red-500 text-white font-black uppercase text-[10px] tracking-[0.2em] rounded-md transition-all shadow-xl shadow-red-600/20">Confirm Destruction</AsyncButton>
               <button onClick={() => setDeleteConfirm({ show: false, id: null })} className="w-full py-4 bg-blue-50 dark:bg-slate-800 text-blue-400 dark:text-slate-500 font-black uppercase text-[10px] tracking-[0.2em] rounded-md transition-all">Abort Mission</button>
             </div>
           </div>
@@ -464,7 +468,7 @@ const AdminOrders = () => {
             <h3 className="text-xl font-display font-bold uppercase mb-3 text-slate-900 dark:text-white">Delete Task?</h3>
             <p className="text-slate-400 text-xs mb-8 leading-relaxed">This task assignment will be permanently removed.</p>
             <div className="flex flex-col gap-3">
-              <button onClick={handleDeleteTask} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
+              <AsyncButton onClick={handleDeleteTask} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</AsyncButton>
               <button onClick={() => setTaskDeleteConf(null)} className="w-full py-4 rounded-md font-bold text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all uppercase text-[10px] tracking-widest bg-blue-50 dark:bg-white/5">Cancel</button>
             </div>
           </div>
@@ -474,7 +478,7 @@ const AdminOrders = () => {
       {/* Toast */}
       <AnimatePresence>
         {toast && (
-          <motion.div
+          <motion.div {...toastTimer.hold}
             initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}
             className={`fixed bottom-8 right-8 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200] ${
               toast.type === 'success' ? 'bg-yellow-500 text-slate-950' : 'bg-red-600 text-white'

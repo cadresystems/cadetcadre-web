@@ -23,6 +23,8 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import Avatar from '../components/Avatar';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton, ListSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
+import AsyncButton from '../components/AsyncButton';
 
 const COMPANY_STAFF_LEVEL = 35;
 
@@ -110,6 +112,7 @@ const AdminCadetProfile = () => {
   const [awardForm,     setAwardForm]     = useState({ ribbonTypeId: '', awardedDate: '', cycleNumber: '', citation: '', recommendedBy: '', status: 'pending' });
   const [awardSaving,   setAwardSaving]   = useState(false);
   const [toast,         setToast]         = useState(null);
+  const toastTimer = useToastTimer();
 
   const canManageRibbons    = can('manage_awards');
   const canSeePromotionBoard = can('run_boards');
@@ -135,7 +138,7 @@ const AdminCadetProfile = () => {
 
   const showToast = (msg, type = 'ok') => {
     setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
+    toastTimer.start(() => setToast(null), 3000);
   };
 
   // ── Load roster doc + portrait ────────────────────────────────────────────
@@ -533,13 +536,11 @@ const AdminCadetProfile = () => {
                       >
                         {approvingPortrait ? <Loader2 size={9} className="animate-spin" /> : <Check size={9} />}
                       </button>
-                      <button
+                      <AsyncButton
                         onClick={handleRejectPortrait}
                         className="flex-1 py-1 rounded-md bg-red-500/10 hover:bg-red-500/20 text-red-500 text-[8px] font-black uppercase transition-colors flex items-center justify-center"
                         title="Reject this photo"
-                      >
-                        <X size={9} />
-                      </button>
+                       icon={<X size={9} />} />
                     </div>
                   </div>
                 )}
@@ -776,12 +777,11 @@ const AdminCadetProfile = () => {
                       >
                         <Award size={9} /> Award
                       </button>
-                      <button
+                      <AsyncButton
                         onClick={() => handleRejectRecommendation(rec.id)}
                         className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-500/10 hover:bg-red-500/20 text-red-500 text-[9px] font-black uppercase tracking-widest transition-colors"
-                      >
-                        <X size={9} /> Reject
-                      </button>
+                       icon={<X size={9} />}>Reject
+                      </AsyncButton>
                     </div>
                   </div>
                   {rec.reason && (
@@ -946,7 +946,7 @@ const AdminCadetProfile = () => {
 
       {/* ── Toast ── */}
       {toast && (
-        <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl text-xs font-black shadow-xl ${
+        <div {...toastTimer.hold} className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl text-xs font-black shadow-xl ${
           toast.type === 'err' ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white'
         }`}>
           {toast.msg}

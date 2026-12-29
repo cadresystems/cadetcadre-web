@@ -38,6 +38,7 @@ import { SiteFooter, SiteNav } from '../site/SchoolSite';
 import '../site/site.css';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { AdminPageSkeleton, ListSkeleton } from '../components/Skeleton';
+import { barFill } from '../lib/barFill';
 
 const input = 'w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500';
 const label = 'block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1';
@@ -302,7 +303,7 @@ function GuideTab({ site, update, publishedAt, go, onPreview, onPublish, onClose
         </div>
         <p className="text-sm text-slate-500 mt-1">Your site starts ready-made. Six steps make it yours. {steps.filter(s => s.ok).length} of {steps.length} done.</p>
         <div className="h-1.5 bg-slate-100 dark:bg-white/5 rounded-full mt-3 overflow-hidden">
-          <div className="h-full bg-yellow-500 rounded-full transition-all" style={{ width: `${(steps.filter(s => s.ok).length / steps.length) * 100}%` }} />
+          <div className="h-full bg-yellow-500 rounded-full transition-transform" style={barFill((steps.filter(s => s.ok).length / steps.length) * 100)} />
         </div>
       </div>
       {steps.map((s, i) => (

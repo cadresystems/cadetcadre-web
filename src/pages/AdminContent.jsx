@@ -14,6 +14,7 @@ import ScrambleText from '../components/ScrambleText';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
 
 const TABS = [
   { id: 'cadet-info',     label: 'General Info' },
@@ -34,6 +35,7 @@ const AdminContent = ({ hideHeader = false }) => {
   const [dataLoading, setDataLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null);
+  const toastTimer = useToastTimer();
 
   const [photosForm, setPhotosForm] = useState(DEFAULT_PHOTOS);
   const [cadetInfoForm, setCadetInfoForm] = useState(DEFAULT_CADET_INFO);
@@ -55,7 +57,7 @@ const AdminContent = ({ hideHeader = false }) => {
 
   const showStatus = (msg) => {
     setStatus(msg);
-    setTimeout(() => setStatus(null), 3000);
+    toastTimer.start(() => setStatus(null), 3000);
   };
 
   const saveTab = async (id, data) => {
@@ -239,7 +241,7 @@ const AdminContent = ({ hideHeader = false }) => {
       {/* STATUS TOAST */}
       <AnimatePresence>
         {status && (
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="fixed bottom-8 right-8 bg-yellow-500 text-slate-950 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200]">
+          <motion.div {...toastTimer.hold} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="fixed bottom-8 right-8 bg-yellow-500 text-slate-950 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200]">
             <CheckCircle2 size={18} /> {status}
           </motion.div>
         )}

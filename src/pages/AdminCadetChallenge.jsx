@@ -39,6 +39,9 @@ import { normalizeCompany } from '../utils/normalizeCompany';
 import { exportCSV } from '../utils/exportCSV';
 import { printRoster } from '../utils/printRoster';
 import { AdminPageSkeleton, TableSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
+import Collapse from '../components/Collapse';
+import AsyncButton from '../components/AsyncButton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -258,6 +261,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
   const [saving,          setSaving]           = useState(false);
   const [deleteConf,      setDeleteConf]       = useState(null);
   const [toast,           setToast]            = useState(null);
+  const toastTimer = useToastTimer();
   const [finalizeConf,    setFinalizeConf]     = useState(null);       // company name
   const [finalizing,      setFinalizing]       = useState(false);
   const [sendBackConf,    setSendBackConf]     = useState(null);       // { company }
@@ -449,8 +453,8 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
   // ── Toast helper ─────────────────────────────────────────────────────────────
   const showToast = useCallback((msg) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3500);
-  }, []);
+    toastTimer.start(() => setToast(null), 3500);
+  }, [toastTimer]);
 
   // ── Modal helpers ─────────────────────────────────────────────────────────────
   const openCreate = (cadetUid = '', cadetName = '') => {
@@ -1318,12 +1322,11 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
 
             {/* Open Cycle — S1/S3/XO when cycle is closed */}
             {canOpen && isClosed && (
-              <button
+              <AsyncButton
                 onClick={() => handleOpenCycle(activeCompany)}
                 className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-xs uppercase tracking-widest px-4 py-2 rounded-xl transition-all"
-              >
-                <Unlock size={14} /> Open Cycle
-              </button>
+               icon={<Unlock size={14} />}>Open Cycle
+              </AsyncButton>
             )}
 
             {/* Company-level notice when cycle is closed */}
@@ -1345,21 +1348,19 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
 
             {/* Unlock — Battalion S1 or Battalion S3 */}
             {canUnlock && activeCycle.status !== 'open' && activeCycle.status !== 'closed' && (
-              <button
+              <AsyncButton
                 onClick={() => handleUnlock(activeCompany)}
                 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest px-4 py-2 rounded-xl border border-yellow-500/30 text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-500/10 transition-all"
-              >
-                <Unlock size={13} /> Unlock Cycle
-              </button>
+               icon={<Unlock size={13} />}>Unlock Cycle
+              </AsyncButton>
             )}
             {canUnlock && activeCycle.status === 'submitted' && (
               <>
-                <button
+                <AsyncButton
                   onClick={() => handleLock(activeCompany)}
                   className="flex items-center gap-2 text-xs font-black uppercase tracking-widest px-4 py-2 rounded-xl bg-green-600 text-white hover:bg-green-500 transition-all"
-                >
-                  <Lock size={13} /> Lock & Verify
-                </button>
+                 icon={<Lock size={13} />}>Lock & Verify
+                </AsyncButton>
                 <button
                   onClick={() => setSendBackConf({ company: activeCompany })}
                   className="flex items-center gap-2 text-xs font-black uppercase tracking-widest px-4 py-2 rounded-xl bg-orange-500 text-white hover:bg-orange-400 transition-all"
@@ -1542,7 +1543,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
             onClick={e => e.target === e.currentTarget && closeModal()}
           >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
             >
               <div className="p-6 border-b border-blue-100 dark:border-white/5 flex items-center justify-between">
@@ -1676,7 +1677,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         {finalizeConf && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-green-200 dark:border-green-500/20 rounded-3xl p-8 max-w-sm w-full text-center">
               <Send className="mx-auto text-green-500 mb-4" size={32} />
               <h3 className="font-black uppercase text-sm tracking-widest mb-2">Finalize Cycle #{selectedCycle}?</h3>
@@ -1705,7 +1706,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         {sendBackConf && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-orange-200 dark:border-orange-500/20 rounded-3xl p-8 max-w-sm w-full">
               <RotateCcw className="mx-auto text-orange-500 mb-4" size={32} />
               <h3 className="font-black uppercase text-sm tracking-widest mb-2 text-center">Send Back for Corrections</h3>
@@ -1740,7 +1741,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         {deleteConf && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-500/20 rounded-3xl p-8 max-w-sm w-full text-center">
               <Trash2 className="mx-auto text-red-500 mb-4" size={32} />
               <h3 className="font-black uppercase text-sm tracking-widest mb-2">Delete Record?</h3>
@@ -1752,10 +1753,10 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
                   className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
                   Cancel
                 </button>
-                <button onClick={handleDelete}
+                <AsyncButton onClick={handleDelete}
                   className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">
                   Delete
-                </button>
+                </AsyncButton>
               </div>
             </motion.div>
           </motion.div>
@@ -1765,7 +1766,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
       {/* Toast */}
       <AnimatePresence>
         {toast && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
+          <motion.div {...toastTimer.hold} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
             className="fixed bottom-6 right-6 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-black uppercase tracking-widest px-5 py-3 rounded-2xl shadow-xl z-50">
             {toast}
           </motion.div>
@@ -2138,10 +2139,8 @@ const CompanySection = ({ company, cycleStatus, cycleData, records, canUnlock, c
           <ChevronDown size={16} className={`text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
         </div>
       </div>
-      <AnimatePresence>
-        {open && (
-          <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }}
-            className="overflow-hidden border-t border-slate-100 dark:border-white/5">
+      <Collapse open={open}>
+        <div className="border-t border-slate-100 dark:border-white/5">
             {records.length === 0 ? (
               <p className="p-5 text-xs text-slate-400 font-bold uppercase">No records submitted yet.</p>
             ) : (
@@ -2155,9 +2154,8 @@ const CompanySection = ({ company, cycleStatus, cycleData, records, canUnlock, c
                 {cycleData.sentBackBy && ` · Sent back by ${cycleData.sentBackBy}`}
               </p>
             )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      </Collapse>
     </div>
   );
 };

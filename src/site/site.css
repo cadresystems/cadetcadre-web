@@ -126,7 +126,7 @@
 .ss-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 6px;
   font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase;
-  text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: background .15s, border-color .15s, color .15s;
+  text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: background .15s, border-color .15s, color .15s, scale .12s;
 }
 .ss-btn--accent { background: var(--accent); color: var(--on-accent); }
 .ss-btn--accent:hover { filter: brightness(1.08); }

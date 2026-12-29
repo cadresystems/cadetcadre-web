@@ -6,6 +6,7 @@ import React, { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, RotateCcw, CheckCircle2, XCircle, ArrowLeft, Layers, PenLine, Target, Zap, Star } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { barFill } from '../lib/barFill';
 
 // ── Rank insignia renderer (matches CadetInfo.jsx) ───────────────────────────
 // bg-black is intentional: insignia are always shown on a black military backing.
@@ -502,7 +503,7 @@ function ResultsScreen({ mode, answers, items, onRetake, onHome }) {
           </div>
           {!isFlash && (
             <div className="h-2 rounded-full bg-slate-100 dark:bg-white/5 mb-4 overflow-hidden">
-              <div className={`h-full rounded-full transition-all duration-1000 ${pct===100?'bg-yellow-500':pct>=70?'bg-emerald-500':pct>=50?'bg-orange-500':'bg-red-500'}`} style={{ width:`${pct}%` }} />
+              <div className={`h-full rounded-full transition-transform duration-1000 ${pct===100?'bg-yellow-500':pct>=70?'bg-emerald-500':pct>=50?'bg-orange-500':'bg-red-500'}`} style={barFill(pct)} />
             </div>
           )}
           <p className="text-xs text-slate-500 dark:text-slate-400 italic">{tier.desc}</p>
@@ -676,7 +677,7 @@ function FlashcardMode({ items, onFinish, onQuit }) {
             <p className="text-[0.6rem] font-black uppercase tracking-widest text-slate-400">{knownCount} known</p>
           </div>
           <div className="h-1 rounded-full bg-slate-200 dark:bg-white/5 overflow-hidden">
-            <div className="h-full bg-yellow-500 rounded-full transition-all duration-300" style={{ width:`${(current/items.length)*100}%` }} />
+            <div className="h-full bg-yellow-500 rounded-full transition-transform duration-300" style={barFill((current/items.length)*100)} />
           </div>
         </div>
 

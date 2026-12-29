@@ -28,6 +28,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { usePerms } from '../lib/usePerms';
 import { CardGridSkeleton, ListSkeleton } from '../components/Skeleton';
 import { useUndoableDelete } from '../contexts/UndoContext';
+import { useToastTimer } from '../hooks/useToastTimer';
 
 // ── Item type definitions ──────────────────────────────────────────────────────
 const ITEM_TYPES = {
@@ -282,6 +283,7 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
   const [saving,        setSaving]        = useState(false);
   const [importing,     setImporting]     = useState(false);
   const [toast,         setToast]         = useState(null);
+  const toastTimer = useToastTimer();
   const [editingItem,   setEditingItem]   = useState(null);
   const [editForm,      setEditForm]      = useState(BLANK);
   const [editSaving,    setEditSaving]    = useState(false);
@@ -300,7 +302,7 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
 
   const showToast = (msg, type = 'ok') => {
     setToast({ msg, type });
-    setTimeout(() => setToast(null), 3500);
+    toastTimer.start(() => setToast(null), 3500);
   };
 
   // Reset list + selection when item type changes
@@ -545,7 +547,7 @@ const AdminAwardsRegistry = ({ hideHeader = false }) => {
 
       {/* Toast */}
       {toast && (
-        <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl text-xs font-black shadow-xl ${
+        <div {...toastTimer.hold} className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl text-xs font-black shadow-xl ${
           toast.type === 'err' ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white'
         }`}>
           {toast.msg}

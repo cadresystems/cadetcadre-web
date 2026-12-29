@@ -19,6 +19,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Undo2, X, AlertTriangle } from 'lucide-react';
+import { createToastTimer } from '../hooks/useToastTimer';
 
 export const UNDO_MS = 5000;
 
@@ -82,6 +83,7 @@ export function UndoProvider({ children }) {
   // Live bookkeeping for each pending delete, outside React state so timers
   // and the pagehide flush always see the latest.
   const pending = useRef(new Map());
+  const errorTimers = useRef(new Map());   // error toasts: id -> its countdown
 
   const unhide = useCallback((key) => {
     setHidden(prev => { const next = new Set(prev); next.delete(key); return next; });
@@ -91,7 +93,9 @@ export function UndoProvider({ children }) {
   const showError = useCallback((message) => {
     const id = ++seq;
     setToasts(t => [...t, { id, kind: 'error', message }]);
-    setTimeout(() => drop(id), 6000);
+    const timer = createToastTimer();
+    errorTimers.current.set(id, timer);
+    timer.start(() => { errorTimers.current.delete(id); drop(id); }, 6000);
   }, [drop]);
 
   const commit = useCallback(async (id) => {
@@ -141,6 +145,7 @@ export function UndoProvider({ children }) {
   }, [unhide, drop]);
 
   const pause = useCallback((id) => {
+    errorTimers.current.get(id)?.hold.onMouseEnter();
     const p = pending.current.get(id);
     if (!p || p.paused) return;
     clearTimeout(p.timer);
@@ -149,6 +154,7 @@ export function UndoProvider({ children }) {
     setToasts(t => t.map(x => x.id === id ? { ...x, paused: true } : x));
   }, []);
   const resume = useCallback((id) => {
+    errorTimers.current.get(id)?.hold.onMouseLeave();
     const p = pending.current.get(id);
     if (!p || !p.paused) return;
     p.paused = false;

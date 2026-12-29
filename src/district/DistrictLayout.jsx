@@ -21,6 +21,7 @@ import Avatar from '../components/Avatar';
 import PageLoader from '../platform/Loading';
 import { DistrictProvider, useDistrict } from './DistrictContext';
 import { roleName } from './districts';
+import LoadRetry from '../components/LoadRetry';
 import '../platform/platform.css';
 
 const LINE = 'border-[#1F3247]';
@@ -74,7 +75,7 @@ function Sidebar({ open, onClose, collapsed, onToggleCollapse }) {
   }, [isDrawer, open]);
 
   const name = userData?.fullName || user?.user_metadata?.profile?.full_name || user?.email || '';
-  const tooltip = 'pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-[#0D1B2A] border border-[#1F3247] text-white text-xs font-bold rounded-lg whitespace-nowrap z-[200] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity shadow-lg';
+  const tooltip = 'cc-navtip pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-[#0D1B2A] border border-[#1F3247] text-white text-xs font-bold rounded-lg whitespace-nowrap z-[200] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity shadow-lg';
   const isActive = (item) => (item.end ? location.pathname === item.to : location.pathname.startsWith(item.to));
 
   const navLink = (item) => {
@@ -200,6 +201,7 @@ function Frame() {
           <Mark size={22} />
           <span className="text-white font-bold text-sm uppercase tracking-wide select-none truncate">{district?.name}</span>
         </div>
+        <LoadRetry />
         <ErrorBoundary name="district-page" inline resetKey={location.pathname}>
           <Suspense fallback={<AdminPageSkeleton />}>
             {district && <Outlet key={district.id} />}
