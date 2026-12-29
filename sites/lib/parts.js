@@ -1,4 +1,4 @@
-// Pieces the two full sites share: the moving hero background (orbs), the top bar, the footer and the form that
+// Pieces the two full sites share: the moving hero background (orbs), the top bar and the form that
 // posts to /api/interest (sites/worker.js forwards it to CadetCadre's
 // /api/contact, so messages land in the platform admin inbox).
 
@@ -59,7 +59,6 @@ section{padding:96px 0;scroll-margin-top:72px}
 .foot a{color:var(--muted);text-decoration:none}
 .foot a:hover{color:#fff}
 .foot .blurb{margin-top:16px;max-width:340px}
-.foot .legal{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 .form{background:#fff;border:1px solid #DFE5EC;border-radius:var(--radius);padding:28px;color:var(--ink);box-shadow:0 30px 60px -30px rgba(13,27,42,.35)}
 .form .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:560px){.form .row{grid-template-columns:1fr}}
@@ -94,17 +93,6 @@ export function topbar({ lower, wordmark, sub, links, cta }) {
     <a class="btn btn--primary" href="${cta.href}">${esc(cta.label)}</a>
   </nav>
 </div></header>`;
-}
-
-export function footer({ lower, wordmark, blurb, columns }) {
-  const year = new Date().getUTCFullYear();
-  return `<footer class="foot"><div class="wrap">
-  <div class="cols">
-    <div><span class="lockup">${mark(lower, 34)}<span class="wordmark"><span class="wordmark__name" style="font-size:20px">${wordmark}</span></span></span><p class="blurb">${esc(blurb)}</p></div>
-    ${columns.map(([title, items]) => `<div><h4>${esc(title)}</h4><ul>${items.map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join('')}</ul></div>`).join('\n    ')}
-  </div>
-  <div class="legal"><span>© ${year} Cadre Systems. All rights reserved.</span><span>CadetCadre and ClubCadre are products of Cadre Systems.</span></div>
-</div></footer>`;
 }
 
 // The sign-up / contact form. `kind` tells the Worker which inbox topic to use.

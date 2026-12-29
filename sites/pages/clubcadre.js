@@ -1,36 +1,42 @@
 // clubcadre.com full site: the ClubCadre product page with an interest
-// sign-up. Hidden behind CLUBCADRE_SITE=full (see sites/README.md).
-// ClubCadre copy uses no military words (brand rule); prices never go on a
+// sign-up. Shown when CLUBCADRE_SITE=full (see sites/README.md). Layout:
+// lib/editorial.js. ClubCadre copy uses no military words (brand rule), brass
+// stays off this page (it belongs to CadetCadre), and prices never go on a
 // website, so the pricing section is a teaser.
 
-import { baseCss, mark, page } from '../lib/brand.js';
-import { FULL_CSS, ICONS, ORBS, footer, form, scripts, topbar } from '../lib/parts.js';
+import { COLORS, baseCss, mark, page } from '../lib/brand.js';
+import { EDITORIAL_CSS, faqSection, hero, insetFooter, motionScript, programStrip, statement } from '../lib/editorial.js';
+import { MOCKUPS } from '../lib/mockups.js';
+import { FULL_CSS, ICONS, form, scripts, topbar } from '../lib/parts.js';
 
 const CSS = `
+:root{--pop:#1E7A57;--o1:#3FB68B;--o2:#1B6CA8;--o3:#8FD3BA;--oo:.2;--art-1:#7FD0B1;--art-2:#3FB68B;--giant-1:rgba(63,182,139,.34);--giant-2:rgba(63,182,139,.04);--giant-size:20.6vw}
+.btn--primary{background:var(--green);color:var(--navy)}
+.btn--primary:hover{background:#5BCBA1;color:var(--navy)}
+.nav .btn{color:var(--navy)}
+.nav .btn:hover{color:#fff}
+:focus-visible{outline-color:#1E7A57}
+.topbar .wordmark__sub{color:var(--ink-muted)}
+@media (min-width:821px) and (max-width:1140px){.topbar .wordmark__sub{display:none}.topbar .lockup{margin-right:0}.nav{gap:18px}.nav a{font-size:14px;letter-spacing:.06em;white-space:nowrap}}
+.hero h1{font-size:clamp(58px,9vw,124px)}
+.foot .wordmark__name b{color:var(--green)}
+.form .optin input{accent-color:#1E7A57}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#1E7A57;box-shadow:0 0 0 3px rgba(63,182,139,.25)}
+.contact .field select{background:var(--white);border-color:#CBD5E1}
+.proof .stack span{color:#fff;font:700 13px/1 Rajdhani,Inter,sans-serif}
 @property --glow{syntax:'<color>';inherits:true;initial-value:#1B6CA8}
-.hero{position:relative;padding:96px 0 104px;overflow:hidden;--glow:#1B6CA8;--o1:var(--glow);--o2:#1B6CA8;--o3:#3FB68B;--oo:.34;transition:--glow 1s ease}
-.hero::before{content:"";position:absolute;inset:-80px;z-index:-1;background:
-  radial-gradient(820px 520px at calc(95% - 80px) 80px,rgba(63,182,139,.22),transparent 60%),
-  radial-gradient(760px 460px at -10% 110%,rgba(27,108,168,.3),transparent 60%);}
-.hero::after{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.2px);background-size:22px 22px;mask-image:linear-gradient(180deg,#000,transparent 85%);-webkit-mask-image:linear-gradient(180deg,#000,transparent 85%)}
-.hero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
-@media (max-width:960px){.hero .wrap{grid-template-columns:1fr}}
-.pill{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 10px;border-radius:999px;background:rgba(63,182,139,.12);border:1px solid rgba(63,182,139,.35);font:600 13px/1 Rajdhani,Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--green)}
-.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
-.hero h1{margin-top:22px;font-size:clamp(52px,8vw,92px)}
-.hero h1 .hl{color:var(--green)}
-.hero .sub{font-size:clamp(17px,2vw,20px);margin-top:22px;max-width:560px}
-.ctas{margin-top:34px;display:flex;flex-wrap:wrap;gap:12px}
-.btn--green{background:var(--green);color:var(--navy)}
-.btn--green:hover{background:#5BCBA1;color:var(--navy)}
-.kinds{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px}
-.kinds span{font-size:13.5px;color:#C7D2DE;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03)}
+/* Large tile: the example club with its "Switch club" menu */
+.demo{--glow:#1B6CA8;transition:--glow 1s ease}
+.demo.tile--big::before{background:radial-gradient(460px 340px at 55% 35%,color-mix(in srgb,var(--glow) 60%,transparent),transparent 70%)}
+.demo.tile--big .shot{grid-template-columns:minmax(0,1fr);justify-items:center;padding:36px 0 34px}
+.demo .shot .app{width:min(100%,470px)}
 /* Product preview */
-.app{--rx:2deg;--ry:-6deg;--gx:50%;--gy:0%;--glare:0;position:relative;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 40px 80px -30px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);overflow:hidden;transform:perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry));will-change:transform}
+.app{--rx:2deg;--ry:-6deg;--gx:50%;--gy:0%;--glare:0;position:relative;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 40px 80px -30px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);text-align:left;transform:perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry));will-change:transform}
 /* Mouse-following 3D tilt (script below sets --rx/--ry/--gx/--gy/--glare) */
 .app::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,.55),rgba(255,255,255,0) 55%);mix-blend-mode:soft-light;opacity:var(--glare);transition:opacity .3s ease}
 @media (max-width:960px){.app{transform:none}}
-.app-bar{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E6EBF1;background:#F8FAFC}
+@media (max-width:480px){.app-body{padding:12px}.app-row{gap:8px}.kpi{padding:10px}.kpi small{letter-spacing:.04em}.kpi .up{display:block;line-height:1.3;margin-top:3px}.event{flex-wrap:wrap}.event>div:nth-child(2){flex:1;min-width:0}.code{margin-left:66px;text-align:left}.demo.tile--big{padding:0 16px 24px}}
+.app-bar{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E6EBF1;background:#F8FAFC;border-radius:18px 18px 0 0}
 .app-bar .mark{width:24px;height:24px}
 .app-bar b{font:700 15px/1 Rajdhani,Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 .app-bar .dot{width:10px;height:10px;border-radius:3px;background:var(--glow);flex:none}
@@ -66,58 +72,81 @@ const CSS = `
 .members{border:1px solid #E6EBF1;border-radius:12px;overflow:hidden}
 .member{display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:14px}
 .member+.member{border-top:1px solid #EEF2F6}
-.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 Inter,sans-serif;color:#fff}
+.member .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 Inter,sans-serif;color:#fff}
 .role{margin-left:auto;font-size:12px;color:#4F5F73;background:#F1F4F8;border-radius:999px;padding:3px 10px}
 .ok{color:#1E7A57;font-weight:600;font-size:12.5px}
-/* Sections */
-.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-@media (max-width:820px){.steps{grid-template-columns:1fr}}
-.step{position:relative;padding:28px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.03)}
-.step::before{counter-increment:s;content:"0" counter(s);font:700 44px/1 Rajdhani,Inter,sans-serif;color:var(--green);opacity:.9}
-.step h3{font-size:22px;margin:16px 0 8px}
-.step p{color:#AFBCCB;font-size:15.5px}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
-@media (max-width:900px){.split{grid-template-columns:1fr;gap:32px}}
-.checks{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px}
-.checks li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
-.checks li .icon{width:32px;height:32px;border-radius:8px;flex:none}
-.checks li .icon svg{width:18px;height:18px}
-.checks b{display:block}
-.checks span.t{color:var(--ink-muted);font-size:15px}
-.clubs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.club{display:flex;align-items:center;gap:12px;padding:16px;border-radius:12px;background:#fff;border:1px solid #DFE5EC}
-.club .sq{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:#fff;font:700 15px/1 Rajdhani,Inter,sans-serif;flex:none}
-.club b{display:block;font-size:15px}
-.club small{color:#6B7B8F;font-size:13px}
-.price{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-@media (max-width:820px){.price{grid-template-columns:1fr}}
-.tier{border:1px solid #DFE5EC;border-radius:var(--radius);padding:28px;background:#fff;display:flex;flex-direction:column}
-.tier.feat{border-color:var(--green);box-shadow:0 0 0 3px rgba(63,182,139,.18)}
-.tier .eyebrow{color:#1E7A57}
-.tier h3{font-size:26px;margin:10px 0 8px;color:var(--ink)}
-.tier p{color:var(--ink-muted);font-size:15px}
-.tier .soon{margin-top:20px;padding-top:16px;border-top:1px dashed #DFE5EC;font:600 13px/1.3 Rajdhani,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#4F5F73}
-.signup{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:start}
-@media (max-width:900px){.signup{grid-template-columns:1fr;gap:32px}}
-.signup .perks{margin-top:28px;display:grid;gap:12px;color:#DCE4EC}
-.signup .perks div{display:flex;gap:12px;align-items:center}
-.signup .perks .icon{background:rgba(63,182,139,.14);color:var(--green);width:36px;height:36px}
-.signup .perks .icon svg{width:18px;height:18px}
-.jrotc{margin-top:28px;padding:16px 18px;border-radius:12px;border:1px solid var(--line);font-size:14.5px;color:#AFBCCB}
-.jrotc a{color:#fff}
+/* Pricing teaser */
+.price{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.price .tile{justify-content:flex-start;min-height:0;background:var(--white)}
+.price .tile.feat{background:var(--navy);color:#fff}
+.price .feat p{color:#C7D2DE}
+.price .soon{margin-top:auto;padding-top:28px;font:600 13px/1.3 Rajdhani,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--pop)}
+.price .feat .soon{color:var(--green)}
+@media (max-width:900px){.price{grid-template-columns:1fr}}
 `;
 
-const FEATURES = [
-  ['users', 'Members and roles', 'Every member in one roster. Give officers like president, treasurer and secretary the access their job needs.'],
-  ['calendar', 'Events and calendar', 'Plan meetings and events, and let members add them to their own phone calendar.'],
-  ['check', 'Attendance in seconds', 'Members check in with a short code at the door. Advisors see who came, every time.'],
-  ['clock', 'Service hours', 'Members log hours, advisors approve them, and totals stay ready for graduation and honor cords.'],
-  ['message', 'Announcements', 'Reach the whole club or just the officers, without another group chat.'],
-  ['globe', 'A page for every club', 'A clean public page so new students can find your club and how to join.'],
+const FAN = [
+  ['clubNews', 't-mist', 'Announcements'],
+  ['clubHours', 't-steel', 'Service hours'],
+  ['clubPage', 't-forest', 'A page for every club'],
+  ['club', 't-green', 'Club home'],
+  ['checkin', 't-navy', 'Event check-in'],
+  ['clubCalendar', 't-mist', 'Club calendar'],
+  ['clubOffice', 't-forest', 'Activities office view'],
+  ['clubRoles', 't-steel', 'Officer roles'],
 ];
 
-// Example clubs for the hero preview. "Switch club" swaps between them and the
-// hero glow takes the club's colour. Names are made up.
+const KINDS = [
+  ['school', 'Honor societies'], ['users', 'Student government'], ['globe', 'Service clubs'], ['layers', 'Academic teams'],
+  ['calendar', 'Arts and music'], ['message', 'Debate and speech'], ['link', 'Cultural clubs'],
+];
+
+const STATEMENT = 'Most clubs run on a group chat, a sign-in sheet and one very tired officer. ClubCadre puts it all in one place, so students can lead and advisors always know what is going on.';
+
+const TILES = [
+  ['users', 'Members and roles', 'Every member in one roster. Give each officer the access their job needs.', ['President', 'Treasurer', 'Secretary']],
+  ['check', 'Attendance in seconds', 'Members check in with a short code at the door. Advisors see who came.', ['Check-in codes', 'Attendance rate']],
+  ['clock', 'Service hours', 'Members log hours, advisors approve them, and totals stay ready for graduation.', ['Log', 'Approve', 'Totals']],
+  ['message', 'Announcements', 'Reach the whole club without starting another group chat.', ['Pinned posts', 'Club calendar']],
+];
+
+const WORK = [
+  ['clubOffice', 't-forest', 'Activities office', 'See every club at your school in one view', true],
+  ['clubHours', 't-steel', 'Advisors', 'Approve service hours as they come in'],
+  ['checkin', 't-green', 'Members', 'Check in with a code at the door'],
+  ['clubPage', 't-mist', 'New students', 'Find a club and ask to join', true],
+];
+
+const WHY = [
+  ['shield', 'Student data is never sold', 'No ads and no selling data. Schools stay in charge of their records.'],
+  ['layers', "Each club's data stays put", "Clubs can't see each other's members or records."],
+  ['users', 'Students lead, advisors approve', 'Officers run the day to day. New members and hours wait for an advisor.'],
+  ['link', 'Works with the accounts you have', 'Students sign in with their school Google or Microsoft account.'],
+];
+
+const FAQ = [
+  ['Getting started', [
+    ['When does ClubCadre open?', 'In 2027. Schools on the early-access list hear first.'],
+    ['What is a founding school?', 'One of the first schools to run its clubs on ClubCadre. Founding schools get a free pilot semester and a say in what we build first.'],
+    ['What will it cost?', 'One yearly price, billed once a year. Pricing will be announced in 2027.'],
+    ['Do students need to install anything?', 'No. ClubCadre runs in the browser, on a phone or a computer.'],
+  ]],
+  ['Clubs and members', [
+    ['Which clubs is it for?', 'Any group students run: honor societies, student government, service clubs, academic teams, arts and cultural clubs.'],
+    ['How do students join a club?', 'They sign up with the club’s code, or ask to join, and are in once the club approves them.'],
+    ['Can a student be in more than one club?', 'Yes. One account covers every club they belong to.'],
+    ['What about our JROTC program?', 'JROTC has its own product, <a href="https://cadetcadre.com">CadetCadre</a>, also made by Cadre Systems. It is live now.'],
+  ]],
+  ['Student data', [
+    ['Who can see a member’s information?', 'What people see depends on the role their school and club give them. Each club’s records are kept to that club.'],
+    ['Do you sell data or show ads?', 'No, never.'],
+    ['Who decides which clubs use it?', 'The school does. It controls which clubs run on ClubCadre and who can join each one.'],
+    ['Is ClubCadre part of a national club organization?', 'No. ClubCadre is independent and is not affiliated with or endorsed by any national organization.'],
+  ]],
+];
+
+// Example clubs for the preview card. "Switch club" swaps between them and the
+// glow behind the card takes the club's colour. Names are made up.
 const CLUBS = [
   { name: 'National Honor Society', short: 'NHS', color: '#1B6CA8',
     kpis: [['Members', '84', '+12 this year'], ['Attendance', '91%', 'last 30 days'], ['Service hrs', '1,240', '38 pending']],
@@ -154,15 +183,15 @@ function switcherScript(nonce) {
 (function(){
   var CLUBS=${JSON.stringify(CLUBS).replace(/</g, '\\u003c')};
   ${appBody.toString()}
-  var hero=document.querySelector('.hero'),btn=document.querySelector('.app .sw'),menu=document.getElementById('club-menu');
+  var tile=document.querySelector('.demo'),btn=document.querySelector('.app .sw'),menu=document.getElementById('club-menu');
   var body=document.querySelector('.app-body'),name=document.querySelector('.app .club-name');
-  if(!hero||!btn||!menu||!body)return;
+  if(!tile||!btn||!menu||!body)return;
   var items=[].slice.call(menu.querySelectorAll('button')),cur=0;
   function open(o){menu.hidden=!o;btn.setAttribute('aria-expanded',o);if(o)items[cur].focus()}
   function pick(i){
     open(false);btn.focus();if(i===cur)return;cur=i;var c=CLUBS[i];
     items.forEach(function(b,j){b.setAttribute('aria-checked',j===i)});
-    hero.style.setProperty('--glow',c.color);
+    tile.style.setProperty('--glow',c.color);
     body.classList.add('swap');
     setTimeout(function(){body.innerHTML=appBody(c);name.textContent=c.name;body.classList.remove('swap')},180);
   }
@@ -179,15 +208,15 @@ function switcherScript(nonce) {
 </script>`;
 }
 
-// Hero preview card: tilts in 3D toward the cursor while it moves over the hero.
+// Preview card: tilts in 3D toward the cursor while it moves over its tile.
 // Desktop pointers only (the card is flat under 960px). The tilt follows the
 // user's own hand, so it stays on with Reduce Motion, just gentler and without
 // the glare; only the ambient, self-playing animations stop for that setting.
 function tiltScript(nonce) {
   return `<script nonce="${nonce}">
 (function(){
-  var card=document.querySelector('.hero .app'),hero=document.querySelector('.hero');
-  if(!card||!hero||!window.matchMedia)return;
+  var card=document.querySelector('.demo .app'),tile=document.querySelector('.demo');
+  if(!card||!tile||!window.matchMedia)return;
   var fine=matchMedia('(hover:hover) and (pointer:fine) and (min-width:961px)'),still=matchMedia('(prefers-reduced-motion:reduce)');
   var REST={x:2,y:-6},cur={x:REST.x,y:REST.y,g:0,gx:50,gy:0},tgt={x:REST.x,y:REST.y,g:0,gx:50,gy:0},raf=0;
   function on(){return fine.matches}
@@ -200,107 +229,112 @@ function tiltScript(nonce) {
   }
   function kick(){if(!raf)raf=requestAnimationFrame(step)}
   function clamp(v){return Math.max(-1,Math.min(1,v))}
-  hero.addEventListener('pointermove',function(e){
+  tile.addEventListener('pointermove',function(e){
     if(!on()||e.pointerType==='touch')return;
     var r=card.getBoundingClientRect();
     var nx=clamp((e.clientX-(r.left+r.width/2))/(r.width/2)),ny=clamp((e.clientY-(r.top+r.height/2))/(r.height/2));
     var max=still.matches?6:15;
     tgt.y=nx*max;tgt.x=-ny*max;tgt.g=still.matches?0:1;tgt.gx=50+nx*50;tgt.gy=50+ny*50;kick();
   });
-  hero.addEventListener('pointerleave',function(){tgt.x=REST.x;tgt.y=REST.y;tgt.g=0;kick()});
+  tile.addEventListener('pointerleave',function(){tgt.x=REST.x;tgt.y=REST.y;tgt.g=0;kick()});
 })();
 </script>`;
 }
 
 export function clubCadrePage({ nonce, noindex, turnstileKey, link = (p) => p }) {
   const wordmark = 'Club<b>Cadre</b>';
+  const tags = (list) => `<div class="tags">${list.map((t) => `<span>${t}</span>`).join('')}</div>`;
   const body = `
 <div id="top"></div>
-${topbar({ lower: '#3FB68B', wordmark, sub: 'A Cadre Systems product', links: [['#features', 'Features'], ['#how', 'How it works'], ['#pricing', 'Pricing'], ['https://app.clubcadre.com/club/login', 'Sign in']], cta: { href: '#signup', label: 'Get early access' } })}
+${topbar({ lower: COLORS.green, wordmark, sub: 'A Cadre Systems product', links: [['#features', 'Features'], ['#how', 'How it works'], ['#pricing', 'Pricing'], ['#faq', 'Questions'], ['https://app.clubcadre.com/club/login', 'Sign in']], cta: { href: '#signup', label: 'Get early access' } })}
 <main>
-<section class="hero">${ORBS}<div class="wrap">
-  <div>
-    <span class="pill"><span class="dot" aria-hidden="true"></span>Coming 2027</span>
-    <h1>Run your <span class="hl">club</span>.</h1>
-    <p class="sub">ClubCadre brings members, events, attendance and service hours for every club, team and honor society at your school into one place.</p>
-    <div class="ctas">
-      <a class="btn btn--green" href="#signup">Get early access <span class="arrow" aria-hidden="true">→</span></a>
-      <a class="btn btn--ghost" href="#features">See features</a>
-    </div>
-    <div class="kinds" aria-label="Built for">
-      <span>Honor societies</span><span>Student government</span><span>Service clubs</span><span>Academic teams</span><span>Arts and music</span><span>Cultural clubs</span>
-    </div>
-  </div>
-  <div class="app" role="group" aria-label="Example club dashboard">
-    <div class="app-bar">${mark('#3FB68B', 24)}<span class="dot" aria-hidden="true"></span><b class="club-name">${CLUBS[0].name}</b>
-      <div class="sw-wrap"><button type="button" class="sw" aria-haspopup="true" aria-expanded="false" aria-controls="club-menu">Switch club ▾</button>
-        <ul class="sw-menu" id="club-menu" role="menu" aria-label="Clubs" hidden>
-          ${CLUBS.map((c, i) => `<li role="none"><button type="button" role="menuitemradio" aria-checked="${i === 0}" data-club="${i}"><span class="sq" style="background:${c.color}" aria-hidden="true">${c.short}</span>${c.name}</button></li>`).join('\n          ')}
-        </ul></div></div>
-    <div class="app-body" aria-live="polite">${appBody(CLUBS[0])}</div>
-  </div>
-</div></section>
+${hero({
+    proof: '<span class="stack" aria-hidden="true"><span style="background:#1B6CA8">HS</span><span style="background:#7C5CC4">RB</span><span style="background:#C4523B">DR</span></span><span><b>Coming 2027</b>Early access is open to founding schools</span>',
+    title: 'Run your <span class="hl">club</span>',
+    sub: 'ClubCadre brings members, events, attendance and service hours for every club, team and honor society at your school into one place.',
+    ctas: '<a class="btn btn--primary" href="#signup">Get early access</a><a class="btn btn--line" href="#features">See features</a>',
+    cards: FAN,
+  })}
 
-<section id="features" class="light"><div class="wrap">
-  <div class="section-head"><p class="eyebrow">Features</p><h2 class="h2">Everything a club runs on.</h2>
+${programStrip('For every club at your school', KINDS)}
+
+${statement({ id: 'about', text: STATEMENT, lower: COLORS.green, name: 'ClubCadre', note: 'Made by Cadre Systems, a company started by students' })}
+
+<section id="features" class="band"><div class="wrap">
+  <div class="head-c"><h2 class="h2">Everything a club runs on</h2>
   <p class="sub">Built for student leaders and the advisors who support them, from the first meeting of the year to the last.</p></div>
-  <div class="grid grid-3">
-    ${FEATURES.map(([ic, t, d]) => `<div class="card"><span class="icon">${ICONS[ic]}</span><h3>${t}</h3><p>${d}</p></div>`).join('\n    ')}
+  <div class="bento">
+    <article class="tile tile--big demo">
+      <div class="shot"><div class="app" role="group" aria-label="Example club dashboard">
+        <div class="app-bar">${mark(COLORS.green, 24)}<b class="club-name">${CLUBS[0].name}</b>
+          <div class="sw-wrap"><button type="button" class="sw" aria-haspopup="true" aria-expanded="false" aria-controls="club-menu">Switch club ▾</button>
+            <ul class="sw-menu" id="club-menu" role="menu" aria-label="Clubs" hidden>
+              ${CLUBS.map((c, i) => `<li role="none"><button type="button" role="menuitemradio" aria-checked="${i === 0}" data-club="${i}"><span class="sq" style="background:${c.color}" aria-hidden="true">${c.short}</span>${c.name}</button></li>`).join('\n              ')}
+            </ul></div></div>
+        <div class="app-body" aria-live="polite">${appBody(CLUBS[0])}</div>
+      </div></div>
+      <h3>One home for each club</h3>
+      <p>Try it: switch between five example clubs and see how each one looks.</p>
+    </article>
+    ${TILES.map(([ic, t, d, list]) => `<article class="tile"><h3>${ICONS[ic]}${t}</h3><p>${d}</p>${tags(list)}</article>`).join('\n    ')}
   </div>
 </div></section>
 
-<section id="how"><div class="wrap">
-  <div class="section-head"><p class="eyebrow">How it works</p><h2 class="h2">Up and running in an afternoon.</h2></div>
-  <div class="steps">
-    <div class="step"><h3>Your school signs up</h3><p>The activities office sets up ClubCadre once for the whole school.</p></div>
-    <div class="step"><h3>Advisors add their clubs</h3><p>Each advisor sets up their club, its officer roles and a join code.</p></div>
-    <div class="step"><h3>Students join with a code</h3><p>Members sign up with the club's code and are in after the advisor approves.</p></div>
+<section id="work"><div class="wrap">
+  <div class="head-s"><h2 class="h2">What each person gets</h2><p class="sub">Shown with made-up names, clubs and schools.</p></div>
+  <div class="work">
+    ${WORK.map(([m, tone, who, title, wide]) => `<article>
+      <div class="frame ${tone}${wide ? ' frame--wide' : ''}" aria-hidden="true">${MOCKUPS[m]}</div>
+      <div class="cap"><div><p class="meta">${who}</p><h3>${title}</h3></div></div>
+    </article>`).join('\n    ')}
   </div>
 </div></section>
 
-<section class="light"><div class="wrap split">
+<section class="band"><div class="wrap">
+  <div class="head-c"><h2 class="h2">Why schools can trust it</h2>
+  <p class="sub">Clubs belong to students, and their information does too.</p></div>
+  <div class="why">
+    ${WHY.map(([ic, t, d]) => `<div class="tile"><span class="icon">${ICONS[ic]}</span><h3>${t}</h3><p>${d}</p></div>`).join('\n    ')}
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap pilot">
   <div>
-    <p class="eyebrow">For the activities office</p>
-    <h2 class="h2" style="margin-top:14px">Every club at your school, in one view.</h2>
-    <ul class="checks">
-      <li><span class="icon">${ICONS.layers}</span><span><b>One dashboard for all clubs</b><span class="t">See membership, attendance and service hours across every club.</span></span></li>
-      <li><span class="icon">${ICONS.shield}</span><span><b>Each club's data stays with that club</b><span class="t">Clubs can't see each other's members or records. Student data is never sold.</span></span></li>
-      <li><span class="icon">${ICONS.link}</span><span><b>Works with the accounts you have</b><span class="t">Students sign in with their school Google or Microsoft account.</span></span></li>
-    </ul>
+    <h2 class="h2">Up and running in an afternoon</h2>
+    <p class="sub">The school sets up ClubCadre once. After that, each advisor looks after their own club.</p>
+    <div class="ctas"><a class="btn btn--primary" href="#signup">Get early access</a></div>
   </div>
-  <div class="clubs" aria-hidden="true">
-    <div class="club"><span class="sq" style="background:#1B6CA8">NHS</span><span><b>National Honor Society</b><small>84 members</small></span></div>
-    <div class="club"><span class="sq" style="background:#3FB68B">KC</span><span><b>Key Club</b><small>52 members</small></span></div>
-    <div class="club"><span class="sq" style="background:#C9A84C">SG</span><span><b>Student Government</b><small>31 members</small></span></div>
-    <div class="club"><span class="sq" style="background:#7C5CC4">RB</span><span><b>Robotics</b><small>27 members</small></span></div>
-    <div class="club"><span class="sq" style="background:#D8664F">DR</span><span><b>Drama Club</b><small>45 members</small></span></div>
-    <div class="club"><span class="sq" style="background:#0D1B2A">+</span><span><b>Every other club</b><small>No limit</small></span></div>
-  </div>
+  <div class="art"><ol class="steps">
+    <li><i>1</i><span><b>Your school signs up</b>The activities office sets up ClubCadre for the whole school.</span></li>
+    <li><i>2</i><span><b>Advisors add their clubs</b>Each club gets its officer roles and a join code.</span></li>
+    <li><i>3</i><span><b>Students join with a code</b>They are in once an advisor approves.</span></li>
+  </ol></div>
 </div></section>
 
-<section id="pricing" class="light" style="padding-top:0"><div class="wrap">
-  <div class="section-head"><p class="eyebrow">Pricing</p><h2 class="h2">Simple pricing, per school year.</h2>
-  <p class="sub">One yearly price, billed once a year. Pricing will be announced in 2027. Founding schools get a free pilot semester.</p></div>
+<section id="pricing" style="padding-top:0"><div class="wrap">
+  <div class="head-s"><h2 class="h2">Simple pricing, per school year</h2><p class="sub">One yearly price, billed once a year. Founding schools get a free pilot semester.</p></div>
   <div class="price">
-    <div class="tier"><p class="eyebrow">Club</p><h3>One club</h3><p>Everything a single club needs, for its advisor and members.</p><p class="soon">Price coming 2027</p></div>
-    <div class="tier feat"><p class="eyebrow">Campus</p><h3>Every club at your school</h3><p>All your clubs plus the activities office view. Add CadetCadre for JROTC on the same plan.</p><p class="soon">Price coming 2027</p></div>
-    <div class="tier"><p class="eyebrow">District</p><h3>Every school</h3><p>For districts that want ClubCadre at more than one school.</p><p class="soon">Contact us</p></div>
+    <div class="tile"><h3>One club</h3><p>Everything a single club needs, for its advisor and members.</p><p class="soon">Price coming 2027</p></div>
+    <div class="tile feat"><h3>Every club at your school</h3><p>All your clubs plus the activities office view. Add CadetCadre for JROTC on the same plan.</p><p class="soon">Price coming 2027</p></div>
+    <div class="tile"><h3>Every school</h3><p>For districts that want ClubCadre at more than one school.</p><p class="soon">Contact us</p></div>
   </div>
 </div></section>
 
-<section id="signup"><div class="wrap signup">
-  <div>
-    <p class="eyebrow">Early access</p>
-    <h2 class="h2" style="margin-top:14px">Be one of the first schools.</h2>
-    <p class="sub">Tell us about your school and we will let you know when ClubCadre opens, including founding-school pilot spots.</p>
-    <div class="perks">
-      <div><span class="icon">${ICONS.check}</span>Free pilot semester for founding schools</div>
-      <div><span class="icon">${ICONS.message}</span>A say in what we build first</div>
-      <div><span class="icon">${ICONS.shield}</span>No spam. Only ClubCadre news.</div>
-    </div>
-    <p class="jrotc">Running a JROTC program? <a href="https://cadetcadre.com">CadetCadre</a> is live now.</p>
+${faqSection({
+    sub: 'What schools ask before they start. If yours isn’t here, write to us.',
+    cta: '<a class="btn btn--primary" href="#signup">Ask a question</a>',
+    groups: FAQ,
+  })}
+
+<section id="signup"><div class="wrap contact">
+  <div class="art">${mark(COLORS.green, 400)}
+    <a href="https://app.clubcadre.com/club/login"><span class="icon">${ICONS.users}</span><span><b>Already have an account?</b><small>Sign in at app.clubcadre.com</small></span></a>
+    <a href="https://cadetcadre.com"><span class="icon">${ICONS.school}</span><span><b>Running a JROTC program?</b><small>CadetCadre is live now at cadetcadre.com</small></span></a>
   </div>
-  ${form({
+  <div>
+    <h2 class="h2">Be one of the first schools</h2>
+    <p class="sub">Tell us about your school and we will let you know when ClubCadre opens, including founding-school pilot spots.</p>
+    ${form({
     kind: 'clubcadre',
     turnstileKey,
     fields: `<div class="row"><div class="field"><label for="f-name">Name</label><input id="f-name" name="name" autocomplete="name" required maxlength="120"></div>
@@ -314,25 +348,31 @@ ${topbar({ lower: '#3FB68B', wordmark, sub: 'A Cadre Systems product', links: [[
     doneText: 'We will email you when ClubCadre opens for founding schools.',
     note: 'We use your email to reply about early access, and for updates only if you tick the box.',
   })}
+  </div>
 </div></section>
 </main>
-${footer({
-    lower: '#3FB68B', wordmark,
+${insetFooter({
+    lower: COLORS.green, wordmark,
     blurb: 'ClubCadre is a Cadre Systems product for every club, team and honor society at your school. Coming 2027.',
     columns: [
-      ['Product', [['#features', 'Features'], ['#how', 'How it works'], ['#pricing', 'Pricing'], ['#signup', 'Early access']]],
+      ['Product', [['#features', 'Features'], ['#how', 'How it works'], ['#pricing', 'Pricing'], ['#faq', 'Questions']]],
       ['Company', [['https://cadresystems.org', 'Cadre Systems'], ['https://cadetcadre.com', 'CadetCadre for JROTC'], [link('/privacy'), 'Privacy'], [link('/terms'), 'Terms']]],
+      ['Get started', [['#signup', 'Get early access'], ['https://app.clubcadre.com/club/login', 'Sign in']]],
     ],
+    fine: 'Independent. Not affiliated with or endorsed by any national club organization.',
+    giant: 'ClubCadre',
   })}
 ${scripts({ nonce, turnstileKey })}
+${motionScript(nonce)}
 ${tiltScript(nonce)}
 ${switcherScript(nonce)}`;
   return page({
     title: 'ClubCadre · Run your club',
     description: 'ClubCadre brings members, events, attendance and service hours for every club, team and honor society at your school into one place. Coming 2027.',
     canonical: 'https://clubcadre.com/',
+    themeColor: '#FFFFFF',
     nonce, noindex,
-    css: baseCss('#3FB68B', '#1E7A57') + FULL_CSS + CSS,
+    css: baseCss(COLORS.green, COLORS.greenInk) + FULL_CSS + EDITORIAL_CSS + CSS,
     body,
   });
 }

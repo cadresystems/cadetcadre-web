@@ -11,11 +11,12 @@ serves both domains:
 `www.` on either domain redirects to the bare domain. Pages are plain HTML built
 in `pages/*.js`, with the brand kit's colours and fonts (`lib/brand.js`).
 
-cadresystems.org has its own light, editorial layout, all in
-`pages/cadresystems.js` (clubcadre.com keeps the shared dark look). The product
-pictures on it are drawn in HTML in `lib/mockups.js` with made-up names; never
-put real students or schools there. The card fan and program strip stop under
-Reduce Motion; motion the visitor drives (dragging, pointing, scrolling) stays.
+Both full sites share a light, editorial layout in `lib/editorial.js`; each page
+in `pages/` brings its own copy and colours. The product pictures are drawn in
+HTML in `lib/mockups.js` with made-up names; never put real students or schools
+there. ClubCadre copy uses no military words. The card fan and program strip
+stop under Reduce Motion; motion the visitor drives (dragging, pointing,
+scrolling) stays.
 
 ## Preview the full sites
 
