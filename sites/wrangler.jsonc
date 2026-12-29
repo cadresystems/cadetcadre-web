@@ -7,6 +7,8 @@
   "account_id": "2c8846e7292bb1acf358426766aab729",
   "main": "worker.js",
   "compatibility_date": "2026-10-01",
+  // Brand fonts, so pages load nothing from Google Fonts.
+  "assets": { "directory": "./public" },
   // The workers.dev address is the preview: it shows the full sites
   // (?site=clubcadre, ?mode=holding), marked noindex.
   "workers_dev": true,

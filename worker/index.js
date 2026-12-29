@@ -6,12 +6,13 @@
 //   anything else → the static site; unknown paths fall back to index.html
 //
 // The cron trigger in wrangler.jsonc runs the daily activity digest and the
-// certification reminder emails.
+// certification reminder emails, and finishes file deletions of erased accounts.
 
 import * as Sentry from '@sentry/cloudflare';
 import { fail } from './lib/http.js';
 import { sentryOptions } from './lib/sentry.js';
 import { serveFile } from './lib/files.js';
+import { finishPendingErasures } from './lib/erase.js';
 import activityDigest, { runActivityDigest } from './api/activity-digest.js';
 import adminUpdateAccount from './api/admin-update-account.js';
 import calendarIcs from './api/calendar.ics.js';
@@ -105,6 +106,13 @@ export const handler = {
       (err) => {
         console.error('cert reminders failed:', err?.stack || err);
         Sentry.captureException(err, { tags: { cron: 'cert-reminders' } });
+      },
+    ));
+    ctx.waitUntil(finishPendingErasures(env).then(
+      (r) => console.log('pending erasures:', JSON.stringify(r)),
+      (err) => {
+        console.error('pending erasures failed:', err?.stack || err);
+        Sentry.captureException(err, { tags: { cron: 'pending-erasures' } });
       },
     ));
   },

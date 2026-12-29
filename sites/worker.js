@@ -67,8 +67,8 @@ function securityHeaders(h, n, preview) {
   h.set('Content-Security-Policy', [
     "default-src 'none'",
     `script-src 'nonce-${n}' https://challenges.cloudflare.com`,
-    "style-src 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com",
+    "style-src 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data:",
     "connect-src 'self' https://challenges.cloudflare.com",
     'frame-src https://challenges.cloudflare.com',

@@ -626,7 +626,6 @@ const AdminUsers = ({ hideHeader = false }) => {
   const _doDeleteAccount = async (successToast, logAction = 'delete') => {
     setDeleteAccountStatus('working');
     const targetId   = editingRecord.id;
-    const targetName = editingRecord.fullName;
     try {
       if (editingRecord.isManual) {
         // PBHS-era record with no login. Profiles always have a login now,
@@ -636,11 +635,10 @@ const AdminUsers = ({ hideHeader = false }) => {
         showStatus(successToast);
         writeLog({
           type: 'account', action: logAction,
-          description: logAction === 'deny'
-            ? `Denied registration request for ${targetName}`
-            : `Deleted account for ${targetName}`,
+          // No name: the log must not bring back what was just deleted.
+          description: logAction === 'deny' ? 'Denied a registration request' : 'Deleted an account',
           userId: user?.uid || '', userFullName: userData?.fullName || '',
-          userRole: role || '', targetId, targetName,
+          userRole: role || '', targetId,
         });
         return;
       }
@@ -658,11 +656,10 @@ const AdminUsers = ({ hideHeader = false }) => {
       showStatus(successToast);
       writeLog({
         type: 'account', action: logAction,
-        description: logAction === 'deny'
-          ? `Denied registration request for ${targetName}`
-          : `Deleted account for ${targetName}`,
+        // No name: the log must not bring back what was just deleted.
+        description: logAction === 'deny' ? 'Denied a registration request' : 'Deleted an account',
         userId: user?.uid || '', userFullName: userData?.fullName || '',
-        userRole: role || '', targetId, targetName,
+        userRole: role || '', targetId,
       });
     } catch (err) {
       setDeleteAccountStatus(err.message || 'error');

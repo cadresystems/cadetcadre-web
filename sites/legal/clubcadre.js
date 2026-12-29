@@ -133,7 +133,7 @@ This Privacy Policy explains how Cadre Systems ("we," "us") handles personal inf
 
 Cadre Systems' other sites have their own privacy policies: CadetCadre (for JROTC) at [cadetcadre.com/privacy](https://cadetcadre.com/privacy) and the company site at [cadresystems.org/privacy](https://cadresystems.org/privacy).
 
-**ClubCadre is not open yet.** Today, the only personal information we collect on clubcadre.com is what you send through the early-access form (see "The early-access form" below). The rest of this policy describes how we will handle information once schools and clubs use ClubCadre.
+**ClubCadre is in early access.** On clubcadre.com, the only personal information we collect is what you send through the early-access form (see "The early-access form" below). The rest of this policy covers the ClubCadre service at app.clubcadre.com, which only clubs we have given access to can use for now.
 
 ## Our student privacy promises
 
@@ -153,9 +153,9 @@ The form is protected by Cloudflare Turnstile, a security check that helps stop 
 
 To have your form message deleted, email [CONTACT EMAIL].
 
-## 2. Information the Service will collect
+## 2. Information the Service collects
 
-Once ClubCadre is open, we collect only what is reasonably needed to run it.
+We collect only what is reasonably needed to run it.
 
 | Category | Examples | Where it comes from |
 | --- | --- | --- |
@@ -166,7 +166,9 @@ Once ClubCadre is open, we collect only what is reasonably needed to run it.
 | Content | Announcements, messages, photos, uploaded files | Users and the school |
 | School and district details | School name, address, district, staff contacts | The school or district when it requests an account |
 | Technical data | IP address, device and browser type, sign-in times, security logs, push notification tokens | Collected automatically when the Service is used |
-| Cookies and browser storage | Sign-in session storage, your display settings, and security checks (such as Cloudflare Turnstile). These are needed for the Service to work. We do not use advertising or cross-site tracking cookies. | Automatically |
+| Error reports | When something breaks: the error, the page address (without anything after a "?" or "#"), browser and device type, and an account ID number that isn't your name or email. No names, emails, or anything typed into forms. | Automatically |
+| Usage analytics and screen recordings | Only if you choose **Allow analytics** on the cookie notice: pages visited, buttons clicked, and recordings of how pages were used. What you type is never recorded, and inside the portal every word on screen and every photo is hidden from recordings. Linked to an account ID number only, never your name or email. | Only with your consent |
+| Cookies and browser storage | Sign-in session storage, your display settings, your cookie choice, and security checks (such as Cloudflare Turnstile). These are needed for the Service to work. Usage analytics cookies are set only if you allow analytics. We do not use advertising or cross-site tracking cookies. | Automatically, analytics only with consent |
 
 We ask schools not to put sensitive data into the Service that it does not need, such as Social Security numbers, detailed medical records, or immigration status.
 
@@ -190,7 +192,7 @@ We do **not** use student information for targeted advertising, sell or rent it,
 - We do not re-disclose them except as the school directs or the law allows.
 - Parents and eligible students (18 or older) who want to see, correct, or delete records should contact their **school**. We will help the school respond.
 
-**COPPA (children under 13).** The Service is built for high school students and is not directed to children under 13. If a school chooses to enroll a student under 13, the school authorizes collection of that student's information for the school's educational use, in place of the parent, as the Federal Trade Commission's COPPA guidance allows for school-directed services. We use that information only for the school's purposes, never for commercial ones. If we learn we have collected information from a child under 13 without school authorization, we will delete it. Parents may contact the school or us at [CONTACT EMAIL] to review or delete their child's information.
+**COPPA (children under 13).** The Service is built for high school students and is not directed to children under 13. If a school chooses to enroll a student under 13, the school authorizes collection of that student's information for the school's educational use, in place of the parent, as the Federal Trade Commission's COPPA guidance allows for school-directed services. We use that information only for the school's purposes, never for commercial ones. Children under 13 cannot create an account themselves: sign-up asks for a birth date first and stops there if the person is under 13. The date is checked on your device and is not sent to us or saved; we record only that the person said they are 13 or older. If we learn we have collected information from a child under 13 without school authorization, we will delete it. Parents may contact the school or us at [CONTACT EMAIL] to review or delete their child's information.
 
 **Florida student privacy law.** For Florida schools, we follow section 1006.1494, Florida Statutes (Student Online Personal Information Protection). We do not engage in targeted advertising, amass student profiles except for school purposes, or sell, rent, or share student information. We collect only what is reasonably necessary, keep reasonable security, and delete a student's covered information at the end of the program and no later than 90 days after the district tells us the student is no longer enrolled, unless a parent or guardian asks us to keep it.
 
@@ -211,9 +213,16 @@ We use a small number of vendors to host and run the Service. Each may process d
 
 | Provider | What it does | Data it handles |
 | --- | --- | --- |
-| Cloudflare, Inc. | Website hosting, file storage, security and CAPTCHA (Turnstile), DNS | All Service data in transit and stored files |
-| Supabase, Inc. | Database and sign-in; stores early-access form messages | Account, membership, and activity records; form messages |
+| Cloudflare, Inc. | Website hosting and server code (Workers), file storage (R2), bot check on forms (Turnstile), DNS | All Service data in transit, stored files, IP address and browser signals for the bot check |
+| Supabase, Inc. | Database, database backups and sign-in; stores early-access form messages | Account, membership, and activity records; form messages |
 | Resend | Sending service emails | Email addresses and message content |
+| Twilio Inc. | Sending two-step sign-in codes by text message | Mobile phone numbers and the code messages |
+| Functional Software, Inc. (Sentry) | Error reports, so we can fix problems | Error details, page addresses, browser type, account ID number |
+| PostHog, Inc. | Usage analytics and screen recordings on app.clubcadre.com, only after cookie consent | Page views, clicks, masked screen recordings, account ID number |
+| Google LLC | Email inbox where we receive copies of early-access forms. Sign-in, only if you choose "Continue with Google" | What you put in the form; your name and email address from Google |
+| Microsoft Corporation | Sign-in, only if you choose "Continue with Microsoft" | Your name and email address from Microsoft |
+| Apple, Google, Mozilla or Microsoft (whichever makes your browser) | Delivering push notifications, only if you turn them on | A device address made by your browser, and the notification, encrypted |
+| Have I Been Pwned | Checking whether a new password has been in a known data breach | The first 5 characters of a scrambled (hashed) copy of the password. Never the password, and not who you are |
 
 Data is stored in the United States. We will update this list and notify school administrators before adding a provider that handles student data.
 
@@ -229,12 +238,15 @@ We use encryption in transit (HTTPS) and at rest, role-based access controls enf
 - We keep Customer data while the school's account is active.
 - Covered student information is deleted no later than 90 days after the school tells us the student has left, unless a parent asks us to keep it or the school must keep it longer.
 - When a school closes its account or removes a club, it can export that data for [30] days. We then delete it from active systems within [60] days and from backups within [90] days.
+- When an account is deleted, copies can remain in database backups until those are overwritten, within [90] days. We keep a list of deleted account ID numbers, without names or emails, so that if we ever have to restore a backup we can delete those accounts again.
 - Security logs are kept for up to [12] months.
 
 ## 9. Your choices and rights
 
 - **Students and parents:** contact your school or club advisor to view, correct, or delete records. You may also email us at [CONTACT EMAIL], and we will route your request to the school.
 - **Staff and advisors:** you can update your profile in the Service or contact us.
+- **Deleting your account:** email [CONTACT EMAIL] from the address on your account, or ask your club's advisor. Once approved, we delete your login, profile, contact details and content right away, and it cannot be undone. Records that belong to the school stay with the school unless it agrees to delete them too.
+- **Analytics:** on app.clubcadre.com, usage analytics and screen recordings run only if you choose **Allow analytics** on the cookie notice. To change your choice, use **Cookie settings** at the bottom of any page.
 - **Product updates:** unsubscribe from any update email, or email [CONTACT EMAIL].
 - **Early-access requests:** email [CONTACT EMAIL] to have yours deleted.
 - Residents of some states have additional privacy rights. We will honor them as required by law.

@@ -22,7 +22,7 @@ reset role;
 -- What supabase.auth.signUp() does on the server.
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000001', 'cadet@example.com',
-   '{"school_slug":"school-a","signup_code":"GOLDEN-EAGLE","profile":{"full_name":"Doe, Jane","company":"Alpha","rank":"CPV","account_type":"cadet"}}');
+   '{"age_13_plus":true,"school_slug":"school-a","signup_code":"GOLDEN-EAGLE","profile":{"full_name":"Doe, Jane","company":"Alpha","rank":"CPV","account_type":"cadet"}}');
 select t.ok((select count(*) from public.profiles where user_id = '00000000-0000-0000-0000-000000000001'
              and school_id = 'a0000000-0000-0000-0000-000000000000' and role = 'cadet'
              and not approved and full_name = 'DOE, JANE' and company = 'Alpha') = 1,
@@ -31,9 +31,9 @@ select t.ok((select not (raw_user_meta_data ? 'signup_code') from auth.users
              where id = '00000000-0000-0000-0000-000000000001'), 'Access code is not stored on the account');
 
 select t.fails($$insert into auth.users (email, raw_user_meta_data) values ('x@example.com',
-  '{"school_slug":"school-a","signup_code":"wrong"}')$$, 'Sign-up with a wrong code is refused');
+  '{"age_13_plus":true,"school_slug":"school-a","signup_code":"wrong"}')$$, 'Sign-up with a wrong code is refused');
 select t.fails($$insert into auth.users (email, raw_user_meta_data) values ('y@example.com',
-  '{"school_slug":"school-e","signup_code":"PENDING"}')$$, 'Sign-up into a pending school is refused');
+  '{"age_13_plus":true,"school_slug":"school-e","signup_code":"PENDING"}')$$, 'Sign-up into a pending school is refused');
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000002', 'forger@example.com',
@@ -43,7 +43,7 @@ select t.ok((select count(*) from public.profiles where user_id = '00000000-0000
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000003', 'boss@example.com',
-   '{"school_slug":"school-a","signup_code":"GOLDEN-EAGLE","profile":{"full_name":"Boss, Big","role":"senior_army_instructor","approved":true}}');
+   '{"age_13_plus":true,"school_slug":"school-a","signup_code":"GOLDEN-EAGLE","profile":{"full_name":"Boss, Big","role":"senior_army_instructor","approved":true}}');
 select t.ok((select role = 'cadet' and not approved from public.profiles
              where user_id = '00000000-0000-0000-0000-000000000003'),
             'Sign-up cannot choose its own role or approval');

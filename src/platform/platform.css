@@ -644,3 +644,23 @@ p.cc-newschool { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 
 /* ClubCadre: the second word is Club Green instead of brass (src/clubcadre/Brand.jsx). */
 .cc-wordmark--club span { color: #3FB68B; }
+
+/* ── Deletion requests (platform console) ───────────────────────────────── */
+.cc-note {
+  padding: 12px 14px; border-radius: 4px; font-size: 14px; line-height: 20px;
+  background: rgba(30, 122, 70, 0.08); border: 1px solid rgba(30, 122, 70, 0.35); color: #1E7A46;
+}
+.dark .cc-note { color: #5FD38F; border-color: rgba(95, 211, 143, 0.4); background: rgba(95, 211, 143, 0.08); }
+.cc-btn--danger { background: #B3261E; color: #fff; }
+.cc-btn--danger:hover:not(:disabled) { background: #8F1D17; }
+.cc-erase { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); display: grid; gap: 14px; }
+.cc-erase__list { margin: 0; padding-left: 20px; list-style: disc; font-size: 14px; line-height: 22px; color: var(--muted); }
+.cc-erase__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.cc-erase__restore { margin-top: 8px; font-size: 14px; }
+.cc-erase__restore summary { cursor: pointer; padding: 10px 0; color: var(--muted); }
+.cc-erase__restore .cc-body { margin: 0 0 12px; }
+
+/* ── Sign-up age question ───────────────────────────────────────────────── */
+.cc-agegate { display: grid; gap: 20px; margin-top: 20px; }
+.cc-agegate__date { border: 0; margin: 0; padding: 0; min-width: 0; }
+.cc-agegate__row { display: grid; grid-template-columns: 1.4fr 0.8fr 1fr; gap: 12px; }

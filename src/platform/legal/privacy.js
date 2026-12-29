@@ -37,8 +37,8 @@ We collect only what is reasonably needed to run the Service.
 | Content | Announcements, messages, photos, uploaded files | Users and the school |
 | School and district details | School name, address, district, staff contacts | The school or district when it requests an account |
 | Technical data | IP address, device and browser type, sign-in times, security logs, push notification tokens | Collected automatically when the Service is used |
-| Error reports | When something breaks: the error, the page address (without anything after a "?" or "#"), browser and device type, and an anonymous account ID. No names, emails, or anything typed into forms. | Automatically |
-| Usage analytics and screen recordings | Only if you choose **Allow analytics** on the cookie notice: pages visited, buttons clicked, and recordings of how pages were used. What you type is never recorded, and inside the portal every word on screen and every photo is hidden from recordings. Linked to an anonymous account ID only. | Only with your consent |
+| Error reports | When something breaks: the error, the page address (without anything after a "?" or "#"), browser and device type, and an account ID number that isn't your name or email. No names, emails, or anything typed into forms. | Automatically |
+| Usage analytics and screen recordings | Only if you choose **Allow analytics** on the cookie notice: pages visited, buttons clicked, and recordings of how pages were used. What you type is never recorded, and inside the portal every word on screen and every photo is hidden from recordings. Linked to an account ID number only, never your name or email. | Only with your consent |
 | Cookies and browser storage | Sign-in session storage, your display settings, your cookie choice, and security checks (such as Cloudflare Turnstile). These are needed for the Service to work. Usage analytics cookies are set only if you allow analytics. We do not use advertising or cross-site tracking cookies. | Automatically, analytics only with consent |
 
 **When you request your school.** The "Request your school" form on cadetcadre.com saves your answers as you go, one question at a time, even before you press **Send request**. That can include your school's name and location, about how many students are in the program, your name and role, your email and phone number, and any notes, depending on how far you got. We save partial answers so you can pick up where you left off and so we can follow up with you if you don't finish. Your browser also keeps a small code so it can return you to your unfinished request on a later visit. If you would rather we not keep a request you started, email us at [CONTACT EMAIL] and we will delete it.
@@ -67,7 +67,7 @@ We do **not** use student information for targeted advertising, sell or rent it,
 - We do not re-disclose them except as the school directs or the law allows.
 - Parents and eligible students (18 or older) who want to see, correct, or delete records should contact their **school**. We will help the school respond.
 
-**COPPA (children under 13).** The Service is built for high school students and is not directed to children under 13. If a school chooses to enroll a student under 13, the school authorizes collection of that student's information for the school's educational use, in place of the parent, as the Federal Trade Commission's COPPA guidance allows for school-directed services. We use that information only for the school's purposes, never for commercial ones. If we learn we have collected information from a child under 13 without school authorization, we will delete it. Parents may contact the school or us at [CONTACT EMAIL] to review or delete their child's information.
+**COPPA (children under 13).** The Service is built for high school students and is not directed to children under 13. If a school chooses to enroll a student under 13, the school authorizes collection of that student's information for the school's educational use, in place of the parent, as the Federal Trade Commission's COPPA guidance allows for school-directed services. We use that information only for the school's purposes, never for commercial ones. Children under 13 cannot create an account themselves: sign-up asks for a birth date first and stops there if the person is under 13. The date is checked on your device and is not sent to us or saved; we record only that the person said they are 13 or older. If we learn we have collected information from a child under 13 without school authorization, we will delete it. Parents may contact the school or us at [CONTACT EMAIL] to review or delete their child's information.
 
 **Florida student privacy law.** For Florida schools, we follow section 1006.1494, Florida Statutes (Student Online Personal Information Protection). We do not engage in targeted advertising, amass student profiles except for school purposes, or sell, rent, or share student information. We collect only what is reasonably necessary, keep reasonable security, and delete a student's covered information at the end of the program and no later than 90 days after the district tells us the student is no longer enrolled, unless a parent or guardian asks us to keep it.
 
@@ -88,12 +88,18 @@ We use a small number of vendors to host and run the Service. Each may process d
 
 | Provider | What it does | Data it handles |
 | --- | --- | --- |
-| Cloudflare, Inc. | Website hosting, file storage (R2), security and CAPTCHA (Turnstile), DNS | All Service data in transit and stored files |
-| Supabase, Inc. | Database and sign-in | Account, membership, and activity records |
+| Cloudflare, Inc. | Website hosting and server code (Workers), file storage (R2), bot check on forms (Turnstile), DNS. Visit counts (Web Analytics), only after cookie consent | All Service data in transit, stored files, IP address and browser signals for the bot check, pages viewed |
+| Supabase, Inc. | Database, database backups and sign-in | Account, membership, and activity records, form messages |
 | Resend | Sending service emails | Email addresses and message content |
 | Twilio Inc. | Sending two-step sign-in codes by text message | Mobile phone numbers and the code messages |
-| Functional Software, Inc. (Sentry) | Error reports, so we can fix problems | Error details, page addresses, browser type, anonymous account ID |
-| PostHog, Inc. | Usage analytics and screen recordings, only after cookie consent | Page views, clicks, masked screen recordings, anonymous account ID |
+| Functional Software, Inc. (Sentry) | Error reports, so we can fix problems | Error details, page addresses, browser type, account ID number |
+| PostHog, Inc. | Usage analytics and screen recordings, only after cookie consent | Page views, clicks, masked screen recordings, account ID number |
+| Google LLC | Email inbox where we receive copies of contact and school request forms. Sign-in, only if you choose "Continue with Google". A copy of meeting logs in Google Sheets, only for schools that ask for it | What you put in the form; your name and email address from Google; meeting logs |
+| Microsoft Corporation | Sign-in, only if you choose "Continue with Microsoft" | Your name and email address from Microsoft |
+| Apple, Google, Mozilla or Microsoft (whichever makes your browser) | Delivering push notifications, only if you turn them on | A device address made by your browser, and the notification, encrypted |
+| Have I Been Pwned | Checking whether a new password has been in a known data breach | The first 5 characters of a scrambled (hashed) copy of the password. Never the password, and not who you are |
+
+Schools can also place content from other sites on their public pages, such as a YouTube or Vimeo video, a Google calendar, map or document, a Canva design or a Microsoft form. When you open a page with one, that company receives your IP address and browser type, and its own privacy policy applies.
 
 Data is stored in the United States. We will update this list and notify school administrators before adding a provider that handles student data.
 
@@ -108,6 +114,7 @@ We use encryption in transit (HTTPS) and at rest, role-based access controls enf
 - We keep Customer data while the school's account is active.
 - When a school removes a student, the school can delete their records. Covered student information is deleted no later than 90 days after the school tells us the student has left, unless a parent asks us to keep it or the school must keep it longer.
 - When a school closes its account, it can export that data for [30] days. We then delete it from active systems within [60] days and from backups within [90] days.
+- When an account is deleted, copies can remain in database backups until those are overwritten, within [90] days. We don't use them for anything else. We keep a list of deleted account ID numbers, without names or emails, so that if we ever have to restore a backup we can delete those accounts again.
 - Security logs are kept for up to [12] months.
 - Unfinished school requests are kept for up to [12] months so we can follow up, then deleted. You can ask us to delete yours sooner at any time.
 
@@ -115,7 +122,7 @@ We use encryption in transit (HTTPS) and at rest, role-based access controls enf
 
 - **Students and parents:** contact your school or JROTC instructor to view, correct, or delete records. You may also email us at [CONTACT EMAIL], and we will route your request to the school.
 - **Instructors and staff:** you can update your profile in the Service or contact us.
-- **Deleting your account:** anyone signed in can choose **Request account deletion** in My Profile. We or your school then delete your account and the personal information tied to it, except records the school must keep, such as a roster entry with your name removed from your login. You can withdraw the request until it is processed.
+- **Deleting your account:** anyone signed in can choose **Request account deletion** in My Profile. You can withdraw the request until we or your school approve it. Once approved, we delete your login, profile, contact details, photo, uniform sizes, private files, the messages you sent, and your poll and form answers right away, and it cannot be undone. Records that belong to the school, such as your roster entry, attendance, awards and service hours, stay with the school without your login unless the school agrees to delete them too. We email you when it is done.
 - **Product updates:** unsubscribe from any update email, or email [CONTACT EMAIL].
 - **School requests:** if you started a school request, finished or not, you can email [CONTACT EMAIL] to have it deleted.
 - **Notifications:** you can turn off push notifications in your device or account settings.

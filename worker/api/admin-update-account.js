@@ -17,6 +17,7 @@ import { adminClient } from '../lib/supabase.js';
 import { appUrl, json, readJson } from '../lib/http.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { sendEmail } from '../lib/email.js';
+import { erasePerson, replayErasures } from '../lib/erase.js';
 
 // Mirrors src/constants.js ROLE_HIERARCHY and the public.roles table.
 const ROLE_HIERARCHY = {
@@ -95,7 +96,7 @@ export default async function adminUpdateAccount(request, env) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, { Allow: 'POST' });
 
   try {
-    const { user, profile: caller } = await requireUser(request, env, { withPermissions: true });
+    const { user, profile: caller } = await requireUser(request, env, { withPermissions: true, allowNoProfile: true });
     const body = await readJson(request);
     const { type = 'update-email', targetUid, newEmail, suspend } = body || {};
     if (!targetUid) return json({ error: 'targetUid is required' }, 400);
@@ -116,6 +117,9 @@ export default async function adminUpdateAccount(request, env) {
 
     const { data: platformRow } = await admin.from('platform_admins').select('user_id').eq('user_id', user.id).maybeSingle();
     const isPlatformAdmin = !!platformRow;
+    // CadetCadre admins may have no school profile. They can act on other
+    // people's accounts and repeat erasures, nothing on "their own".
+    if (!caller && !(isPlatformAdmin && (!isSelf || type === 'replay-erasures'))) return json({ error: 'User not found' }, 403);
 
     let target = caller;
     if (!isSelf) {
@@ -296,28 +300,37 @@ export default async function adminUpdateAccount(request, env) {
     }
 
     if (type === 'delete-account') {
-      // Keep the cadet's roster history but unlink it, and purge uniform
-      // measurements (the most sensitive personal data). Same as PBHS.
-      try {
-        const { data: rosterRows } = await admin.from('roster').select('id').eq('linked_user_id', targetUid);
-        for (const r of rosterRows || []) {
-          await admin.from('roster').update({ linked_user_id: null }).eq('id', r.id);
-          await admin.from('uniform_sizes').delete().eq('cadet_id', r.id);
-        }
-        // Remove them from every team's leadership list (staff below 80
-        // can't edit teams directly, so this runs here with the secret key).
-        if (target.email && target.school_id) {
-          const { data: teams } = await admin.from('special_teams').select('id, leadership').eq('school_id', target.school_id);
-          for (const team of teams || []) {
-            const list = team.leadership || [];
-            const kept = list.filter((l) => l.email !== target.email && l.uid !== targetUid);
-            if (kept.length !== list.length) await admin.from('special_teams').update({ leadership: kept }).eq('id', team.id);
-          }
-        }
-      } catch (e) { console.warn('delete-account cleanup failed (non-fatal)', e); }
-      const { error } = await admin.auth.admin.deleteUser(targetUid); // profiles row cascades
-      if (error) throw error;
-      return json({ success: true });
+      // The school's own records (roster, attendance, awards...) stay unless
+      // eraseRecords is set. Nobody may wipe the school's records about
+      // themselves; for others the permission check above already passed.
+      const records = body.eraseRecords === true;
+      if (records && isSelf && !isPlatformAdmin) {
+        return json({ error: 'Ask your instructors to delete your school records.' }, 403);
+      }
+      const { data: open } = await admin.from('deletion_requests').select('id')
+        .eq('user_id', targetUid).is('completed_at', null).maybeSingle();
+      const targetEmail = isSelf ? user.email : target.email;
+      const result = await erasePerson(env, { userId: targetUid, records, by: user.id });
+      // Tell the person it's done, if they are the one who asked.
+      let emailed = false;
+      if (open && targetEmail) {
+        try {
+          await mail(targetEmail, 'Your account has been deleted',
+            p('You asked us to delete your CadetCadre account. It is done: your login, profile, contact details, photo and private files are gone.')
+            + p(records ? 'Your school\'s records about you were deleted too.'
+              : 'Your school keeps its own records, such as attendance and awards, without your login. To have those removed, ask your school.')
+            + p('Backup copies are overwritten on their normal schedule. This is the last email you\'ll get about this account.'));
+          emailed = true;
+        } catch (e) { console.error('deletion email failed', e); }
+      }
+      return json({ success: true, nameShared: result.nameShared, filesPending: result.filesPending, emailed });
+    }
+
+    // CadetCadre admins, after restoring a database backup: erase again
+    // everyone who was deleted since that backup.
+    if (type === 'replay-erasures') {
+      if (!isPlatformAdmin) return json({ error: 'Only CadetCadre admins can do this.' }, 403);
+      return json({ success: true, ...(await replayErasures(env, user.id)) });
     }
 
     if (type === 'update-email') {

@@ -242,3 +242,72 @@ describe('file helpers', () => {
     expect((await call('/api/private-file?t=nope')).status).toBe(404);
   });
 });
+
+describe('deleting an account', () => {
+  const JANE = '00000000-0000-0000-0000-0000000000b1';
+  const store = () => env.FILES.store;
+  let rpcs, back;
+  const act = (body, token) => call('/api/admin-update-account', {
+    method: 'POST', body: JSON.stringify(body), headers: { Authorization: `Bearer ${TOKENS[token]}`, 'Content-Type': 'application/json' },
+  });
+  beforeEach(() => {
+    rpcs = []; back = [];
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input, init = {}) => {
+      const url = new URL(typeof input === 'string' ? input : input.url);
+      if (url.pathname === '/rest/v1/rpc/erase_person') {
+        rpcs.push(JSON.parse(init.body));
+        return Response.json({ found: true, schoolId: SCHOOL, rosterIds: ['r1'], nameShared: false,
+          files: [`${SCHOOL}/media/photos/jane%20d.png`, `${OTHER_SCHOOL}/media/x.png`] });
+      }
+      if (url.pathname === '/rest/v1/rpc/erased_still_present') return Response.json(back);
+      if (url.pathname === '/rest/v1/deletion_requests') return Response.json([]);
+      if (url.pathname === '/rest/v1/profiles' && url.searchParams.get('user_id') === `eq.${JANE}`) {
+        return Response.json({ user_id: JANE, school_id: SCHOOL, role: 'cadet', approved: true, email: 'jane@example.com' });
+      }
+      return base(input, init);
+    });
+    env.FILES.list = async ({ prefix }) => ({ objects: [...store().keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false });
+    env.FILES.delete = async (k) => { for (const x of [k].flat()) store().delete(x); };
+    const base_put = env.FILES.put;
+    env.FILES.put = (k, v, o) => base_put(k, typeof v === 'string' ? new TextEncoder().encode(v) : v, o);
+    for (const k of [`${SCHOOL}/media/photos/jane d.png`, `private/${JANE}/cert/a.pdf`, `${SCHOOL}/cadet-documents/${JANE}/b.pdf`,
+      `${OTHER_SCHOOL}/media/x.png`, `private/${USERS['tok-cadet'].id}/cert/c.pdf`]) store().set(k, { bytes: PNG, httpMetadata: { contentType: 'image/png' } });
+  });
+
+  it('erases the data, then only that person\'s files, and notes the ids', async () => {
+    const res = await act({ type: 'delete-account', targetUid: JANE, eraseRecords: true }, 'tok-platform');
+    expect(res.status).toBe(200);
+    expect(rpcs[0]).toMatchObject({ p_user: JANE, p_records: true, p_by: USERS['tok-platform'].id });
+    expect([...store().keys()].sort()).toEqual([`${OTHER_SCHOOL}/media/x.png`, `erasures/${JANE}.json`, `private/${USERS['tok-cadet'].id}/cert/c.pdf`].sort());
+    const note = new TextDecoder().decode(store().get(`erasures/${JANE}.json`).bytes);
+    expect(JSON.parse(note)).toMatchObject({ userId: JANE, records: true, rosterIds: ['r1'], pending: false });
+    expect(note).not.toMatch(/jane/i);
+    expect((await call(`/files/erasures/${JANE}.json`)).status).toBe(404);
+  });
+
+  it('says so when files could not be deleted, and the daily job finishes them', async () => {
+    const del = env.FILES.delete;
+    env.FILES.delete = async () => { throw new Error('R2 down'); };
+    const res = await act({ type: 'delete-account', targetUid: JANE }, 'tok-platform');
+    expect(await res.json()).toMatchObject({ success: true, filesPending: true });
+    env.FILES.delete = del;
+    const { finishPendingErasures } = await import('./lib/erase.js');
+    expect(await finishPendingErasures(env)).toEqual({ finished: 1 });
+    expect(store().has(`private/${JANE}/cert/a.pdf`)).toBe(false);
+  });
+
+  it('cadets cannot delete others, or the school\'s records about themselves', async () => {
+    expect((await act({ type: 'delete-account', targetUid: USERS['tok-cadet'].id, eraseRecords: true }, 'tok-cadet')).status).toBe(403);
+    expect(rpcs).toEqual([]);
+  });
+
+  it('repeats past deletions after a restore, for CadetCadre admins only', async () => {
+    await act({ type: 'delete-account', targetUid: JANE }, 'tok-platform');
+    const replay = (t) => act({ type: 'replay-erasures', targetUid: USERS[t].id }, t);
+    expect((await replay('tok-cadet')).status).toBe(403);
+    expect(await (await replay('tok-platform')).json()).toMatchObject({ checked: 1, erased: 0 });
+    back = [JANE];
+    expect(await (await replay('tok-platform')).json()).toMatchObject({ checked: 1, erased: 1, failed: 0 });
+  });
+});
