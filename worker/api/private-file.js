@@ -20,7 +20,7 @@ import { requireUser } from '../lib/auth.js';
 import { adminClient, must } from '../lib/supabase.js';
 import { fail, json, methodNotAllowed } from '../lib/http.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
-import { sniffMatches } from '../lib/files.js';
+import { isBlockedName, safeContents } from '../lib/files.js';
 
 const MB = 1024 * 1024;
 export const PRIVATE_KINDS = {
@@ -53,20 +53,22 @@ async function uploadPrivate(request, env) {
   const bytes = await request.arrayBuffer();
   if (!bytes.byteLength) return fail(400, 'The file is empty.');
   if (bytes.byteLength > kind.maxBytes) return fail(413, tooLarge(bytes.byteLength, kind.maxBytes));
-  if (!sniffMatches(bytes, type)) return fail(415, 'The file contents do not match its type.');
+  const contents = safeContents(bytes, type);
+  if (!contents) return fail(415, 'The file is damaged or its contents do not match its type.');
 
   let fileName = `${kindName}.${EXT[type]}`;
   try {
     const raw = request.headers.get('X-File-Name');
     if (raw) fileName = decodeURIComponent(raw).replace(/[\r\n"\\/]/g, '').trim().slice(0, 200) || fileName;
   } catch { /* keep the default name */ }
+  if (isBlockedName(fileName)) return fail(415, 'That kind of file can\'t be uploaded.');
 
   const fileKey = `private/${user.id}/${kindName}/${crypto.randomUUID()}.${EXT[type]}`;
-  await env.FILES.put(fileKey, bytes, {
+  await env.FILES.put(fileKey, contents, {
     httpMetadata: { contentType: type },
     customMetadata: { fileName, uploadedBy: user.id },
   });
-  return json({ fileKey, fileName, bytes: bytes.byteLength, contentType: type });
+  return json({ fileKey, fileName, bytes: contents.byteLength, contentType: type });
 }
 
 async function download(request, env) {

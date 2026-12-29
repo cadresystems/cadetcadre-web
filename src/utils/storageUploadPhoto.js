@@ -5,7 +5,7 @@
 //
 // Each upload returns { url, storagePath, fileName, bytes }.
 
-import { validateUpload, validateCadetDocument } from './validateUpload';
+import { validateUpload, validateCadetDocument, redrawPhoto } from './validateUpload';
 import { uploadToR2, deleteFromR2, safeFileName } from './r2Upload';
 
 /**
@@ -25,8 +25,7 @@ export async function uploadFileToPath(file, path, onProgress) {
 function contentTypeFromName(name) {
   const ext = String(name).split('.').pop().toLowerCase();
   return {
-    pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
-    heic: 'image/heic', heif: 'image/heif', ppt: 'application/vnd.ms-powerpoint',
+    pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', ppt: 'application/vnd.ms-powerpoint',
     pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   }[ext] || 'application/octet-stream';
 }
@@ -41,9 +40,22 @@ function contentTypeFromName(name) {
 export async function uploadPhotoToStorage(file, folder, onProgress) {
   const { valid, error, detectedType } = await validateUpload(file, 'image');
   if (!valid) throw new Error(error);
-  const path = `${folder}/${Date.now()}_${safeFileName(file.name)}`;
-  const res = await uploadToR2(file, path, { onProgress, contentType: detectedType || file.type || 'image/jpeg' });
-  return { url: res.url, storagePath: res.storagePath, fileName: file.name, bytes: file.size };
+  // Save it as a fresh image. If this browser can't open the photo, send the
+  // original (the Worker strips its metadata), except HEIC, which most
+  // computers couldn't show to whoever reviews it.
+  let photo = file;
+  let type = detectedType;
+  try {
+    photo = await redrawPhoto(file);
+    type = 'image/jpeg';
+  } catch {
+    if (detectedType === 'image/heic') {
+      throw new Error('This browser can\'t open HEIC photos. Take the photo as JPEG (iPhone: Settings, Camera, Formats, Most Compatible) or upload it from your iPhone.');
+    }
+  }
+  const path = `${folder}/${Date.now()}_${safeFileName(photo.name)}`;
+  const res = await uploadToR2(photo, path, { onProgress, contentType: type });
+  return { url: res.url, storagePath: res.storagePath, fileName: file.name, bytes: res.bytes };
 }
 
 /**

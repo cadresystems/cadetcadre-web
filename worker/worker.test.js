@@ -97,7 +97,9 @@ beforeEach(() => {
   });
 });
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+// A real 1x1 picture: uploads are taken apart and rebuilt.
+const PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}';
 const PDF = new TextEncoder().encode('%PDF-1.7 test');
 const call = (path, init) => worker.fetch(new Request(`https://site.test${path}`, init), env, { waitUntil() {} });
 const put = (path, body, type, token = 'tok-cadet') => call(`/api/upload?path=${encodeURIComponent(path)}`, {
@@ -130,7 +132,7 @@ describe('worker', () => {
     );
     const ok = await forSchool(OTHER_SCHOOL, 'tok-platform');
     expect(ok.status).toBe(200);
-    expect(env.FILES.store.has(`${OTHER_SCHOOL}/media/branding/logo.png`)).toBe(true);
+    expect([...env.FILES.store.keys()][0]).toMatch(new RegExp(`^${OTHER_SCHOOL}/media/branding/${UUID}\\.png$`));
     expect((await forSchool('c0000000-0000-0000-0000-000000000000', 'tok-platform')).status).toBe(404);
     // Anyone else can't pick the school, and an admin without ?school= has no school.
     expect((await forSchool(OTHER_SCHOOL, 'tok-cadet')).status).toBe(403);
@@ -149,8 +151,9 @@ describe('worker', () => {
     const res = await put('form-submissions/evt/sub_1.png', PNG, 'image/png');
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.storagePath).toBe('form-submissions/evt/sub_1.png');
-    expect(env.FILES.store.has(`${SCHOOL}/form-submissions/evt/sub_1.png`)).toBe(true);
+    // The page's folders, the Worker's own random name.
+    expect(body.storagePath).toMatch(new RegExp(`^form-submissions/evt/${UUID}\\.png$`));
+    expect(env.FILES.store.has(`${SCHOOL}/${body.storagePath}`)).toBe(true);
 
     const u = new URL(body.url);
     const got = await call(u.pathname + u.search);
@@ -167,6 +170,43 @@ describe('worker', () => {
     expect((await del('tok-staff-aal1')).status).toBe(403); // not two-step verified yet
     expect((await del('tok-staff')).status).toBe(200);
     expect(env.FILES.store.size).toBe(0);
+  });
+
+  it('never overwrites: the same name twice makes two files', async () => {
+    await put('media/x/a.png', PNG, 'image/png');
+    await put('media/x/a.png', PNG, 'image/png');
+    expect(env.FILES.store.size).toBe(2);
+  });
+
+  it('refuses .php and .jsp, and code dressed up as a picture', async () => {
+    expect((await put('media/x/shell.php', PNG, 'image/png')).status).toBe(415);
+    expect((await put('media/x/shell.jsp', PNG, 'image/png')).status).toBe(415);
+    expect((await put('media/x/shell.php.png', PNG, 'image/png')).status).toBe(415);
+    const named = await call('/api/upload?path=media/x/a.png', { method: 'PUT', body: PNG,
+      headers: { Authorization: `Bearer ${TOKENS['tok-cadet']}`, 'Content-Type': 'image/png', 'X-File-Name': 'shell.php' } });
+    expect(named.status).toBe(415);
+    const php = new TextEncoder().encode('<?php system($_GET["c"]); ?>');
+    expect((await put('media/x/a.png', new Uint8Array([...PNG.slice(0, 8), ...php]), 'image/png')).status).toBe(415);
+    expect(env.FILES.store.size).toBe(0);
+    // Glued on the end of a real picture: the picture is kept, the code isn't.
+    expect((await put('media/x/a.png', new Uint8Array([...PNG, ...php]), 'image/png')).status).toBe(200);
+    expect([...env.FILES.store.values()][0].bytes).toEqual(PNG);
+  });
+
+  it('stops a flood from one address before it reaches the database', async () => {
+    let left = 2;
+    const keys = [];
+    env.API_LIMITER = { limit: async ({ key }) => { keys.push(key); return { success: left-- > 0 }; } };
+    const hit = () => call('/api/push-key', { headers: { 'CF-Connecting-IP': '203.0.113.9' } });
+    expect((await hit()).status).not.toBe(429);
+    expect((await hit()).status).not.toBe(429);
+    const res = await hit();
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBe('60');
+    expect(keys[0]).toBe('203.0.113.9:push-key');
+    // A broken counter never locks people out.
+    env.API_LIMITER = { limit: async () => { throw new Error('down'); } };
+    expect((await hit()).status).not.toBe(429);
   });
 
   it('serves public documents without a signature', async () => {

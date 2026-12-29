@@ -726,7 +726,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
 
       const safeName   = outFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       const path       = `form-submissions/${sub.eventId}/${sub.id}_${Date.now()}_${safeName}`;
-      const { url }    = await uploadFileToPath(outFile, path);
+      const { url, storagePath } = await uploadFileToPath(outFile, path);
 
       // Clean up old file if there was one, then update the submission record.
       if (sub.fileStoragePath) {
@@ -737,7 +737,7 @@ const AdminS1 = ({ hideHeader = false, forceTab = null }) => {
       }
       must(await supabase.from('form_submissions').update({
         file_url:          url,
-        file_storage_path: path,
+        file_storage_path: storagePath, // the Worker picks the final name
       }).eq('id', sub.id));
     } catch (err) {
       console.error('File upload error:', err);
