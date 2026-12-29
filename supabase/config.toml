@@ -71,6 +71,8 @@ enabled = false
 [auth.email]
 enable_signup = true
 enable_confirmations = true
+# A new login email must be confirmed from the old and the new inbox.
+double_confirm_changes = true
 
 # Branded account emails. Built from scripts/build-email-templates.mjs (edit
 # that, then run `node scripts/build-email-templates.mjs`). The hosted project

@@ -26,7 +26,7 @@ export default async function sendPush(request, env) {
 
   const body = await readJson(request);
   const { idToken, title, announcementType, content, company, pdfUrl: rawPdfUrl, pdfFileName,
-    conversationId, senderName, messageText } = body;
+    conversationId, messageText } = body;
   const pushBody = body.body;
 
   const doPush = !!(title && pushBody);
@@ -38,7 +38,7 @@ export default async function sendPush(request, env) {
 
   // ── Message push ──────────────────────────────────────────────────────────
   if (doMessage) {
-    if (!senderName || !messageText) return fail(400, 'Missing required fields');
+    if (!messageText) return fail(400, 'Missing required fields');
     if (profile.level < 1) return fail(403, 'Account not approved');
     const { data: conv } = await adminClient(env)
       .from('conversations').select('*').eq('id', conversationId).eq('school_id', sid).maybeSingle();
@@ -47,10 +47,12 @@ export default async function sendPush(request, env) {
     if (!participants.includes(user.id)) return fail(403, 'Not a participant');
     const recipients = participants.filter((u) => u && u !== user.id);
     if (!recipients.length) return json({ sent: 0 });
+    // The sender's own name, never one from the request.
+    const from = profile.full_name || 'New message';
     const text = String(messageText);
     const preview = text.length > 100 ? `${text.slice(0, 97)}…` : text;
     const r = await pushToSchool(env, { schoolId: sid, userIds: recipients },
-      { title: String(senderName).slice(0, 80), body: preview, tag: `conv-${conversationId}`, url: '/admin/messages' });
+      { title: String(from).slice(0, 80), body: preview, tag: `conv-${conversationId}`, url: '/admin/messages' });
     return json({ sent: r.sent, ...(r.devices === 0 ? { noTokens: true } : {}) });
   }
 

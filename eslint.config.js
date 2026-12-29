@@ -48,6 +48,21 @@ export default defineConfig([
       'react-refresh/only-export-components': 'warn',
     },
   },
+  // Text typed by a person must never become HTML. React escapes everything it
+  // renders; these are the ways around it. See docs/SECURITY.md.
+  {
+    files: ['src/**/*.{js,jsx}'],
+    rules: {
+      'react/no-danger': 'error',
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-restricted-syntax': ['error',
+        { selector: "AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]", message: 'Setting HTML directly can run code from user text. Use JSX or textContent.' },
+        { selector: "CallExpression[callee.property.name='insertAdjacentHTML']", message: 'Setting HTML directly can run code from user text. Use JSX or textContent.' },
+        { selector: "CallExpression[callee.object.name='document'][callee.property.name=/^write/], CallExpression[callee.object.property.name='document'][callee.property.name=/^write/]", message: 'document.write can run code from user text. Escape every value first.' },
+      ],
+    },
+  },
   // worker/ runs on Cloudflare Workers (web-standard globals); its tests run
   // in Node.
   {

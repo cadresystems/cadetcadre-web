@@ -91,6 +91,22 @@ const FOREVER = '876000h'; // ~100 years: Supabase's way to disable a login
 const p = (text) => `<p style="margin:0 0 16px; font-size:14px; line-height:1.6; color:#475569;">${text}</p>`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Actions that hand over or shut off someone's login.
+const TAKEOVER_ACTIONS = new Set(['update-email', 'reset-mfa', 'suspend-account', 'delete-account']);
+
+// Does this account hold access beyond its school role (CadetCadre admin,
+// district or brigade staff, school admin)? Their JROTC role says nothing
+// about that: a CadetCadre admin can be a cadet at their own school. The rank
+// rule alone would let that school's staff take the whole account over.
+export async function hasOutsideAccess(admin, userId) {
+  const found = await Promise.all(['platform_admins', 'network_members', 'district_members', 'school_admins'].map(async (table) => {
+    const { data, error } = await admin.from(table).select('user_id').eq('user_id', userId).limit(1);
+    if (error) throw new Error(error.message);
+    return (data || []).length > 0;
+  }));
+  return found.some(Boolean);
+}
+
 export default async function adminUpdateAccount(request, env) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, { Allow: 'POST' });
 
@@ -131,7 +147,15 @@ export default async function adminUpdateAccount(request, env) {
         const needed = permissionsForAction(type, { roleChange, targetApproved: target.approved });
         const decision = canManageAccount(caller, target.role, target.approved, needed);
         if (!decision.allowed) return json({ error: decision.reason }, 403);
+        if (TAKEOVER_ACTIONS.has(type) && await hasOutsideAccess(admin, targetUid)) {
+          return json({ error: 'This person also has a district, school admin or CadetCadre role, so only a CadetCadre admin can change their login. Contact CadetCadre support.' }, 403);
+        }
       }
+    } else if (type === 'update-email') {
+      // Your own address has to be proven: Supabase emails a link to the old
+      // and the new one (src/pages/MyProfile.jsx). Setting it here would mark
+      // any address as confirmed, including one that belongs to someone else.
+      return json({ error: 'Change your own email from My Profile. We send a link to confirm the new address.' }, 400);
     }
     const schoolId = target?.school_id || caller?.school_id || null;
     const mail = (to, subject, html) => sendEmail(env, { to, subject, html, schoolId });
@@ -150,6 +174,12 @@ export default async function adminUpdateAccount(request, env) {
       }
       const { toEmail, cadetName, item, detail } = body;
       if (!toEmail || !cadetName || !item) return json({ error: 'toEmail, cadetName, and item are required' }, 400);
+      // Only to an account at this school, so this can't mail strangers.
+      const { data: member, error: mErr } = await admin.from('profiles').select('user_id')
+        .eq('school_id', schoolId).eq('approved', true)
+        .ilike('email', String(toEmail).trim().replace(/[\\%_]/g, '\\$&')).limit(1);
+      if (mErr) throw new Error(mErr.message);
+      if (!member?.length) return json({ error: 'That email does not belong to an account at your school.' }, 403);
       await mail(toEmail, 'Uniform Request Fulfilled',
         p(`Your request to issue <strong>${esc(item)}${detail ? ` (${esc(detail)})` : ''}</strong> to <strong>${esc(cadetName)}</strong> has been marked as issued by S-4.`)
         + p(`Questions about this issuance? Contact your battalion's S-4.`));

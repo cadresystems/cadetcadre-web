@@ -4,6 +4,7 @@
 // See docs/ORGANIZATIONS.md. Levels use the same scale as ROLE_HIERARCHY:
 // 70+ leaders run membership and review hours, 80+ edit the organization.
 
+import { csvCell } from '../utils/exportCSV';
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { live } from './db';
@@ -109,11 +110,7 @@ export function useOrgRoles() {
 
 // Turns rows into a CSV file download.
 export function downloadCsv(filename, header, rows) {
-  const esc = (v) => {
-    const s = v === null || v === undefined ? '' : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const text = [header, ...rows].map((r) => r.map(esc).join(',')).join('\n');
+  const text = [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
