@@ -16,6 +16,7 @@ import { uploadPdfSigned } from '../utils/cloudinarySignedUpload';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
 import { useUndoableDelete } from '../contexts/UndoContext';
+import { useToastTimer } from '../hooks/useToastTimer';
 
 // Same unsigned-upload pattern as the other admin uploads -
 // this app hosts all uploaded files on Cloudinary rather than Firebase
@@ -63,6 +64,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
   const [editForm,      setEditForm]      = useState({ title: '', description: '', category: '' });
   const [editSaving,    setEditSaving]    = useState(false);
   const [status, setStatus] = useState(null);
+  const toastTimer = useToastTimer();
 
   useEffect(() => {
     if (!isAuthorized) return;
@@ -98,7 +100,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
 
   const showStatus = (msg) => {
     setStatus(msg);
-    setTimeout(() => setStatus(null), 3500);
+    toastTimer.start(() => setStatus(null), 3500);
   };
 
   const handleDragStart = (e, idx) => {
@@ -352,7 +354,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => setShowModal(false)} />
             <motion.form
               onSubmit={handleSave}
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+              initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
               className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-8 max-w-lg w-full shadow-2xl space-y-5"
             >
               <div className="flex items-center justify-between">
@@ -401,7 +403,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 dark:bg-slate-950/80" onClick={() => setEditDoc(null)} />
             <motion.form
               onSubmit={handleUpdate}
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+              initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
               className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-8 max-w-lg w-full shadow-2xl space-y-5"
             >
               <div className="flex items-center justify-between">
@@ -440,7 +442,7 @@ const AdminDocuments = ({ hideHeader = false }) => {
       {/* STATUS TOAST */}
       <AnimatePresence>
         {status && (
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="fixed bottom-8 right-8 bg-yellow-500 text-slate-950 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200]">
+          <motion.div {...toastTimer.hold} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="fixed bottom-8 right-8 bg-yellow-500 text-slate-950 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200]">
             <CheckCircle2 size={18} /> {status}
           </motion.div>
         )}

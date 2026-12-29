@@ -22,6 +22,7 @@ import { ROLE_HIERARCHY, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import { TYPE_COLORS } from './AdminEvents';
 import { CalendarSkeleton } from '../components/Skeleton';
 import { useOptimistic } from '../hooks/useOptimistic';
+import AsyncButton from '../components/AsyncButton';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1069,9 +1070,7 @@ const AdminLeadershipCalendar = ({ hideHeader = false }) => {
               <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded border ${PRIORITY_STYLES[t.priority || 'medium']}`}>{t.priority || 'med'}</span>
               <span className={`text-[10px] font-bold tabular-nums ${!done && t.dueDate < now ? 'text-red-500' : 'text-slate-400'}`}>{fmtDate(t.dueDate)}</span>
               {isBattalion && (
-                <button onClick={() => deleteTask(t.id)} className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 transition-all">
-                  <Trash2 size={12} />
-                </button>
+                <AsyncButton onClick={() => deleteTask(t.id)} className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 transition-all" icon={<Trash2 size={12} />} />
               )}
             </div>
           </div>

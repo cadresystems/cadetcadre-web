@@ -14,9 +14,11 @@ import Turnstile from '../components/Turnstile';
 import { isStrongPassword, isLeakedPassword, LEAKED_MSG } from '../platform/validate';
 import { PasswordChecklist } from '../platform/FormBits';
 import { useLeakCheck } from '../platform/useTouched';
+import { useShake } from '../hooks/useShake';
 import '../platform/platform.css';
 
 const inputClass = 'w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-sm font-bold text-white focus:border-yellow-500 outline-none transition-all';
+const wrongClass = '!border-red-400';
 const buttonClass = 'w-full py-3.5 rounded-xl font-black uppercase text-sm flex items-center justify-center gap-2 bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50 transition-all';
 
 const SetPassword = () => {
@@ -27,6 +29,10 @@ const SetPassword = () => {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState(null); // null | 'saving' | 'sent' | error string
   const leak = useLeakCheck(password);
+  const [pwRef, shakePw] = useShake();
+  const [confirmRef, shakeConfirm] = useShake();
+  const [wrong, setWrong] = useState(''); // '' | 'password' | 'confirm'
+  const [confirmLeft, setConfirmLeft] = useState(false); // they've left the confirm field
   const captchaRef = useRef(null);
   const expired = new URLSearchParams(window.location.search).has('expired');
 
@@ -38,10 +44,16 @@ const SetPassword = () => {
 
   const save = async (e) => {
     e.preventDefault();
-    if (!isStrongPassword(password)) { setStatus('Your password needs everything on the list.'); return; }
-    if (await isLeakedPassword(password)) { setStatus(LEAKED_MSG); return; }
-    if (password !== confirm) { setStatus('The two passwords don\'t match.'); return; }
-    setStatus('saving');
+    const refuse = (field, message) => {
+      setStatus(message);
+      setWrong(field);
+      (field === 'confirm' ? shakeConfirm : shakePw)();
+    };
+    setWrong('');
+    if (!isStrongPassword(password)) { refuse('password', 'Your password needs everything on the list.'); return; }
+    setStatus('saving'); // also while checking for leaks, so it can't be sent twice
+    if (await isLeakedPassword(password)) { refuse('password', LEAKED_MSG); return; }
+    if (password !== confirm) { refuse('confirm', 'The two passwords don\'t match.'); return; }
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
       setStatus(/aal2|assurance/i.test(error.message)
@@ -90,11 +102,18 @@ const SetPassword = () => {
         {session && (
           <form onSubmit={save} className="space-y-4">
             <p className="text-xs text-slate-400 font-medium">Signed in as <span className="text-white font-bold">{session.user.email}</span>.</p>
-            <SmoothInput type="password" required autoFocus autoComplete="new-password" placeholder="New password"
-              value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
-            <SmoothInput type="password" required autoComplete="new-password" placeholder="Confirm new password"
-              value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} />
-            <PasswordChecklist password={password} confirm={confirm} showMatch={!!confirm} leak={leak} />
+            <div ref={pwRef}>
+              <SmoothInput type="password" required autoFocus autoComplete="new-password" placeholder="New password"
+                aria-label="New password" aria-invalid={wrong === 'password' || undefined}
+                value={password} onChange={(e) => { setPassword(e.target.value); setWrong(''); }} className={`${inputClass} ${wrong === 'password' ? wrongClass : ''}`} />
+            </div>
+            <div ref={confirmRef}>
+              <SmoothInput type="password" required autoComplete="new-password" placeholder="Confirm new password"
+                aria-label="Confirm new password" aria-invalid={wrong === 'confirm' || undefined}
+                onBlur={() => setConfirmLeft(true)}
+                value={confirm} onChange={(e) => { setConfirm(e.target.value); setWrong(''); }} className={`${inputClass} ${wrong === 'confirm' ? wrongClass : ''}`} />
+            </div>
+            <PasswordChecklist password={password} confirm={confirm} showMatch={!!confirm && (confirmLeft || confirm === password)} leak={leak} />
             {status && status !== 'saving' && <p className="text-[10px] font-bold text-red-400">{status}</p>}
             <button type="submit" disabled={status === 'saving'} className={buttonClass}>
               {status === 'saving' ? <><Loader2 className="animate-spin" size={14} /> Saving…</> : <><KeyRound size={14} /> Save Password</>}

@@ -9,6 +9,8 @@ import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL } from '../constants';
 import { motion, AnimatePresence } from 'framer-motion';
 import ScrambleText from '../components/ScrambleText';
 import Typewriter from '../components/Typewriter';
+import { useToastTimer } from '../hooks/useToastTimer';
+import AsyncButton from '../components/AsyncButton';
 
 const TaskManagement = () => {
   const { userData, role } = useAuth();
@@ -59,10 +61,11 @@ const TaskManagement = () => {
   ];
   const [deleteConfirm, setDeleteConfirm] = useState(null); // task id pending deletion
   const [toast, setToast] = useState(null); // { type: 'success'|'error', msg }
+  const toastTimer = useToastTimer();
 
   const showToast = (type, msg) => {
     setToast({ type, msg });
-    setTimeout(() => setToast(null), 4000);
+    toastTimer.start(() => setToast(null), 4000);
   };
 
   // Set a valid initial target once role loads (useAuth is async).
@@ -206,7 +209,7 @@ const TaskManagement = () => {
             <h3 className="text-xl font-display font-bold uppercase mb-3 text-white">Delete Task?</h3>
             <p className="text-slate-400 text-xs mb-8 leading-relaxed">This task will be permanently removed.</p>
             <div className="flex flex-col gap-3">
-              <button onClick={handleDeleteTask} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</button>
+              <AsyncButton onClick={handleDeleteTask} className="w-full bg-red-600 py-4 rounded-md font-black text-white uppercase text-[10px] tracking-widest hover:bg-red-500 transition-all">Confirm Delete</AsyncButton>
               <button onClick={() => setDeleteConfirm(null)} className="w-full py-4 rounded-md font-bold text-slate-400 hover:text-white transition-all uppercase text-[10px] tracking-widest bg-white/5">Cancel</button>
             </div>
           </div>
@@ -216,7 +219,7 @@ const TaskManagement = () => {
       {/* TOAST */}
       <AnimatePresence>
         {toast && (
-          <motion.div
+          <motion.div {...toastTimer.hold}
             initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}
             className={`fixed bottom-8 right-8 px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-3 shadow-2xl z-[200] ${
               toast.type === 'success' ? 'bg-yellow-500 text-slate-950' : 'bg-red-600 text-white'

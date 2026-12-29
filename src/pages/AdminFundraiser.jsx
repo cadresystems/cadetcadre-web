@@ -46,6 +46,8 @@ import DatePicker from '../components/DatePicker';
 import { exportCSV } from '../utils/exportCSV';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton, ListSkeleton, StatCardsSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
+import AsyncButton from '../components/AsyncButton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -269,6 +271,7 @@ const AdminFundraiser = () => {
   const [saving,       setSaving]       = useState(false);
   const [deleteConf,   setDeleteConf]   = useState(null);
   const [toast,        setToast]        = useState(null);
+  const toastTimer = useToastTimer();
   const [dataLoading,  setDataLoading]  = useState(true);
   const [splitCadets,  setSplitCadets]  = useState([]);   // [{cadetId, cadetName, company}]
   const [splitSearchKey, setSplitSearchKey] = useState(0); // remounts CadetSearch after each add
@@ -520,8 +523,8 @@ const AdminFundraiser = () => {
   // ── Helpers ───────────────────────────────────────────────────────────────────
   const showToast = useCallback(msg => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3500);
-  }, []);
+    toastTimer.start(() => setToast(null), 3500);
+  }, [toastTimer]);
 
   // ── Fundraiser roster print ────────────────────────────────────────────────────
   const FUNDRAISER_PRINT_COL_DEFS = [
@@ -2001,7 +2004,7 @@ const AdminFundraiser = () => {
             onClick={e => e.target === e.currentTarget && (setShowModal(false), setForm(EMPTY_FORM), setModalCompany(''), setSplitCadets([]), setSplitSearchKey(k => k + 1))}
           >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl w-full max-w-md shadow-2xl"
             >
               <div className="p-6 border-b border-blue-100 dark:border-white/5 flex items-center justify-between">
@@ -2256,7 +2259,7 @@ const AdminFundraiser = () => {
         {deleteConf && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-500/20 rounded-3xl p-8 max-w-sm w-full text-center">
               <Ban className="mx-auto text-red-500 mb-4" size={32} />
               <h3 className="font-black uppercase text-sm tracking-widest mb-2">Void Entry?</h3>
@@ -2271,10 +2274,9 @@ const AdminFundraiser = () => {
                   className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5">
                   Cancel
                 </button>
-                <button onClick={handleDelete}
-                  className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2">
-                  <Ban size={13} /> Void
-                </button>
+                <AsyncButton onClick={handleDelete}
+                  className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2" icon={<Ban size={13} />}>Void
+                </AsyncButton>
               </div>
             </motion.div>
           </motion.div>
@@ -2284,7 +2286,7 @@ const AdminFundraiser = () => {
       {/* Toast */}
       <AnimatePresence>
         {toast && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
+          <motion.div {...toastTimer.hold} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
             className="fixed bottom-6 right-6 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-black uppercase tracking-widest px-5 py-3 rounded-2xl shadow-xl z-50">
             {toast}
           </motion.div>

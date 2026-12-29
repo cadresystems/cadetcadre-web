@@ -32,6 +32,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import RoleEditor from '../components/RoleEditor';
 import { SchoolInfo, Companies, Clubs, Roles, Features, JoinCode } from '../components/SetupPanels';
 import { ListSkeleton } from '../components/Skeleton';
+import AsyncButton from '../components/AsyncButton';
 
 const small = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-md transition-colors disabled:opacity-50';
 
@@ -318,7 +319,7 @@ function OrgNetworks({ org }) {
         <input className={`${input} w-auto flex-1 min-w-[10rem] max-w-sm`} placeholder="Join code" aria-label="Network join code"
                value={code} onChange={e => { setCode(e.target.value); setPreview(null); }} autoComplete="off" />
         {preview
-          ? <button className={`${small} bg-[#1B6CA8] hover:bg-[#175d91] text-white`} onClick={request}>Ask to join {preview.name}</button>
+          ? <AsyncButton className={`${small} bg-[#1B6CA8] hover:bg-[#175d91] text-white`} onClick={request}>Ask to join {preview.name}</AsyncButton>
           : <button className={`${small} bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-white`} disabled={code.trim().length < 8} onClick={check}>Check code</button>}
       </div>
       {msg && <p className="text-xs text-slate-500">{msg}</p>}
@@ -338,7 +339,7 @@ function OrgNetworks({ org }) {
               <option value="roster">Totals and names</option>
             </select>
           )}
-          <button className={`${small} text-slate-400 hover:text-red-500`} onClick={() => end(l)}>{l.status === 'requested' ? 'Withdraw' : 'Unlink'}</button>
+          <AsyncButton className={`${small} text-slate-400 hover:text-red-500`} onClick={() => end(l)}>{l.status === 'requested' ? 'Withdraw' : 'Unlink'}</AsyncButton>
         </div>
       ))}
       {(links || []).length > 0 && (

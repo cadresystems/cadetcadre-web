@@ -30,6 +30,9 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { AdminPageSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
+import { barFill } from '../lib/barFill';
+import AsyncButton from '../components/AsyncButton';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -76,7 +79,8 @@ const AdminS2 = ({ hideHeader = false }) => {
 
   const [activeTab,   setActiveTab]   = useState('items');
   const [toast,       setToast]       = useState(null);
-  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3500); };
+  const toastTimer = useToastTimer();
+  const showToast = (msg) => { setToast(msg); toastTimer.start(() => setToast(null), 3500); };
 
   if (authLoading) return <AdminPageSkeleton variant="tabs" bare={!!hideHeader} />;
   if (!canManage && !isAssistant) {
@@ -128,7 +132,7 @@ const AdminS2 = ({ hideHeader = false }) => {
 
       <AnimatePresence>
         {toast && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
+          <motion.div {...toastTimer.hold} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
             className="fixed bottom-6 right-6 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-black uppercase tracking-widest px-5 py-3 rounded-2xl shadow-xl z-50">
             {toast}
           </motion.div>
@@ -255,7 +259,7 @@ const ItemsTab = ({ user, userData, showToast }) => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
             onClick={e => e.target === e.currentTarget && closeForm()}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl w-full max-w-md shadow-2xl">
               <div className="p-6 border-b border-blue-100 dark:border-white/5 flex items-center justify-between">
                 <h2 className="font-black uppercase text-sm tracking-widest">{editing ? 'Edit Item' : 'Add Item'}</h2>
@@ -291,14 +295,14 @@ const ItemsTab = ({ user, userData, showToast }) => {
         {deleteConf && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-500/20 rounded-3xl p-8 max-w-sm w-full text-center">
               <Trash2 className="mx-auto text-red-500 mb-4" size={32} />
               <h3 className="font-black uppercase text-sm tracking-widest mb-2">Remove Item?</h3>
               <p className="text-sm text-slate-500 mb-6">Remove <strong>{deleteConf.name}</strong> from the inspection list?</p>
               <div className="flex gap-3">
                 <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">Cancel</button>
-                <button onClick={handleDelete} className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">Remove</button>
+                <AsyncButton onClick={handleDelete} className="flex-1 py-3 rounded-md bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest transition-all">Remove</AsyncButton>
               </div>
             </motion.div>
           </motion.div>
@@ -511,7 +515,7 @@ const ReviewTab = ({ user, userData, showToast, canManage }) => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
             onClick={e => e.target === e.currentTarget && setViewing(null)}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
               <div className="p-6 border-b border-blue-100 dark:border-white/5 flex items-center justify-between">
                 <div>
@@ -561,14 +565,12 @@ const ReviewTab = ({ user, userData, showToast, canManage }) => {
                 {/* Actions */}
                 {canManage && viewing.status === 'submitted' && (
                   <div className="flex gap-3 pt-2">
-                    <button onClick={() => handleApprove(viewing.id)}
-                      className="flex-1 py-3 rounded-xl bg-green-600 hover:bg-green-500 text-white font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2">
-                      <CheckCircle2 size={14} /> Approve
-                    </button>
-                    <button onClick={() => handleReject(viewing.id)}
-                      className="flex-1 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2">
-                      <RotateCcw size={14} /> Return
-                    </button>
+                    <AsyncButton onClick={() => handleApprove(viewing.id)}
+                      className="flex-1 py-3 rounded-xl bg-green-600 hover:bg-green-500 text-white font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2" icon={<CheckCircle2 size={14} />}>Approve
+                    </AsyncButton>
+                    <AsyncButton onClick={() => handleReject(viewing.id)}
+                      className="flex-1 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2" icon={<RotateCcw size={14} />}>Return
+                    </AsyncButton>
                   </div>
                 )}
               </div>
@@ -684,7 +686,7 @@ const MyInspectionsTab = ({ user, showToast }) => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
             onClick={e => e.target === e.currentTarget && setSubmitForm(null)}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
               <div className="p-6 border-b border-blue-100 dark:border-white/5 flex items-center justify-between">
                 <h2 className="font-black uppercase text-sm tracking-widest">Complete Inspection</h2>
@@ -740,7 +742,7 @@ const MyInspectionsTab = ({ user, showToast }) => {
                   </label>
                   {submitForm.uploading && (
                     <div className="mt-2 h-2 bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden">
-                      <div className="h-full bg-yellow-500 transition-all" style={{ width: `${submitForm.progress}%` }} />
+                      <div className="h-full bg-yellow-500 transition-transform" style={barFill(submitForm.progress)} />
                     </div>
                   )}
                 </div>

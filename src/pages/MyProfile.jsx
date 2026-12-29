@@ -19,6 +19,7 @@ import { useThemeContext } from '../contexts/ThemeContext';
 import ScrambleText from '../components/ScrambleText';
 import { useConfirm } from '../contexts/ConfirmContext';
 import AccountDeletionRequest from '../components/AccountDeletionRequest';
+import { useLoadRetry } from '../hooks/useLoadRetry';
 
 const formatCooldown = (seconds) => {
   if (seconds < 60) return `${seconds}s`;
@@ -55,6 +56,7 @@ const MyProfile = () => {
 
 
   // My Records — read-only view of the cadet's own operational records
+  const recordsRetry = useLoadRetry();
   const [myRecords, setMyRecords] = useState(null); // null = loading, {} = loaded
   useEffect(() => {
     if (!user) return;
@@ -69,7 +71,8 @@ const MyProfile = () => {
         // Step 2: fetch all record types concurrently — each failure is isolated so
         // one denied query doesn't blank the entire My Records section.
         // Tables and columns follow docs/SUPABASE_PORTING.md naming.
-        const safe = q => q.then(({ data, error }) => (error ? [] : fromRows(data))).catch(() => []);
+        let failure = null;
+        const safe = q => q.then(({ data, error }) => { if (error) { failure ||= error; return []; } return fromRows(data); }).catch((e) => { failure ||= e; return []; });
         const none = Promise.resolve([]);
         const [sizes, fitness, fundraiser, boardScoresRows, ribbonRows] = await Promise.all([
           rosterDocId ? safe(supabase.from('uniform_sizes').select('*').eq('cadet_id', rosterDocId)) : none,
@@ -80,6 +83,7 @@ const MyProfile = () => {
         ]);
 
         if (cancelled) return;
+        if (failure) recordsRetry.failed(failure, fetchMyRecords); else recordsRetry.ok();
 
         // Uniform sizes — take the most recent/only record
         const sizeRecord = sizes[0] ?? null;
@@ -122,13 +126,13 @@ const MyProfile = () => {
         setMyRecords({ sizeRecord, fitnessByCycle, fundraiserTotal, fundraiserCount, boardScores: sortedBoardScores, boardMap, ribbons });
       } catch (err) {
         console.warn('My Records fetch failed:', err);
-        if (!cancelled) setMyRecords({});
+        if (!cancelled) { setMyRecords({}); recordsRetry.failed(err, fetchMyRecords); }
       }
     }
 
     fetchMyRecords();
     return () => { cancelled = true; };
-  }, [user]);
+  }, [user, recordsRetry]);
 
 
   // MFA / 2FA enrollment state

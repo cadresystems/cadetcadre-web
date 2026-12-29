@@ -15,6 +15,7 @@ import { useDistrict } from './DistrictContext';
 import PlcGroupView, { LeaderSelect } from './PlcGroupView';
 import { nextGroupName } from './districts';
 import { card, btnPrimary, btnGhost, input, label, muted, fmtDate } from './ui';
+import { useLoadRetry } from '../hooks/useLoadRetry';
 
 const page = 'p-4 sm:p-6 lg:p-8 max-w-6xl w-full';
 
@@ -25,8 +26,9 @@ export default function DistrictPlcs() {
   const [instructors, setInstructors] = useState([]);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
+  const retry = useLoadRetry();
 
-  const load = useCallback(async () => {
+  const load = useCallback(async function load() {
     try {
       const [g, i] = await Promise.all([
         supabase.rpc('plc_groups_overview', { p_network: district.id }),
@@ -35,8 +37,9 @@ export default function DistrictPlcs() {
       setGroups(must(g) || []);
       setInstructors(must(i) || []);
       setError('');
-    } catch (e) { setError(e.message); setGroups((x) => x || []); }
-  }, [district.id]);
+      retry.ok();
+    } catch (e) { setError(e.message); setGroups((x) => x || []); retry.failed(e, () => { setError(''); return load(); }); }
+  }, [district.id, retry]);
 
   useEffect(() => { load(); }, [load]);
 

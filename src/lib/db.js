@@ -6,6 +6,7 @@
 import { supabase } from './supabase';
 import { getSite } from './site';
 import { reportError } from './monitoring';
+import { isRefused, loadFailed, loadOk } from './loadFailures';
 
 // ── Row <-> object ──────────────────────────────────────────────────────────
 // Tables use snake_case columns named after the old Firestore fields
@@ -87,18 +88,38 @@ export function must({ data, error }) {
 //     rows => setItems(fromRows(rows)),
 //   ), []);
 
+// A load that fails, or is still going after SLOW_LOAD_MS, is also put on the
+// page's "didn't load, try again" list (src/lib/loadFailures.js), so a page
+// never needs its own retry button. Being refused (no permission) is left to
+// a page that handles errors itself: trying again wouldn't change the answer.
+// With no tables (`live(load, [], ...)`) it loads once and doesn't listen.
+
+const SLOW_LOAD_MS = 20000;
+
 let channelSeq = 0;
 
-export function live(load, tables, onData, onError = (e) => { console.error(e); reportError(e, 'db.live'); }) {
+export function live(load, tables, onData, onError) {
+  const id = ++channelSeq;
+  const handle = onError || ((e) => { console.error(e); reportError(e, 'db.live'); });
   let stopped = false;
   let pending = null;
   const run = async () => {
+    const slow = setTimeout(() => { if (!stopped) loadFailed(id, run); }, SLOW_LOAD_MS);
+    const fail = (e) => {
+      if (stopped) return;
+      if (!(onError && isRefused(e))) loadFailed(id, run);
+      handle(e);
+    };
     try {
       const { data, error } = await load();
       if (stopped) return;
-      if (error) onError(error); else onData(data);
+      if (error) { fail(error); return; }
+      loadOk(id);
+      onData(data);
     } catch (e) {
-      if (!stopped) onError(e);
+      fail(e);
+    } finally {
+      clearTimeout(slow);
     }
   };
   // Coalesce bursts of changes (a batch write) into one reload.
@@ -107,15 +128,17 @@ export function live(load, tables, onData, onError = (e) => { console.error(e); 
     pending = setTimeout(() => { pending = null; run(); }, 150);
   };
   run();
-  const channel = supabase.channel(`live-${++channelSeq}`);
-  for (const table of [].concat(tables)) {
+  const watched = [].concat(tables);
+  const channel = watched.length ? supabase.channel(`live-${id}`) : null;
+  for (const table of watched) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, schedule);
   }
-  channel.subscribe();
+  channel?.subscribe();
   return () => {
     stopped = true;
+    loadOk(id);
     if (pending) clearTimeout(pending);
-    supabase.removeChannel(channel);
+    if (channel) supabase.removeChannel(channel);
   };
 }
 

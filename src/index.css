@@ -66,7 +66,7 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 @keyframes confirmPop {
-  from { opacity: 0; transform: scale(0.95) translateY(6px); }
+  from { opacity: 0; transform: scale(0.97) translateY(6px); }
   to   { opacity: 1; transform: scale(1)    translateY(0); }
 }
 @layer utilities {
@@ -110,7 +110,7 @@
   to   { transform: scaleX(0); }
 }
 @keyframes cc-toast-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -308,3 +308,96 @@ html:not(.dark) :is(input, textarea)[class*="dark:bg-"]::placeholder { color: #5
 .fixed.bottom-8 { bottom: calc(2rem + env(safe-area-inset-bottom, 0px)); }
 .fixed.right-6  { right: calc(1.5rem + env(safe-area-inset-right, 0px)); }
 .fixed.right-8  { right: calc(2rem + env(safe-area-inset-right, 0px)); }
+
+/* ── Interactions ───────────────────────────────────────────────────────────
+   The rules behind these are in docs/UX_GUIDELINES.md ("Motion"). Reduce
+   Motion makes them smaller or shorter instead of removing them: they answer
+   something the person just did. Only motion that plays by itself stops. */
+
+/* Press: every button gives a little under the finger or mouse. This is the
+   `scale` property, not `transform`, so it adds to a button's own transform
+   instead of replacing it. Opt out with data-no-press. */
+@layer base {
+  :where(button, [role="button"], summary) { transition: scale 120ms ease-out; }
+}
+/* Tailwind's transition-* classes and our own button classes name the
+   properties they fade; scale has to be on the list to ease too. */
+:is(button, [role="button"], a).transition-colors {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, scale;
+}
+:is(button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a.cc-btn, a.ss-btn, a[class~="bg-yellow-500"], a[class~="bg-[#1B6CA8]"]:not([aria-current])):not([data-no-press], .inset-0):active { scale: 0.97; }
+/* With a mouse, letting go on the very edge of a shrunken button would miss
+   it and lose the click. This keeps the area it covered before the press. */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled, [data-no-press], .inset-0):active::after { content: ""; position: absolute; inset: -2%; }
+}
+
+/* Wrong password or code (src/hooks/useShake.js). */
+@keyframes cc-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-8px); }
+  35% { transform: translateX(7px); }
+  55% { transform: translateX(-5px); }
+  75% { transform: translateX(3px); }
+}
+@keyframes cc-shake-soft {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-3px); }
+  70% { transform: translateX(3px); }
+}
+[data-shake] { animation: cc-shake 380ms ease-out; }
+
+/* Steps of a wizard (src/components/StepSlide.jsx). */
+@keyframes cc-slide-in {
+  from { opacity: 0; transform: translateX(var(--cc-slide-from)); }
+}
+.cc-slide { --cc-slide-by: 28px; }
+.cc-slide[data-dir] { animation: cc-slide-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cc-slide[data-dir="forward"] { --cc-slide-from: var(--cc-slide-by); }
+.cc-slide[data-dir="back"] { --cc-slide-from: calc(-1 * var(--cc-slide-by)); }
+
+/* Sections that open (src/components/Collapse.jsx): one grid row from 0fr to
+   its natural height. */
+.cc-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease-out; }
+.cc-collapse[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.cc-collapse > div { min-height: 0; overflow: hidden; }
+
+/* <details>: interpolate-size lets CSS animate to `auto`. A browser without
+   it (Safari and Firefox today) opens the section at once, as before. */
+:root { interpolate-size: allow-keywords; }
+@supports (interpolate-size: allow-keywords) {
+  details::details-content {
+    block-size: 0; overflow: clip;
+    transition: block-size 220ms cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 220ms allow-discrete;
+  }
+  details[open]::details-content { block-size: auto; }
+}
+
+/* Theme switch: everything changes in one frame (src/lib/themeSwitch.js). */
+html.no-transitions, html.no-transitions *, html.no-transitions *::before, html.no-transitions *::after { transition: none !important; }
+
+/* Tooltips (src/components/Tooltips.jsx). The first one waits 300ms; after
+   that they are instant (html[data-tips-warm]). .cc-navtip is the label beside
+   an icon in the collapsed sidebar. */
+.cc-tip {
+  position: fixed; z-index: 10000; left: 0; top: 0; max-width: min(280px, calc(100vw - 16px));
+  padding: 5px 9px; border-radius: 6px; border: 1px solid #1F3247; background: #0D1B2A; color: #fff;
+  font-size: 12px; line-height: 16px; font-weight: 600; text-align: center; overflow-wrap: anywhere;
+  pointer-events: none; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+.cc-navtip { transition-delay: 0s; }
+html:not([data-tips-warm]) .group:hover > .cc-navtip { transition-delay: 300ms; }
+html[data-tips-warm] .cc-navtip { transition-duration: 0s; }
+
+/* A load that failed (src/components/LoadRetry.jsx): the placeholders stop
+   pretending something is on its way. */
+html[data-load-failed] .cc-skeleton { animation: none; background-image: none; opacity: 0.55; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"], summary) { transition-duration: 0s; }
+  [data-shake] { animation: cc-shake-soft 260ms ease-out; }
+  .cc-slide { --cc-slide-by: 10px; }
+  .cc-slide[data-dir] { animation-duration: 180ms; }
+  .cc-collapse { transition-duration: 140ms; }
+  details::details-content { transition-duration: 140ms; }
+}

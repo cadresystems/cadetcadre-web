@@ -23,6 +23,7 @@ import { needsTermsAcceptance } from './lib/terms';
 import { FEATURE_OF_PATH, featureOn } from './lib/permissions';
 import SchoolStatusGate, { PortalNotice } from './platform/PortalGate';
 import PageLoader from './platform/Loading';
+import Tooltips from './components/Tooltips';
 
 // --- PAGES ---
 // Lazy-loaded so each route gets its own chunk instead of all ~30 pages
@@ -658,6 +659,7 @@ export default function App() {
     <ThemeProvider>
       <ConfirmProvider>
         <UndoProvider>
+          <Tooltips />
         <Router>
           <div className="bg-slate-50 dark:bg-slate-950 min-h-screen font-sans text-slate-900 dark:text-white">
             <AppContent />

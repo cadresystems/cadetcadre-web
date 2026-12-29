@@ -9,6 +9,8 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, ShieldCheck, MessageSquare, Send } from 'lucide-react';
 import SmoothInput from './SmoothInput';
+import StepSlide from './StepSlide';
+import { useShake } from '../hooks/useShake';
 import {
   normalizePhone, maskPhone, smsErrorMessage, startPhoneEnroll, sendSmsCode, verifySmsCode, RESEND_SECONDS,
 } from '../lib/smsTwoStep';
@@ -21,6 +23,7 @@ const SmsEnroll = ({ defaultPhone = '', onDone, onSkip, skipLabel = 'Skip for no
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(''); // '' | 'send' | 'verify' | 'resend'
   const [error, setError] = useState('');
+  const [codeRef, shakeCode] = useShake();
   const [wait, setWait] = useState(0); // seconds until a new code can be sent
 
   useEffect(() => {
@@ -72,6 +75,7 @@ const SmsEnroll = ({ defaultPhone = '', onDone, onSkip, skipLabel = 'Skip for no
       onDone?.();
     } catch (err) {
       setError(smsErrorMessage(err, { action: 'verify' }));
+      shakeCode();
       setBusy('');
     }
   };
@@ -89,8 +93,9 @@ const SmsEnroll = ({ defaultPhone = '', onDone, onSkip, skipLabel = 'Skip for no
   const errorLine = error && <p className="text-[10px] font-bold text-red-400" role="alert">{error}</p>;
 
   // Step 1: the phone number.
+  let body;
   if (!pending) {
-    return (
+    body = (
       <form onSubmit={send} className="space-y-4">
         <p className="text-xs text-slate-400 font-medium">
           Enter your mobile number. Each time you log in, we'll text you a 6-digit code to type in after your password.
@@ -124,56 +129,60 @@ const SmsEnroll = ({ defaultPhone = '', onDone, onSkip, skipLabel = 'Skip for no
         {skip}
       </form>
     );
+  } else {
+    // Step 2: the code we texted.
+    body = (
+      <form onSubmit={verify} className="space-y-4">
+        <p className="text-xs text-slate-400 font-medium flex items-start gap-2">
+          <MessageSquare size={14} className="shrink-0 mt-0.5 text-yellow-500" aria-hidden />
+          <span>We texted a 6-digit code to {maskPhone(pending.phone)}. Enter it below.</span>
+        </p>
+        <div ref={codeRef}>
+          <SmoothInput
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            placeholder="000000"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            className={`${inputClass} text-2xl font-black text-center tracking-[0.5em]`}
+            autoFocus
+          />
+        </div>
+        {errorLine}
+        <button
+          type="submit"
+          disabled={busy === 'verify' || code.length < 6}
+          className="w-full py-3.5 rounded-xl font-black uppercase text-sm flex items-center justify-center gap-2 bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50 transition-all"
+        >
+          {busy === 'verify'
+            ? <><Loader2 className="animate-spin" size={14} /> Verifying…</>
+            : <><ShieldCheck size={14} /> Turn On Text Message Codes</>}
+        </button>
+        <div className="flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-widest">
+          <button
+            type="button"
+            onClick={() => { setPending(null); setCode(''); setError(''); }}
+            className="text-slate-500 hover:text-slate-300 transition-colors"
+          >
+            Change number
+          </button>
+          <button
+            type="button"
+            onClick={resend}
+            disabled={wait > 0 || busy === 'resend'}
+            className="text-slate-500 hover:text-yellow-500 disabled:hover:text-slate-500 disabled:opacity-60 transition-colors"
+          >
+            {busy === 'resend' ? 'Sending…' : wait > 0 ? `Send a new code (${wait}s)` : 'Send a new code'}
+          </button>
+        </div>
+        {skip}
+      </form>
+    );
   }
 
-  // Step 2: the code we texted.
-  return (
-    <form onSubmit={verify} className="space-y-4">
-      <p className="text-xs text-slate-400 font-medium flex items-start gap-2">
-        <MessageSquare size={14} className="shrink-0 mt-0.5 text-yellow-500" aria-hidden />
-        <span>We texted a 6-digit code to {maskPhone(pending.phone)}. Enter it below.</span>
-      </p>
-      <SmoothInput
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        placeholder="000000"
-        value={code}
-        onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-        className={`${inputClass} text-2xl font-black text-center tracking-[0.5em]`}
-        autoFocus
-      />
-      {errorLine}
-      <button
-        type="submit"
-        disabled={busy === 'verify' || code.length < 6}
-        className="w-full py-3.5 rounded-xl font-black uppercase text-sm flex items-center justify-center gap-2 bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50 transition-all"
-      >
-        {busy === 'verify'
-          ? <><Loader2 className="animate-spin" size={14} /> Verifying…</>
-          : <><ShieldCheck size={14} /> Turn On Text Message Codes</>}
-      </button>
-      <div className="flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-widest">
-        <button
-          type="button"
-          onClick={() => { setPending(null); setCode(''); setError(''); }}
-          className="text-slate-500 hover:text-slate-300 transition-colors"
-        >
-          Change number
-        </button>
-        <button
-          type="button"
-          onClick={resend}
-          disabled={wait > 0 || busy === 'resend'}
-          className="text-slate-500 hover:text-yellow-500 disabled:hover:text-slate-500 disabled:opacity-60 transition-colors"
-        >
-          {busy === 'resend' ? 'Sending…' : wait > 0 ? `Send a new code (${wait}s)` : 'Send a new code'}
-        </button>
-      </div>
-      {skip}
-    </form>
-  );
+  return <StepSlide step={pending ? 1 : 0}>{body}</StepSlide>;
 };
 
 export default SmsEnroll;

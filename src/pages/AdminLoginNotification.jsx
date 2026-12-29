@@ -9,6 +9,7 @@ import { liveSetting, setSetting } from '../lib/db';
 import { BRAND } from '../platform/brand';
 import { Bell, Plus, Trash2, Eye, EyeOff, Send, CheckCircle2, Zap, Wrench, Shield, Info, ChevronUp, ChevronDown, X, PenLine, History } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
+import AsyncButton from '../components/AsyncButton';
 
 const SECTION_STYLES = {
   feat:      { icon: Zap,    text: 'text-yellow-500', bg: 'bg-yellow-500/10', border: 'border-yellow-500/20', dot: 'bg-yellow-500' },
@@ -463,7 +464,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
           )}
         </div>
         {live && (
-          <button
+          <AsyncButton
             onClick={handleToggle}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest transition-all ${
               isEnabled
@@ -472,7 +473,7 @@ const AdminLoginNotification = ({ hideHeader = false }) => {
             }`}
           >
             {isEnabled ? <><EyeOff size={11} /> Hide</> : <><Eye size={11} /> Show</>}
-          </button>
+          </AsyncButton>
         )}
         {live && (
           <button onClick={loadLive} className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors px-2">

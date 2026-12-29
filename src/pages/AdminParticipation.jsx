@@ -12,6 +12,7 @@ import CadetSearch from '../components/CadetSearch';
 import DatePicker from '../components/DatePicker';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
 
 const ic = 'w-full bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 p-3 rounded-xl outline-none focus:border-yellow-500 text-sm font-bold text-slate-900 dark:text-white';
 const lc = 'text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 ml-1 block mb-1';
@@ -76,8 +77,9 @@ const AdminParticipation = ({ hideHeader = false }) => {
   const [deletingEvent, setDeletingEvent] = useState(null);
 
   const [status, setStatus] = useState(null);
+  const toastTimer = useToastTimer();
 
-  const showStatus = (msg) => { setStatus(msg); setTimeout(() => setStatus(null), 3000); };
+  const showStatus = (msg) => { setStatus(msg); toastTimer.start(() => setStatus(null), 3000); };
 
   // Load events
   useEffect(() => {
@@ -331,7 +333,7 @@ const AdminParticipation = ({ hideHeader = false }) => {
       {/* Status toast */}
       <AnimatePresence>
         {status && (
-          <motion.div
+          <motion.div {...toastTimer.hold}
             initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
             className="fixed top-20 right-4 z-50 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold px-4 py-3 rounded-xl shadow-xl"
           >
@@ -610,7 +612,7 @@ const AdminParticipation = ({ hideHeader = false }) => {
             onClick={(e) => { if (e.target === e.currentTarget) setShowEventModal(false); }}
           >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md p-6 border border-slate-200 dark:border-white/10"
             >
               <div className="flex items-center justify-between mb-5">

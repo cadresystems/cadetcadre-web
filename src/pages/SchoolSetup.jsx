@@ -30,6 +30,7 @@ import { DISPLAY, card, primary, ghost, useOrganizations } from '../lib/setupUi'
 import { SchoolInfo, Companies, Clubs, Roles, Features, JoinCode } from '../components/SetupPanels';
 import { Lockup } from '../platform/Brand';
 import { PageSkeleton } from '../components/Skeleton';
+import StepSlide from '../components/StepSlide';
 
 const STEPS = [
   { key: 'info', label: 'School', icon: Building2 },
@@ -145,7 +146,7 @@ export default function SchoolSetup() {
   }[cur.key];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#080F18] text-slate-900 dark:text-white">
+    <div className="min-h-screen overflow-x-clip bg-slate-50 dark:bg-[#080F18] text-slate-900 dark:text-white">
       <header className="sticky top-0 z-20 bg-white/90 dark:bg-[#0D1B2A]/95 backdrop-blur border-b border-slate-200 dark:border-[#1F3247]">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-4">
           <Lockup size={24} wordSize={18} />
@@ -198,6 +199,7 @@ export default function SchoolSetup() {
             </button>
           </div>
         )}
+        <StepSlide step={step}>
         <p className="text-xs font-bold uppercase tracking-wider text-[#C9A84C]">Step {step + 1} of {STEPS.length}</p>
         <h1 className="mt-1 text-[28px] leading-8 font-bold" style={DISPLAY}>{header[0]}</h1>
         <p className="mt-1 mb-6 text-slate-600 dark:text-slate-400 max-w-2xl">{header[1]}</p>
@@ -227,6 +229,7 @@ export default function SchoolSetup() {
             <p className="mt-4 text-sm text-slate-500">You won't need to go through setup again. Change any of this later in <b>Unit Settings</b> in the sidebar.</p>
           </div>
         )}
+        </StepSlide>
       </main>
 
       {/* Action bar, pinned to the bottom of the screen on every step. Each

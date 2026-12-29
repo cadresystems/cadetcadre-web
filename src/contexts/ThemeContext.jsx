@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { withoutTransitions } from '../lib/themeSwitch';
 
 const ThemeContext = createContext({ theme: 'system', isDark: false, toggleTheme: () => {}, setTheme: () => {} });
 
@@ -14,7 +15,7 @@ export const ThemeProvider = ({ children }) => {
 
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches);
-      root.classList.toggle('dark', dark);
+      if (root.classList.contains('dark') !== dark) withoutTransitions(() => root.classList.toggle('dark', dark));
       setIsDark(dark);
     };
 

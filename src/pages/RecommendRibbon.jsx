@@ -8,6 +8,8 @@ import { supabase } from '../lib/supabase';
 import { must, fromRows, getCurrentSchoolId } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { Shield, Award, CheckCircle, Search, User, ChevronDown, Loader2, X, LogIn } from 'lucide-react';
+import { useLoadRetry } from '../hooks/useLoadRetry';
+import LoadRetry from '../components/LoadRetry';
 
 const RELATIONS = [
   { value: 'parent',    label: 'Parent / Guardian' },
@@ -24,13 +26,15 @@ const RecommendRibbon = () => {
   const [ribbonTypes, setRibbonTypes] = useState([]);
   const [roster,      setRoster]      = useState([]);
   const [loadingData, setLoadingData] = useState(true);
+  const retry = useLoadRetry();
 
   useEffect(() => {
     let cancelled = false;
     // This page is public. Ribbon types are readable by anyone for the school
     // whose site this is; the roster only by signed-in members, so visitors
     // type the cadet's name instead.
-    (async () => {
+    const loadLists = async () => {
+     try {
       const sid = await getCurrentSchoolId();
       if (!sid) return;
       const [rt, r] = await Promise.all([
@@ -38,15 +42,23 @@ const RecommendRibbon = () => {
         user ? supabase.from('roster').select('*').eq('school_id', sid) : Promise.resolve({ data: [] }),
       ]);
       if (cancelled) return;
+      const failure = rt.error || r.error;
+      if (failure) retry.failed(failure, loadLists); else retry.ok();
       if (!rt.error) setRibbonTypes(fromRows(rt.data));
       if (!r.error) {
         setRoster(fromRows(r.data)
           .filter(c => !['alumni', 'inactive', 'archived'].includes(c.status))
           .sort((a, b) => (a.fullName || '').localeCompare(b.fullName || '')));
       }
-    })().catch(() => {}).finally(() => { if (!cancelled) setLoadingData(false); });
+     } catch (e) {
+      if (!cancelled) retry.failed(e, loadLists);
+     } finally {
+      if (!cancelled) setLoadingData(false);
+     }
+    };
+    loadLists();
     return () => { cancelled = true; };
-  }, [user]);
+  }, [user, retry]);
 
   // ── Form state ────────────────────────────────────────────────────────────────
   const [search,         setSearch]         = useState('');
@@ -172,6 +184,8 @@ const RecommendRibbon = () => {
           Battalion staff will review all submissions.
         </p>
       </section>
+
+      <div className="max-w-3xl mx-auto mb-8 text-left"><LoadRetry /></div>
 
       {/* ── Main content ── */}
       <section className="pb-24 px-6 md:px-14 max-w-2xl mx-auto">

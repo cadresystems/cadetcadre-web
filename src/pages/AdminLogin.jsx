@@ -18,8 +18,10 @@ import { takeOAuthError, destinationAfterSignIn, OAUTH_PENDING_KEY } from '../li
 import { passkeysAvailable, faceIdLabel, verifyWithFaceId, passkeyErrorMessage } from '../lib/passkeys';
 import { twoStepFactors, sendSmsCode, verifySmsCode, smsErrorMessage, maskPhone, RESEND_SECONDS } from '../lib/smsTwoStep';
 import { reportError } from '../lib/monitoring';
+import { useShake } from '../hooks/useShake';
+import StepSlide from '../components/StepSlide';
 
-const OtpBoxes = ({ value, onChange }) => {
+const OtpBoxes = ({ value, onChange, boxRef, wrong }) => {
   const refs = useRef(Array.from({ length: 6 }, () => ({ current: null })));
   const digits = Array.from({ length: 6 }, (_, i) => value[i] || '');
 
@@ -60,7 +62,7 @@ const OtpBoxes = ({ value, onChange }) => {
   };
 
   return (
-    <div className="flex gap-2 justify-center">
+    <div ref={boxRef} className="flex gap-2 justify-center">
       {digits.map((d, i) => (
         <input
           key={i}
@@ -75,6 +77,7 @@ const OtpBoxes = ({ value, onChange }) => {
           onChange={(e) => handleChange(i, e)}
           onKeyDown={(e) => handleKey(i, e)}
           onPaste={handlePaste}
+          aria-invalid={wrong || undefined}
           className="cc-otp"
         />
       ))}
@@ -147,6 +150,12 @@ const AdminLogin = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser, authLoading, mfaResolver, navigate]);
   const [mfaCode, setMfaCode] = useState('');
+  // What was refused: the password or the code. Marks the field red and
+  // shakes it; typing again clears the red.
+  const [wrong, setWrong] = useState(''); // '' | 'password' | 'code'
+  const [passwordRef, shakePassword] = useShake();
+  const [codeRef, shakeCode] = useShake();
+  const typeCode = (v) => { setMfaCode(v); setWrong(''); };
   // "Remember this device" — if checked after successful MFA, saves a 30-day
   // trust token in localStorage so idle soft-locks skip the full signout.
   const [rememberDevice, setRememberDevice] = useState(false);
@@ -214,6 +223,8 @@ const AdminLogin = () => {
       const code = err?.code || '';
       if (code === 'invalid_credentials') {
         setError("Invalid email or password.");
+        setWrong('password');
+        shakePassword();
       } else if (code === 'email_not_confirmed') {
         setError("Confirm your email first: check your inbox for the link we sent.");
         setUnconfirmed(cleanEmail);
@@ -246,6 +257,8 @@ const AdminLogin = () => {
     } catch (err) {
       reportError(err, 'auth.mfa_totp');
       setError('Incorrect code. Check your authenticator app and try again.');
+      setWrong('code');
+      shakeCode();
       setLoading(false);
     }
   };
@@ -293,11 +306,13 @@ const AdminLogin = () => {
     } catch (err) {
       reportError(err, 'auth.sms_verify');
       setError(smsErrorMessage(err, { hasOther: !!mfaResolver.totp }));
+      setWrong('code');
+      shakeCode();
       setLoading(false);
     }
   };
 
-  const switchMode = (mode) => { setMfaMode(mode); setMfaCode(''); setError(''); };
+  const switchMode = (mode) => { setMfaMode(mode); setMfaCode(''); setError(''); setWrong(''); };
 
   // Second step: confirm with Face ID (a WebAuthn factor).
   const handleFaceId = async () => {
@@ -321,7 +336,7 @@ const AdminLogin = () => {
   const backToStart = async () => {
     sessionStorage.removeItem(OAUTH_PENDING_KEY);
     await supabase.auth.signOut();
-    setMfaResolver(null); setMfaCode(''); setError('');
+    setMfaResolver(null); setMfaCode(''); setError(''); setWrong('');
     setSmsChallenge(null); setSmsWait(0); smsAutoSent.current = false;
   };
 
@@ -348,6 +363,7 @@ const AdminLogin = () => {
           {error && <div className="cc-alert" role="alert">{error}</div>}
           {unconfirmed && <ResendConfirmation email={unconfirmed} style={{ marginBottom: 16 }} />}
 
+          <StepSlide step={mfaResolver ? 1 : 0}>
           {/* ── STEP 1: Email + password ─────────────────────────── */}
           {!mfaResolver && (
             <>
@@ -363,10 +379,11 @@ const AdminLogin = () => {
                 </label>
                 <label className="cc-field">
                   <span>Password</span>
-                  <span className="cc-input">
+                  <span className="cc-input" ref={passwordRef}>
                     <Lock size={17} aria-hidden />
                     <input type="password" autoComplete="current-password" value={password}
-                      onChange={(e) => setPassword(e.target.value)} required />
+                      onChange={(e) => { setPassword(e.target.value); setWrong(''); }}
+                      aria-invalid={wrong === 'password' || undefined} required />
                   </span>
                 </label>
 
@@ -432,7 +449,7 @@ const AdminLogin = () => {
                 </span>
               </p>
 
-              <OtpBoxes value={mfaCode} onChange={setMfaCode} />
+              <OtpBoxes value={mfaCode} onChange={typeCode} boxRef={codeRef} wrong={wrong === 'code'} />
 
               {rememberBox}
 
@@ -465,7 +482,7 @@ const AdminLogin = () => {
                 <Smartphone size={20} aria-hidden /> Enter the 6-digit code from your authenticator app.
               </p>
 
-              <OtpBoxes value={mfaCode} onChange={setMfaCode} />
+              <OtpBoxes value={mfaCode} onChange={typeCode} boxRef={codeRef} wrong={wrong === 'code'} />
 
               {rememberBox}
 
@@ -486,6 +503,7 @@ const AdminLogin = () => {
               <button type="button" className="cc-btn cc-btn--ghost cc-btn--block" onClick={backToStart}>Back</button>
             </form>
           )}
+          </StepSlide>
         </div>
 
         <p className="cc-auth__foot">{club

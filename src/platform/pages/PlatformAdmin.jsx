@@ -10,7 +10,10 @@ import SchoolSetupForm from './SchoolSetupForm';
 import { MessageThread, ReplyBox } from './LeadConversation';
 import SchoolAdminsPanel from './SchoolAdminsPanel';
 import DeletionRequestsPanel, { loadDeletionRequests } from './DeletionRequestsPanel';
+import AsyncButton from '../../components/AsyncButton';
 import '../platform.css';
+import { useLoadRetry } from '../../hooks/useLoadRetry';
+import LoadRetry from '../../components/LoadRetry';
 
 // CadetCadre owner console: review school requests. Only platform admins
 // (public.platform_admins) get in; the Worker and the RPCs check again.
@@ -250,17 +253,19 @@ export default function PlatformAdmin() {
     loadMessages();
   };
 
-  const load = useCallback(async () => {
+  const retry = useLoadRetry();
+  const load = useCallback(async function load() {
     const [{ data, error: err }, { data: ls, error: lErr }] = await Promise.all([
       supabase.from('school_requests')
         .select('*, schools(id, slug, name, branch, city, state, status)')
         .order('created_at', { ascending: false }),
       supabase.from('school_leads').select(LEAD_COLUMNS).order('updated_at', { ascending: false }).limit(500),
     ]);
-    if (err || lErr) setError((err || lErr).message);
+    const failure = err || lErr;
+    if (failure) { setError(failure.message); retry.failed(failure, () => { setError(''); return load(); }); } else retry.ok();
     setRows(data || []);
     setLeads(ls || []);
-  }, []);
+  }, [retry]);
 
   // Everything that creates a login or sends email goes through the Worker.
   // Returns true when it worked (so a form can close), false otherwise.
@@ -361,6 +366,7 @@ export default function PlatformAdmin() {
         </div>
       </header>
       <main className="cc-band">
+        <LoadRetry />
         <div className="cc-wrap cc-narrow" style={{ maxWidth: 880 }}>
           <p className="cc-eyebrow">CadetCadre admin</p>
           <h1 className="cc-h2">Schools, requests, messages, networks and admins</h1>
@@ -413,9 +419,9 @@ export default function PlatformAdmin() {
                       </div>
                       <p className="cc-req__msg">{m.message}</p>
                       <p style={{ marginTop: 14 }}>
-                        <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => markHandled(m)}>
+                        <AsyncButton className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => markHandled(m)}>
                           {m.handled_at ? 'Mark not handled' : 'Mark handled'}
-                        </button>
+                        </AsyncButton>
                       </p>
                     </article>
                   ))}

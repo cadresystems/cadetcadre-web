@@ -9,7 +9,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ClipboardCheck, ChevronRight, ChevronLeft, Plus, Pencil, Trash2, Copy } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { must } from '../lib/db';
+import { live, must } from '../lib/db';
 import { useUndoableDelete } from '../contexts/UndoContext';
 import AdminPageHeader from '../components/AdminPageHeader';
 import AsyncButton from '../components/AsyncButton';
@@ -18,6 +18,7 @@ import { useDistrict } from './DistrictContext';
 import ComplianceChecklist, { ProgressBar } from './ComplianceChecklist';
 import { CHECKED_BY, groupItems, schoolYearOf, schoolYearLabel, percent } from './districts';
 import { card, btnPrimary, btnGhost, btnDanger, input, label, muted, fmtDate } from './ui';
+import { useLoadRetry } from '../hooks/useLoadRetry';
 
 const ERR = 'mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300';
 
@@ -46,11 +47,13 @@ function YearPicker({ year, setYear }) {
 function useItems(networkId, year) {
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
-  const load = useCallback(async () => {
+  const retry = useLoadRetry();
+  const load = useCallback(async function load() {
     try {
       setItems(must(await supabase.from('compliance_items').select('*').eq('network_id', networkId).eq('school_year', year)) || []);
-    } catch (e) { setError(e.message); setItems((i) => i || []); }
-  }, [networkId, year]);
+      retry.ok();
+    } catch (e) { setError(e.message); setItems((i) => i || []); retry.failed(e, () => { setError(''); return load(); }); }
+  }, [networkId, year, retry]);
   useEffect(() => { load(); }, [load]);
   return { items, setItems, load, error, setError };
 }
@@ -216,14 +219,11 @@ function ItemsTab({ district, year }) {
 function ProgressTab({ district, year }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
-  useEffect(() => {
-    let alive = true;
-    supabase.rpc('district_compliance', { p_network: district.id, p_year: year }).then((r) => {
-      if (!alive) return;
-      try { setRows(must(r) || []); } catch (e) { setError(e.message); setRows([]); }
-    });
-    return () => { alive = false; };
-  }, [district.id, year]);
+  useEffect(() => live(
+    () => supabase.rpc('district_compliance', { p_network: district.id, p_year: year }), [],
+    (data) => { setRows(data || []); setError(''); },
+    (e) => { setError(e.message); setRows([]); },
+  ), [district.id, year]);
 
   if (rows === null) return <TableSkeleton rows={5} cols={3} />;
   const total = rows[0]?.items || 0;
@@ -301,13 +301,11 @@ export function DistrictComplianceUnit() {
   const [progress, setProgress] = useState(null);
   const onProgress = useCallback((done, total) => setProgress({ done, total }), []);
 
-  useEffect(() => {
-    let alive = true;
-    supabase.rpc('district_compliance', { p_network: district.id, p_year: year }).then((r) => {
-      if (alive) setSchool((r.data || []).find((s) => s.school_id === schoolId) || { school_name: 'Unit' });
-    });
-    return () => { alive = false; };
-  }, [district.id, year, schoolId]);
+  useEffect(() => live(
+    () => supabase.rpc('district_compliance', { p_network: district.id, p_year: year }), [],
+    (data) => setSchool((data || []).find((s) => s.school_id === schoolId) || { school_name: 'Unit' }),
+    () => setSchool({ school_name: 'Unit' }),
+  ), [district.id, year, schoolId]);
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-4xl w-full">

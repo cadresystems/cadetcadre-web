@@ -22,6 +22,7 @@ import AsyncButton from '../components/AsyncButton';
 import { SkeletonBlock, RowsSkeleton } from '../components/Skeleton';
 import { attendanceSummary } from './districts';
 import { card, btnPrimary, btnGhost, btnDanger, input, label, muted, fmtDate } from './ui';
+import { useLoadRetry } from '../hooks/useLoadRetry';
 
 const STATUS = [
   { key: 'present', label: 'Present', on: 'bg-emerald-600 text-white border-emerald-600' },
@@ -44,11 +45,12 @@ export default function PlcGroupView({ groupId, networkId, canManage = false, on
   const [openMeeting, setOpenMeeting] = useState(null);
   const members = useUndoableDelete('plc_members');
   const meetingDeletes = useUndoableDelete('plc_meetings');
+  const retry = useLoadRetry();
 
-  const load = useCallback(async () => {
+  const load = useCallback(async function load() {
     try {
       const g = must(await supabase.from('plc_groups').select('*').eq('id', groupId).maybeSingle());
-      if (!g) { setError('This PLC no longer exists, or you are not part of it.'); setLoaded(true); return; }
+      if (!g) { setError('This PLC no longer exists, or you are not part of it.'); setLoaded(true); retry.ok(); return; }
       const [p, m] = await Promise.all([
         supabase.rpc('plc_group_people', { p_group: groupId }),
         supabase.from('plc_meetings').select('*').eq('group_id', groupId).order('met_on', { ascending: false }),
@@ -68,12 +70,14 @@ export default function PlcGroupView({ groupId, networkId, canManage = false, on
         setInstructors(must(ins) || []);
         setGroupNames(Object.fromEntries((must(groups) || []).map(x => [x.id, x.name])));
       }
+      retry.ok();
     } catch (e) {
       setError(e.message || String(e));
+      retry.failed(e, () => { setError(''); return load(); });
     } finally {
       setLoaded(true);
     }
-  }, [groupId, canManage, networkId]);
+  }, [groupId, canManage, networkId, retry]);
 
   useEffect(() => { load(); }, [load]);
 

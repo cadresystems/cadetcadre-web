@@ -9,6 +9,10 @@ import '../platform.css';
 import { LEVELS, rankOf } from '../networkLevels';
 import { useUndoableDelete } from '../../contexts/UndoContext';
 import { districtsOf } from '../../district/districts';
+import AsyncButton from '../../components/AsyncButton';
+import { live } from '../../lib/db';
+import { useLoadRetry } from '../../hooks/useLoadRetry';
+import LoadRetry from '../../components/LoadRetry';
 
 // Dashboard for people above the school: JROTC brigades / regions, national
 // organizations (honor society offices) and districts. Works for accounts with
@@ -90,6 +94,7 @@ export default function NetworkDashboard() {
         </div>
       </header>
       <main className="cc-band">
+        <LoadRetry />
         <div className="cc-wrap" style={{ maxWidth: 1080 }}>
           {networks === null && <p className="cc-body">Loading…</p>}
           {error && <div className="cc-alert" role="alert">{error}</div>}
@@ -145,6 +150,7 @@ function Network({ net, onOpen }) {
   const [nets, setNets] = useState([]);
   const [linkNet, setLinkNet] = useState({});
 
+  const retry = useLoadRetry();
   const [tick, setTick] = useState(0);
   const load = () => setTick(t => t + 1);
 
@@ -160,14 +166,16 @@ function Network({ net, onOpen }) {
         supabase.from('network_links').select('id, network_id').eq('status', 'active'),
       ]);
       if (!alive) return;
-      setError(r.error?.message || q.error?.message || '');
+      const failure = r.error || q.error;
+      setError(failure?.message || '');
+      if (failure) retry.failed(failure, load); else retry.ok();
       setRows(r.data || []);
       setRequests(q.data || []);
       setNets(n.data || []);
       setLinkNet(Object.fromEntries((l.data || []).map(x => [x.id, x.network_id])));
     })();
     return () => { alive = false; };
-  }, [net.id, isDistrict, canApprove, tick]);
+  }, [net.id, isDistrict, canApprove, tick, retry]);
 
   const totals = useMemo(() => {
     const list = rows || [];
@@ -280,8 +288,8 @@ function Network({ net, onOpen }) {
                     </p>
                   </div>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button type="button" className="cc-btn cc-btn--primary cc-btn--sm" onClick={() => decide(q.link_id, true)}><Check size={14} /> Approve</button>
-                    <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => decide(q.link_id, false)}><X size={14} /> Decline</button>
+                    <AsyncButton className="cc-btn cc-btn--primary cc-btn--sm" onClick={() => decide(q.link_id, true)} icon={<Check size={14} />}>Approve</AsyncButton>
+                    <AsyncButton className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => decide(q.link_id, false)} icon={<X size={14} />}>Decline</AsyncButton>
                   </div>
                 </div>
               </article>
@@ -428,13 +436,11 @@ function Roster({ linkId, title }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    let alive = true;
-    supabase.rpc('network_roster', { p_link: linkId }).then(({ data, error: err }) => {
-      if (!alive) return;
-      if (err) setError(err.message);
-      setRows(data || []);
-    });
-    return () => { alive = false; };
+    return live(
+      () => supabase.rpc('network_roster', { p_link: linkId }), [],
+      (data) => { setError(''); setRows(data || []); },
+      (e) => { setError(e.message); setRows([]); },
+    );
   }, [linkId]);
   if (error) return <p className="cc-body">{error}</p>;
   if (!rows) return <p className="cc-body">Loading…</p>;
@@ -526,7 +532,7 @@ function NetworkAdmin({ net }) {
             <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="8 to 40 characters, e.g. 6BDE-2027" autoComplete="off" />
           </span>
           <button type="button" className="cc-btn cc-btn--primary cc-btn--sm" disabled={code.trim().length < 8} onClick={() => saveCode(code)}>Save code</button>
-          {hasCode && <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => saveCode('')}>Remove</button>}
+          {hasCode && <AsyncButton className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => saveCode('')}>Remove</AsyncButton>}
         </div>
         {codeMsg && <p className="cc-listitem__meta" style={{ marginTop: 8 }}>{codeMsg}</p>}
       </div>
@@ -575,13 +581,11 @@ function Property({ net }) {
   const [open, setOpen] = useState(null);
 
   useEffect(() => {
-    let alive = true;
-    supabase.rpc('network_property_units', { p_network: net.id }).then(({ data, error: err }) => {
-      if (!alive) return;
-      setError(err?.message || '');
-      setRows(data || []);
-    });
-    return () => { alive = false; };
+    return live(
+      () => supabase.rpc('network_property_units', { p_network: net.id }), [],
+      (data) => { setError(''); setRows(data || []); },
+      (e) => { setError(e.message); setRows([]); },
+    );
   }, [net.id]);
 
   const sum = (k) => (rows || []).reduce((s, r) => s + (r[k] || 0), 0);
@@ -667,13 +671,11 @@ function PropertyDetail({ linkId, title }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    let alive = true;
-    supabase.rpc('network_property_detail', { p_link: linkId }).then(({ data, error: err }) => {
-      if (!alive) return;
-      setError(err?.message || '');
-      setRows(data || []);
-    });
-    return () => { alive = false; };
+    return live(
+      () => supabase.rpc('network_property_detail', { p_link: linkId }), [],
+      (data) => { setError(''); setRows(data || []); },
+      (e) => { setError(e.message); setRows([]); },
+    );
   }, [linkId]);
 
   if (error) return <p className="cc-alert" role="alert">{error}</p>;

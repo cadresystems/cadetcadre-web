@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import AsyncButton from '../../components/AsyncButton';
 
 // Platform console tab: name each school's first school admin (an activities
 // director or assistant principal). School admins run the school's clubs,
@@ -86,7 +87,7 @@ export default function SchoolAdminsPanel() {
                   <strong>{a.full_name || a.email}</strong>
                   <p className="cc-listitem__meta">{[a.title, a.email].filter(Boolean).join(' · ')}</p>
                 </div>
-                <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => remove(a)}>Remove</button>
+                <AsyncButton className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => remove(a)}>Remove</AsyncButton>
               </div>
             ))}
             <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', marginTop: 16 }}>

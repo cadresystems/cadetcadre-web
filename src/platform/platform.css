@@ -311,7 +311,7 @@
 
 /* One-question-at-a-time request form (RequestSchool.jsx). */
 .cc-progress { height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; margin-bottom: 28px; }
-.cc-progress span { display: block; height: 100%; background: var(--action); border-radius: 4px; transition: width .3s ease; }
+.cc-progress span { display: block; height: 100%; background: var(--action); border-radius: 4px; transition: transform .3s ease; }
 .cc-ask { display: grid; gap: 18px; }
 .cc-ask.cc-form { margin-top: 0; }
 .cc-ask__q { display: grid; gap: 8px; }
@@ -489,6 +489,8 @@ p.cc-newschool { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 .cc .cc-input:has([aria-invalid="true"]) { border-color: #B3261E; }
 .dark .cc .cc-input:has([aria-invalid="true"]), .cc.dark .cc-input:has([aria-invalid="true"]) { border-color: #FF8A80; }
 .cc .cc-input:has([aria-invalid="true"]):focus-within { box-shadow: 0 0 0 1px #B3261E; }
+.cc .cc-otp[aria-invalid="true"] { border-color: #B3261E; }
+.dark .cc .cc-otp[aria-invalid="true"], .cc.dark .cc-otp[aria-invalid="true"] { border-color: #FF8A80; }
 .cc-pwrules { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; line-height: 18px; }
 .cc-pwrules li { display: flex; align-items: center; gap: 6px; color: var(--muted, #94a3b8); transition: color .15s; }
 .cc-pwrules li svg { flex: none; color: #B3261E; }
@@ -544,7 +546,7 @@ p.cc-newschool { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 .cc-nav { background: rgba(13, 27, 42, 0.97); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); }
 .cc-nav__row { height: 72px; }
 
-.cc-btn { height: 46px; padding: 0 22px; border-radius: 10px; letter-spacing: 0.12em; transition: background .15s, border-color .15s, color .15s, transform .15s; }
+.cc-btn { height: 46px; padding: 0 22px; border-radius: 10px; letter-spacing: 0.12em; transition: background .15s, border-color .15s, color .15s, transform .15s, scale .12s; }
 .cc-btn:hover { transform: translateY(-1px); }
 .cc-btn--sm { height: 38px; padding: 0 16px; border-radius: 9px; }
 .cc-btn:disabled:hover { transform: none; }

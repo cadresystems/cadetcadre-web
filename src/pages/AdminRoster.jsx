@@ -47,6 +47,9 @@ import { exportCSV } from '../utils/exportCSV';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton, ListSkeleton } from '../components/Skeleton';
 import { useUndoableDelete } from '../contexts/UndoContext';
+import { useToastTimer } from '../hooks/useToastTimer';
+import Collapse from '../components/Collapse';
+import AsyncButton from '../components/AsyncButton';
 
 // Maps a secondary-position label to the team keyword used in /admin/teams?team=
 function teamKeyFromPosition(pos) {
@@ -207,6 +210,7 @@ const AdminRoster = ({ hideHeader = false }) => {
   const [backfilling,        setBackfilling]        = useState(false);
   const [deleteConf,   setDeleteConf]   = useState(null);
   const [toast,        setToast]        = useState(null);
+  const toastTimer = useToastTimer();
 
   // ── Pending deletion requests (Battalion S1 approval queue) ────────────────
   const [pendingActions,    setPendingActions]    = useState([]);
@@ -425,7 +429,7 @@ const AdminRoster = ({ hideHeader = false }) => {
 
   // ── helpers ───────────────────────────────────────────────────────────────
 
-  const showToast = (msg, isError = false) => { setToast({ msg, isError }); setTimeout(() => setToast(null), 3000); };
+  const showToast = (msg, isError = false) => { setToast({ msg, isError }); toastTimer.start(() => setToast(null), 3000); };
 
   // Auto-open edit modal when navigated back from a profile with ?editId=
   useEffect(() => {
@@ -1956,7 +1960,7 @@ const AdminRoster = ({ hideHeader = false }) => {
                 <button onClick={() => setDeleteConf(null)} className="flex-1 py-3 rounded-md border border-slate-200 dark:border-white/10 font-black text-xs uppercase text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
                   Cancel
                 </button>
-                <button
+                <AsyncButton
                   onClick={handleDelete}
                   className={`flex-1 py-3 rounded-md text-white font-black text-xs uppercase transition-all ${
                     canApproveDeletion
@@ -1965,7 +1969,7 @@ const AdminRoster = ({ hideHeader = false }) => {
                   }`}
                 >
                   {canApproveDeletion ? 'Remove' : 'Submit Request'}
-                </button>
+                </AsyncButton>
               </div>
             </div>
           </div>
@@ -2021,7 +2025,7 @@ const AdminRoster = ({ hideHeader = false }) => {
                         </button>
 
                         {/* Expanded details */}
-                        {historyExpanded === rec.schoolYear && (
+                        <Collapse open={historyExpanded === rec.schoolYear}>
                           <div className="px-4 py-4 space-y-4">
                             {/* Basics */}
                             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -2088,7 +2092,7 @@ const AdminRoster = ({ hideHeader = false }) => {
 
                             <p className="text-[10px] text-slate-400">Archived {rec.archivedByName ? `by ${rec.archivedByName}` : ''} · {rec.archivedAt?.toDate ? rec.archivedAt.toDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</p>
                           </div>
-                        )}
+                        </Collapse>
                       </div>
                     ))}
                   </div>
@@ -2122,7 +2126,7 @@ const AdminRoster = ({ hideHeader = false }) => {
       {/* ── Toast ── */}
       <AnimatePresence>
         {toast && (
-          <motion.div
+          <motion.div {...toastTimer.hold}
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
             className={`fixed bottom-6 right-6 text-xs font-black uppercase tracking-widest px-5 py-3 rounded-2xl shadow-xl z-50 ${
               toast.isError

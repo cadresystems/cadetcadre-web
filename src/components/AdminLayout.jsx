@@ -23,6 +23,7 @@ import { supabase } from '../lib/supabase';
 import { must, toRow } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 import { AdminPageSkeleton } from './Skeleton';
+import LoadRetry from './LoadRetry';
 
 // ── Feedback widget (floating button + modal) ─────────────────────────────────
 const BLANK_FEEDBACK = { type: 'Bug', title: '', description: '', priority: 'Medium' };
@@ -266,6 +267,7 @@ const AdminLayout = () => {
         {/* A page still downloading (lazy route) shows a skeleton inside the
             portal frame, so the sidebar stays put instead of the whole screen
             flashing to the full-page loader. */}
+        <LoadRetry />
         <ErrorBoundary name="portal-page" inline resetKey={location.pathname}>
           <Suspense fallback={<AdminPageSkeleton />}>
             <Outlet />

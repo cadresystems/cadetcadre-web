@@ -16,6 +16,7 @@ import { uploadPrivateFile, openPrivateFile, privateFileProblem, PRIVATE_ACCEPT,
 import { card, btnPrimary, btnGhost, btnDanger, input, label, muted, fmtDate } from '../district/ui';
 import { CERT_TYPES } from '../district/districts';
 import CertBadge from '../district/CertBadge';
+import { useLoadRetry } from '../hooks/useLoadRetry';
 
 // Newest expiry first: the first of a type is the current one.
 const byExpiry = (a, b) => b.expires_on.localeCompare(a.expires_on) || b.uploaded_at.localeCompare(a.uploaded_at);
@@ -141,14 +142,16 @@ export default function MyCertifications() {
   const [army, setArmy] = useState(true);
   const [error, setError] = useState('');
   const { visible, removeLater } = useUndoableDelete('instructor_certs');
+  const retry = useLoadRetry();
 
-  const load = useCallback(async () => {
+  const load = useCallback(async function load() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       const rows = must(await supabase.from('instructor_certs').select('*').eq('user_id', user.id)) || [];
       setCerts(rows.sort(byExpiry));
-    } catch (e) { setError(e.message); setCerts((c) => c || []); }
-  }, []);
+      retry.ok();
+    } catch (e) { setError(e.message); setCerts((c) => c || []); retry.failed(e, () => { setError(''); return load(); }); }
+  }, [retry]);
   useEffect(() => {
     load();
     getCurrentSchool().then((s) => setArmy(!s || s.branch === 'army'));

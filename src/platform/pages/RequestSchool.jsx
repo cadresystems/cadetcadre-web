@@ -7,6 +7,8 @@ import { checkNamePart, checkEmail, checkPhone, formatPhone, checkRequired } fro
 import { FieldError } from '../FormBits';
 import { reportError } from '../../lib/monitoring';
 import { US_STATES, US_TERRITORIES, OVERSEAS, toStateCode, OTHER_ROLE, roleOptions, roleChoiceFor } from '../requestOptions';
+import { barFill } from '../../lib/barFill';
+import StepSlide from '../../components/StepSlide';
 
 // "Request your school": one question at a time, no password and no account.
 // Each answer is saved as soon as the visitor moves on (Worker
@@ -510,7 +512,7 @@ export default function RequestSchool() {
           <div className="cc-card cc-reqform">
             <div className="cc-progress" role="progressbar" aria-label="Request progress"
               aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1}>
-              <span style={{ width: `${((index + 1) / STEPS.length) * 100}%` }} />
+              <span style={barFill(((index + 1) / STEPS.length) * 100)} />
             </div>
             {prefilled && step !== 'finish' && (
               <div className="cc-req__msg cc-prefilled" role="status">
@@ -521,7 +523,7 @@ export default function RequestSchool() {
                 </button>
               </div>
             )}
-            {loadingLink ? <p className="cc-body" role="status">Loading your details…</p> : body}
+            {loadingLink ? <p className="cc-body" role="status">Loading your details…</p> : <StepSlide step={index}>{body}</StepSlide>}
             {/* Bots fill this in; people never see it. */}
             <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website}
               onChange={(e) => setWebsite(e.target.value)} className="cc-honeypot" aria-hidden="true" />

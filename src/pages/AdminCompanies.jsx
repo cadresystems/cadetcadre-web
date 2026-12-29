@@ -21,6 +21,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
 import { PUBLISHING_TABS } from '../lib/hubPerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
 
 // "Battalion" is a fixed designation for HQ staff — it is NOT a company and
 // must never appear in this list or be added by an admin.
@@ -42,6 +43,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
   const [savingCats, setSavingCats] = useState(false);
   const [savingVis, setSavingVis] = useState(false);
   const [status, setStatus] = useState(null); // { type: 'success'|'error', msg: string }
+  const toastTimer = useToastTimer();
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState('');
   const [dragIdx, setDragIdx] = useState(null);
@@ -66,7 +68,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
 
   const showStatus = (type, msg) => {
     setStatus({ type, msg });
-    setTimeout(() => setStatus(null), 3500);
+    toastTimer.start(() => setStatus(null), 3500);
   };
 
   const handleSave = async () => {
@@ -228,7 +230,7 @@ const AdminCompanies = ({ hideHeader = false }) => {
         {/* Status toast */}
         <AnimatePresence>
           {status && (
-            <motion.div
+            <motion.div {...toastTimer.hold}
               initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
               className={`flex items-center gap-2 p-3 rounded-xl text-sm font-bold mb-6 ${
                 status.type === 'success'

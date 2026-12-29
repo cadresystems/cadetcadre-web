@@ -22,6 +22,8 @@ import { normalizeCompany } from '../utils/normalizeCompany';
 import ScrambleText from '../components/ScrambleText';
 import { usePerms } from '../lib/usePerms';
 import { ListSkeleton } from '../components/Skeleton';
+import { useToastTimer } from '../hooks/useToastTimer';
+import AsyncButton from '../components/AsyncButton';
 
 const UniformRequests = () => {
   const { companiesWithBattalion: COMPANIES } = useCompanies();
@@ -36,6 +38,8 @@ const UniformRequests = () => {
 
   // --- NOTIFICATION & VALIDATION STATE ---
   const [notification, setNotification] = useState(null); 
+  const toastTimer = useToastTimer();
+  const [sending, setSending] = useState(false); // sending: the button is off until it's done
   const [deleteConfirm, setDeleteConfirm] = useState(null); 
 
   // Form State
@@ -60,7 +64,7 @@ const UniformRequests = () => {
 
   const showNotify = (message, type = 'success') => {
     setNotification({ message, type });
-    setTimeout(() => setNotification(null), 4000);
+    toastTimer.start(() => setNotification(null), 4000);
   };
 
   // --- PERMISSION LOGIC ---
@@ -264,6 +268,7 @@ const UniformRequests = () => {
       return;
     }
 
+    setSending(true);
     try {
       must(await supabase.from('uniform_requests').insert(docToRow({
         ...formData,
@@ -274,6 +279,7 @@ const UniformRequests = () => {
         // Email used to notify non-approvers when S4/XO approves their request.
         requestedByEmail: !canApprove ? (userProfile?.email || null) : null
       }, UNIFORM_REQUEST_FIELDS)));
+      setSending(false); // saved; the email below doesn't hold up the form
       setShowModal(false);
       setFormData(prev => ({
         ...prev,
@@ -308,6 +314,7 @@ const UniformRequests = () => {
         console.error('Uniform item-request notification failed:', err);
       }
     } catch (err) {
+      setSending(false);
       console.error("Uniform request save failed:", err);
       showNotify("System Error.", "error");
     }
@@ -452,7 +459,7 @@ const UniformRequests = () => {
       {/* Notifications */}
       <AnimatePresence>
         {notification && (
-          <motion.div initial={{ opacity: 0, y: -50, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: -50, x: '-50%' }} className={`fixed top-10 left-1/2 z-[200] flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl border-l-4 ${notification.type === 'error' ? 'bg-slate-900 border-red-500 text-red-400' : 'bg-slate-900 border-yellow-500 text-yellow-500'}`}>
+          <motion.div {...toastTimer.hold} initial={{ opacity: 0, y: -50, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: -50, x: '-50%' }} className={`fixed top-10 left-1/2 z-[200] flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl border-l-4 ${notification.type === 'error' ? 'bg-slate-900 border-red-500 text-red-400' : 'bg-slate-900 border-yellow-500 text-yellow-500'}`}>
             {notification.type === 'error' ? <AlertCircle size={18}/> : <Bell size={18}/>}
             <span className="text-[11px] font-black uppercase tracking-wider">{notification.message}</span>
           </motion.div>
@@ -463,7 +470,7 @@ const UniformRequests = () => {
       <AnimatePresence>
         {deleteConfirm && (
           <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/80">
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-slate-900 border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center">
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-slate-900 border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center">
               <div className="bg-red-500/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-red-500">
                 <Trash2 size={24} />
               </div>
@@ -471,7 +478,7 @@ const UniformRequests = () => {
               <p className="text-slate-400 text-xs font-bold mb-6 uppercase tracking-tight">This action will permanently remove this logistics record.</p>
               <div className="flex gap-3">
                 <button onClick={() => setDeleteConfirm(null)} className="flex-1 py-3 rounded-md bg-white/5 font-black uppercase text-[10px]">Cancel</button>
-                <button onClick={() => handleDelete(deleteConfirm)} className="flex-1 py-3 rounded-md bg-red-600 font-black uppercase text-[10px]">Delete</button>
+                <AsyncButton onClick={() => handleDelete(deleteConfirm)} className="flex-1 py-3 rounded-md bg-red-600 font-black uppercase text-[10px]">Delete</AsyncButton>
               </div>
             </motion.div>
           </div>
@@ -694,16 +701,14 @@ const UniformRequests = () => {
               const isRequester = req.requestedByUid === auth.currentUser?.uid;
               if (canApprove && req.status === 'Pending') {
                 return (
-                  <button onClick={() => handleApprove(req)} className="w-full py-3 rounded-xl font-black uppercase text-xs flex items-center justify-center gap-2 bg-yellow-500 text-slate-950 hover:bg-yellow-400 transition-all">
-                    <Clock size={14} /> Mark as Approved
-                  </button>
+                  <AsyncButton onClick={() => handleApprove(req)} className="w-full py-3 rounded-xl font-black uppercase text-xs flex items-center justify-center gap-2 bg-yellow-500 text-slate-950 hover:bg-yellow-400 transition-all" icon={<Clock size={14} />}>Mark as Approved
+                  </AsyncButton>
                 );
               }
               if (isRequester && req.status === 'Approved') {
                 return (
-                  <button onClick={() => handleMarkIssued(req)} className="w-full py-3 rounded-xl font-black uppercase text-xs flex items-center justify-center gap-2 bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 border border-blue-500/20 transition-all">
-                    <CheckCircle2 size={14} /> Mark as Received
-                  </button>
+                  <AsyncButton onClick={() => handleMarkIssued(req)} className="w-full py-3 rounded-xl font-black uppercase text-xs flex items-center justify-center gap-2 bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 border border-blue-500/20 transition-all" icon={<CheckCircle2 size={14} />}>Mark as Received
+                  </AsyncButton>
                 );
               }
               if (req.status === 'Issued') {
@@ -735,7 +740,7 @@ const UniformRequests = () => {
         {showModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <div onClick={() => setShowModal(false)} className="absolute inset-0 bg-slate-950/80" />
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-slate-900 border border-white/10 w-full max-w-lg rounded-3xl shadow-2xl p-10 overflow-y-auto max-h-[90vh]">
+            <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }} className="relative bg-slate-900 border border-white/10 w-full max-w-lg rounded-3xl shadow-2xl p-10 overflow-y-auto max-h-[90vh]">
               <div className="flex justify-between items-center mb-8">
                 <h2 className="text-2xl font-display font-bold uppercase tracking-wide">Request for Issuance</h2>
                 <button title="Close" onClick={() => setShowModal(false)} className="text-slate-500 hover:text-white"><X /></button>
@@ -903,8 +908,8 @@ const UniformRequests = () => {
                   <textarea placeholder="Reason for issuance or size requests..." className="w-full h-24 bg-black/50 border border-white/10 p-3 rounded-md text-sm outline-none" value={formData.notes || ''} onChange={e => setFormData({...formData, notes: e.target.value || ''})} />
                 </div>
 
-                <button type="submit" className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-md hover:bg-yellow-400 transition-all shadow-xl shadow-yellow-500/10">
-                  {canApprove ? "Log Request" : "Submit Request to S-4"}
+                <button type="submit" disabled={sending} className="disabled:opacity-60 w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-md hover:bg-yellow-400 transition-all shadow-xl shadow-yellow-500/10">
+                  {sending ? "Sending…" : canApprove ? "Log Request" : "Submit Request to S-4"}
                 </button>
               </form>
             </motion.div>

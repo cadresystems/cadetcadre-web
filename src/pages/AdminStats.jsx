@@ -14,6 +14,7 @@ import {
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton } from '../components/Skeleton';
+import { barFill } from '../lib/barFill';
 
 const DEFAULT_FLAG_REQUIREMENT = 30;
 
@@ -35,7 +36,7 @@ const BarRow = ({ label, count, max, color = 'bg-yellow-500' }) => (
   <div className="flex items-center gap-3">
     <span className="w-28 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 truncate flex-shrink-0">{label}</span>
     <div className="flex-1 h-5 bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden">
-      <div className={`h-full ${color} rounded-full transition-all`} style={{ width: max > 0 ? `${Math.max((count / max) * 100, count > 0 ? 4 : 0)}%` : '0%' }} />
+      <div className={`h-full ${color} rounded-full transition-transform`} style={barFill(max > 0 ? Math.max((count / max) * 100, count > 0 ? 4 : 0) : 0)} />
     </div>
     <span className="w-8 text-right text-xs font-black text-slate-900 dark:text-white flex-shrink-0">{count}</span>
   </div>

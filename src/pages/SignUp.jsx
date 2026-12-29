@@ -27,6 +27,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { takeOAuthError, providerNames, destinationAfterSignIn, OAUTH_PENDING_KEY } from '../lib/oauth';
 import { useTouched, useLeakCheck, focusFirstInvalid } from '../platform/useTouched';
 import { reportError } from '../lib/monitoring';
+import { useShake } from '../hooks/useShake';
+import { live } from '../lib/db';
+import LoadRetry from '../components/LoadRetry';
 
 // Every field is checked when the person leaves it (see platform/validate.js),
 // so problems show next to the field instead of only at the end.
@@ -55,8 +58,9 @@ const SignUp = () => {
   const [companies, setCompanies] = useState(['Alpha', 'Bravo', 'Charlie', 'Delta']);
   const [checkEmail, setCheckEmail] = useState(false);
   useEffect(() => {
-    supabase.from('schools').select('id, slug, name').eq('status', 'active').order('name')
-      .then(({ data }) => {
+    return live(
+      () => supabase.from('schools').select('id, slug, name').eq('status', 'active').order('name'), [],
+      (data) => {
         setSchools(data || []);
         // ?unit=<slug> (the link from school setup, or a school site's
         // sign-up button) picks the school.
@@ -130,6 +134,8 @@ const SignUp = () => {
   const formRef = useRef(null);
   const { touched, touch, touchAll } = useTouched();
   const leak = useLeakCheck(formData.password);
+  const [passwordRef, shakePassword] = useShake();
+  const [confirmRef, shakeConfirm] = useShake();
 
   // The access code is checked against the chosen school when the person
   // leaves the field (and again by the database at sign-up).
@@ -194,21 +200,27 @@ const SignUp = () => {
     touchAll(FIELD_KEYS);
     if (Object.values(errors).some(Boolean)) {
       setError('Fix the fields marked in red.');
+      if (errors.password) shakePassword();
+      if (errors.confirm) shakeConfirm();
       requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
+    // Busy from here, so a second tap during these checks can't send twice.
+    setLoading(true);
     if (!finishing && await isLeakedPassword(formData.password)) {
+      setLoading(false);
       setError(LEAKED_MSG);
+      shakePassword();
       requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
     const codeOk = await verifyCode();
     if (codeOk === false) {
+      setLoading(false);
       requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
 
-    setLoading(true);
     const targetEmail = formData.email.trim().toLowerCase();
     const profile = isClub
       ? { full_name: rosterName(formData.firstName, formData.lastName), phone: formData.phone }
@@ -346,6 +358,7 @@ const SignUp = () => {
     <div className="cc cc-auth">
       <div className="cc-auth__inner cc-auth__inner--wide">
         <a href={clubProduct ? CLUB_MARKETING_URL : '/'} className="cc-auth__brand" aria-label={`${brandName} home`}><BrandLockup size={34} /></a>
+        <LoadRetry />
 
         <form ref={formRef} onSubmit={handleSignUpAttempt} noValidate className="cc-card cc-auth__card">
           <p className="cc-eyebrow">{isClub ? 'Join your club' : 'Join your unit'}</p>
@@ -443,12 +456,12 @@ const SignUp = () => {
             {!finishing && <div className="cc-row2">
               <label className="cc-field">
                 <span>Password</span>
-                <span className="cc-input"><input type="password" required minLength={12} autoComplete="new-password" value={formData.password} onChange={set('password')} {...fieldProps('password')} /></span>
-                <PasswordChecklist password={formData.password} confirm={formData.confirmPassword} showMatch={!!formData.confirmPassword || !!touched.confirm} leak={leak} />
+                <span className="cc-input" ref={passwordRef}><input type="password" required minLength={12} autoComplete="new-password" value={formData.password} onChange={set('password')} {...fieldProps('password')} /></span>
+                <PasswordChecklist password={formData.password} confirm={formData.confirmPassword} showMatch={!!touched.confirm || (!!formData.confirmPassword && formData.confirmPassword === formData.password)} leak={leak} />
               </label>
               <label className="cc-field">
                 <span>Confirm password</span>
-                <span className="cc-input"><input type="password" required autoComplete="new-password" value={formData.confirmPassword} onChange={set('confirmPassword')} {...fieldProps('confirm')} /></span>
+                <span className="cc-input" ref={confirmRef}><input type="password" required autoComplete="new-password" value={formData.confirmPassword} onChange={set('confirmPassword')} {...fieldProps('confirm')} /></span>
                 {formData.confirmPassword ? null : showErr('confirm')}
               </label>
             </div>}

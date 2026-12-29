@@ -173,7 +173,7 @@ function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }) {
                       <span className="flex-1 text-slate-700 dark:text-slate-300">{m.full_name}</span>
                       {canApprove && (<>
                         <AsyncButton className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-white`} spinnerSize={12} icon={<Check size={12} />} onClick={() => setMember(m.membership_id, { status: 'active' })}>Approve</AsyncButton>
-                        <button className={`${btn} bg-red-500 hover:bg-red-400 text-white`} onClick={() => remove(m, 'Declined')}><X size={12} /> Decline</button>
+                        <AsyncButton className={`${btn} bg-red-500 hover:bg-red-400 text-white`} onClick={() => remove(m, 'Declined')} icon={<X size={12} />}>Decline</AsyncButton>
                       </>)}
                     </div>
                   ))}
@@ -193,7 +193,7 @@ function ManageOrg({ org, me, roles, isSchoolAdmin, defaultOpen = false }) {
                             {myRoles.map(r => <option key={r.role} value={r.role}>{r.label}</option>)}
                           </select>
                         ) : <span className="text-xs text-slate-500">{m.role_label}</span>}
-                        {canRemove && <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => remove(m)}>Remove</button>}
+                        {canRemove && <AsyncButton className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => remove(m)}>Remove</AsyncButton>}
                       </>
                     ) : <span className="text-xs text-slate-500">{m.role_label}</span>}
                   </div>
@@ -248,7 +248,7 @@ function OrgSettings({ org }) {
         </label>
       </div>
       <div className="flex items-center gap-2">
-        <button className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-slate-950`} onClick={save}>Save</button>
+        <AsyncButton className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-slate-950`} onClick={save}>Save</AsyncButton>
         {saved && <span className="text-xs text-slate-500">{saved}</span>}
       </div>
     </div>
@@ -287,7 +287,7 @@ function SignupCode({ org }) {
         <input className={`${inputInline} flex-1 min-w-[10rem]`} placeholder="6 to 40 characters, e.g. NHS-2027"
                value={code} onChange={e => setCode(e.target.value)} autoComplete="off" />
         <button className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-slate-950`} disabled={code.trim().length < 6} onClick={() => save(code)}>Save code</button>
-        {hasCode && <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => save('')}>Remove</button>}
+        {hasCode && <AsyncButton className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => save('')}>Remove</AsyncButton>}
       </div>
       {msg && <p className="text-xs text-slate-500 break-all">{msg}</p>}
     </div>
@@ -368,7 +368,7 @@ function SchoolAdmins({ schoolId }) {
                 <p className="text-xs text-slate-500 truncate">{[a.title, a.email].filter(Boolean).join(' · ')}</p>
               </div>
               {rows.length > 1 && (
-                <button className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => remove(a)}><X size={12} /> Remove</button>
+                <AsyncButton className={`${btn} text-slate-400 hover:text-red-500`} onClick={() => remove(a)} icon={<X size={12} />}>Remove</AsyncButton>
               )}
             </div>
           ))}

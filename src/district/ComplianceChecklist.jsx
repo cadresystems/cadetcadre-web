@@ -15,6 +15,7 @@ import { RowsSkeleton } from '../components/Skeleton';
 import AsyncButton from '../components/AsyncButton';
 import { CHECKED_BY, groupItems, canTick, percent } from './districts';
 import { btnGhost, btnPrimary, input, muted, fmtDate } from './ui';
+import { useLoadRetry } from '../hooks/useLoadRetry';
 
 export function ProgressBar({ done, total, className = '' }) {
   const pct = percent(done, total);
@@ -101,8 +102,9 @@ export default function ComplianceChecklist({ items, schoolId, viewer, onProgres
   const [people, setPeople] = useState({});
   const opt = useOptimistic();
   const itemIds = items.map((i) => i.id).join(',');
+  const retry = useLoadRetry();
 
-  const load = useCallback(async () => {
+  const load = useCallback(async function load() {
     try {
       const ids = itemIds ? itemIds.split(',') : [];
       const rows = ids.length
@@ -114,8 +116,9 @@ export default function ComplianceChecklist({ items, schoolId, viewer, onProgres
         const names = must(await supabase.rpc('compliance_people', { p_ids: who })) || [];
         setPeople(Object.fromEntries(names.map((n) => [n.user_id, n.full_name])));
       }
-    } catch (e) { onError?.(e.message); setChecks((c) => c || {}); }
-  }, [itemIds, schoolId, onError]);
+      retry.ok();
+    } catch (e) { onError?.(e.message); setChecks((c) => c || {}); retry.failed(e, () => { onError?.(''); return load(); }); }
+  }, [itemIds, schoolId, onError, retry]);
   useEffect(() => { load(); }, [load]);
 
   const save = async (item, patch) => {

@@ -11,6 +11,7 @@ import PageHero from './PageHero';
 export default function RequestAccept() {
   const [params] = useSearchParams();
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -28,7 +29,7 @@ export default function RequestAccept() {
       }
     })();
     return () => { live = false; };
-  }, [params]);
+  }, [params, attempt]);
 
   return (
     <>
@@ -39,7 +40,10 @@ export default function RequestAccept() {
             {error ? (
               <>
                 <p className="cc-body">{error}</p>
-                <p style={{ marginTop: 20 }}><Link to="/contact" className="cc-link">Contact CadetCadre</Link></p>
+                <p style={{ marginTop: 20, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
+                  <button type="button" className="cc-btn cc-btn--primary" onClick={() => { setError(''); setAttempt((n) => n + 1); }}>Try again</button>
+                  <Link to="/contact" className="cc-link">Contact CadetCadre</Link>
+                </p>
               </>
             ) : (
               <p className="cc-body" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>

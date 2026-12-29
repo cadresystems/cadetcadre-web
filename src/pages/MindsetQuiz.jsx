@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronRight, ChevronLeft, RotateCcw, Copy, Check } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { barFill } from '../lib/barFill';
+import StepSlide from '../components/StepSlide';
 
 // ─── Quiz data ─────────────────────────────────────────────────────────────
 const QUESTIONS = [
@@ -355,8 +357,8 @@ const ResultsScreen = ({ scores, onRetake }) => {
         </div>
         <div className="h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-2">
           <div
-            className="h-full bg-gradient-to-r from-yellow-500 to-yellow-400 rounded-full transition-[width] duration-[1200ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
-            style={{ width: `${gaugeWidth}%` }}
+            className="h-full bg-gradient-to-r from-yellow-500 to-yellow-400 rounded-full transition-transform duration-[1200ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
+            style={barFill(gaugeWidth)}
           />
         </div>
         {/* Segment dots */}
@@ -493,8 +495,8 @@ const MindsetQuiz = () => {
         aria-label="Quiz progress"
       >
         <div
-          className="h-full bg-yellow-500 transition-[width] duration-500 ease-in-out relative"
-          style={{ width: `${progress}%` }}
+          className="h-full bg-yellow-500 transition-transform duration-500 ease-in-out relative"
+          style={barFill(progress)}
         >
           {progress > 0 && progress < 100 && (
             <span className="absolute -right-1 -top-1 w-[7px] h-[7px] rounded-full bg-yellow-500" />
@@ -517,6 +519,7 @@ const MindsetQuiz = () => {
       {screen !== 'intro' && (
         <div className="max-w-2xl mx-auto px-5 sm:px-8 pt-24 pb-16 md:pt-28 md:pb-20">
           {screen === 'quiz' && (
+            <StepSlide step={currentQ}>
             <QuizScreen
               question={QUESTIONS[currentQ]}
               questionIndex={currentQ}
@@ -526,6 +529,7 @@ const MindsetQuiz = () => {
               onBack={handleBack}
               total={QUESTIONS.length}
             />
+            </StepSlide>
           )}
           {screen === 'results' && (
             <ResultsScreen scores={scores} onRetake={handleRetake} />

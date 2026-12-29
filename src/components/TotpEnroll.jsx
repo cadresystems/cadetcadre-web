@@ -7,15 +7,18 @@
 // assurance level aal2.
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, ShieldCheck, Copy, Check } from 'lucide-react';
+import { Loader2, ShieldCheck, Copy, Check, RotateCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import SmoothInput from './SmoothInput';
+import { useShake } from '../hooks/useShake';
 
 const TotpEnroll = ({ onDone, onSkip, skipLabel = 'Skip for now' }) => {
   const [factor, setFactor] = useState(null); // { id, qr, secret }
   const [code, setCode] = useState('');
   const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'verifying' | error string
   const [copied, setCopied] = useState(false);
+  const [attempt, setAttempt] = useState(0); // goes up on "Try again"
+  const [codeRef, shakeCode] = useShake();
 
   useEffect(() => {
     let cancelled = false;
@@ -42,7 +45,7 @@ const TotpEnroll = ({ onDone, onSkip, skipLabel = 'Skip for now' }) => {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [attempt]);
 
   const verify = async (e) => {
     e.preventDefault();
@@ -53,6 +56,7 @@ const TotpEnroll = ({ onDone, onSkip, skipLabel = 'Skip for now' }) => {
       setStatus(/invalid|expired/i.test(error.message)
         ? 'That code didn\'t match. Use the newest code in your app and try again.'
         : error.message);
+      shakeCode();
       return;
     }
     onDone?.();
@@ -97,22 +101,33 @@ const TotpEnroll = ({ onDone, onSkip, skipLabel = 'Skip for now' }) => {
             <span className="font-mono text-slate-300 break-all text-center">{factor.secret}</span>
           </button>
           <p className="text-xs text-slate-400 font-medium text-center">2. Enter the 6-digit code the app shows.</p>
-          <SmoothInput
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            placeholder="000000"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            className="w-full bg-black/40 border border-white/10 rounded-xl py-3 pr-4 pl-[calc(1rem+0.5em)] text-2xl font-black text-white text-center tracking-[0.5em] focus:border-yellow-500 outline-none transition-all"
-            autoFocus
-          />
+          <div ref={codeRef}>
+            <SmoothInput
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="000000"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              className="w-full bg-black/40 border border-white/10 rounded-xl py-3 pr-4 pl-[calc(1rem+0.5em)] text-2xl font-black text-white text-center tracking-[0.5em] focus:border-yellow-500 outline-none transition-all"
+              autoFocus
+            />
+          </div>
         </>
       )}
 
       {status !== 'ready' && status !== 'verifying' && (
-        <p className="text-[10px] font-bold text-red-400">{status}</p>
+        <p className="text-[10px] font-bold text-red-400" role="alert">{status}</p>
+      )}
+      {!factor && (
+        <button
+          type="button"
+          onClick={() => { setStatus('loading'); setAttempt(a => a + 1); }}
+          className="w-full py-3.5 rounded-xl font-black uppercase text-sm flex items-center justify-center gap-2 bg-yellow-500 text-slate-950 hover:bg-yellow-400 transition-all"
+        >
+          <RotateCw size={14} aria-hidden /> Try again
+        </button>
       )}
 
       {factor && (
