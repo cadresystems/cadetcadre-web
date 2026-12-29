@@ -147,7 +147,7 @@ html:not(.dark) { background-color: #F4F6F9; }
    user never notices, but a keyboard user tabbing through has no way to
    tell where they are. :focus-visible (not :focus) so this only shows for
    keyboard/programmatic focus, not every mouse click - matches native
-   browser behavior and doesn't add a ring to a button someone just clicked. */
+   browser behavior and doesn't add a ring to a button someone just clicked.
    Steel #4A90D9 is 5.20:1 on Command Navy #0D1B2A and 3.34:1 on white, so
    the ring clears the 3:1 non-text minimum (WCAG 1.4.11) on both themes.
    No border-radius here: modern outlines follow the element's own rounded
