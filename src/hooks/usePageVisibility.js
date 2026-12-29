@@ -11,7 +11,6 @@ export const DEFAULT_VISIBILITY = {
   about:             true,
   'cadet-info':      true,
   'promotion-board': true,
-  'winning-colors':  true,
   uniform:           false,
   documents:         true,
   announcements:     true,

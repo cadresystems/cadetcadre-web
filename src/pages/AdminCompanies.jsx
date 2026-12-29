@@ -467,7 +467,6 @@ const AdminCompanies = ({ hideHeader = false }) => {
                   { key: 'documents',         label: 'Documents' },
                   { key: 'promotion-board',   label: 'Promotion Board' },
                   { key: 'photos',            label: 'Photo Gallery' },
-                  { key: 'winning-colors',    label: 'Winning Colors (inside Cadet Info)' },
                 ].map(({ key, label }) => {
                   const isOn = !!visibility[key];
                   return (

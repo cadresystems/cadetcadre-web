@@ -21,7 +21,6 @@ import './site.css';
 
 const CommanderInfo   = lazy(() => import('../pages/CommanderInfo'));
 const RecommendRibbon = lazy(() => import('../pages/RecommendRibbon'));
-const WinningColors   = lazy(() => import('../pages/WinningColors'));
 const MindsetQuiz     = lazy(() => import('../pages/MindsetQuiz'));
 const KnowledgeQuiz   = lazy(() => import('../pages/KnowledgeQuiz'));
 
@@ -213,7 +212,6 @@ export function SiteView({ site, base = '' }) {
           <Route path="/recommend" element={<Extra><RecommendRibbon /></Extra>} />
           <Route path="/knowledge-quiz" element={<Extra><KnowledgeQuiz /></Extra>} />
           <Route path="/mindset-quiz" element={<Extra><MindsetQuiz /></Extra>} />
-          <Route path="/cadet-info/winning-colors" element={<Extra><WinningColors /></Extra>} />
           <Route path="/About" caseSensitive element={<Navigate to={`${base}/about`} replace />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

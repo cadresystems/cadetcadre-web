@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  cleanSlug, defaultSite, embedUrl, fillText, makePage, normalizeSite, PAGE_TEMPLATES, SECTION_TYPES, setIn, youtubeEmbed,
+  cleanSlug, defaultSite, embedUrl, fillText, isHiddenLink, makePage, normalizeSite, PAGE_TEMPLATES, SECTION_TYPES, setIn, youtubeEmbed,
 } from './schema';
 
 describe('site schema', () => {
@@ -72,5 +72,15 @@ describe('setIn', () => {
     expect(next.items[1].title).toBe('z');
     expect(props.items[1].title).toBe('y');
     expect(next.items[0]).toBe(props.items[0]);
+  });
+});
+
+describe('hidden pages', () => {
+  it('drops links to Winning Colors, saved or in a template', () => {
+    for (const l of ['/cadet-info/winning-colors', '/cadet-info/winning-colors/', 'https://pbhs.cadetcadre.com/cadet-info/winning-colors']) {
+      expect(isHiddenLink(l)).toBe(true);
+    }
+    for (const l of ['/mindset-quiz', '/cadet-info', '', undefined]) expect(isHiddenLink(l)).toBe(false);
+    expect(JSON.stringify(Object.values(PAGE_TEMPLATES).map(t => t.sections()))).not.toMatch(/winning/i);
   });
 });

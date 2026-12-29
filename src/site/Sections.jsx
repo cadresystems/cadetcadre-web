@@ -9,7 +9,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { live as liveQuery, fromRows } from '../lib/db';
 import { schoolQuery, announcementsFromRows, notExpired } from '../lib/comms';
-import { embedUrl, fillText, LIVE_SOURCES, mapEmbed, SECTION_TYPES, youtubeEmbed } from './schema';
+import { embedUrl, fillText, isHiddenLink, LIVE_SOURCES, mapEmbed, SECTION_TYPES, youtubeEmbed } from './schema';
 
 const CalendarPage   = lazy(() => import('../pages/CalendarPage'));
 const Announcements  = lazy(() => import('../pages/Announcements'));
@@ -272,7 +272,7 @@ function ImageText({ p }) {
 }
 
 function Cards({ p }) {
-  const items = useItems(p.items, i => i.title || i.text);
+  const items = useItems(p.items, i => (i.title || i.text) && !isHiddenLink(i.link));
   const n = items.length;
   return (
     <div className="ss-wrap">
