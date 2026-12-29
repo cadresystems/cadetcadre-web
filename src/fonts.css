@@ -12,3 +12,11 @@
 @import '@fontsource/rajdhani/600.css';
 @import '@fontsource/rajdhani/700.css';
 @import '@fontsource-variable/inter/index.css';
+
+
+/* Rajdhani's digits, all the same width (scripts/tabular-digits.py). Rajdhani
+   has no tabular figures of its own, so numbers set in --font-display-num
+   (index.css) take 0-9 from here and everything else from Rajdhani. */
+@font-face { font-family: 'CadetCadre Digits'; font-weight: 500; font-display: swap; unicode-range: U+30-39; src: url('./fonts/cadetcadre-digits-500.woff2') format('woff2'); }
+@font-face { font-family: 'CadetCadre Digits'; font-weight: 600; font-display: swap; unicode-range: U+30-39; src: url('./fonts/cadetcadre-digits-600.woff2') format('woff2'); }
+@font-face { font-family: 'CadetCadre Digits'; font-weight: 700; font-display: swap; unicode-range: U+30-39; src: url('./fonts/cadetcadre-digits-700.woff2') format('woff2'); }

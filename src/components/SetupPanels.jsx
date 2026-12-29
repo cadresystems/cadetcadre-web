@@ -10,7 +10,7 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  Building2, Check, Loader2, Plus, Trash2, Upload, RotateCcw, Power, Copy, Pipette,
+  Check, Loader2, Plus, Trash2, Upload, RotateCcw, Power, Copy, Pipette,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { resetCurrentSchool, getSetting, setSetting, must } from '../lib/db';
@@ -20,6 +20,7 @@ import { platformUrl } from '../lib/site';
 import { DISPLAY, card, input, label, ghost } from '../lib/setupUi';
 import RoleEditor, { Toggle } from './RoleEditor';
 import { RowsSkeleton } from './Skeleton';
+import Avatar from './Avatar';
 
 const DEFAULT_COMPANIES = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
 const ACCENTS = ['#1B6CA8', '#0D1B2A', '#C9A84C', '#7A1F2B', '#1F6B3A', '#5B2A86', '#B8461B', '#2B2B2B'];
@@ -91,9 +92,13 @@ export function SchoolInfo({ school, onSaved, registerSave, adminSchool }) {
       <div className="space-y-4">
         <Field title="Logo">
           <div className="flex items-center gap-3">
-            <div className="w-16 h-16 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex items-center justify-center overflow-hidden shrink-0">
-              {f.logo ? <img src={f.logo} alt="School logo preview" className="w-full h-full object-contain" /> : <Building2 className="text-slate-400" />}
-            </div>
+            {f.logo ? (
+              <div className="w-16 h-16 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex items-center justify-center overflow-hidden shrink-0">
+                <img src={f.logo} alt="School logo preview" className="w-full h-full object-contain" />
+              </div>
+            ) : (
+              <Avatar shape="unit" name={f.name} size={64} />
+            )}
             <label className={`${ghost} border border-slate-200 dark:border-white/10 cursor-pointer`}>
               {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />} Upload
               <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={e => upload(e.target.files?.[0])} />

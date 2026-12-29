@@ -24,6 +24,7 @@ import { needsTermsAcceptance } from './lib/terms';
 import { FEATURE_OF_PATH, featureOn } from './lib/permissions';
 import SchoolStatusGate, { PortalNotice } from './platform/PortalGate';
 import PageLoader from './platform/Loading';
+import { useScrollToHash } from './hooks/useScrollToHash';
 
 // --- PAGES ---
 // Lazy-loaded so each route gets its own chunk instead of all ~30 pages
@@ -272,6 +273,7 @@ const AppContent = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
+  useScrollToHash(location);
 
   // Disable GA collection on every /admin/* route, re-enable on public pages.
   // No-ops if analytics hasn't loaded yet (user hasn't accepted cookies).

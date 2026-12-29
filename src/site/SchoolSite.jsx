@@ -16,7 +16,7 @@ import { usePublishedSite } from '../lib/schoolSite';
 import { BRANCHES, fillText } from './schema';
 import { accentVars, PageSections, SiteContext, SiteLink, LIVE_PAGES, SOCIAL_LINKS, socialUrl } from './Sections';
 import PageLoader from '../platform/Loading';
-import { getInitials } from '../utils/getInitials';
+import { getUnitInitials } from '../utils/getInitials';
 import './site.css';
 
 const CommanderInfo   = lazy(() => import('../pages/CommanderInfo'));
@@ -43,7 +43,7 @@ function Brand({ info }) {
     <SiteLink to="/" className="ss-brand" aria-label={`${info.unitName} home`}>
       {info.logo
         ? <img src={info.logo} alt="" />
-        : <span className="ss-brand__badge" aria-hidden>{getInitials(info.unitName) || 'JR'}</span>}
+        : <span className="ss-brand__badge" aria-hidden>{getUnitInitials(info.unitName) || 'JR'}</span>}
       <span className="ss-brand__text">
         <span className="ss-brand__name">{info.unitName || 'JROTC'}</span>
         {info.schoolName && <span className="ss-brand__sub">{info.schoolName}</span>}

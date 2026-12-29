@@ -8,6 +8,7 @@ import { teamFromRow } from '../lib/teams';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
+import Avatar, { AvatarStack } from '../components/Avatar';
 import { writeLog } from '../lib/writeLog';
 import {
   Shield, Plus, Trash2, Users, Trophy, ChevronDown, ChevronUp,
@@ -98,17 +99,24 @@ const TeamCard = ({ team, canEdit }) => {
       ['special_team_results'],
       rows => setResults(fromRows(rows)),
     );
-    // Team members are matched to accounts by email (the roster has no email).
-    const emails = [...new Set([...(team.commanderEmails || []), ...(team.memberEmails || [])])];
+    return () => unsub();
+  }, [expanded, team.rowId]);
+
+  // Loaded for the closed card too: its header shows the members' avatars.
+  // Team members are matched to accounts by email (the roster has no email).
+  const emailKey = [...(team.commanderEmails || []), ...(team.memberEmails || [])].join(',');
+  useEffect(() => {
+    let alive = true;
+    const emails = [...new Set(emailKey.split(',').filter(Boolean))];
     if (emails.length) {
       supabase.from('profiles').select('*').in('email', emails).then(({ data }) => {
-        setRoster((data || []).map(profileToUserData).map(p => ({ id: p.uid, ...p })));
+        if (alive) setRoster((data || []).map(profileToUserData).map(p => ({ id: p.uid, ...p })));
       });
     } else {
       setRoster([]);
     }
-    return () => unsub();
-  }, [expanded, team.rowId]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { alive = false; };
+  }, [emailKey]);
 
   const saveNotes = async () => {
     setSavingNotes(true);
@@ -137,7 +145,12 @@ const TeamCard = ({ team, canEdit }) => {
           <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{team.name}</p>
           <p className="text-xs text-slate-500">{team.commanderEmails?.length || 0} commanders · {team.memberEmails?.length || 0} members</p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
+          <AvatarStack
+            people={roster.map(c => ({ id: c.id, name: c.fullName, src: c.portrait }))}
+            size={24}
+            className="max-sm:hidden [--avatar-ring:#fff] dark:[--avatar-ring:#0F1C2B]"
+          />
           <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${team.status === 'Open Practice' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'}`}>{team.status}</span>
           {expanded ? <ChevronUp size={14} className="text-slate-400" /> : <ChevronDown size={14} className="text-slate-400" />}
         </div>
@@ -154,9 +167,7 @@ const TeamCard = ({ team, canEdit }) => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 {roster.map(c => (
                   <div key={c.id} className="flex items-center gap-2 bg-slate-50 dark:bg-white/2.5 rounded-lg px-3 py-1.5">
-                    <div className="w-5 h-5 rounded-full bg-yellow-500/20 flex items-center justify-center text-[8px] font-black text-yellow-700 dark:text-yellow-400">
-                      {(c.fullName||'?').charAt(0)}
-                    </div>
+                    <Avatar name={c.fullName} src={c.portrait} size={24} />
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-700 dark:text-slate-300 truncate">{c.fullName}</p>
                       <p className="text-[9px] text-slate-400">{c.rank || ''}</p>

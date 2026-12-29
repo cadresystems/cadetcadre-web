@@ -1,7 +1,10 @@
 /* Terms of Service and Privacy Policy pages (LegalPage.jsx). */
 
+/* About 65 characters a line: Inter's average letter is narrower than its 0,
+   so that is 52ch, not 65ch. Tables keep the full column. */
 .cc-legal { max-width: 760px; color: var(--fg); font-size: 15px; line-height: 26px; }
 .cc-legal p, .cc-legal ul, .cc-legal ol { margin: 0 0 16px; }
+.cc-legal > :not(.cc-legal__table) { max-width: var(--measure); }
 .cc-legal ul, .cc-legal ol { padding-left: 22px; }
 .cc-legal ul { list-style: disc; }
 .cc-legal ol { list-style: decimal; }
@@ -13,7 +16,6 @@
   font-size: 24px;
   line-height: 30px;
   margin: 40px 0 12px;
-  scroll-margin-top: 96px;
 }
 .cc-legal__notice {
   background: var(--surface);

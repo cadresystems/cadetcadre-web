@@ -9,11 +9,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { must, live, fromRow, fromRows, withTimestamps, liveSetting } from '../lib/db';
 import {
-  Award, Dumbbell, Calendar, Megaphone, UserCircle,
+  Award, Dumbbell, Calendar, Megaphone,
   ChevronRight, Shield, Star, Flag,
 } from 'lucide-react';
 import { ROLE_LABELS, ROLE_HIERARCHY, STAFF_LEVEL, PORTAL_VERSION } from '../constants';
-import { getInitials } from '../utils/getInitials';
+import Avatar from '../components/Avatar';
 import { usePageMeta } from '../hooks/usePageMeta';
 import CadetTour from '../components/CadetTour';
 import { useMyOrganizations, hoursRules, hoursYearStart, isJrotc } from '../lib/orgs';
@@ -373,13 +373,7 @@ const CadetPortal = () => {
           <div className="flex flex-col sm:flex-row gap-6 items-start">
 
             {/* Portrait */}
-            <div className="w-20 h-20 rounded-md bg-yellow-500 text-slate-950 flex items-center justify-center text-2xl font-black uppercase shrink-0 overflow-hidden shadow-lg shadow-yellow-500/20">
-              {portrait ? (
-                <img src={portrait} alt="" className="w-full h-full object-cover" />
-              ) : (
-                getInitials(displayName) || <UserCircle size={36} />
-              )}
-            </div>
+            <Avatar name={displayName} src={portrait} size={64} />
 
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-4 flex-wrap">
