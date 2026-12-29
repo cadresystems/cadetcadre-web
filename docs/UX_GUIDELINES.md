@@ -61,3 +61,35 @@ constants (`const btn = '...'`) are read but must be fixed by hand.
 The setup wizard's action bar is pinned to the bottom of the screen. Back
 keeps its slot on step 1 (hidden), Continue has a fixed width with one icon
 slot, and errors show above the bar, so the buttons never move between steps.
+
+## Type and numbers
+
+- Numbers: the portal (`.portal-main`) uses same-width digits everywhere, so
+  counts, dollars and timers don't shift as they change. Outside it, add
+  `tabular-nums`. Rajdhani has no such digits, so `font-display` numbers take
+  theirs from the small `CadetCadre Digits` font (`scripts/tabular-digits.py`).
+- Headings (`h1`-`h4`) balance their lines; no single word on the last line.
+- Reading text on cadetcadre.com stops at about 65 characters (`--measure` in
+  `src/platform/platform.css`). Portal tables and lists are exempt.
+
+## Avatars
+
+Use `src/components/Avatar.jsx`, never a gray silhouette for someone whose name
+we show.
+
+- No photo (or it fails to load): first + last initial on a brand color picked
+  from the name (`src/lib/avatarColor.js`), the same on every page.
+- People are circles, units and schools rounded squares (`shape="unit"`).
+- Sizes: 24, 32, 40, 64. Initials are 40% of the diameter.
+- Groups: `<AvatarStack>` overlaps by 30% with a 2px ring, then `+n` after 4.
+  Set `--avatar-ring` to the surface the avatars sit on.
+- Status dot: 25% of the width, bottom right, same ring; always pass
+  `statusLabel`.
+- A name withheld by a photo release stays a plain figure: pass no name.
+
+## Images and anchors
+
+- Every image has its space before it loads: a fixed height, `width`/`height`,
+  or an `aspect-ratio`. `max-h-*` alone doesn't reserve anything.
+- Section links stop below the sticky header (`--sticky-header`, `index.css`),
+  so anchors need no margin of their own.

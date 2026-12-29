@@ -5,9 +5,10 @@ import { fromRow, getCurrentSchoolId } from '../lib/db';
 import { SPECIAL_TEAM_PUBLIC_COLUMNS } from '../lib/teams';
 import {
   ArrowLeft, Shield, Award, Star,
-  Loader2, CalendarDays, UserCircle, Users
+  Loader2, CalendarDays, Users
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Avatar from '../components/Avatar';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { AdminPageSkeleton } from '../components/Skeleton';
 
@@ -139,18 +140,7 @@ const CommanderInfo = () => {
                   </div>
 
                   <div className="flex items-center gap-4 mb-4 relative z-10">
-                    <div className="w-14 h-14 rounded-md bg-yellow-500/10 flex items-center justify-center border border-yellow-500/20 shadow-inner overflow-hidden">
-                      {officer.profileImg ? (
-                        <img 
-                          src={officer.profileImg} 
-                          alt={officer.displayName} 
-                          className="w-full h-full object-cover object-top" 
-                          onError={(e) => { e.target.style.display = 'none'; }}
-                        />
-                      ) : (
-                        <UserCircle className="text-yellow-600 dark:text-yellow-500" size={30} />
-                      )}
-                    </div>
+                    <Avatar name={officer.displayName} src={officer.profileImg} size={64} />
                     <div>
                       <h4 className="text-md font-display font-bold uppercase tracking-wide leading-none text-slate-900 dark:text-white">{officer.displayName}</h4>
                       <p className="text-[10px] font-bold text-yellow-600 dark:text-yellow-500 uppercase tracking-widest mt-1">

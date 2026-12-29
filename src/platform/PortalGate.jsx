@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Clock, XCircle, PauseCircle, Wrench } from 'lucide-react';
 import { fetchSetupStatus, SETUP_OPEN_PATHS } from '../lib/setup';
 import { getCurrentSchool } from '../lib/db';
+import { getVisit } from '../lib/visit';
 import { supabase } from '../lib/supabase';
 import { Lockup } from './Brand';
 import AuthFooter from './AuthFooter';
@@ -44,6 +45,8 @@ export default function SchoolStatusGate({ children }) {
   if (school === undefined) return null;
   if (!school) return children;
   if (school.status === 'active') {
+    // Setting the school up is for its own people, not a visitor from the district.
+    if (getVisit()) return children;
     if (!school.setup_completed_at) return <SetupGate school={school}>{children}</SetupGate>;
     return school.setup_reviewed_at ? children : <ReviewGate>{children}</ReviewGate>;
   }

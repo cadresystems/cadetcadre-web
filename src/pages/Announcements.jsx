@@ -143,7 +143,7 @@ const Announcements = () => {
                   <div className="mt-6 pt-5 border-t border-slate-100 dark:border-white/5">
                     {post.attachmentType === 'image' ? (
                       <a href={post.pdfUrl} target="_blank" rel="noopener noreferrer" className="block">
-                        <img src={post.pdfUrl} alt={post.title ? `Image attached to "${post.title}"` : 'Image attached to this announcement'} className="max-h-64 rounded-md object-cover" />
+                        <img src={post.pdfUrl} alt={post.title ? `Image attached to "${post.title}"` : 'Image attached to this announcement'} className="h-64 max-w-full rounded-md object-cover" />
                       </a>
                     ) : (
                       <a

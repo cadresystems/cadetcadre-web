@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { getInitials } from '../utils/getInitials';
+import Avatar from '../components/Avatar';
 import { normalizeCompany, isHQCompany } from '../utils/normalizeCompany';
 import { supabase } from '../lib/supabase';
 import { must, fromRows, withTimestamps } from '../lib/db';
@@ -480,11 +480,9 @@ const MyProfile = () => {
             {userData?.portraitPending ? (
               <img src={userData.portraitPending} alt="Your new portrait, waiting for approval" className="w-16 h-16 rounded-full object-cover opacity-70 ring-2 ring-yellow-500/50" />
             ) : userData?.portrait ? (
-              <img src={userData.portrait} alt="Your portrait" className="w-16 h-16 rounded-full object-cover" />
+              <Avatar name={userData.fullName} src={userData.portrait} alt="Your portrait" size={64} />
             ) : (
-              <div className="w-16 h-16 rounded-full bg-yellow-500 text-slate-950 flex items-center justify-center text-xl font-black uppercase">
-                {getInitials(userData?.fullName) || '?'}
-              </div>
+              <Avatar name={userData?.fullName} size={64} />
             )}
             <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
               {uploadingPortrait ? <Loader2 className="animate-spin" size={18} /> : <Camera size={18} />}
@@ -572,9 +570,7 @@ const MyProfile = () => {
               ) : userData?.portrait ? (
                 <img src={userData.portrait} alt="Your current portrait" className="w-28 h-28 rounded-md object-cover border border-slate-200 dark:border-white/10 shadow-md" />
               ) : (
-                <div className="w-28 h-28 rounded-md bg-yellow-500 text-slate-950 flex items-center justify-center text-4xl font-black uppercase shadow-md">
-                  {getInitials(userData?.fullName) || '?'}
-                </div>
+                <Avatar name={userData?.fullName} size={64} />
               )}
             </div>
 
