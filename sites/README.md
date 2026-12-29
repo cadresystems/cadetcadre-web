@@ -11,6 +11,12 @@ serves both domains:
 `www.` on either domain redirects to the bare domain. Pages are plain HTML built
 in `pages/*.js`, with the brand kit's colours and fonts (`lib/brand.js`).
 
+cadresystems.org has its own light, editorial layout, all in
+`pages/cadresystems.js` (clubcadre.com keeps the shared dark look). The product
+pictures on it are drawn in HTML in `lib/mockups.js` with made-up names; never
+put real students or schools there. The card fan and program strip stop under
+Reduce Motion; motion the visitor drives (dragging, pointing, scrolling) stays.
+
 ## Preview the full sites
 
 The Worker's workers.dev address always shows the full sites, marked noindex:
