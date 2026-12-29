@@ -8,7 +8,7 @@ import { announceCodeChange } from '../lib/accessCode';
 import { Navigate } from 'react-router-dom';
 import {
   UserCog, Search, CheckCircle2,
-  Loader2, UserPlus, User, X, Edit3, KeyRound, Ban, Trash2,
+  Loader2, UserPlus, X, Edit3, KeyRound, Ban, Trash2,
   ShieldCheck, ShieldOff, ShieldAlert, ToggleLeft, ToggleRight,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -21,6 +21,7 @@ import {
 } from '../constants';
 import { useCompanies } from '../hooks/useCompanies';
 import AdminPageHeader from '../components/AdminPageHeader';
+import Avatar from '../components/Avatar';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { AdminPageSkeleton, RosterRowSkeleton } from '../components/Skeleton';
 import { usePerms } from '../lib/usePerms';
@@ -745,9 +746,7 @@ const AdminUsers = ({ hideHeader = false }) => {
           ) : personnel.filter(p => (p.fullName || '').toLowerCase().includes(searchTerm.toLowerCase())).map(p => (
              <div key={p.id} className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-white/5 p-6 rounded-3xl flex flex-wrap items-center justify-between gap-6 hover:shadow-md transition-all">
                 <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-md bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-white/5 text-slate-400 dark:text-slate-500">
-                        <User size={20}/>
-                    </div>
+                    <Avatar name={p.fullName} src={p.portrait} size={40} />
                     <div>
                         <div className="flex items-center gap-2">
                             <h3 className="font-display font-bold uppercase text-lg">{p.fullName || "Unnamed Account"}</h3>

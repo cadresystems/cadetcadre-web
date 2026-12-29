@@ -11,6 +11,7 @@ property) stays as it is and links here.
 | Path | Page |
 |---|---|
 | `/admin/district` | Overview: schools, instructors, PLC groups, district staff |
+| `/admin/district/schools` | Every school under the district, and Visit (below) |
 | `/admin/district/plcs` | PLC groups, who isn't in one yet, New group (Commander) |
 | `/admin/district/plcs/:id` | One group: leader, people, meetings, attendance, notes |
 | `/admin/district/dd3200` | Every instructor's newest DD 3200, who's missing one |
@@ -24,6 +25,35 @@ the sidebar (`?n=<id>` opens one).
 "Instructor" everywhere here means an approved account with an instructor role
 (level 95+: SAI, AI, DAI) at a school whose JROTC unit is linked (active) to the
 district or a level under it.
+
+## Visiting a school
+
+Migration `20261222203724_district_school_visit.sql`, tests
+`supabase/tests/district_school_visit_test.sql`, code `src/lib/visit.js`,
+`src/components/VisitBanner.jsx`, `src/pages/VisitHome.jsx`.
+
+From **Schools**, **Visit** opens that school's portal with the records and
+pages its SAI has. The school doesn't approve it and can't turn it off
+(Arthuro, 2026-12-22: the same as JUMS).
+
+- **Who:** the Commander, MPC and Staff of the district or regiment itself, and
+  CadetCadre admins. Not people on a level above it (a brigade).
+- **View only.** Buttons are still there, but nothing saves.
+- **One school, JROTC only:** clubs, other schools and the visitor's own school
+  stay out. Private messages between other people stay private, as they are for
+  the SAI. DD 3200s and certifications stay on their district pages.
+- **Logged:** each visit shows in the unit's network activity (Unit Settings >
+  Unit info). A visit lasts up to 12 hours, and stops at once if the person
+  leaves the district or the school is unlinked.
+
+How it works: `visit_school()` checks and records the visit. The browser then
+sends `x-visit-school` with each request; `app.check_request()` re-checks it,
+makes the transaction read-only and sets `app.visiting()`. `app.my_school_id()`,
+`my_level()`, `my_role()` and the other identity helpers then answer as the
+school's SAI, so policies built on them need nothing extra. A new table with a
+`school_id` should also get the restrictive `visit_one_school` policy. Code
+that writes on its own when a page opens should skip it when `getVisit()` is
+set. Live updates don't reach a visitor; reloading the page does.
 
 ## PLCs (Professional Learning Communities)
 

@@ -13,6 +13,7 @@ import { ConfirmProvider } from './contexts/ConfirmContext';
 import { UndoProvider } from './contexts/UndoContext';
 import { setAnalyticsAdminMode } from './lib/analytics';
 import { getSite, platformUrl } from './lib/site';
+import { endVisit, getVisit, isVisitPath } from './lib/visit';
 import { isClubPath } from './clubcadre/product';
 
 // --- COMPONENTS ---
@@ -24,6 +25,7 @@ import { FEATURE_OF_PATH, featureOn } from './lib/permissions';
 import SchoolStatusGate, { PortalNotice } from './platform/PortalGate';
 import PageLoader from './platform/Loading';
 import Tooltips from './components/Tooltips';
+import { useScrollToHash } from './hooks/useScrollToHash';
 
 // --- PAGES ---
 // Lazy-loaded so each route gets its own chunk instead of all ~30 pages
@@ -96,6 +98,7 @@ const DistrictPolicyLetters = lazy(() => import('./pages/DistrictPolicyLetters')
 const DistrictComplianceUnit = lazy(() => import('./district/DistrictCompliance').then((m) => ({ default: m.DistrictComplianceUnit })));
 // District staff portal (/admin/district): its own layout and pages.
 const DistrictLayout      = lazy(() => import('./district/DistrictLayout'));
+const DistrictSchools     = lazy(() => import('./district/DistrictSchools'));
 const DistrictHome        = lazy(() => import('./district/DistrictHome'));
 const DistrictPlcs        = lazy(() => import('./district/DistrictPlcs'));
 const DistrictPlcGroup    = lazy(() => import('./district/DistrictPlcs').then(m => ({ default: m.DistrictPlcGroup })));
@@ -135,6 +138,8 @@ const RouteFallback = () => (
 // Hubs open to anyone whose role has one of their tabs' permissions
 // (src/lib/hubPerms.js; the sidebar uses the same lists).
 
+const OWN_PAGES = new Set(['/admin/profile', '/admin/plc', '/admin/dd3200', '/admin/certifications', '/admin/policies']);
+
 // beforeApproval: setup pages an instructor may need before their own account
 // is approved (setup wizard, Unit Settings). They check access inside.
 // perm: a JROTC role permission (or a list: any of them) the page needs, from
@@ -144,6 +149,7 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm,
   const location = useLocation();
   const { orgs } = useActiveOrg();
   const { canAny, loading: permsLoading } = usePerms();
+  const visiting = !!getVisit();
 
   if (loading) return (
     <PageLoader />
@@ -180,6 +186,10 @@ const ProtectedRoute = ({ children, minLevel, allowedRoles, excludedRoles, perm,
       </PortalNotice>
     );
   }
+
+  // An instructor's own pages (profile, PLC, DD 3200, certifications) aren't
+  // part of a district visit: those are on the district's dashboard.
+  if (visiting && OWN_PAGES.has(location.pathname)) return <Navigate to="/admin/my" replace />;
 
   const userLevel = ROLE_HIERARCHY[role] || 0;
 
@@ -264,12 +274,20 @@ const AppContent = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
+  useScrollToHash(location);
 
   // Disable GA collection on every /admin/* route, re-enable on public pages.
   // No-ops if analytics hasn't loaded yet (user hasn't accepted cookies).
   useEffect(() => {
     setAnalyticsAdminMode(location.pathname.startsWith('/admin'));
   }, [location.pathname]);
+
+  // Following a link out of the school being visited (district staff,
+  // src/lib/visit.js) ends the visit and loads that page as themselves.
+  const leavingVisit = !!getVisit() && !isVisitPath(location.pathname);
+  useEffect(() => {
+    if (leavingVisit) endVisit(location.pathname + location.search + location.hash);
+  }, [leavingVisit, location]);
 
   // The portal (and its login); everything else is a public site. The
   // ClubCadre portal (/club) counts as a portal page too.
@@ -339,7 +357,7 @@ const AppContent = () => {
     );
   }
 
-  if (loading) return (
+  if (loading || leavingVisit) return (
     <PageLoader />
   );
 
@@ -371,6 +389,7 @@ const AppContent = () => {
           {/* District staff portal: Commander, MPC and Staff of a JROTC district or regiment (checks inside) */}
           <Route path="/admin/district" element={<DistrictLayout />}>
             <Route index element={<DistrictHome />} />
+            <Route path="schools" element={<DistrictSchools />} />
             <Route path="plcs" element={<DistrictPlcs />} />
             <Route path="plcs/:groupId" element={<DistrictPlcGroup />} />
             <Route path="dd3200" element={<DistrictDd3200 />} />

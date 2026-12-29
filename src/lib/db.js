@@ -5,6 +5,7 @@
 
 import { supabase } from './supabase';
 import { getSite } from './site';
+import { getVisit } from './visit';
 import { reportError } from './monitoring';
 import { isRefused, loadFailed, loadOk } from './loadFailures';
 
@@ -166,8 +167,10 @@ function slugFromLocation() {
 let overrideId = null;
 
 async function resolveSchool() {
-  if (overrideId) {
-    const { data } = await supabase.from('schools').select('*').eq('id', overrideId).maybeSingle();
+  // So does a district's staff member visiting one (src/lib/visit.js).
+  const chosen = overrideId || getVisit()?.schoolId;
+  if (chosen) {
+    const { data } = await supabase.from('schools').select('*').eq('id', chosen).maybeSingle();
     return data || null;
   }
   const { data: { session } } = await supabase.auth.getSession();

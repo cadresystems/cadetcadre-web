@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { usePageMeta } from '../hooks/usePageMeta';
+import Avatar from '../components/Avatar';
 import { usePerms } from '../lib/usePerms';
 import { AdminPageSkeleton, ListSkeleton } from '../components/Skeleton';
 import { useToastTimer } from '../hooks/useToastTimer';
@@ -493,7 +494,6 @@ const AdminCadetProfile = () => {
   }
 
   const { fullName, rank, position, company, letLevel, cadetNumber, gender, notes } = rosterDoc;
-  const initials = (fullName || '').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
   return (
     <div className="flex-1 p-6 md:p-8 w-full max-w-5xl mx-auto space-y-6">
@@ -511,24 +511,14 @@ const AdminCadetProfile = () => {
         <div className="flex items-start gap-5 flex-wrap sm:flex-nowrap">
           {/* Portrait / initials + staff photo management */}
           <div className="shrink-0 space-y-2">
-            <div className="relative">
-              {portrait ? (
-                <img
-                  src={portrait}
-                  alt={fullName}
-                  className="w-20 h-20 rounded-md object-cover border-2 border-yellow-500/20"
-                />
-              ) : (
-                <div className="w-20 h-20 rounded-md bg-yellow-500/10 border-2 border-yellow-500/20 flex items-center justify-center">
-                  <span className="text-2xl font-black text-yellow-500">{initials}</span>
-                </div>
-              )}
-              {linkedUserData?.portraitPending && (
-                <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-yellow-500 border-2 border-white dark:border-slate-900 flex items-center justify-center">
-                  <span className="text-[7px] font-black text-slate-950">!</span>
-                </div>
-              )}
-            </div>
+            <Avatar
+              name={fullName}
+              src={portrait}
+              size={64}
+              status={linkedUserData?.portraitPending ? '#C9A84C' : undefined}
+              statusLabel="New photo waiting for approval"
+              className="[--avatar-ring:#fff] dark:[--avatar-ring:#0F1C2B]"
+            />
 
             {/* Staff-only photo controls */}
             {canManageRibbons && rosterDoc.linkedUid && (
