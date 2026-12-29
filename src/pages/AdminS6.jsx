@@ -20,6 +20,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase, profileToUserData } from '../lib/supabase';
 import { live, must } from '../lib/db';
+import { getVisit } from '../lib/visit';
 import { rowsToDocs, nowIso } from '../lib/rows';
 
 // Shared queries. Cart ids are the s6_carts uuid; the default carts also keep
@@ -175,6 +176,7 @@ const CartsTab = ({ user, userData, showToast }) => {
   }, []);
 
   const seedDefaultCarts = async () => {
+    if (getVisit()) return; // district staff visiting: view only
     const { count } = await supabase.from('s6_carts').select('id', { count: 'exact', head: true });
     if (count) return;
     for (let i = 0; i < DEFAULT_CARTS.length; i++) {

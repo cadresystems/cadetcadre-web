@@ -8,7 +8,7 @@ import { Lockup } from '../Brand';
 import '../platform.css';
 import { LEVELS, rankOf } from '../networkLevels';
 import { useUndoableDelete } from '../../contexts/UndoContext';
-import { districtsOf } from '../../district/districts';
+import { DISTRICT_LEVELS, districtsOf } from '../../district/districts';
 
 // Dashboard for people above the school: JROTC brigades / regions, national
 // organizations (honor society offices) and districts. Works for accounts with
@@ -130,6 +130,8 @@ export default function NetworkDashboard() {
 
 function Network({ net, onOpen }) {
   const isDistrict = net.kind === 'district';
+  // Districts and regiments open a school's records from the district portal.
+  const visitable = net.kind === 'jrotc_command' && DISTRICT_LEVELS.includes(net.level);
   // JROTC units don't track meeting-hour goals or attendance here (Arthuro, 2026-12-20).
   const isJrotc = net.kind === 'jrotc_command';
   const canApprove = !isDistrict && ['network_admin', 'network_mpc', 'network_staff'].includes(net.role);
@@ -350,7 +352,7 @@ function Network({ net, onOpen }) {
                 <tr>
                   <th>School</th><th>Organization</th><th className="num">Members</th><th className="num">Hours this year</th>
                   {!isJrotc && <th className="num">Meeting hours goal</th>}{totals.showAttendance && <th className="num">Attendance</th>}
-                  {!isDistrict && <th>Sharing</th>}{!isDistrict && <th aria-label="Actions" />}
+                  {!isDistrict && <th>{visitable ? 'Records' : 'Sharing'}</th>}{!isDistrict && <th aria-label="Actions" />}
                 </tr>
               </thead>
               <tbody>
@@ -374,7 +376,8 @@ function Network({ net, onOpen }) {
                             : r.attendance_rate === null ? <small>none taken</small> : `${num(r.attendance_rate)}%`}
                         </td>
                       )}
-                      {!isDistrict && <td>{r.share_level === 'roster' ? 'Totals and names' : 'Totals only'}</td>}
+                      {!isDistrict && <td>{visitable ? <Link to={`/admin/district/schools?n=${net.id}`} className="cc-link">Visit school</Link>
+                        : r.share_level === 'roster' ? 'Totals and names' : 'Totals only'}</td>}
                       {!isDistrict && (
                         <td style={{ whiteSpace: 'nowrap' }}>
                           {r.share_level === 'roster' && (
@@ -403,7 +406,7 @@ function Network({ net, onOpen }) {
           {isDistrict
             ? (net.role === 'jrotc_district' ? 'JROTC district accounts see JROTC units only.' : 'District accounts see clubs only. JROTC records stay in the JROTC chain of command.')
             : isJrotc
-              ? 'Schools choose whether to share names. Each school can see when your level looked at its data.'
+              ? 'Each school can see when your level looked at its data.'
               : 'Schools choose whether to share names. Rates are hidden for groups under 10 members. Each school can see when your network looked at its data.'}
         </p>
       </section>
