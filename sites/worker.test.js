@@ -92,6 +92,24 @@ describe('pages', () => {
   });
 });
 
+describe('cadresystems.org layout', () => {
+  const load = async () => (await get('https://cadresystems.org/', { CADRESYSTEMS_SITE: 'full' })).text();
+  it('points every in-page link and tab at something on the page', async () => {
+    const text = await load();
+    for (const [, id] of text.matchAll(/(?:href="#|aria-controls=")([^"]+)"/g)) expect(text).toContain(`id="${id}"`);
+    expect(text.match(/role="tab"/g)).toHaveLength(3);
+  });
+  it('shows the statement and every FAQ group without JavaScript', async () => {
+    const text = await load();
+    const noScript = text.replace(/<script[\s\S]*?<\/script>/g, '');
+    expect(noScript).not.toMatch(/role="tabpanel"[^>]*hidden/);
+    expect(noScript).not.toMatch(/<blockquote>[^<]*<span style/);
+  });
+  it('loads no analytics or ad trackers', async () => {
+    expect(await load()).not.toMatch(/googletagmanager|google-analytics|connect\.facebook|fbq\(|posthog/i);
+  });
+});
+
 describe('/api/interest', () => {
   const post = (url, body, env) => worker.fetch(new Request(url, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9', Origin: new URL(url).origin }, body: JSON.stringify(body),
