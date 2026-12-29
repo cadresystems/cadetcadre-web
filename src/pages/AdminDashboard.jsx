@@ -3,14 +3,13 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import MyDuties from '../components/MyDuties';
 import OnboardingChecklist from '../components/OnboardingChecklist';
-import { getInitials } from '../utils/getInitials';
+import Avatar from '../components/Avatar';
 import { live, fromRows } from '../lib/db';
 import { schoolQuery, announcementsFromRows } from '../lib/comms';
 import { Building2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   ClipboardCheck,
-  UserCircle,
   Calendar,
   ChevronRight,
   ShieldAlert,
@@ -181,13 +180,7 @@ const AdminDashboard = () => {
             title="My Profile"
             className="bg-white dark:bg-slate-900 pl-4 pr-5 py-3 rounded-2xl border border-slate-200 dark:border-white/5 flex items-center gap-3 shadow-sm transition-colors hover:border-yellow-500/40 group"
           >
-            <div className="w-10 h-10 rounded-full bg-yellow-500 text-slate-950 flex items-center justify-center text-xs font-black uppercase shrink-0 group-hover:scale-105 transition-transform overflow-hidden">
-              {userData?.portrait ? (
-                <img src={userData.portrait} alt="" className="w-full h-full object-cover" />
-              ) : (
-                getInitials(userData?.fullName) || <UserCircle size={20} />
-              )}
-            </div>
+            <Avatar name={userData?.fullName} src={userData?.portrait} size={40} className="group-hover:scale-105 transition-transform" />
             <div className="text-right">
               <p className="text-[10px] font-black uppercase text-slate-400 leading-none mb-1">My Profile</p>
               <p className="text-xs font-bold text-slate-900 dark:text-slate-300 uppercase tracking-tighter">

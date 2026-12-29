@@ -55,7 +55,7 @@ export default function ResendConfirmation({ email, style }) {
       <button type="button" onClick={resend} disabled={busy} className="cc-btn cc-btn--ghost cc-btn--block">
         {state === 'sending'
           ? <Loader2 className="animate-spin" size={16} />
-          : <><RefreshCw size={16} aria-hidden /> {wait > 0 ? `Resend email (${wait}s)` : 'Resend email'}</>}
+          : <><RefreshCw size={16} aria-hidden /> {wait > 0 ? <span className="tabular-nums">Resend email ({wait}s)</span> : 'Resend email'}</>}
       </button>
       {state === 'sent' && (
         <p className="cc-body" role="status" style={{ marginTop: 8 }}>

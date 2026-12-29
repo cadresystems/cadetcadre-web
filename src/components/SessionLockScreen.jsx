@@ -13,7 +13,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { clearDeviceTrust } from '../hooks/useIdleLogout';
 import { Lock, LogOut, Loader2, Eye, EyeOff } from 'lucide-react';
-import { getInitials } from '../utils/getInitials';
+import Avatar from './Avatar';
 import Turnstile from './Turnstile';
 import { Lockup } from '../platform/Brand';
 import '../platform/platform.css';
@@ -72,11 +72,7 @@ const SessionLockScreen = ({ onUnlock }) => {
 
         <div className="cc-card cc-auth__card cc-lock__card">
           <div className="cc-lock__who">
-            <span className="cc-lock__avatar" aria-hidden>
-              {userData?.portrait
-                ? <img src={userData.portrait} alt="" />
-                : getInitials(userData?.fullName) || <Lock size={20} />}
-            </span>
+            <Avatar name={userData?.fullName} src={userData?.portrait} size={40} />
             <span className="cc-lock__name">
               <span className="cc-eyebrow" style={{ margin: 0 }}><Lock size={11} aria-hidden /> Session paused</span>
               <strong title={name}>{name}</strong>

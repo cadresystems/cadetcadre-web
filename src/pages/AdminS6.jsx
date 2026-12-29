@@ -20,6 +20,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase, profileToUserData } from '../lib/supabase';
 import { live, must } from '../lib/db';
+import { getVisit } from '../lib/visit';
 import { rowsToDocs, nowIso } from '../lib/rows';
 
 // Shared queries. Cart ids are the s6_carts uuid; the default carts also keep
@@ -175,6 +176,7 @@ const CartsTab = ({ user, userData, showToast }) => {
   }, []);
 
   const seedDefaultCarts = async () => {
+    if (getVisit()) return; // district staff visiting: view only
     const { count } = await supabase.from('s6_carts').select('id', { count: 'exact', head: true });
     if (count) return;
     for (let i = 0; i < DEFAULT_CARTS.length; i++) {
@@ -680,7 +682,7 @@ const HistoryTab = ({ userData, showToast, canReview }) => {
               </div>
               <div className="p-6 space-y-4">
                 {viewing.photoUrl ? (
-                  <img src={viewing.photoUrl} alt="Checklist photo" className="w-full rounded-xl object-cover max-h-64" />
+                  <img src={viewing.photoUrl} alt="Checklist photo" className="w-full h-64 rounded-xl object-cover" />
                 ) : (
                   <div className="flex items-center gap-2 text-slate-400 text-xs font-bold"><ImageIcon size={14} /> No photo</div>
                 )}
@@ -837,7 +839,7 @@ const AssistantTodayView = ({ user, userData, showToast }) => {
                     <span className={`font-bold ${item.checked ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 line-through'}`}>{item.taskName}</span>
                   </div>
                 ))}
-                {cl.photoUrl && <img src={cl.photoUrl} alt="Proof photo for this checklist item" className="mt-3 w-full max-h-40 object-cover rounded-md" />}
+                {cl.photoUrl && <img src={cl.photoUrl} alt="Proof photo for this checklist item" className="mt-3 w-full h-40 object-cover rounded-md" />}
               </div>
             ) : (
               <button onClick={() => openSubmit(cart)}

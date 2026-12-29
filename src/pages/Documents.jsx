@@ -124,7 +124,7 @@ const Documents = () => {
                       <img
                         src={d.fileUrl}
                         alt={d.title}
-                        className="w-full max-h-96 object-contain bg-slate-100 dark:bg-slate-800"
+                        className="w-full h-96 object-contain bg-slate-100 dark:bg-slate-800"
                       />
                       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-center justify-center">
                         <ZoomIn className="text-white opacity-0 group-hover:opacity-100 transition-all drop-shadow-lg" size={36} />

@@ -22,14 +22,13 @@ export default function DistrictHome() {
     Promise.all([
       supabase.rpc('district_instructors', { p_network: district.id }),
       supabase.rpc('plc_groups_overview', { p_network: district.id }),
-    ]).then(([i, g]) => {
+      supabase.rpc('district_schools', { p_network: district.id }),
+    ]).then(([i, g, s]) => {
       if (!alive) return;
       try {
         const people = must(i) || [];
         const ins = people.filter((p) => p.kind === 'instructor');
-        const schools = new Map();
-        for (const p of ins) schools.set(p.school_id, { name: p.school_name, count: (schools.get(p.school_id)?.count || 0) + 1 });
-        setData({ ins, staff: people.filter((p) => p.kind === 'district'), schools: [...schools.values()], groups: must(g) || [] });
+        setData({ ins, staff: people.filter((p) => p.kind === 'district'), schools: must(s) || [], groups: must(g) || [] });
       } catch (e) { setError(e.message); setData({ ins: [], staff: [], schools: [], groups: [] }); }
     });
     return () => { alive = false; };
@@ -105,14 +104,17 @@ export default function DistrictHome() {
               <p className={muted}>No school's JROTC unit is linked to this {word} yet. CadetCadre places a school under its {word} during setup.</p>
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-white/5">
-                {data.schools.sort((a, b) => a.name.localeCompare(b.name)).map((s) => (
-                  <li key={s.name} className="flex justify-between py-2 text-sm">
-                    <span className="font-semibold text-slate-900 dark:text-white">{s.name}</span>
-                    <span className="text-slate-500 dark:text-slate-400">{s.count} instructor{s.count === 1 ? '' : 's'}</span>
+                {data.schools.slice(0, 5).map((s) => (
+                  <li key={s.school_id} className="flex justify-between gap-3 py-2 text-sm">
+                    <span className="font-semibold text-slate-900 dark:text-white">{s.school_name}</span>
+                    <span className="text-slate-500 dark:text-slate-400 shrink-0">{s.cadets} cadet{s.cadets === 1 ? '' : 's'}</span>
                   </li>
                 ))}
               </ul>
             )}
+            <Link to="/admin/district/schools" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-[#1B6CA8] dark:text-[#4A90D9] hover:underline">
+              {data.schools.length > 5 ? `All ${data.schools.length} schools` : 'Visit a school'} <ChevronRight size={14} />
+            </Link>
           </section>
         )}
       </div>
