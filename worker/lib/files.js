@@ -2,9 +2,8 @@
 // Replaces Firebase Storage and Cloudinary.
 //
 // Objects are stored at <school_id>/<path>, where <path> is what the page asked
-// for (for example form-submissions/<event>/<id>_<time>_scan.jpg). Pages keep
-// <path> as the "storagePath", exactly as with Firebase, and the Worker adds the
-// school prefix from the signed-in account, so a school can never write or
+// for with a random file name (form-submissions/<event>/<uuid>.jpg). Pages keep
+// the returned <path> as the "storagePath", and the Worker adds the school prefix from the signed-in account, so a school can never write or
 // delete another school's files.
 //
 // File URLs are /files/<school_id>/<path>?t=<signature>. Folders that were
@@ -14,10 +13,10 @@
 
 import { hmacHex, safeEqual } from './tokens.js';
 import { appUrl } from './http.js';
+import { cleanImage } from './cleanImage.js';
 
 const MB = 1024 * 1024;
 const IMG = ['image/jpeg', 'image/png', 'image/webp'];
-const PHOTO = [...IMG, 'image/heic', 'image/heif'];
 const PDF = ['application/pdf'];
 const PPT = [
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
@@ -28,14 +27,14 @@ const PPT = [
 // storage.rules and api/cloudinary-sign.js.
 //   minLevel        upload needs this role level (approved accounts only)
 //   pdfMinLevel     extra level needed for PDFs in this folder
-//   deleteMinLevel  delete needs this level (0 = any approved member)
+//   deleteMinLevel  delete needs this level (inspection photos are evidence)
 //   ownerSegment    the 2nd path segment is a user id; its owner may also delete
 //   isPublic        readable without the URL signature
 export const FOLDERS = {
   documents:             { types: [...PDF, ...IMG], maxBytes: 20 * MB, minLevel: 1, deleteMinLevel: 70, isPublic: true },
   media:                 { types: [...IMG, ...PDF], maxBytes: 20 * MB, minLevel: 1, pdfMinLevel: 45, deleteMinLevel: 70, isPublic: true },
-  's2-inspections':      { types: PHOTO, maxBytes: 20 * MB, minLevel: 1, deleteMinLevel: 0 },
-  's6-checklists':       { types: PHOTO, maxBytes: 20 * MB, minLevel: 1, deleteMinLevel: 0 },
+  's2-inspections':      { types: IMG, maxBytes: 20 * MB, minLevel: 1, deleteMinLevel: 70 },
+  's6-checklists':       { types: IMG, maxBytes: 20 * MB, minLevel: 1, deleteMinLevel: 70 },
   'form-submissions':    { types: [...IMG, ...PDF], maxBytes: 5 * MB, minLevel: 1, deleteMinLevel: 70 },
   'cadet-documents':     { types: [...IMG, ...PDF], maxBytes: 5 * MB, minLevel: 1, deleteMinLevel: 70, ownerSegment: true },
   'meeting-attachments': { types: [...PDF, ...PPT], maxBytes: 10 * MB, minLevel: 1, deleteMinLevel: 70 },
@@ -66,12 +65,64 @@ export function sniffMatches(bytes, type) {
     case 'image/jpeg': return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
     case 'image/png': return b[0] === 0x89 && ascii(1, 3) === 'PNG';
     case 'image/webp': return ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP';
-    case 'image/heic':
-    case 'image/heif': return ascii(4, 4) === 'ftyp';
     case PPT[0]: return b[0] === 0x50 && b[1] === 0x4b; // zip
     case PPT[1]: return b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0;
     default: return false;
   }
+}
+
+const EXTENSIONS = {
+  'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
+  [PPT[0]]: 'pptx', [PPT[1]]: 'ppt',
+};
+
+// Names of programs and web pages. Nothing here could run anyway (files sit in
+// R2, which only hands back bytes, and are renamed), but a file called
+// photo.php.jpg is never an honest upload.
+const BLOCKED_NAME = /\.(php\d?|phtml|phar|jspx?|jspf|aspx?|ashx|cgi|pl|py|rb|sh|bash|exe|dll|msi|bat|cmd|com|scr|ps1|vbs|jar|war|m?js|html?|xhtml|svg|htaccess)(\.|$)/i;
+
+export function isBlockedName(name) {
+  // A trailing dot, space or null byte hides the real extension.
+  return BLOCKED_NAME.test(String(name || '').replace(/[\s\0]+/g, ''));
+}
+
+// The path a file is stored at: the folders that were asked for, then a random
+// name. The page never picks the name, so an upload can't replace another
+// file, and one file's address says nothing about the next.
+export function randomPath(path, type) {
+  const folders = path.split('/').slice(0, -1);
+  return [...folders, `${crypto.randomUUID()}.${EXTENSIONS[type]}`].join('/');
+}
+
+// The bytes to store for an upload, or null when the contents aren't really
+// the declared type. Images are rebuilt (cleanImage.js); slides must be real
+// presentations without macros.
+export function safeContents(bytes, type) {
+  if (!sniffMatches(bytes, type)) return null;
+  if (type.startsWith('image/')) return cleanImage(bytes, type);
+  if (type === PPT[0] && !isPlainPptx(new Uint8Array(bytes))) return null;
+  return new Uint8Array(bytes);
+}
+
+// Reads the zip's table of contents: a presentation has ppt/presentation.xml,
+// and macros live in vbaProject.bin.
+function isPlainPptx(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let end = -1;
+  for (let i = b.length - 22; i >= 0 && i > b.length - 22 - 65536; i--) {
+    if (v.getUint32(i, true) === 0x06054b50) { end = i; break; }
+  }
+  if (end < 0) return false;
+  let at = v.getUint32(end + 16, true);
+  const count = v.getUint16(end + 10, true);
+  const names = [];
+  for (let k = 0; k < count; k++) {
+    if (at + 46 > b.length || v.getUint32(at, true) !== 0x02014b50) return false;
+    const len = v.getUint16(at + 28, true);
+    names.push(new TextDecoder().decode(b.subarray(at + 46, at + 46 + len)));
+    at += 46 + len + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+  }
+  return names.includes('ppt/presentation.xml') && !names.some((n) => /vbaproject|activex/i.test(n));
 }
 
 async function signature(env, key) {

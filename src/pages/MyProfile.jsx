@@ -299,25 +299,24 @@ const MyProfile = () => {
     }
   };
 
-  // Changes the actual Firebase Auth email you sign in with, via a
-  // server-side endpoint (the client SDK can't change a user's own email
-  // without a very recent re-login, and this avoids that friction). The
-  // endpoint also sends both notification emails itself.
+  // Changes the email you sign in with. Supabase emails a confirmation link
+  // (to the current and the new address), and nothing changes until it's
+  // clicked, so nobody can claim an address that isn't theirs. The database
+  // then copies the new address to the profile (sync_profile_email).
   const handleUpdateLoginEmail = async (e) => {
     e.preventDefault();
-    if (!user || !loginEmail.trim()) return;
+    const next = loginEmail.trim().toLowerCase();
+    if (!user || !next) return;
+    if (next === (user.email || '').toLowerCase()) {
+      setLoginEmailStatus('That is already your login email.');
+      return;
+    }
     setLoginEmailStatus('saving');
     try {
-      const idToken = await user.getIdToken();
-      const res = await fetch('/api/admin-update-account', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({ targetUid: user.uid, newEmail: loginEmail.trim().toLowerCase() })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to update login email');
+      const { error } = await supabase.auth.updateUser(
+        { email: next }, { emailRedirectTo: `${window.location.origin}/admin/profile` });
+      if (error) throw error;
       setLoginEmailStatus('success');
-      setTimeout(() => setLoginEmailStatus(null), 3000);
     } catch (err) {
       setLoginEmailStatus(err.message || 'error');
     }
@@ -888,9 +887,12 @@ const MyProfile = () => {
                 />
               </div>
               <button type="submit" disabled={loginEmailStatus === 'saving'} className={`px-6 rounded-md font-black uppercase text-xs flex items-center gap-2 whitespace-nowrap transition-all ${loginEmailStatus === 'success' ? 'bg-green-500 text-white' : 'bg-yellow-500 text-slate-950 hover:bg-yellow-400 disabled:opacity-50'}`}>
-                {loginEmailStatus === 'saving' ? 'Saving...' : loginEmailStatus === 'success' ? <><CheckCircle size={16} /> Updated</> : 'Update'}
+                {loginEmailStatus === 'saving' ? 'Saving...' : loginEmailStatus === 'success' ? <><CheckCircle size={16} /> Link sent</> : 'Update'}
               </button>
             </div>
+            {loginEmailStatus === 'success' && (
+              <p className="text-xs text-slate-600 dark:text-slate-300">Almost done. Open the link we emailed to your new address, and the one sent to your current address. Your login email changes after that.</p>
+            )}
             {loginEmailStatus && loginEmailStatus !== 'saving' && loginEmailStatus !== 'success' && (
               <p className="text-[10px] text-red-500 font-bold">{loginEmailStatus}</p>
             )}

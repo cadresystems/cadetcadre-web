@@ -1,4 +1,17 @@
 /**
+ * One CSV cell. Excel and Sheets run a cell that starts with = + - or @ as a
+ * formula, so text someone typed (a name, a note) could act on the computer
+ * that opens the file. A leading ' makes it plain text. Real numbers stay
+ * numbers.
+ */
+export function csvCell(val) {
+  if (val == null) return '';
+  let str = String(val);
+  if (/^[=+\-@\t\r]/.test(str) && !/^[+-]?\d+(\.\d+)?$/.test(str)) str = `'${str}`;
+  return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+
+/**
  * exportCSV — convert an array of flat objects to a CSV file download.
  *
  * @param {Object[]} rows     - data rows (flat objects)
@@ -11,17 +24,9 @@ export function exportCSV(rows, filename, colDefs) {
 
   const cols = colDefs || Object.keys(rows[0]).map(k => ({ key: k, label: k }));
 
-  const escape = (val) => {
-    if (val == null) return '';
-    const str = String(val);
-    return str.includes(',') || str.includes('"') || str.includes('\n')
-      ? `"${str.replace(/"/g, '""')}"`
-      : str;
-  };
-
-  const header = cols.map(c => escape(c.label)).join(',');
+  const header = cols.map(c => csvCell(c.label)).join(',');
   const body   = rows.map(row =>
-    cols.map(c => escape(row[c.key])).join(',')
+    cols.map(c => csvCell(row[c.key])).join(',')
   ).join('\n');
 
   const blob = new Blob([`${header}\n${body}`], { type: 'text/csv;charset=utf-8;' });

@@ -64,16 +64,28 @@ export async function validateUpload(file, kind) {
   return { valid: true, detectedType };
 }
 
+/**
+ * Redraw a photo onto a canvas and save it as a new JPEG. The result holds only
+ * pixels: no GPS position, camera details or hidden data. This is also how
+ * iPhone HEIC photos become something every browser can show.
+ *
+ * @param   {File} file
+ * @returns {Promise<File>} throws when this browser can't open the photo
+ */
+export async function redrawPhoto(file) {
+  return convertPngToJpeg(file);
+}
+
 // ── Cadet document helpers ─────────────────────────────────────────────────────
 
 const CADET_DOC_IMAGE_TYPES = ['image/jpeg', 'image/webp', 'image/png'];
 
 /**
- * Convert a PNG file to JPEG using an offscreen canvas.
+ * Convert an image (PNG, or any photo the browser can open) to JPEG using an offscreen canvas.
  * Fills white behind any transparent areas (transparent pixels turn black in
  * JPEG otherwise). Quality 0.88 gives sharp text at ~3–5× smaller file size.
  *
- * @param   {File}           file - must be image/png
+ * @param   {File}           file
  * @returns {Promise<File>}  JPEG file with the same base name but .jpg extension
  */
 export async function convertPngToJpeg(file) {
@@ -94,10 +106,10 @@ export async function convertPngToJpeg(file) {
 
       canvas.toBlob(
         (blob) => {
-          if (!blob) { reject(new Error('PNG→JPEG conversion failed')); return; }
+          if (!blob) { reject(new Error('Image conversion failed')); return; }
           resolve(new File(
             [blob],
-            file.name.replace(/\.png$/i, '.jpg'),
+            `${file.name.replace(/\.[a-z0-9]+$/i, '')}.jpg`,
             { type: 'image/jpeg', lastModified: Date.now() },
           ));
         },

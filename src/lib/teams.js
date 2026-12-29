@@ -6,7 +6,7 @@
 // and who last edited stay visible to signed-in members of the school only.
 export const SPECIAL_TEAM_PUBLIC_COLUMNS =
   'id, key, name, status, status_color, color, season_text, icon_name, description, practice, ' +
-  'location, requirements, disciplines, highlights, leadership, photo, commander_uids';
+  'location, requirements, disciplines, highlights, leadership:leadership_public, photo, commander_uids';
 
 // Fields a team form may save. Anything else on the object is dropped so an
 // unknown key never reaches the database.

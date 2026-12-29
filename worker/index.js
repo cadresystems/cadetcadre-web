@@ -61,6 +61,9 @@ async function handleApi(request, env, ctx, name) {
     // Same-origin only; answer preflights without granting cross-origin access.
     return new Response(null, { status: 204, headers: { Allow: 'GET, HEAD, POST, PUT, OPTIONS' } });
   }
+  if (await overLimit(request, env, name)) {
+    return fail(429, 'Too many requests. Wait a minute and try again.', {}, { 'Retry-After': '60' });
+  }
   try {
     return await handler(request, env, ctx);
   } catch (err) {
@@ -71,6 +74,20 @@ async function handleApi(request, env, ctx, name) {
       Sentry.captureException(err);
     });
     return fail(500, err?.message || 'Unexpected server error');
+  }
+}
+
+// Cloudflare's own counter (API_LIMITER in wrangler.jsonc). Doesn't touch the
+// database, so a flood is turned away before it costs anything.
+async function overLimit(request, env, name) {
+  if (!env.API_LIMITER) return false;
+  try {
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const { success } = await env.API_LIMITER.limit({ key: `${ip}:${name}` });
+    return !success;
+  } catch (err) {
+    console.error('API_LIMITER failed, allowing request:', err?.message || err);
+    return false;
   }
 }
 

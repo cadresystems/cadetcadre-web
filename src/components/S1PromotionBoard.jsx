@@ -1062,17 +1062,17 @@ const S1PromotionBoard = ({ userData, role, myCompany, isBattalionLevel, isS1 })
 
     const pctColor = pct => pct >= 90 ? '#16a34a' : pct >= 80 ? '#A88A35' : pct > 0 ? '#ea580c' : '#94a3b8';
 
+    const escHtml = s => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
     const colHeaders = [
       ...(opts.showElig ? ['<th>Forms</th><th>CC</th>'] : []),
-      ...(opts.showCategories ? cats.map(c => `<th>${CAT_SHORT[c.id] || c.label}</th>`) : []),
+      ...(opts.showCategories ? cats.map(c => `<th>${escHtml(CAT_SHORT[c.id] || c.label)}</th>`) : []),
       ...(opts.showEC   ? ['<th>EC</th>']    : []),
       ...(opts.showTotal ? ['<th>Total</th>'] : []),
       ...(opts.showPct   ? ['<th>%</th>']     : []),
     ].join('');
-
-    const escHtml = s => String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
     const rowHtml = r => {
       const total    = calcTotal(r.scores, r.extraCredit, cats);
@@ -1174,6 +1174,8 @@ ${nomHtml}
 
     const w = window.open('', '_blank', 'width=1100,height=800');
     if (!w) return;
+    // Every value typed by a person goes through escHtml above.
+    // eslint-disable-next-line no-restricted-syntax
     w.document.write(html);
     w.document.close();
     w.focus();

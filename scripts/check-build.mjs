@@ -4,6 +4,7 @@
 // font". See src/fonts.css for why this happened once.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { findSecrets } from './find-secrets.mjs';
 
 const dir = 'dist/assets';
 const bad = [];
@@ -18,3 +19,23 @@ if (bad.length) {
   process.exit(1);
 }
 console.log('check-build: all CSS url() references are bundled.');
+
+// Everything in dist/ is public. Fail if a private key made it in, whatever
+// the variable was called (every VITE_ variable is copied into the build).
+const leaks = [];
+const walk = (d) => {
+  for (const e of readdirSync(d, { withFileTypes: true })) {
+    const path = join(d, e.name);
+    if (e.isDirectory()) walk(path);
+    else if (/\.(js|css|html|json|map|txt|webmanifest)$/.test(e.name)) {
+      for (const what of findSecrets(readFileSync(path, 'utf8'))) leaks.push(`${path}: ${what}`);
+    }
+  }
+};
+walk('dist');
+if (leaks.length) {
+  console.error(`The build contains private keys that anyone could read:\n  ${leaks.join('\n  ')}`);
+  console.error('Remove the value from the VITE_ variable, then replace the key at its provider. See docs/SECURITY.md.');
+  process.exit(1);
+}
+console.log('check-build: no private keys in the build.');
