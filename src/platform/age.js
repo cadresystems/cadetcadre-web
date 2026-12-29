@@ -5,7 +5,7 @@
 // when it closes) is just the answer, so that coming back from Google or
 // Microsoft doesn't ask again and someone who was turned away can't simply
 // pick another year. The database refuses sign-ups without the answer
-// (supabase/migrations/20261229041000_age_check.sql).
+// (supabase/migrations/20261229051000_age_check.sql).
 
 export const MIN_AGE = 13;
 export const AGE_KEY = 'signupAge'; // 'ok' | 'under'

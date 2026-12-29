@@ -34,7 +34,7 @@ can see other people's data needs two-step verification. District staff:
 
 Sign-up asks for the birth date first. Under 13 can't create an account, and
 the database refuses a sign-up without the "13 or older" flag
-(`20261229041000_age_check.sql`).
+(`20261229051000_age_check.sql`).
 
 ## Deletion and backups
 

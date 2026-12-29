@@ -1,4 +1,4 @@
--- Sign-up needs the 13-or-older answer (20261229041000_age_check.sql).
+-- Sign-up needs the 13-or-older answer (20261229051000_age_check.sql).
 \set ON_ERROR_STOP 1
 insert into public.schools (id, slug, name, status) values ('a0000000-0000-0000-0000-000000000000', 'school-a', 'School A', 'active');
 insert into public.school_settings (school_id, key, value) values ('a0000000-0000-0000-0000-000000000000', 'signupCode',

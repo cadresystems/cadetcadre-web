@@ -1,4 +1,4 @@
--- Approving a deletion request erases the person (20261229040000_erase_person.sql).
+-- Approving a deletion request erases the person (20261229050000_erase_person.sql).
 -- Run with supabase/tests/run.sh.
 \set ON_ERROR_STOP 1
 
