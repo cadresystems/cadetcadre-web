@@ -423,7 +423,6 @@ export const PAGE_TEMPLATES = {
       makeSection('cards', { heading: 'Pick a quiz', items: [
         { title: 'Promotion board study', text: 'Flashcards, quizzes and fill-in-the-blank.', link: '/knowledge-quiz' },
         { title: 'Mindset self-assessment', text: 'How your thinking supports growth and resilience.', link: '/mindset-quiz' },
-        { title: 'Winning Colors', text: 'A personal behavior assessment.', link: '/cadet-info/winning-colors' },
       ] }, { tone: 'white' }),
     ],
   },
@@ -504,6 +503,15 @@ export function cleanSlug(s) {
 // Addresses the site keeps for itself (portal, legal pages, quiz pages).
 export const RESERVED_PATHS = ['/admin', '/privacy', '/terms', '/commander', '/recommend',
   '/knowledge-quiz', '/mindset-quiz', '/cadet-info/winning-colors', '/uniform-requests'];
+
+// Winning Colors is another company's registered trademark, so the page
+// (src/pages/WinningColors.jsx) is off until we have written permission.
+// To bring it back: empty this list, add its route in SchoolSite.jsx and its
+// card to the quizzes template above.
+const HIDDEN_LINKS = ['/cadet-info/winning-colors'];
+
+// Cards already saved on a school's site that point to a hidden page.
+export const isHiddenLink = (link) => HIDDEN_LINKS.some(h => String(link || '').toLowerCase().replace(/[/?#]+$/, '').endsWith(h));
 
 // ── Embeds ───────────────────────────────────────────────────────────────────
 // Sites a school may embed. Anything else is refused so a page can't frame

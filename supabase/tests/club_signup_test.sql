@@ -44,7 +44,7 @@ reset role;
 -- What supabase.auth.signUp() does
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000c1', 'club@example.com',
-   '{"club_signup":{"school_slug":"school-a","code":"NHS-2027"},"profile":{"full_name":"Doe, Jane","phone":"5615551234"}}');
+   '{"age_13_plus":true,"club_signup":{"age_13_plus":true,"school_slug":"school-a","code":"NHS-2027"},"profile":{"full_name":"Doe, Jane","phone":"5615551234"}}');
 select t.ok((select school_id = 'a0000000-0000-0000-0000-000000000000' and not approved and full_name = 'DOE, JANE'
                     and extra ->> 'jrotc' = 'false'
              from public.profiles where user_id = '00000000-0000-0000-0000-0000000000c1'),
@@ -60,14 +60,14 @@ select t.ok((select not (raw_user_meta_data -> 'club_signup' ? 'code') from auth
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000c2', 'chess@example.com',
-   '{"club_signup":{"school_slug":"school-a","code":"chess-king"},"profile":{"full_name":"Roe, Sam"}}');
+   '{"age_13_plus":true,"club_signup":{"age_13_plus":true,"school_slug":"school-a","code":"chess-king"},"profile":{"full_name":"Roe, Sam"}}');
 select t.ok((select status from public.memberships where user_id = '00000000-0000-0000-0000-0000000000c2') = 'active',
             'Open club: member at once');
 
 select t.fails($$insert into auth.users (email, raw_user_meta_data) values ('x@example.com',
-  '{"club_signup":{"school_slug":"school-a","code":"wrong-code"},"profile":{"full_name":"X Y"}}')$$, 'Wrong club code is refused');
+  '{"age_13_plus":true,"club_signup":{"age_13_plus":true,"school_slug":"school-a","code":"wrong-code"},"profile":{"full_name":"X Y"}}')$$, 'Wrong club code is refused');
 select t.fails($$insert into auth.users (email, raw_user_meta_data) values ('y@example.com',
-  '{"club_signup":{"school_slug":"school-b","code":"NHS-2027"},"profile":{"full_name":"X Y"}}')$$, 'Code from another school is refused');
+  '{"age_13_plus":true,"club_signup":{"age_13_plus":true,"school_slug":"school-b","code":"NHS-2027"},"profile":{"full_name":"X Y"}}')$$, 'Code from another school is refused');
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000c3', 'forge@example.com',
    '{"verified_org_id":"0a000000-0000-0000-0000-000000000001","verified_school_id":"a0000000-0000-0000-0000-000000000000"}');
@@ -79,7 +79,7 @@ insert into public.school_settings (school_id, key, value) values
   ('a0000000-0000-0000-0000-000000000000', 'signupCode', jsonb_build_object('hash', encode(sha256(convert_to('EAGLE', 'UTF8')), 'hex')));
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000c4', 'cadet@example.com',
-   '{"school_slug":"school-a","signup_code":"EAGLE","profile":{"full_name":"Poe, Al","account_type":"cadet"}}');
+   '{"age_13_plus":true,"school_slug":"school-a","signup_code":"EAGLE","profile":{"full_name":"Poe, Al","account_type":"cadet"}}');
 select t.ok((select m.status from public.memberships m join public.organizations o on o.id = m.organization_id
              where m.user_id = '00000000-0000-0000-0000-0000000000c4' and o.template = 'jrotc') = 'pending',
             'JROTC sign-up still makes a pending JROTC member');

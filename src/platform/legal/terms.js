@@ -74,7 +74,7 @@ Schools may also discipline students under their own rules for misuse. We may re
 
 ## 8. Our property
 
-The Service itself, including its software, design, logos, and the CadetCadre and Cadre Systems names, belongs to Cadre Systems and its licensors. We give you a limited, revocable, non-transferable right to use the Service under these Terms. If you send us feedback or ideas, we may use them without owing you anything.
+The Service itself, including its software, design, logos, and the CadetCadre and Cadre Systems names, belongs to Cadre Systems and its licensors. We give you a limited, revocable, non-transferable right to use the Service under these Terms. If you send us feedback or ideas, we may use them without owing you anything. The Service also includes open source software and fonts made by others, which stay under their own licenses: [cadetcadre.com/licenses.txt](https://cadetcadre.com/licenses.txt).
 
 ## 9. Fees
 

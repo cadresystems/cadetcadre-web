@@ -63,7 +63,7 @@ const Photos = () => {
                     className="w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-105 transition-[transform,opacity] duration-300 ease-out"
                     alt={album.title}
                     loading="lazy"
-                    onError={(e) => { e.target.src = "https://via.placeholder.com/400x500?text=Image+Missing"; }}
+                    onError={(e) => { e.target.style.visibility = 'hidden'; }}
                   />
                 ) : (
                   <ImageIcon size={48} className="text-slate-400 dark:text-slate-700" />

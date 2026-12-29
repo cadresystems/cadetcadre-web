@@ -195,14 +195,18 @@ export function startPosthog() {
   return posthogPromise;
 }
 
-export function stopPosthog() {
-  if (!posthogPromise) return;
-  posthogPromise.then((posthog) => {
-    if (!posthog) return;
-    posthog.opt_out_capturing();
-    posthog.stopSessionRecording?.();
-    posthog.reset();
-  });
+// The visitor changed their mind: stop, and take back the cookie and saved
+// data too. Resolves to true when PostHog had been running (the page then
+// reloads, so its script is gone as well).
+export async function stopPosthog() {
+  if (!posthogPromise) return false;
+  const posthog = await posthogPromise;
+  if (!posthog) return false;
+  posthog.opt_out_capturing();
+  posthog.stopSessionRecording?.();
+  posthog.reset();
+  posthog.set_config({ disable_persistence: true }); // removes its cookie and storage
+  return true;
 }
 
 async function identifyCurrentUser(posthog) {

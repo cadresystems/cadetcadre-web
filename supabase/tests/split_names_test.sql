@@ -31,6 +31,6 @@ insert into public.school_settings (school_id, key, value) values
    jsonb_build_object('hash', encode(sha256(convert_to('CODE', 'UTF8')), 'hex')));
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000001', 'cadet@example.com',
-   '{"school_slug":"school-a","signup_code":"CODE","profile":{"full_name":"Doe, Jane","account_type":"cadet"}}');
+   '{"age_13_plus":true,"school_slug":"school-a","signup_code":"CODE","profile":{"full_name":"Doe, Jane","account_type":"cadet"}}');
 select t.ok((select first_name = 'JANE' and last_name = 'DOE' and full_name = 'DOE, JANE' from public.profiles
              where user_id = '00000000-0000-0000-0000-000000000001'), 'Sign-up stores first and last name separately');

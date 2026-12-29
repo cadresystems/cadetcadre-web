@@ -27,10 +27,19 @@ export function favicon(lower) {
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// The brand fonts, served by this Worker (sites/public/fonts), so visiting a
+// page sends nothing to Google. Same files as the app's Fontsource packages.
+const face = (family, weight, file) => `@font-face{font-family:${family};font-style:normal;font-weight:${weight};font-display:swap;src:url(/fonts/${file}) format("woff2")}`;
+const FONTS = [
+  face('Inter', '100 900', 'inter-latin-wght-normal.woff2'),
+  ...[500, 600, 700].map((w) => face('Rajdhani', w, `rajdhani-latin-${w}-normal.woff2`)),
+].join('\n');
+
 // Styles every page shares. `accent` is the product colour (steel or green).
 export function baseCss(accent, accentInk) {
   const c = COLORS;
   return `
+${FONTS}
 :root{--navy:${c.navy};--navy2:${c.navy2};--blue:${c.blue};--steel:${c.steel};--brass:${c.brass};--green:${c.green};--white:${c.white};--muted:${c.muted};--accent:${accent};--accent-ink:${accentInk};--line:rgba(255,255,255,.09);--ink:#0D1B2A;--ink-muted:#4F5F73;--radius:14px}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -61,8 +70,7 @@ p{margin:0}
 `;
 }
 
-// The page shell. Fonts come from Google Fonts (same families as the app,
-// which self-hosts them); everything else is inline so a page is one request.
+// The page shell. Everything but the fonts is inline.
 export function page({ title, description, canonical, themeColor = COLORS.navy, css, body, nonce, scripts = '', noindex = false }) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -79,9 +87,7 @@ ${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}
 ${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
 <meta name="theme-color" content="${themeColor}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style nonce="${nonce}">${css}</style>
 </head>
 <body>

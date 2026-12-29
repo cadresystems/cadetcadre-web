@@ -37,7 +37,8 @@ never send names, emails or what's on a cadet's screen.
   uploaded documents). To hide anything else, add `data-ph-no-capture` to it.
 - **Consent first.** `posthog-js` isn't even downloaded until Accept. It then
   starts opted-out (`opt_out_capturing_by_default`) and opts in. Decline calls
-  `opt_out_capturing()`. Do Not Track is respected.
+  `opt_out_capturing()`, clears PostHog's cookie and reloads the page if it had
+  been running. Do Not Track is respected.
 - **No third-party scripts.** The PostHog replay recorder is bundled
   (`disable_external_dependency_loading`), so the CSP in `public/_headers`
   only needs `connect-src` for `*.sentry.io` and `*.posthog.com`.

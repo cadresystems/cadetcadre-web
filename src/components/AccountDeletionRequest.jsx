@@ -41,14 +41,15 @@ function ConfirmDialog({ onClose, onSubmit, busy, error }) {
           <ul className="mt-2 space-y-1.5 text-[14px] leading-6 list-disc pl-5">
             <li>Your login, password, two-step verification and passkeys</li>
             <li>Your profile: name, email, phone, photo, bio and settings</li>
-            <li>Your uniform measurements</li>
+            <li>Your uniform measurements, private files and answers to polls and forms</li>
+            <li>The messages you sent</li>
           </ul>
           <p className="mt-3 text-[14px] leading-6">
             Your school may keep records it needs, such as attendance, awards and service hours on its roster, without
             your login attached. Ask your instructors if you want those removed or a copy first.
           </p>
           <p className="mt-3 text-[14px] leading-6 text-white">
-            Nothing is deleted right away. You can keep using your account and withdraw the request until it is processed.
+            Nothing is deleted right away. You can keep using your account and withdraw the request until it is processed. After that it can't be undone. We'll email you when it's done.
           </p>
           <label className="block mt-5">
             <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#8296AD]" style={DISPLAY_FONT}>Reason (optional)</span>

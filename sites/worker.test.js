@@ -192,3 +192,13 @@ describe('legal pages', () => {
     expect(text).toContain('<table>');
   });
 });
+
+describe('fonts', () => {
+  it('are served from here, with nothing loaded from Google', async () => {
+    for (const u of ['https://cadresystems.org/', 'https://clubcadre.com/', 'https://clubcadre.com/privacy']) {
+      const res = await get(u);
+      expect(await res.text()).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+      expect(res.headers.get('Content-Security-Policy')).toContain("font-src 'self'");
+    }
+  });
+});

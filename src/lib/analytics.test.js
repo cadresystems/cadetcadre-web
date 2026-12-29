@@ -15,11 +15,11 @@ describe('cookie consent', () => {
     expect(readConsent()).toBeNull();
     expect(hasConsent()).toBe(false);
   });
-  it('records each choice with a time', () => {
+  it('records each choice with a time', async () => {
     enableAnalytics();
     expect(readConsent()).toMatchObject({ analytics: true });
     expect(readConsent().at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(disableAnalytics()).toBe(false); // nothing loaded without a token, so no reload
+    expect(await disableAnalytics()).toBe(false); // nothing loaded without a token, so no reload
     expect(hasConsent()).toBe(false);
   });
   it('still reads the old accepted / declined values', () => {

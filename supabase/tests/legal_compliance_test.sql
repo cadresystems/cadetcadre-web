@@ -90,9 +90,9 @@ select t.as('00000000-0000-0000-0000-0000000000aa');
 select t.ok((select count(*) from public.deletion_requests) = 1, 'Platform admins see requests');
 reset role;
 
--- Deleting the account completes the request and keeps a minimal record.
+-- Deleting the account completes the request and keeps only that it happened.
 delete from auth.users where id = '00000000-0000-0000-0000-0000000000a1';
-select t.ok((select completed_at is not null and user_id is null and email = 'cadet1@example.com'
+select t.ok((select completed_at is not null and user_id is null and email is null and reason is null
                from public.deletion_requests), 'Deleting the account completes the request');
 select t.ok((select count(*) from public.terms_acceptances where user_id = '00000000-0000-0000-0000-0000000000a1') = 0,
   'The terms history goes with the account');

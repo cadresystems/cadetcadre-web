@@ -23,6 +23,8 @@ import {
 } from '../platform/validate';
 import { FieldError, PasswordChecklist } from '../platform/FormBits';
 import OAuthButtons from '../platform/OAuthButtons';
+import { AgeQuestion, UnderAge } from '../platform/AgeGate';
+import { readAgeAnswer, saveAgeAnswer } from '../platform/age';
 import { useAuth } from '../contexts/AuthContext';
 import { takeOAuthError, providerNames, destinationAfterSignIn, OAUTH_PENDING_KEY } from '../lib/oauth';
 import { useTouched, useLeakCheck, focusFirstInvalid } from '../platform/useTouched';
@@ -47,6 +49,9 @@ const SignUp = () => {
   const { user: currentUser, loading: authLoading } = useAuth();
   const [finishing, setFinishing] = useState(null); // null = checking, true/false
   const [done, setDone] = useState(false);
+  // The age question comes before anything else (platform/age.js).
+  const [age, setAge] = useState(readAgeAnswer);
+  const [ageError, setAgeError] = useState('');
 
   // Schools that accept sign-ups (active schools are public), and the
   // chosen school's company names (its public `companies` setting).
@@ -237,8 +242,8 @@ const SignUp = () => {
       // Signed in with Google/Microsoft: the database checks the code and makes
       // the same unapproved profile (supabase/migrations/*_oauth_signin.sql).
       const meta = isClub
-        ? { club_signup: { school_slug: schoolSlug, code: formData.secretCode.trim() }, profile }
-        : { school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile };
+        ? { age_13_plus: true, club_signup: { school_slug: schoolSlug, code: formData.secretCode.trim() }, profile }
+        : { age_13_plus: true, school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile };
       const { error: rpcError } = await supabase.rpc('complete_signup', { p_meta: meta });
       setLoading(false);
       if (rpcError) {
@@ -263,8 +268,8 @@ const SignUp = () => {
         options: {
           captchaToken,
           data: isClub
-            ? { club_signup: { school_slug: schoolSlug, code: formData.secretCode.trim() }, profile }
-            : { school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile },
+            ? { age_13_plus: true, club_signup: { school_slug: schoolSlug, code: formData.secretCode.trim() }, profile }
+            : { age_13_plus: true, school_slug: schoolSlug, signup_code: formData.secretCode.trim(), profile },
           emailRedirectTo: authRedirectUrl(loginPath),
         },
       });
@@ -331,6 +336,53 @@ const SignUp = () => {
             <ResendConfirmation email={formData.email} style={{ marginTop: 20 }} />
             <Link to={loginPath} className="cc-btn cc-btn--ghost cc-btn--block" style={{ marginTop: 12 }}>Back to log in</Link>
           </div>
+        </div>
+        <AuthFooter />
+      </div>
+    );
+  }
+
+  // Someone under 13 who already came through Google or Microsoft has a login
+  // by now: delete it before telling them they can't sign up.
+  const answerAge = async (answer) => {
+    setAgeError('');
+    if (answer === 'under' && currentUser) {
+      const { error: err } = await supabase.rpc('decline_underage_signup');
+      if (err) {
+        reportError(err, 'auth.signup_age');
+        setAgeError('Something went wrong. Try again.');
+        return;
+      }
+      await supabase.auth.signOut({ scope: 'local' });
+    }
+    if (answer === 'under') sessionStorage.removeItem(OAUTH_DRAFT_KEY);
+    saveAgeAnswer(answer);
+    setAge(answer);
+    window.scrollTo(0, 0);
+  };
+
+  if (age !== 'ok') {
+    return (
+      <div className="cc cc-auth">
+        <div className="cc-auth__inner">
+          <a href={clubProduct ? CLUB_MARKETING_URL : '/'} className="cc-auth__brand" aria-label={`${brandName} home`}><BrandLockup size={34} /></a>
+          <div className="cc-card cc-auth__card">
+            {age === 'under' ? <UnderAge brandName={brandName} isClub={isClub} /> : (
+              <>
+                <p className="cc-eyebrow">{isClub ? 'Join your club' : 'Join your unit'}</p>
+                <h1 className="cc-h2">{finishing ? 'Finish creating your account' : 'Create your account'}</h1>
+                <AgeQuestion onAnswer={answerAge} />
+                {ageError && <div className="cc-alert" role="alert">{ageError}</div>}
+                <div className="cc-auth__alt">
+                  <Link to={loginPath} className="cc-link">Already have an account? Log in</Link>
+                  {!clubProduct && <Link to="/request" className="cc-link"><Building2 size={16} /> Your school isn't listed? Request your school</Link>}
+                </div>
+              </>
+            )}
+          </div>
+          <p className="cc-auth__foot">{clubProduct
+            ? <a href={CLUB_MARKETING_URL} className="cc-link"><ArrowLeft size={14} /> Back to clubcadre.com</a>
+            : <Link to="/" className="cc-link"><ArrowLeft size={14} /> Back to cadetcadre.com</Link>}</p>
         </div>
         <AuthFooter />
       </div>

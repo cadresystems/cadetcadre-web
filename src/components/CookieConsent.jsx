@@ -34,9 +34,9 @@ const CookieConsent = () => {
     enableAnalytics();
     setOpen(false);
   };
-  const essentialOnly = () => {
-    const mustReload = disableAnalytics();
+  const essentialOnly = async () => {
     setOpen(false);
+    const mustReload = await disableAnalytics();
     if (mustReload) window.location.reload(); // unload an analytics script that already ran
   };
 

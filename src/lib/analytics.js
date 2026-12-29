@@ -67,13 +67,13 @@ export function enableAnalytics() {
   startPosthog();
 }
 
-// Called by CookieConsent when the visitor clicks Essential only. PostHog
-// stops at once; returns true when the page must reload to take back a
-// Cloudflare beacon that already loaded.
-export function disableAnalytics() {
+// Called by CookieConsent when the visitor clicks Essential only. Stops
+// PostHog and removes its cookie; resolves to true when the page must reload
+// to take back a script that already ran.
+export async function disableAnalytics() {
   saveConsent(false);
-  stopPosthog();
-  return loaded;
+  const wasRunning = await stopPosthog();
+  return loaded || wasRunning;
 }
 
 // "Cookie settings" links in the footers open the banner again.

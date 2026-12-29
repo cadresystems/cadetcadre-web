@@ -96,11 +96,12 @@ We do not sell or rent your information, and we do not use it for targeted adver
 
 ## 3. Service providers we use
 
-| Provider | What it does |
-| --- | --- |
-| Cloudflare, Inc. | Hosts the Site, security and spam checks (Turnstile) |
-| Supabase, Inc. | Stores contact form messages |
-| Resend | Sends our email replies and updates |
+| Provider | What it does | Data it handles |
+| --- | --- | --- |
+| Cloudflare, Inc. | Hosts the Site (Workers), bot check on the form (Turnstile) | IP address, browser type, pages requested |
+| Supabase, Inc. | Stores contact form messages | What you put in the form |
+| Resend | Sends our emails | Your name, email address and message |
+| Google LLC | Email inbox where we receive copies of contact forms | What you put in the form |
 
 Data is stored in the United States. We may also disclose information when required by law or valid legal process, to protect someone's safety, or, with the same protections, to a company that acquires Cadre Systems.
 

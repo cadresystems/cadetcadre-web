@@ -20,20 +20,20 @@ select t.ok(not exists (select 1 from public.profiles where user_id::text like '
             'Provider sign-in alone makes no profile');
 
 set role anon;
-select t.fails($$select public.complete_signup('{"school_slug":"school-a","signup_code":"EAGLE"}')$$, 'Signed-out callers cannot finish sign-up');
+select t.fails($$select public.complete_signup('{"age_13_plus":true,"school_slug":"school-a","signup_code":"EAGLE"}')$$, 'Signed-out callers cannot finish sign-up');
 reset role;
 
 set role authenticated;
 select t.as('00000000-0000-0000-0000-0000000000d1');
-select t.fails($$select public.complete_signup('{"school_slug":"school-a","signup_code":"WRONG","profile":{"full_name":"Doe, Jane"}}')$$,
+select t.fails($$select public.complete_signup('{"age_13_plus":true,"school_slug":"school-a","signup_code":"WRONG","profile":{"full_name":"Doe, Jane"}}')$$,
                'Wrong unit code is refused');
-select t.fails($$select public.complete_signup('{"school_slug":"school-b","signup_code":"EAGLE","profile":{"full_name":"Doe, Jane"}}')$$,
+select t.fails($$select public.complete_signup('{"age_13_plus":true,"school_slug":"school-b","signup_code":"EAGLE","profile":{"full_name":"Doe, Jane"}}')$$,
                'Code from another school is refused');
 select t.fails($$select public.complete_signup('{"verified_school_id":"a0000000-0000-0000-0000-000000000000","profile":{"full_name":"Doe, Jane"}}')$$,
                'Forged verified ids are refused');
 select t.fails($$select public.complete_signup('{"school_request":{"slug":"new-school","name":"New School"},"profile":{"full_name":"Doe, Jane"}}')$$,
                'Cannot request a school this way');
-select public.complete_signup('{"school_slug":"school-a","signup_code":" EAGLE ","profile":{"account_type":"cadet","full_name":"Doe, Jane","rank":"C/PVT","company":"Alpha"}}');
+select public.complete_signup('{"age_13_plus":true,"school_slug":"school-a","signup_code":" EAGLE ","profile":{"account_type":"cadet","full_name":"Doe, Jane","rank":"C/PVT","company":"Alpha"}}');
 reset role;
 select t.ok((select school_id = 'a0000000-0000-0000-0000-000000000000' and not approved and role = 'cadet'
                     and full_name = 'DOE, JANE' and email = 'g.user@school-a.org' and company = 'Alpha'
@@ -42,14 +42,14 @@ select t.ok((select school_id = 'a0000000-0000-0000-0000-000000000000' and not a
 
 set role authenticated;
 select t.as('00000000-0000-0000-0000-0000000000d1');
-select t.fails($$select public.complete_signup('{"school_slug":"school-a","signup_code":"EAGLE","profile":{"full_name":"Doe, Jane"}}')$$,
+select t.fails($$select public.complete_signup('{"age_13_plus":true,"school_slug":"school-a","signup_code":"EAGLE","profile":{"full_name":"Doe, Jane"}}')$$,
                'Cannot sign up twice');
 select t.as('00000000-0000-0000-0000-0000000000d2');
-select public.complete_signup('{"school_slug":"school-a","signup_code":"EAGLE","profile":{"account_type":"instructor","full_name":"Roe, Sam","rank":"SFC","position":"Army Instructor"}}');
+select public.complete_signup('{"age_13_plus":true,"school_slug":"school-a","signup_code":"EAGLE","profile":{"account_type":"instructor","full_name":"Roe, Sam","rank":"SFC","position":"Army Instructor"}}');
 select t.as('00000000-0000-0000-0000-0000000000d3');
-select t.fails($$select public.complete_signup('{"club_signup":{"school_slug":"school-a","code":"NHS-2027"},"profile":{"full_name":"K"}}')$$,
+select t.fails($$select public.complete_signup('{"age_13_plus":true,"club_signup":{"age_13_plus":true,"school_slug":"school-a","code":"NHS-2027"},"profile":{"full_name":"K"}}')$$,
                'Club sign-up still needs a name');
-select public.complete_signup('{"club_signup":{"school_slug":"school-a","code":"nhs-2027"},"profile":{"full_name":"Poe, Kim"}}');
+select public.complete_signup('{"age_13_plus":true,"club_signup":{"age_13_plus":true,"school_slug":"school-a","code":"nhs-2027"},"profile":{"full_name":"Poe, Kim"}}');
 reset role;
 select t.ok((select not approved and extra ->> 'accountType' = 'instructor' from public.profiles
              where user_id = '00000000-0000-0000-0000-0000000000d2'), 'Instructor profile made, unapproved');
@@ -60,10 +60,10 @@ select t.ok((select extra ->> 'jrotc' = 'false' from public.profiles where user_
 -- Email sign-up through the triggers still works.
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000e1', 'pw@example.com',
-   '{"school_slug":"school-a","signup_code":"EAGLE","profile":{"full_name":"Lee, Pat"}}');
+   '{"age_13_plus":true,"school_slug":"school-a","signup_code":"EAGLE","profile":{"full_name":"Lee, Pat"}}');
 select t.ok((select not approved from public.profiles where user_id = '00000000-0000-0000-0000-0000000000e1'),
             'Email sign-up trigger unchanged');
 select t.ok((select not (raw_user_meta_data ? 'signup_code') from auth.users where id = '00000000-0000-0000-0000-0000000000e1'),
             'Code still stripped from the account');
 select t.fails($$insert into auth.users (email, raw_user_meta_data) values ('bad@example.com',
-  '{"school_slug":"school-a","signup_code":"nope"}')$$, 'Email sign-up with a wrong code still refused');
+  '{"age_13_plus":true,"school_slug":"school-a","signup_code":"nope"}')$$, 'Email sign-up with a wrong code still refused');
