@@ -21,7 +21,8 @@ service role: always scope queries to the caller's `school_id`), `email.js`
 Pages upload with the helpers in `src/utils/` (`uploadPdfToStorage`,
 `uploadPhotoToStorage`, `uploadFileToPath`, `uploadToCloudinary`, ...), which
 now `PUT /api/upload?path=<folder>/...`. The Worker stores the file at
-`<school_id>/<path>` and returns `{ url, storagePath }`; keep `storagePath` to
+`<school_id>/<path>`, with the file name replaced by a random one, and returns
+`{ url, storagePath }`; keep that `storagePath` (not the path you sent) to
 delete with `POST /api/storage-delete`. Folder rules (types, sizes, who may
 delete, public or not) are in `worker/lib/files.js`. Files in private folders
 need the `?t=` signature that is part of the returned URL.
