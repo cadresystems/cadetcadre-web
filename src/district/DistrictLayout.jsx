@@ -17,7 +17,7 @@ import PortalFooter from '../components/PortalFooter';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { AdminPageSkeleton } from '../components/Skeleton';
 import { trapTab, getFocusable } from '../lib/a11y';
-import { getInitials } from '../utils/getInitials';
+import Avatar from '../components/Avatar';
 import PageLoader from '../platform/Loading';
 import { DistrictProvider, useDistrict } from './DistrictContext';
 import { roleName } from './districts';
@@ -145,9 +145,7 @@ function Sidebar({ open, onClose, collapsed, onToggleCollapse }) {
       </div>
 
       <div className={`${collapsed ? 'lg:hidden' : ''} flex items-center gap-2.5 mb-4 px-2`}>
-        <div className="w-8 h-8 rounded-full bg-[#C9A84C] text-[#0D1B2A] flex items-center justify-center text-xs font-black uppercase shrink-0">
-          {getInitials(name) || '?'}
-        </div>
+        <Avatar name={name} size={32} />
         <p className="text-xs font-bold text-white truncate">{name}</p>
       </div>
 

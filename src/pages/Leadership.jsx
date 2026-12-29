@@ -9,29 +9,22 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldCheck, Users, UserRound } from 'lucide-react';
+import { ShieldCheck, Users } from 'lucide-react';
 import { livePublicLeadership, liveInstructors } from '../lib/roster';
-import { initialsOf } from '../lib/photoRelease';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useCompanies } from '../hooks/useCompanies';
 import { INSTRUCTOR_TITLES, mergeInstructors, shownPositions } from '../site/leadership';
+import Avatar from '../components/Avatar';
 import Reveal from '../components/Reveal';
 import ScrambleText from '../components/ScrambleText';
 
 const isBattalion = (e) => !e?.company || !e.company.trim() || e.company.trim().toLowerCase() === 'none';
 
-// Photo, initials, or a plain figure (name withheld / unassigned).
-function Avatar({ person, className = '', textClass = 'text-lg' }) {
-  const initials = person?.nameWithheld ? '' : initialsOf(person?.name);
-  return (
-    <div className={`rounded-full overflow-hidden flex-shrink-0 bg-slate-200 dark:bg-slate-800 flex items-center justify-center ${className}`}>
-      {person?.portrait
-        ? <img src={person.portrait} alt={person.name || person.role || ''} className="w-full h-full object-cover" loading="lazy" />
-        : initials
-          ? <span className={`font-display font-bold text-slate-500 dark:text-slate-300 ${textClass}`} aria-hidden="true">{initials}</span>
-          : <UserRound className="w-1/2 h-1/2 text-slate-400 dark:text-slate-600" aria-hidden="true" />}
-    </div>
-  );
+// Photo or initials; a plain figure when the name is withheld or nobody is
+// assigned (Avatar draws that when it gets no name).
+function LeaderAvatar({ person, size = 64, className }) {
+  const name = person?.nameWithheld ? '' : person?.name;
+  return <Avatar name={name} src={person?.portrait} alt={person?.portrait ? name || person?.role || '' : ''} size={size} className={className} />;
 }
 
 // "C/LTC Doe, Jane", or just the rank when the name is withheld.
@@ -114,7 +107,7 @@ const Leadership = ({ p = {} }) => {
           <Reveal delay={0.1} className="flex flex-col sm:flex-row sm:flex-wrap justify-center gap-4 mb-16 max-w-3xl mx-auto">
             {instructors.map((i, idx) => (
               <div key={`${i.name}-${idx}`} className="w-full sm:w-auto sm:flex-1 sm:max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-2xl p-5 flex items-center gap-4 text-left">
-                <Avatar person={i} className="w-14 h-14 border border-yellow-500/30" />
+                <LeaderAvatar person={i} />
                 <div>
                   <p className="text-[9px] font-black tracking-widest text-yellow-500 uppercase">{INSTRUCTOR_TITLES[(i.type || '').toUpperCase()] || i.type || 'Instructor'}</p>
                   <h3 className="text-lg font-display font-bold text-slate-900 dark:text-white uppercase leading-tight">{i.name}</h3>
@@ -144,7 +137,7 @@ const Leadership = ({ p = {} }) => {
                 <div className="flex flex-col gap-4 w-full">
                   {csm !== undefined && (
                     <div className="bg-white dark:bg-slate-900 border border-yellow-500/30 p-6 rounded-2xl w-full transition-all hover:-translate-y-1 text-left flex items-center gap-4">
-                      <Avatar person={csm} className="w-16 h-16 border-2 border-yellow-500/50" />
+                      <LeaderAvatar person={csm} />
                       <div>
                         <p className="text-[10px] font-black tracking-widest text-yellow-500 uppercase">Command Sergeant Major</p>
                         <h3 className="text-xl font-display font-bold text-slate-900 dark:text-white uppercase leading-none">{displayName(csm)}</h3>
@@ -157,7 +150,7 @@ const Leadership = ({ p = {} }) => {
                     <div className="flex flex-col items-center w-full pl-6 border-l-2 border-slate-300 dark:border-slate-800/60 gap-3 mt-1">
                       {sgms.map((s) => (
                         <div key={s.key} className="bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 p-4 rounded-xl w-full transition-all hover:-translate-y-1 text-left flex items-center gap-4">
-                          <Avatar person={s} className="w-12 h-12 border border-slate-200 dark:border-white/10" textClass="text-sm" />
+                          <LeaderAvatar person={s} size={40} />
                           <div>
                             <p className="text-[9px] font-black tracking-widest text-slate-500 uppercase">Sergeant Major</p>
                             <h3 className="text-md font-display font-bold text-slate-700 dark:text-slate-200 uppercase leading-none">{displayName(s)}</h3>
@@ -196,7 +189,7 @@ const Leadership = ({ p = {} }) => {
                   {staff.map((s) => (
                     <div key={s.key} className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 border-l-4 border-l-yellow-600 p-5 flex justify-between items-center group rounded-xl">
                       <div className="flex items-center gap-4">
-                        <Avatar person={s} className="w-14 h-14 border border-yellow-600/30" />
+                        <LeaderAvatar person={s} />
                         <div>
                           <p className="text-[10px] font-black text-yellow-500 uppercase tracking-widest mb-1">{s.role}</p>
                           <h4 className="text-xl font-bold text-slate-900 dark:text-white italic">{displayName(s) || s.rank}</h4>
@@ -218,7 +211,7 @@ const Leadership = ({ p = {} }) => {
                       <div className="space-y-4">
                         {co.people.map(({ title, e }, idx) => (
                           <div key={idx} className="flex items-center gap-3 border-b border-slate-100 dark:border-white/5 pb-2 last:border-0">
-                            <Avatar person={e} className="w-9 h-9" textClass="text-xs" />
+                            <LeaderAvatar person={e} size={32} />
                             <div>
                               <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">{title}</p>
                               <p className="text-sm font-bold text-slate-700 dark:text-slate-200 uppercase tracking-tight">
@@ -242,7 +235,7 @@ const Leadership = ({ p = {} }) => {
 
 const CommandBox = ({ title, e, variant }) => (
   <motion.div whileHover={{ y: -5 }} className={`${variant === 'gold' ? 'bg-yellow-500 text-slate-950 shadow-[0_0_40px_rgba(234,179,8,0.2)]' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white'} p-6 rounded-2xl w-full relative transition-all flex items-center gap-5 text-left`}>
-    <Avatar person={e} className={`w-20 h-20 border-2 ${variant === 'gold' ? 'border-slate-900' : 'border-yellow-500/50'}`} textClass="text-2xl" />
+    <LeaderAvatar person={e} className={variant === 'gold' ? 'ring-2 ring-slate-900' : ''} />
     <div>
       <p className={`text-[10px] font-black tracking-[0.2em] uppercase mb-1 ${variant === 'gold' ? 'text-slate-800' : 'text-yellow-500'}`}>
         {title}

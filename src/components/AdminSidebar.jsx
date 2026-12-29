@@ -7,7 +7,6 @@ import { supabase } from '../lib/supabase';
 import { live, getCurrentSchool } from '../lib/db';
 import { useCanEditSite } from '../lib/schoolSite';
 import {
-  UserCircle,
   LogOut,
   Lock,
   Power,
@@ -39,7 +38,7 @@ import { PERSONNEL_PERMS, PUBLISHING_PERMS } from '../lib/hubPerms';
 import { useSetupStatus } from '../lib/setup';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import { clearDeviceTrust, isDeviceTrusted } from '../hooks/useIdleLogout';
-import { getInitials } from '../utils/getInitials';
+import Avatar from './Avatar';
 import { Lockup, Mark } from '../platform/Brand';
 import '../platform/platform.css';
 import OrgSwitcher from './OrgSwitcher';
@@ -302,13 +301,9 @@ const AdminSidebar = ({
             onClick={onClose}
             title="My Profile"
             aria-label="My profile"
-            className="w-9 h-9 rounded-full bg-[#C9A84C] text-[#0D1B2A] flex items-center justify-center text-xs font-black uppercase shrink-0 overflow-hidden hover:ring-2 hover:ring-[#C9A84C]/60 transition-all"
+            className="rounded-full flex hover:ring-2 hover:ring-[#C9A84C]/60 transition-all"
           >
-            {userData?.portrait ? (
-              <img src={userData.portrait} alt="" className="w-full h-full object-cover" />
-            ) : (
-              getInitials(userData?.fullName) || <UserCircle size={16} />
-            )}
+            <Avatar name={userData?.fullName} src={userData?.portrait} size={32} />
           </Link>
         </div>
       ) : null}
@@ -318,13 +313,7 @@ const AdminSidebar = ({
         onClick={onClose}
         className={`${collapsed ? 'lg:hidden' : ''} flex items-center gap-2.5 mb-4 px-2 py-2 rounded-xl border ${LINE} hover:border-[#36506B] hover:bg-white/[0.03] transition-colors group`}
       >
-        <div className="w-8 h-8 rounded-full bg-[#C9A84C] text-[#0D1B2A] flex items-center justify-center text-xs font-black uppercase shrink-0 overflow-hidden">
-          {userData?.portrait ? (
-            <img src={userData.portrait} alt="" className="w-full h-full object-cover" />
-          ) : (
-            getInitials(userData?.fullName) || <UserCircle size={16} />
-          )}
-        </div>
+        <Avatar name={userData?.fullName} src={userData?.portrait} size={32} />
         <div className="min-w-0">
           <p className="text-[9px] font-bold uppercase tracking-wider text-[#8296AD] leading-none mb-1">My Profile</p>
           <p className="text-xs font-bold text-white truncate uppercase tracking-tight">
