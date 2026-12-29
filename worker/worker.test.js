@@ -260,6 +260,8 @@ describe('deleting an account', () => {
         return Response.json({ found: true, schoolId: SCHOOL, rosterIds: ['r1'], nameShared: false,
           files: [`${SCHOOL}/media/photos/jane%20d.png`, `${OTHER_SCHOOL}/media/x.png`] });
       }
+      if (url.pathname === '/rest/v1/organizations') return Response.json({ id: 'c0000000-0000-0000-0000-000000000000' });
+      if (url.pathname === '/rest/v1/rpc/permissions_of') return Response.json([]);
       if (url.pathname === '/rest/v1/rpc/erased_still_present') return Response.json(back);
       if (url.pathname === '/rest/v1/deletion_requests') return Response.json([]);
       if (url.pathname === '/rest/v1/profiles' && url.searchParams.get('user_id') === `eq.${JANE}`) {
@@ -279,7 +281,7 @@ describe('deleting an account', () => {
     const res = await act({ type: 'delete-account', targetUid: JANE, eraseRecords: true }, 'tok-platform');
     expect(res.status).toBe(200);
     expect(rpcs[0]).toMatchObject({ p_user: JANE, p_records: true, p_by: USERS['tok-platform'].id });
-    expect([...store().keys()].sort()).toEqual([`${OTHER_SCHOOL}/media/x.png`, `erasures/${JANE}.json`, `private/${USERS['tok-cadet'].id}/cert/c.pdf`].sort());
+    expect([...store().keys()].sort()).toEqual([`${OTHER_SCHOOL}/media/x.png`, 'erasure-check.json', `erasures/${JANE}.json`, `private/${USERS['tok-cadet'].id}/cert/c.pdf`].sort());
     const note = new TextDecoder().decode(store().get(`erasures/${JANE}.json`).bytes);
     expect(JSON.parse(note)).toMatchObject({ userId: JANE, records: true, rosterIds: ['r1'], pending: false });
     expect(note).not.toMatch(/jane/i);
@@ -297,8 +299,15 @@ describe('deleting an account', () => {
     expect(store().has(`private/${JANE}/cert/a.pdf`)).toBe(false);
   });
 
+  it('deletes nothing when file storage is down', async () => {
+    env.FILES.put = async () => { throw new Error('R2 down'); };
+    expect((await act({ type: 'delete-account', targetUid: JANE }, 'tok-platform')).status).toBeGreaterThanOrEqual(500);
+    expect(rpcs).toEqual([]);
+  });
+
   it('cadets cannot delete others, or the school\'s records about themselves', async () => {
     expect((await act({ type: 'delete-account', targetUid: USERS['tok-cadet'].id, eraseRecords: true }, 'tok-cadet')).status).toBe(403);
+    expect((await act({ type: 'delete-account', targetUid: JANE }, 'tok-cadet')).status).toBe(403);
     expect(rpcs).toEqual([]);
   });
 

@@ -23,14 +23,14 @@ import { cadreSystemsPage } from './pages/cadresystems.js';
 import { clubCadrePage } from './pages/clubcadre.js';
 import { legalPage } from './lib/legal.js';
 
-export const HOSTS = {
+const HOSTS = {
   'cadresystems.org': 'cadresystems',
   'clubcadre.com': 'clubcadre',
 };
 const LOWER = { cadresystems: '#4A90D9', clubcadre: '#3FB68B' };
 
 // The ClubCadre portal (src/clubcadre in the cadetcadre-web Worker).
-export const CLUB_PORTAL = 'https://app.clubcadre.com';
+const CLUB_PORTAL = 'https://app.clubcadre.com';
 export function clubPortalPath(pathname) {
   const p = pathname.replace(/\/+$/, '') || '/';
   if (p === '/login' || p === '/signin' || p === '/sign-in') return '/club/login';

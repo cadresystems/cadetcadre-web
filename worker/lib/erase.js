@@ -12,6 +12,7 @@
 import { adminClient, must } from './supabase.js';
 
 const LEDGER = 'erasures/';
+const PROBE = 'erasure-check.json';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const decodeKey = (k) => { try { return k.split('/').map(decodeURIComponent).join('/'); } catch { return k; } };
@@ -43,6 +44,9 @@ async function finishFiles(env, entry) {
 export async function erasePerson(env, { userId, records = false, by = null, rosterIds = [] }) {
   if (!UUID.test(userId)) throw new Error('Invalid account id');
   if (!env.FILES) throw new Error('File storage is not configured, so nothing was deleted.');
+  // If storage is down the list of files to delete would be lost, so find out
+  // before touching the database.
+  await env.FILES.put(PROBE, '{}', { httpMetadata: { contentType: 'application/json' } });
   const res = must(await adminClient(env).rpc('erase_person', {
     p_user: userId, p_records: records, p_by: by, p_roster: rosterIds,
   }));
