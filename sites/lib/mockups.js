@@ -1,5 +1,6 @@
-// Small product mockups drawn in HTML/CSS for cadresystems.org: sharp at any
-// size, no image files, and no real people or schools. Every name, school and
+// Small product mockups drawn in HTML/CSS for cadresystems.org and
+// clubcadre.com (the club* ones, which use no military words): sharp at any size,
+// no image files, and no real people or schools. Every name, school and
 // number in here is made up. They are decoration (aria-hidden); the caption
 // beside each one says what it shows.
 
@@ -49,15 +50,28 @@ export const MOCKUP_CSS = `
 .site-hero b{display:block;font:700 27px/1 Rajdhani,Inter,sans-serif;margin:8px 0 12px}
 .site-hero em{display:inline-block;font:700 10px/1 Rajdhani,Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:var(--brass);color:var(--navy);border-radius:6px;padding:8px 10px}
 .site-events{padding:4px 14px 8px}
-.code{border-radius:10px;background:var(--white);text-align:center;padding:16px 10px;margin-bottom:6px}
-.code b{display:block;font:700 34px/1 Rajdhani,Inter,sans-serif;letter-spacing:.24em;text-indent:.24em}
-.code small{color:var(--ink-muted);font-size:11px}
+.chip--ok{background:var(--green);color:var(--navy)}
+.day--green{background:#E1F4EC;color:#1E7A57}
+.av--sq{border-radius:8px}
+.site--club .site-hero small{color:var(--green)}
+.site--club .site-hero em{background:var(--green)}
+.ui-note{padding:11px 0;border-top:1px solid #E6EBF1}
+.ui-note:first-of-type{border-top:0;padding-top:0}
+.ui-note .chip{margin-bottom:7px}
+.ui-note b{display:block;font-weight:600;font-size:13.5px}
+.ui-note p{margin:3px 0 6px;color:var(--ink-muted)}
+.ui-note small{font-size:11px;color:var(--ink-muted)}
+.ui-code{border-radius:10px;background:var(--white);text-align:center;padding:16px 10px;margin-bottom:6px}
+.ui-code b{display:block;font:700 34px/1 Rajdhani,Inter,sans-serif;letter-spacing:.24em;text-indent:.24em}
+.ui-code small{color:var(--ink-muted);font-size:11px}
 `;
 
 const row = (lead, title, sub, end = '') => `<div class="ui-row">${lead}<span><b>${title}</b><small>${sub}</small></span>${end ? `<span class="end">${end}</span>` : ''}</div>`;
 const av = (t, c = '#1B6CA8') => `<span class="av" style="background:${c}">${t}</span>`;
 const day = (m, d) => `<span class="day">${m}<b>${d}</b></span>`;
 const top = (icon, title, end = '') => `<div class="ui-top">${icon}${title}${end ? `<span class="end">${end}</span>` : ''}</div>`;
+const cday = (m, d) => `<span class="day day--green">${m}<b>${d}</b></span>`;
+const sq = (t, c) => `<span class="av av--sq" style="background:${c}">${t}</span>`;
 const prog = (name, pct) => `<div class="prog"><span>${name}</span><span class="bar"><i style="width:${pct}%"></i></span><em>${pct}%</em></div>`;
 
 const cadet = mark('#C9A84C', 18);
@@ -88,8 +102,23 @@ export const MOCKUPS = {
   uniforms: `<div class="ui">${top(cadet, 'Uniform requests', 'S4')}
     ${row(av('JW'), 'Service coat, 38R', 'C/PFC Jae Woods', '<span class="chip chip--go">Issue</span>')}${row(av('SP', '#5B6B7E'), 'Trousers, 32 x 30', 'C/PVT Sam Pena', '<span class="chip chip--go">Issue</span>')}${row(av('RT', '#2E7CC4'), 'Black beret, 7 1/8', 'C/CPL Rosa Tran', '<span class="chip chip--brass">Issued</span>')}</div>`,
   checkin: `<div class="ui">${top(club, 'Spring food drive', 'Library')}
-    <div class="code"><b>K7Q2</b><small>Members enter this code to check in</small></div>
+    <div class="ui-code"><b>K7Q2</b><small>Members enter this code to check in</small></div>
     ${row(av('AR', '#1E7A57'), 'Ava Reyes', '3:12 PM', '<span class="chip chip--green">Here</span>')}${row(av('MJ', '#5B6B7E'), 'Marcus Johnson', '3:14 PM', '<span class="chip chip--green">Here</span>')}</div>`,
   approve: `<div class="ui">${top(cadet, 'New sign-ups', '3 waiting')}
     ${row(av('KD'), 'Kai Dunn', 'Bravo Company · LET 1', '<span class="chip chip--go">Approve</span>')}${row(av('ZA', '#5B6B7E'), 'Zoe Adler', 'Alpha Company · LET 1', '<span class="chip chip--go">Approve</span>')}${row(av('LM', '#2E7CC4'), 'Leo Marsh', 'Bravo Company · LET 2', '<span class="chip chip--go">Approve</span>')}</div>`,
+  clubRoles: `<div class="ui">${top(club, 'Officers', 'Robotics')}
+    ${row(av('EC', '#1E7A57'), 'Ethan Chen', 'Runs events', '<span class="chip chip--green">Team lead</span>')}${row(av('MR', '#2E7CC4'), 'Maya Rossi', 'Posts announcements', '<span class="chip chip--green">Secretary</span>')}${row(av('IH', '#5B6B7E'), 'Isaac Hall', 'Takes attendance', '<span class="chip chip--green">Treasurer</span>')}${row(av('GW', '#7C5CC4'), 'Grace Webb', 'Approves new members', '<span class="chip">Advisor</span>')}</div>`,
+  clubHours: `<div class="ui">${top(club, 'Service hours', '3 to review')}
+    ${row(av('LP', '#1E7A57'), 'Lena Park', 'Tutoring night · 4 hrs', '<span class="chip chip--ok">Approve</span>')}${row(av('TN', '#2E7CC4'), 'Theo Nash', 'Food pantry · 3 hrs', '<span class="chip chip--ok">Approve</span>')}${row(av('SG', '#5B6B7E'), 'Sofia Garcia', 'Park cleanup · 6 hrs', '<span class="chip chip--ok">Approve</span>')}</div>`,
+  clubCalendar: `<div class="ui">${top(club, 'Club calendar', 'March')}
+    ${row(cday('Mar', 3), 'Officer meeting', 'Room 204 · 2:45 PM')}${row(cday('Mar', 9), 'Club meeting', 'Media center · 3:00 PM')}${row(cday('Mar', 14), 'Spring food drive', 'Library · 3:15 PM')}${row(cday('Mar', 25), 'Tutoring night', 'Room 118 · 6:00 PM')}</div>`,
+  clubNews: `<div class="ui">${top(club, 'Announcements', 'Drama Club')}
+    <div class="ui-note"><span class="chip chip--green">Pinned</span><b>Auditions start Monday</b><p>Sign up for a time by Friday. Bring one short scene you know by heart.</p><small>Chloe Webb, President</small></div>
+    <div class="ui-note"><b>Set build needs hands</b><p>We need six people Thursday after school in the auditorium.</p><small>Liam Moore, Stage manager</small></div></div>`,
+  clubOffice: `<div class="ui ui--dark">${top(club, 'All clubs', 'Activities office')}
+    <div class="ui-stats"><span><b>24</b>clubs</span><span><b>612</b>members</span><span><b>4,380</b>hours</span></div>
+    <div style="margin-top:8px">${row(sq('HS', '#1B6CA8'), 'Honor Society', '84 members', '91%')}${row(sq('RB', '#7C5CC4'), 'Robotics', '27 members', '94%')}${row(sq('DR', '#D8664F'), 'Drama Club', '45 members', '89%')}</div></div>`,
+  clubPage: `<div class="ui site site--club">
+    <div class="site-hero">${mark('#3FB68B', 130)}<small>Lincoln High School</small><b>Robotics<br>Club</b><em>Ask to join</em></div>
+    <div class="site-events">${row(cday('Mar', 11), 'New member night', 'Room 310 · 3:00 PM')}${row(cday('Mar', 27), 'Regional qualifier', 'Main gym · 9:00 AM')}</div></div>`,
 };
