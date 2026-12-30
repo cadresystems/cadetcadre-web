@@ -23,6 +23,13 @@ the feature. The cards and their pages come from one list per site in
 `features/*.js` (add an entry there and both appear); `lib/feature.js` draws the
 page. Keep the copy to what the products really do.
 
+Each site serves `/llms.txt`, a plain-text guide for AI assistants, from
+`lib/llms.js` (cadetcadre.com's is `public/llms.txt`). When a product's status
+or claims change on a page, change them there too.
+
+Text needs WCAG AA contrast: 4.5:1, or 3:1 from 24px up, mockups included.
+Headings go down one level at a time; footer column titles are `h2`.
+
 ## Preview the full sites
 
 The Worker's workers.dev address always shows the full sites, marked noindex:

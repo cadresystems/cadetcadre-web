@@ -54,7 +54,7 @@ section{padding:96px 0;scroll-margin-top:72px}
 .foot{background:#0A1622;border-top:1px solid var(--line);padding:56px 0 32px;font-size:14px;color:var(--muted)}
 .foot .cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:32px}
 @media (max-width:720px){.foot .cols{grid-template-columns:1fr 1fr}.foot .cols>:first-child{grid-column:1/-1}}
-.foot h4{font:600 12px/1 Rajdhani,Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#fff;margin:0 0 14px}
+.foot h2{font:600 12px/1 Rajdhani,Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#fff;margin:0 0 14px}
 .foot ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .foot a{color:var(--muted);text-decoration:none}
 .foot a:hover{color:#fff}
@@ -64,16 +64,16 @@ section{padding:96px 0;scroll-margin-top:72px}
 @media (max-width:560px){.form .row{grid-template-columns:1fr}}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .field label{font:600 12.5px/1 Rajdhani,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#4F5F73}
-.field .opt{font-family:Inter,sans-serif;text-transform:none;letter-spacing:0;font-weight:400;color:#8494A7}
+.field .opt{font-family:Inter,sans-serif;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink-muted)}
 .field input,.field select,.field textarea{font:inherit;font-size:16px;color:var(--ink);background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:11px 13px;width:100%}
 .field textarea{min-height:110px;resize:vertical}
 .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(27,108,168,.18);background:#fff}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .form .optin{display:flex;gap:10px;align-items:flex-start;margin:2px 0 14px;font-size:14px;line-height:1.45;color:#4F5F73;cursor:pointer}
 .form .optin input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--blue)}
-.form .optin small{display:block;font-size:12.5px;color:#8494A7}
+.form .optin small{display:block;font-size:12.5px;color:var(--ink-muted)}
 .form .btn{width:100%;margin-top:6px}
-.form .note{margin-top:12px;font-size:13px;color:#6B7B8F;text-align:center}
+.form .note{margin-top:12px;font-size:13px;color:var(--ink-muted);text-align:center}
 .form .status{margin-top:12px;font-size:14.5px;border-radius:10px;padding:11px 13px;display:none}
 .form .status.err{display:block;background:#FDECEC;color:#8A1F1F}
 .form .done{display:none;text-align:center;padding:28px 8px}
@@ -87,7 +87,7 @@ section{padding:96px 0;scroll-margin-top:72px}
 // `home` is where the logo goes: the top of the home page, or '/' elsewhere.
 export function topbar({ lower, wordmark, sub, links, cta, home = '#top' }) {
   return `<header class="topbar"><div class="wrap">
-  <a class="lockup" href="${home}" aria-label="Home">${mark(lower, 38)}<span class="wordmark"><span class="wordmark__name">${wordmark}</span>${sub ? `<span class="wordmark__sub">${esc(sub)}</span>` : ''}</span></a>
+  <a class="lockup" href="${home}">${mark(lower, 38)}<span class="wordmark"><span class="wordmark__name">${wordmark}</span>${sub ? `<span class="wordmark__sub">${esc(sub)}</span>` : ''}</span><span class="sr-only"> home</span></a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
   <nav class="nav" id="nav" aria-label="Main">
     ${links.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('\n    ')}

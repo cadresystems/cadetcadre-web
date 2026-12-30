@@ -62,7 +62,7 @@ function Footer() {
             <p className="cc-footer__family">A <a href={BRAND.companyUrl}>{BRAND.company}</a> product. <a href={`https://${SISTER.domain}`}>{SISTER.name}</a>, {SISTER.pitch}, is coming in {SISTER.when}.</p>
           </div>
           <div>
-            <h4>Platform</h4>
+            <h2>Platform</h2>
             <ul>
               <li><Link to="/features">Features</Link></li>
               <li><Link to="/for-schools">For Schools</Link></li>
@@ -70,7 +70,7 @@ function Footer() {
             </ul>
           </div>
           <div>
-            <h4>Get started</h4>
+            <h2>Get started</h2>
             <ul>
               <li><Link to="/request">Request your school</Link></li>
               <li><Link to="/find">Find a school</Link></li>
@@ -78,7 +78,7 @@ function Footer() {
             </ul>
           </div>
           <div>
-            <h4>Company</h4>
+            <h2>Company</h2>
             <ul>
               <li><Link to="/contact">Contact</Link></li>
               <li><Link to="/privacy">Privacy</Link></li>
