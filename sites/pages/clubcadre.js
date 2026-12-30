@@ -4,6 +4,7 @@
 // stays off this page (it belongs to CadetCadre), and prices never go on a
 // website, so the pricing section is a teaser.
 
+import { searchTags } from '../lib/search.js';
 import { COLORS, baseCss, mark, page } from '../lib/brand.js';
 import { EDITORIAL_CSS, faqSection, hero, insetFooter, motionScript, programStrip, statement } from '../lib/editorial.js';
 import { MOCKUPS } from '../lib/mockups.js';
@@ -370,6 +371,7 @@ ${switcherScript(nonce)}`;
     title: 'ClubCadre · Run your club',
     description: 'ClubCadre brings members, events, attendance and service hours for every club, team and honor society at your school into one place. Coming 2027.',
     canonical: 'https://clubcadre.com/',
+    ...searchTags('clubcadre'),
     themeColor: '#FFFFFF',
     nonce, noindex,
     css: baseCss(COLORS.green, COLORS.greenInk) + FULL_CSS + EDITORIAL_CSS + CSS,

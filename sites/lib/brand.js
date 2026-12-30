@@ -72,7 +72,7 @@ p{margin:0}
 }
 
 // The page shell. Everything but the fonts is inline.
-export function page({ title, description, canonical, themeColor = COLORS.navy, css, body, nonce, scripts = '', noindex = false }) {
+export function page({ title, description, canonical, themeColor = COLORS.navy, css, body, nonce, scripts = '', noindex = false, siteName = '', jsonLd = null }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -83,12 +83,14 @@ export function page({ title, description, canonical, themeColor = COLORS.navy, 
 ${noindex ? '<meta name="robots" content="noindex">' : ''}
 ${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}
 <meta property="og:type" content="website">
+${siteName ? `<meta property="og:site_name" content="${esc(siteName)}">` : ''}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 ${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
 <meta name="theme-color" content="${themeColor}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+${jsonLd ? `<script type="application/ld+json" nonce="${nonce}">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : ''}
 <style nonce="${nonce}">${css}</style>
 </head>
 <body>

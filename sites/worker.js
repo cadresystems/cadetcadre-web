@@ -22,6 +22,7 @@ import { holdingPage } from './pages/holding.js';
 import { cadreSystemsPage } from './pages/cadresystems.js';
 import { clubCadrePage } from './pages/clubcadre.js';
 import { legalPage } from './lib/legal.js';
+import { sitemap } from './lib/search.js';
 
 const HOSTS = {
   'cadresystems.org': 'cadresystems',
@@ -158,8 +159,11 @@ export default {
       return new Response(favicon(LOWER[r.site]), { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' } });
     }
     if (url.pathname === '/robots.txt') {
-      const body = r.preview ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n';
+      const body = r.preview ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: https://${r.bare}/sitemap.xml\n`;
       return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    }
+    if (url.pathname === '/sitemap.xml' && !r.preview) {
+      return new Response(sitemap(`https://${r.bare}`), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
     }
     // clubcadre.com/login (and /signin, /signup, /club...) open the ClubCadre
     // portal, which runs in the CadetCadre app at app.clubcadre.com.

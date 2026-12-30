@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/check-build.mjs && node scripts/licenses.mjs",
+    "build": "vite build && node scripts/platform-html.mjs && node scripts/check-build.mjs && node scripts/licenses.mjs",
     "lint": "eslint .",
     "lint:radius": "node scripts/concentric-radius.mjs --check",
     "preview": "vite preview",

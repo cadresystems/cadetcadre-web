@@ -92,6 +92,23 @@ describe('pages', () => {
   });
 });
 
+describe('search engines', () => {
+  const FULL = { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' };
+  it.each([['cadresystems.org', 'Cadre Systems'], ['clubcadre.com', 'ClubCadre']])('%s has a sitemap and its site name', async (host, name) => {
+    expect(await (await get(`https://${host}/robots.txt`)).text()).toContain(`Sitemap: https://${host}/sitemap.xml`);
+    const map = await get(`https://${host}/sitemap.xml`);
+    expect(map.headers.get('Content-Type')).toContain('application/xml');
+    const urls = [...(await map.text()).matchAll(/<loc>([^<]+)/g)].map(m => m[1]);
+    expect(urls).toEqual([`https://${host}/`, `https://${host}/privacy`, `https://${host}/terms`]);
+    for (const u of urls) expect((await get(u, FULL)).status).toBe(200);
+    for (const env of [FULL, HOLD]) {
+      const text = await (await get(`https://${host}/`, env)).text();
+      const ld = JSON.parse(text.match(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/)[1]);
+      expect(ld['@graph'].find(x => x['@type'] === 'WebSite')).toMatchObject({ name, url: `https://${host}/` });
+    }
+  });
+});
+
 describe.each(['cadresystems.org', 'clubcadre.com'])('%s layout', (host) => {
   const load = async () => (await get(`https://${host}/`, { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' })).text();
   it('points every in-page link and tab at something on the page', async () => {

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { inClubCadre } from '../clubcadre/product';
+import { getSite } from '../lib/site';
 
 const SITE_NAME = 'CadetCadre';
 const BASE_URL = 'https://cadetcadre.com';
@@ -18,21 +19,20 @@ const setMetaTag = (selector, attr, value) => {
 
 /**
  * Sets document.title, meta description, canonical link, and OG/Twitter tags
- * for the current route. This is a plain SPA (no SSR/prerendering), so these
- * only apply after JS runs - real crawlers that execute JS (Google, and most
- * social-preview bots) see them; anything that only reads the raw HTML won't.
- * That's an inherent tradeoff of this architecture, not something a hook can
- * fix - the alternative is SSR/SSG, a much bigger change.
+ * for the current route. These only apply after JS runs, so crawlers that read
+ * just the raw HTML won't see them. The public cadetcadre.com pages also get
+ * theirs at build time (src/platform/pageMeta.js).
  *
  * @param {string} title - Page-specific title, shown as "{title} | CadetCadre"
  * @param {string} description - Page-specific meta description
  * @param {string} path - Route path (e.g. "/about") for the canonical URL
+ * @param {boolean} fullTitle - Use `title` as is, without the site name
  */
-export function usePageMeta({ title, description, path }) {
+export function usePageMeta({ title, description, path, fullTitle: asIs = false }) {
   useEffect(() => {
     // The ClubCadre portal (/club, app.clubcadre.com) shares these pages.
     const siteName = inClubCadre() ? 'ClubCadre' : SITE_NAME;
-    const fullTitle = title ? `${title} | ${siteName}` : siteName;
+    const fullTitle = asIs && title ? title : title ? `${title} | ${siteName}` : siteName;
     document.title = fullTitle;
 
     if (description) {
@@ -45,7 +45,9 @@ export function usePageMeta({ title, description, path }) {
     setMetaTag('meta[name="twitter:title"]', 'content', fullTitle);
 
     if (path) {
-      const url = `${BASE_URL}${path}`;
+      // A school's page belongs to the school's own address.
+      const { mode, realDomain } = getSite();
+      const url = `${mode === 'school' && realDomain ? window.location.origin : BASE_URL}${path}`;
       let canonical = document.querySelector('link[rel="canonical"]');
       if (!canonical) {
         canonical = document.createElement('link');
@@ -56,5 +58,5 @@ export function usePageMeta({ title, description, path }) {
       setMetaTag('meta[property="og:url"]', 'content', url);
       setMetaTag('meta[name="twitter:url"]', 'content', url);
     }
-  }, [title, description, path]);
+  }, [title, description, path, asIs]);
 }

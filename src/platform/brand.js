@@ -11,6 +11,7 @@ export const BRAND = {
   // The logo wordmark: [first word, second word (brass)].
   wordmark: ['Cadet', 'Cadre'],
   company: 'Cadre Systems',
+  companyUrl: 'https://cadresystems.org',
   domain: 'cadetcadre.com',
 };
 
