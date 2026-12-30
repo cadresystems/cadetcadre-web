@@ -4,7 +4,10 @@
 // see them without running JavaScript.
 //
 // A new public page: add it here, in App.jsx, and in public/sitemap.xml
-// (pageMeta.test.js checks the sitemap).
+// (pageMeta.test.js checks the sitemap). A feature page needs only features.js
+// and the sitemap.
+
+import { FEATURES, featurePath } from './features.js';
 
 export const ORIGIN = 'https://cadetcadre.com';
 
@@ -17,6 +20,7 @@ export const PAGE_META = {
     title: 'JROTC roster, boards, uniforms and calendar | CadetCadre',
     description: 'What CadetCadre does for a JROTC unit: battalion roster, promotion boards, ribbons and awards, calendar, uniforms and supply, teams, and a public site for your unit.',
   },
+  ...Object.fromEntries(FEATURES.map(f => [featurePath(f), { title: `${f.label} for JROTC units | CadetCadre`, description: f.lead }])),
   '/for-schools': {
     title: 'JROTC software for schools and instructors | CadetCadre',
     description: 'Run your JROTC unit from one portal instead of shared drives, group chats and spreadsheets. Tools for instructors, battalion staff, company command and cadets.',

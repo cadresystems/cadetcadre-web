@@ -5,7 +5,7 @@
 ## Public pages
 
 - [Home](https://cadetcadre.com/): What CadetCadre is
-- [Features](https://cadetcadre.com/features): What the portal does
+- [Features](https://cadetcadre.com/features): What the portal does, with a page for each feature under /features/
 - [For schools](https://cadetcadre.com/for-schools): For instructors and units
 - [For districts](https://cadetcadre.com/for-districts): District and brigade dashboards
 - [Request your school](https://cadetcadre.com/request): How a unit joins

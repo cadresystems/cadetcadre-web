@@ -2,6 +2,14 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://cadetcadre.com/</loc><priority>1.0</priority></url>
   <url><loc>https://cadetcadre.com/features</loc><priority>0.8</priority></url>
+  <url><loc>https://cadetcadre.com/features/uniforms</loc><priority>0.6</priority></url>
+  <url><loc>https://cadetcadre.com/features/awards</loc><priority>0.6</priority></url>
+  <url><loc>https://cadetcadre.com/features/public-site</loc><priority>0.6</priority></url>
+  <url><loc>https://cadetcadre.com/features/roster</loc><priority>0.6</priority></url>
+  <url><loc>https://cadetcadre.com/features/sign-up</loc><priority>0.6</priority></url>
+  <url><loc>https://cadetcadre.com/features/promotion-boards</loc><priority>0.6</priority></url>
+  <url><loc>https://cadetcadre.com/features/calendar</loc><priority>0.6</priority></url>
+  <url><loc>https://cadetcadre.com/features/district-view</loc><priority>0.6</priority></url>
   <url><loc>https://cadetcadre.com/for-schools</loc><priority>0.8</priority></url>
   <url><loc>https://cadetcadre.com/for-districts</loc><priority>0.8</priority></url>
   <url><loc>https://cadetcadre.com/request</loc><priority>0.7</priority></url>

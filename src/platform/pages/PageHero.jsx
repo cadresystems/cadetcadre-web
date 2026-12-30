@@ -1,15 +1,24 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import HeroGlow from '../HeroGlow';
+import { Frame } from '../Editorial';
 
-// Navy title band (with the moving glow) used at the top of the inner platform pages.
-export default function PageHero({ eyebrow, title, children }) {
+// The rounded panel at the top of every inner public page. With a mockup it
+// puts the picture on the right; without one it is short and centred, for
+// pages that go straight to a form or a document.
+export default function PageHero({ eyebrow, title, children, mockup, tone, ctas, back }) {
   return (
-    <section className="cc-band--navy cc-hero-band">
+    <section className={`feat-hero${mockup ? '' : ' feat-hero--plain'}`}>
       <HeroGlow />
-      <div className="cc-wrap cc-pagehero">
-        {eyebrow && <p className="cc-eyebrow">{eyebrow}</p>}
-        <h1 className="cc-h1 cc-h1--page">{title}</h1>
-        {children && <p className="cc-lead">{children}</p>}
+      <div className="wrap">
+        <div>
+          {back && <Link className="back" to={back.to}><span aria-hidden="true">←</span> {back.label}</Link>}
+          {mockup && eyebrow && <p className="kicker">{eyebrow}</p>}
+          <h1>{title}</h1>
+          {children && <p className="sub">{children}</p>}
+          {ctas && <div className="ctas">{ctas}</div>}
+        </div>
+        {mockup && <Frame mockup={mockup} tone={tone} />}
       </div>
     </section>
   );

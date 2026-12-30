@@ -1,6 +1,7 @@
-// Small product mockups drawn in HTML/CSS for cadresystems.org and
-// clubcadre.com (the club* ones, which use no military words): sharp at any size,
-// no image files, and no real people or schools. Every name, school and
+// Small product mockups drawn in HTML/CSS for cadresystems.org,
+// clubcadre.com (the club* ones, which use no military words) and cadetcadre.com
+// (src/platform; its styles are in editorial.css there): sharp at any size, no
+// image files, and no real people or schools. Every name, school and
 // number in here is made up. They are decoration (aria-hidden); the caption
 // beside each one says what it shows.
 
@@ -106,6 +107,13 @@ export const MOCKUPS = {
     ${row(av('AR', '#1E7A57'), 'Ava Reyes', '3:12 PM', '<span class="chip chip--green">Here</span>')}${row(av('MJ', '#5B6B7E'), 'Marcus Johnson', '3:14 PM', '<span class="chip chip--green">Here</span>')}</div>`,
   approve: `<div class="ui">${top(cadet, 'New sign-ups', '3 waiting')}
     ${row(av('KD'), 'Kai Dunn', 'Bravo Company · LET 1', '<span class="chip chip--go">Approve</span>')}${row(av('ZA', '#5B6B7E'), 'Zoe Adler', 'Alpha Company · LET 1', '<span class="chip chip--go">Approve</span>')}${row(av('LM', '#2874B8'), 'Leo Marsh', 'Bravo Company · LET 2', '<span class="chip chip--go">Approve</span>')}</div>`,
+  board: `<div class="ui">${top(cadet, 'Promotion board', 'January')}
+    ${prog('Alpha', 100)}${prog('Bravo', 75)}
+    <div style="margin-top:4px">${row(av('TB'), 'Tara Brooks', 'For C/SGT · Alpha', '<span class="chip chip--green">92%</span>')}${row(av('SK', '#5B6B7E'), 'Sam Kim', 'For C/CPL · Alpha', '<span class="chip chip--green">88%</span>')}${row(av('RD', '#2874B8'), 'Rico Diaz', 'For C/SSG · Bravo', '<span class="chip">To score</span>')}</div></div>`,
+  inspection: `<div class="ui">${top(cadet, 'Inspections', 'S2')}
+    ${row(av('01'), 'Drill rifle rack', 'C/CPL Rosa Tran', '<span class="chip chip--green">Approved</span>')}${row(av('02', '#5B6B7E'), 'Supply cabinet', 'C/PFC Jae Woods', '<span class="chip chip--go">Review</span>')}${row(av('03', '#2874B8'), 'Color guard flags', 'C/PVT Sam Pena', '<span class="chip chip--brass">Sent back</span>')}</div>`,
+  activity: `<div class="ui">${top(cadet, 'Activity log', 'S6')}
+    ${row(av('MR'), 'Position changed', 'C/CPT Maya Ruiz', '9:14 AM')}${row(av('DO', '#5B6B7E'), 'Supply request closed', 'C/SFC Dev Osei', '9:02 AM')}${row(av('NB', '#75591A'), 'Event added', 'C/SGT Noah Bell', '8:47 AM')}</div>`,
   clubRoles: `<div class="ui">${top(club, 'Officers', 'Robotics')}
     ${row(av('EC', '#1E7A57'), 'Ethan Chen', 'Runs events', '<span class="chip chip--green">Team lead</span>')}${row(av('MR', '#2874B8'), 'Maya Rossi', 'Posts announcements', '<span class="chip chip--green">Secretary</span>')}${row(av('IH', '#5B6B7E'), 'Isaac Hall', 'Takes attendance', '<span class="chip chip--green">Treasurer</span>')}${row(av('GW', '#7C5CC4'), 'Grace Webb', 'Approves new members', '<span class="chip">Advisor</span>')}</div>`,
   clubHours: `<div class="ui">${top(club, 'Service hours', '3 to review')}

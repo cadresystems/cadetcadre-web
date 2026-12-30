@@ -1,44 +1,47 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Check } from 'lucide-react';
 import PageHero from './PageHero';
+import { Frame, Ticks } from '../Editorial';
+import { useRise } from '../motion';
 
 export default function ForDistricts() {
+  useRise();
   return (
     <>
-      <PageHero eyebrow="For districts" title="Every unit in your district, in one view">
+      <PageHero eyebrow="For districts" title="Every unit in your district, in one view" mockup="district" tone="t-steel"
+        ctas={<>
+          <Link to="/contact" className="cc-btn cc-btn--primary">Contact us</Link>
+          <Link to="/features/district-view" className="cc-btn cc-btn--ghost">How it works</Link>
+        </>}>
         District staff see enrollment, staffing and activity across all their JROTC units, without asking each school for a report.
       </PageHero>
 
-      <section className="cc-band">
-        <div className="cc-wrap cc-split">
+      <section className="sec">
+        <div className="wrap pilot">
           <div>
-            <p className="cc-eyebrow">District view</p>
-            <h2 className="cc-h2">Read-only, across every school</h2>
-            <p className="cc-lead">
-              Each school runs its own unit. District accounts can look across all of them but can't change a school's records.
-            </p>
+            <h2 className="h2">Read-only, across every school</h2>
+            <p className="sub">Each school runs its own unit. District accounts can look across all of them but can’t change a school’s records.</p>
           </div>
-          <ul className="cc-checklist">
-            {[
-              'Cadet enrollment by school and LET level',
-              'Unit leadership and staffing',
-              'Events, service hours and team activity',
-              'One login for district staff',
-              'Schools keep control of their own data',
-            ].map(t => <li key={t}><Check size={18} />{t}</li>)}
-          </ul>
+          <Ticks items={[
+            'Cadet enrollment by school and LET level',
+            'Unit leadership and staffing',
+            'Events, service hours and team activity',
+            'One login for district staff',
+            'Schools keep control of their own data',
+          ]} />
         </div>
       </section>
 
-      <section className="cc-band cc-band--navy">
-        <div className="cc-wrap cc-cta">
-          <p className="cc-eyebrow">District plans</p>
-          <h2 className="cc-h2">Bring your district on board</h2>
-          <p className="cc-lead">Tell us about your district and its units, and we'll set up your district view.</p>
-          <div className="cc-hero__ctas">
-            <Link to="/contact" className="cc-btn cc-btn--primary">Contact us</Link>
-            <Link to="/request" className="cc-btn cc-btn--ghost">Request a single school</Link>
+      <section className="sec band">
+        <div className="wrap pilot">
+          <Frame mockup="calendar" tone="t-brass" />
+          <div>
+            <h2 className="h2">Bring your district on board</h2>
+            <p className="sub">Tell us about your district and its units, and we’ll set up your district view.</p>
+            <div className="ctas">
+              <Link to="/contact" className="cc-btn cc-btn--primary">Contact us</Link>
+              <Link to="/request" className="cc-btn cc-btn--ghost">Request a single school</Link>
+            </div>
           </div>
         </div>
       </section>
