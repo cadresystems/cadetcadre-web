@@ -17,25 +17,13 @@ import { BRANCHES, fillText } from './schema';
 import { accentVars, PageSections, SiteContext, SiteLink, LIVE_PAGES, SOCIAL_LINKS, socialUrl } from './Sections';
 import PageLoader from '../platform/Loading';
 import { getUnitInitials } from '../utils/getInitials';
+import { useLightTheme } from '../hooks/useLightTheme';
 import './site.css';
 
 const CommanderInfo   = lazy(() => import('../pages/CommanderInfo'));
 const RecommendRibbon = lazy(() => import('../pages/RecommendRibbon'));
 const MindsetQuiz     = lazy(() => import('../pages/MindsetQuiz'));
 const KnowledgeQuiz   = lazy(() => import('../pages/KnowledgeQuiz'));
-
-// The public site is light; the portal's dark setting doesn't apply here.
-export function useLightTheme() {
-  useEffect(() => {
-    const root = document.documentElement;
-    const hadDark = root.classList.contains('dark');
-    const strip = () => { if (root.classList.contains('dark')) root.classList.remove('dark'); };
-    strip();
-    const obs = new MutationObserver(strip);
-    obs.observe(root, { attributes: true, attributeFilter: ['class'] });
-    return () => { obs.disconnect(); if (hadDark) root.classList.add('dark'); };
-  }, []);
-}
 
 function Brand({ info }) {
   return (

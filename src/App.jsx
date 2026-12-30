@@ -120,6 +120,7 @@ const SchoolSiteRoutes = lazy(() => import('./site/SchoolSite'));
 const Landing        = lazy(() => import('./platform/pages/Landing'));
 const ComingSoon     = lazy(() => import('./platform/pages/ComingSoon'));
 const Features       = lazy(() => import('./platform/pages/Features'));
+const FeaturePage    = lazy(() => import('./platform/pages/FeaturePage'));
 const ForSchools     = lazy(() => import('./platform/pages/ForSchools'));
 const ForDistricts   = lazy(() => import('./platform/pages/ForDistricts'));
 const FindSchool     = lazy(() => import('./platform/pages/FindSchool'));
@@ -326,6 +327,7 @@ const AppContent = () => {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Navigate to="/admin" replace />} />
             <Route path="/features" element={<Features />} />
+            <Route path="/features/:slug" element={<FeaturePage />} />
             <Route path="/for-schools" element={<ForSchools />} />
             <Route path="/for-districts" element={<ForDistricts />} />
             <Route path="/find" element={<FindSchool />} />

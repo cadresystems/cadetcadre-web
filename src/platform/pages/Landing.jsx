@@ -1,411 +1,251 @@
-import React, { useEffect, useRef, useState } from 'react';
-import HeroGlow from '../HeroGlow';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BRAND, SISTER } from '../brand';
 import {
-  Users, Award, CalendarDays, Package, Trophy, UserCircle, Globe, Check, ArrowRight, Building2, Landmark,
+  Users, CalendarDays, ArrowUpRight, Award, Package, UserCircle, Flag, Medal, Mountain, GraduationCap, HeartHandshake, Tent, Target,
+  ShieldCheck, Layers, UserCheck, LogIn, Search,
 } from 'lucide-react';
+import { BRAND, SISTER } from '../brand';
+import { Mark } from '../Brand';
+import { FanHero, Faq, Frame, Statement, Strip, Ticks } from '../Editorial';
+import PortalPreview from '../PortalPreview';
+import { FEATURES, featurePath } from '../features';
+import { tabKeys, useRise } from '../motion';
 
-// Staff sections in the hero strip. Hover, click or tap one to open its panel.
+const PROGRAMS = [
+  [Flag, 'Color guard'], [Medal, 'Drill teams'], [Mountain, 'Raiders'], [GraduationCap, 'Academic teams'],
+  [HeartHandshake, 'Service projects'], [Tent, 'Summer camps'], [Target, 'Marksmanship'],
+];
+
+const STATEMENT = 'A JROTC battalion has companies, staff sections and a chain of command. Too many still run on group chats and spreadsheets. CadetCadre gives every cadet, staff section and instructor one place to do their job.';
+
+const TILES = [
+  [Users, 'Roster and personnel', 'Every cadet in one roster, organized by company, platoon and squad.', ['Rank and position', 'LET level', 'Cadet profiles']],
+  [Award, 'Boards and awards', 'Run promotion boards and track every ribbon a cadet earns.', ['Promotion boards', 'Ribbon rack', 'Scholarships']],
+  [CalendarDays, 'Calendar and comms', 'Put the training schedule and the word out in one place.', ['Events', 'Announcements', 'Polls and forms']],
+  [Package, 'Logistics', 'Issue uniforms and handle supply without the spreadsheet.', ['Uniform sizes', 'Requests', 'Inspection prep']],
+];
+
+// What each staff section gets. n is the short name in front of the button.
 const STAFF = [
-  { key: 's1', label: 'S1 Personnel', title: 'S1 Personnel',
-    body: 'Keep the people side of the battalion in order.',
+  { n: 'S1', label: 'Personnel', mockup: 'approve', tone: 't-steel', body: 'Keep the people side of the battalion in order.',
     points: ['Battalion roster and cadet profiles', 'Account approvals and position assignments', 'Promotion boards and awards registry', 'Camp attendance, participation and meeting logs'] },
-  { key: 's2', label: 'S2 Security', title: 'S2 Security',
-    body: 'Inspect and account for sensitive equipment.',
+  { n: 'S2', label: 'Security', mockup: 'inspection', tone: 't-mist', body: 'Inspect and account for sensitive equipment.',
     points: ['List of inspectable items, like drill rifles and cabinets', 'Assign inspections to S2 assistants', 'Checklists with notes and photos', 'Review, approve or send back each inspection'] },
-  { key: 's3', label: 'S3 Operations', title: 'S3 Operations',
-    body: 'Plan the training schedule and track how it went.',
+  { n: 'S3', label: 'Operations', mockup: 'calendar', tone: 't-brass', body: 'Plan the training schedule and track how it went.',
     points: ['Unit events calendar', 'After-action reviews', 'Honor company standings', 'Leadership calendar and tasks'] },
-  { key: 's4', label: 'S4 Logistics', title: 'S4 Logistics',
-    body: 'Issue uniforms and handle supply without a spreadsheet.',
+  { n: 'S4', label: 'Logistics', mockup: 'uniforms', tone: 't-steel', body: 'Issue uniforms and handle supply without a spreadsheet.',
     points: ['Uniform sizes for every cadet', 'Uniform items and cadet uniform requests', 'Supply requests and orders', 'Inspection (AFI) prep'] },
-  { key: 's5', label: 'S5 Public Affairs', title: 'S5 Public Affairs',
-    body: 'Run your unit\'s public face.',
-    points: ['Edit your unit\'s public site', 'Photo galleries and newsletters', 'Leadership and team pages', 'Announcements to the battalion'] },
-  { key: 's6', label: 'S6 Technology', title: 'S6 Technology',
-    body: 'Keep the portal running for everyone.',
+  { n: 'S5', label: 'Public Affairs', mockup: 'site', tone: 't-mist', body: 'Run your unit’s public face.',
+    points: ['Edit your unit’s public site', 'Photo galleries and newsletters', 'Leadership and team pages', 'Announcements to the battalion'] },
+  { n: 'S6', label: 'Technology', mockup: 'activity', tone: 't-brass', body: 'Keep the portal running for everyone.',
     points: ['Battalion stats at a glance', 'Activity log of who changed what', 'Sign-in notices and feedback from cadets', 'Setup checklist for new units'] },
-  { key: 'co', label: 'Company Command', title: 'Company Command',
-    body: 'Commanders, XOs and first sergeants run their own company.',
+  { n: 'Co', label: 'Company Command', mockup: 'unit', tone: 't-blue', body: 'Commanders, XOs and first sergeants run their own company.',
     points: ['Company roster and chain of command', 'Company announcements', 'Attendance and service hours', 'Supply and uniform requests for their cadets'] },
 ];
 
-function StaffStrip() {
-  // S1 shows by default. Hovering (mouse) previews a section; click or tap
-  // picks it, and the strip falls back to the picked one when the mouse leaves.
-  const [picked, setPicked] = useState('s1');
-  const [hovered, setHovered] = useState(null);
-  const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches;
-  const open = hovered || picked;
-  const current = STAFF.find(s => s.key === open) || STAFF[0];
+const WORK = [
+  { mockup: 'approve', tone: 't-navy', meta: 'For schools', title: 'Bring in your battalion with one sign-up code', to: '/for-schools', wide: true },
+  { mockup: 'board', tone: 't-steel', meta: 'Promotion boards', title: 'Score a board as it happens', to: '/features/promotion-boards' },
+  { mockup: 'awards', tone: 't-brass', meta: 'Ribbons and awards', title: 'Every ribbon, from recommended to issued', to: '/features/awards' },
+  { mockup: 'district', tone: 't-mist', meta: 'For districts', title: 'See every unit in your district in one view', to: '/for-districts', wide: true },
+];
+
+const WHY = [
+  [ShieldCheck, 'Student data stays the school’s', 'No ads and no selling data. Your school owns its records.'],
+  [Layers, 'Works beside what you have', 'It handles the day-to-day around the official systems your program reports in.'],
+  [UserCheck, 'Cadets lead, instructors approve', 'Access follows the chain of command, and instructors have the final say.'],
+  [UserCircle, 'Built by cadets', 'CadetCadre started inside a high school JROTC battalion, made by the people using it.'],
+];
+
+const FAQ = [
+  ['Getting started', [
+    ['How does a school start?', <>An instructor fills out the <Link to="/request">request form</Link>. We confirm the request comes from your program, then open your unit.</>],
+    ['What does it cost?', <>JROTC programs can start with a free one-semester pilot, with no setup cost. After that it is one price per school year. <Link to="/contact">Send us a note</Link> and we will go over it with you.</>],
+    ['Do we have to stop using our current systems?', 'No. CadetCadre sits beside the official systems your program reports in and handles the day-to-day work around them.'],
+    ['Do cadets need to install anything?', 'No. It runs in the browser, on a phone or a computer.'],
+  ]],
+  ['Your unit', [
+    ['Which branches is it for?', 'Any JROTC program: Army, Air Force, Navy or Marine Corps.'],
+    ['Can we use our own companies and positions?', 'Yes. You set up your companies, positions and staff sections, and each person gets the tools for their position.'],
+    ['Who can change our public site?', 'Whoever your instructors allow, usually S5. Changes stay a draft until someone publishes them.'],
+    ['Can our whole district use it?', <>Yes. District staff get <Link to="/for-districts">their own view</Link> across every unit.</>],
+  ]],
+  ['Student data', [
+    ['Who owns the records?', 'The school does.'],
+    ['Do you sell data or show ads?', 'No, never.'],
+    ['Who can see a cadet’s information?', 'Only people whose position calls for it. Each school is kept apart from every other school, and people who can see others’ records use two-step sign-in.'],
+    ['Is this an official military site?', 'No. CadetCadre is independent and is not affiliated with or endorsed by the U.S. military or any school district.'],
+  ]],
+];
+
+function StaffSections() {
+  const [i, setI] = useState(0);
+  const s = STAFF[i];
   return (
-    <div className="cc-strip" onMouseLeave={() => setHovered(null)}>
-      <div className="cc-wrap cc-strip__row" role="tablist" aria-label="What each staff section gets">
-        {STAFF.map(s => (
-          <button key={s.key} type="button" role="tab" className={open === s.key ? 'on' : ''}
-            aria-selected={open === s.key} aria-controls="cc-staff-panel"
-            onMouseEnter={() => canHover && setHovered(s.key)}
-            onClick={() => setPicked(s.key)}>
-            {s.label}
+    <div className="staff">
+      <div className="staff-list" role="tablist" aria-label="Staff sections">
+        {STAFF.map((x, n) => (
+          <button key={x.n} type="button" role="tab" id={`staff-${n}`} aria-selected={n === i} aria-controls="staff-panel" tabIndex={n === i ? 0 : -1}
+            onClick={() => setI(n)} onKeyDown={(e) => tabKeys(e, n, STAFF.length, setI)}>
+            <b>{x.n}</b>{x.label}
           </button>
         ))}
       </div>
-      <div id="cc-staff-panel" className="cc-staff is-open" role="tabpanel" aria-live="polite" aria-label={current.title}>
-        <div className="cc-wrap cc-staff__inner" key={current.key}>
-          <div>
-            <h3 className="cc-h3">{current.title}</h3>
-            <p className="cc-body">{current.body}</p>
-          </div>
-          <ul>{current.points.map(p => <li key={p}><Check size={15} />{p}</li>)}</ul>
+      <div className="staff-panel" id="staff-panel" role="tabpanel" aria-labelledby={`staff-${i}`}>
+        <div>
+          <h3>{s.label}</h3>
+          <p>{s.body}</p>
+          <Ticks items={s.points} />
         </div>
-      </div>
-    </div>
-  );
-}
-
-const FEATURES = [
-  {
-    icon: Users, title: 'Roster and personnel',
-    body: 'Every cadet in one roster, organized by company, platoon and squad.',
-    points: ['Rank, position and LET level', 'Cadet profiles and history', 'Role-based access for every staff section'],
-  },
-  {
-    icon: Award, title: 'Boards and awards',
-    body: 'Run promotion boards and track every ribbon a cadet earns.',
-    points: ['Promotion and scholarship boards', 'Ribbon and awards registry', 'Achievement wall'],
-  },
-  {
-    icon: CalendarDays, title: 'Calendar and comms',
-    body: 'Put the training schedule and the word out in one place.',
-    points: ['Events and leadership calendar', 'Announcements, polls and forms', 'Newsletters and meeting logs'],
-  },
-  {
-    icon: Package, title: 'Logistics',
-    body: 'Issue uniforms and handle supply without the spreadsheet.',
-    points: ['Uniform sizes and requests', 'Supply requests and orders', 'Inspection prep'],
-  },
-  {
-    icon: Trophy, title: 'Teams and programs',
-    body: 'Track drill, raiders, color guard and everything else your unit runs.',
-    points: ['Teams and rosters', 'Attendance and service hours', 'Camps, fundraisers and Cadet Challenge'],
-  },
-  {
-    icon: UserCircle, title: 'Cadet portal',
-    body: 'Each cadet signs in to see their duties, profile and documents.',
-    points: ['My duties and announcements', 'Study guides and quizzes', 'Two-factor sign-in for staff'],
-  },
-];
-
-// Hero preview of the portal, with sample data. Cycles through a few screens
-// on its own; clicking a sidebar item jumps there and stops the cycle.
-// Reduced-motion visitors get no auto-cycle.
-const SCREENS = [
-  {
-    key: 'roster', label: 'Roster', path: 'roster', title: 'Battalion Roster',
-    stats: [['142', 'Cadets'], ['4', 'Companies'], ['12', 'On staff']],
-    cols: ['Cadet', 'Rank', 'Position'],
-    rows: [
-      ['Rivera, M.', 'C/CPT', 'Alpha Co · Commander'],
-      ['Okafor, J.', 'C/1SG', 'Alpha Co · First Sergeant'],
-      ['Nguyen, L.', 'C/SFC', '1st Platoon · Sergeant'],
-      ['Patel, A.', 'C/SSG', '1st Squad · Leader'],
-      ['Brooks, T.', 'C/CPL', '2nd Squad · Team Leader'],
-    ],
-  },
-  {
-    key: 'boards', label: 'Boards', path: 'boards', title: 'Promotion Board',
-    stats: [['9', 'Scheduled'], ['6', 'Passed'], ['Dec 12', 'Next board']],
-    cols: ['Cadet', 'For', 'Result'],
-    rows: [
-      ['Brooks, T.', 'C/SGT', 'Passed · 92'],
-      ['Kim, S.', 'C/CPL', 'Passed · 88'],
-      ['Diaz, R.', 'C/SSG', 'Scheduled'],
-      ['Wright, E.', 'C/SGT', 'Scheduled'],
-      ['Hassan, O.', 'C/CPL', 'Retest'],
-    ],
-  },
-  {
-    key: 'calendar', label: 'Calendar', path: 'calendar', title: 'Training Calendar',
-    stats: [['7', 'This week'], ['3', 'Competitions'], ['0600', 'Next PT']],
-    cols: ['Event', 'When', 'Who'],
-    rows: [
-      ['PT test', 'Tue 0600', 'All companies'],
-      ['Drill practice', 'Wed 1430', 'Drill team'],
-      ['Uniform inspection', 'Thu 0800', 'Alpha, Bravo'],
-      ['Raider meet', 'Sat 0700', 'Raiders'],
-      ['Staff meeting', 'Mon 1500', 'Battalion staff'],
-    ],
-  },
-  {
-    key: 'logistics', label: 'Logistics', path: 'supply', title: 'Uniform Issue',
-    stats: [['118', 'Issued'], ['14', 'Requests'], ['5', 'Low stock']],
-    cols: ['Item', 'Size', 'Status'],
-    rows: [
-      ['ASU coat', '40R', 'Issued'],
-      ['Trousers', '32 x 30', 'Requested'],
-      ['Beret', '7 1/4', 'Issued'],
-      ['Low quarters', '9.5', 'Back-ordered'],
-      ['Belt and buckle', 'One size', 'Issued'],
-    ],
-  },
-  {
-    key: 'teams', label: 'Teams', path: 'teams', title: 'Teams',
-    stats: [['6', 'Teams'], ['58', 'Members'], ['2nd', 'Last meet']],
-    cols: ['Team', 'Captain', 'Members'],
-    rows: [
-      ['Armed drill', 'Rivera, M.', '12'],
-      ['Unarmed drill', 'Kim, S.', '14'],
-      ['Raiders', 'Okafor, J.', '10'],
-      ['Color guard', 'Patel, A.', '6'],
-      ['Academic team', 'Nguyen, L.', '8'],
-    ],
-  },
-];
-const CYCLE_MS = 4000;
-
-// Tilts the preview card in 3D toward the cursor while it moves over the hero,
-// with a soft glare. Desktop pointers only (the card is flat under 980px). The
-// tilt follows the user's own hand, so it stays on with Reduce Motion, just
-// gentler and without the glare. Only the card moves; the background stays put.
-function useTilt(cardRef, areaRef) {
-  useEffect(() => {
-    const card = cardRef.current, area = areaRef?.current;
-    if (!card || !area || !window.matchMedia) return undefined;
-    const fine = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 980px)');
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const REST = { x: 2, y: -6 };
-    const cur = { x: REST.x, y: REST.y, g: 0, gx: 50, gy: 0 }, tgt = { ...cur };
-    let raf = 0;
-    const clamp = v => Math.max(-1, Math.min(1, v));
-    const step = () => {
-      let done = true;
-      for (const k of Object.keys(cur)) {
-        const d = tgt[k] - cur[k];
-        if (Math.abs(d) > 0.01) { done = false; cur[k] += d * 0.12; } else cur[k] = tgt[k];
-      }
-      const s = card.style;
-      s.setProperty('--rx', `${cur.x.toFixed(2)}deg`); s.setProperty('--ry', `${cur.y.toFixed(2)}deg`);
-      s.setProperty('--glare', cur.g.toFixed(3)); s.setProperty('--gx', `${cur.gx.toFixed(1)}%`); s.setProperty('--gy', `${cur.gy.toFixed(1)}%`);
-      raf = done ? 0 : requestAnimationFrame(step);
-    };
-    const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
-    const move = (e) => {
-      if (!fine.matches || e.pointerType === 'touch') return;
-      const MAX = still.matches ? 6 : 12;
-      const r = card.getBoundingClientRect();
-      const nx = clamp((e.clientX - (r.left + r.width / 2)) / (r.width / 2));
-      const ny = clamp((e.clientY - (r.top + r.height / 2)) / (r.height / 2));
-      Object.assign(tgt, { x: -ny * MAX, y: nx * MAX, g: still.matches ? 0 : 1, gx: 50 + nx * 50, gy: 50 + ny * 50 });
-      kick();
-    };
-    const leave = () => { Object.assign(tgt, { x: REST.x, y: REST.y, g: 0 }); kick(); };
-    area.addEventListener('pointermove', move);
-    area.addEventListener('pointerleave', leave);
-    return () => { area.removeEventListener('pointermove', move); area.removeEventListener('pointerleave', leave); cancelAnimationFrame(raf); };
-  }, [cardRef, areaRef]);
-}
-
-function PortalPreview({ heroRef }) {
-  const cardRef = useRef(null);
-  useTilt(cardRef, heroRef);
-  const [i, setI] = useState(0);
-  const [pinned, setPinned] = useState(false);
-  const [hovering, setHovering] = useState(false);
-  const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-  useEffect(() => {
-    if (pinned || hovering || reduceMotion) return undefined;
-    const t = setTimeout(() => setI(n => (n + 1) % SCREENS.length), CYCLE_MS);
-    return () => clearTimeout(t);
-  }, [i, pinned, hovering, reduceMotion]);
-
-  const sc = SCREENS[i];
-  const pick = (n) => { setI(n); setPinned(true); };
-
-  return (
-    <div className="cc-mock" ref={cardRef} onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
-      <div className="cc-mock__bar">
-        <div className="cc-mock__dots"><i /><i /><i /></div>
-        <div className="cc-mock__url">cadetcadre.com/admin/{sc.path}</div>
-      </div>
-      <div className="cc-mock__body">
-        <div className="cc-mock__side" role="tablist" aria-label="Portal preview screens">
-          {SCREENS.map((x, n) => (
-            <button key={x.key} type="button" role="tab" aria-selected={n === i} aria-controls="cc-mock-screen"
-              className={n === i ? 'on' : ''} onClick={() => pick(n)}>
-              {x.label}
-              {n === i && !pinned && !reduceMotion && <i className="cc-mock__timer" style={{ animationPlayState: hovering ? 'paused' : 'running' }} key={`${x.key}-${hovering}`} />}
-            </button>
-          ))}
-        </div>
-        <div className="cc-mock__main" id="cc-mock-screen" role="tabpanel" aria-label={`${sc.title}, sample data`} key={sc.key}>
-          <div className="cc-mock__head">
-            <div className="cc-mock__title">{sc.title}</div>
-            <div className="cc-mock__chip">Sample unit</div>
-          </div>
-          <div className="cc-mock__stats">
-            {sc.stats.map(([v, l]) => <div className="cc-mock__stat" key={l}><b>{v}</b><small>{l}</small></div>)}
-          </div>
-          <div className="cc-mock__table">
-            <div className="cc-mock__row">{sc.cols.map(c => <span key={c}>{c}</span>)}</div>
-            {sc.rows.map(r => (
-              <div className="cc-mock__row" key={r[0]}>
-                <span>{r[0]}</span><span className="rank">{r[1]}</span><span>{r[2]}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Frame key={s.n} mockup={s.mockup} tone={s.tone} />
       </div>
     </div>
   );
 }
 
 export default function Landing() {
-  const heroRef = useRef(null);
+  const demoRef = useRef(null);
+  const [paused, setPaused] = useState(false);
+  useRise();
   return (
-    <>
-      {/* Hero */}
-      <section className="cc-band--navy cc-hero-band" ref={heroRef}>
-        <HeroGlow />
-        <div className="cc-wrap cc-hero">
-          <div className="cc-hero__grid">
-            <div>
-              <p className="cc-pill">The command portal for JROTC programs</p>
-              <h1 className="cc-h1"><span className="cc-brass">Command</span> your program.</h1>
-              <p className="cc-lead">
-                CadetCadre gives your unit one place to run the roster, boards, calendar, logistics and teams.
-                Built by cadets, for every program from platoon to brigade.
-              </p>
-              <div className="cc-hero__ctas">
-                <Link to="/request" className="cc-btn cc-btn--primary">Request your school <ArrowRight size={18} /></Link>
-                <Link to="/features" className="cc-btn cc-btn--ghost">See features</Link>
-              </div>
-              <p className="cc-hero__note">Already on CadetCadre? <Link to="/login" className="cc-link">Log in</Link></p>
-            </div>
-            <PortalPreview heroRef={heroRef} />
-          </div>
-        </div>
-        <StaffStrip />
-      </section>
+    <div className={paused ? 'paused' : undefined}>
+      <FanHero
+        proof={<>
+          <span className="stack" aria-hidden="true"><span><Mark size={22} /></span></span>
+          <span><b>Live now for JROTC units</b>Built by cadets, inside a real battalion</span>
+        </>}
+        title={<>Command your <span className="hl">program</span></>}
+        sub="CadetCadre gives your unit one place to run the roster, boards, calendar, logistics and teams, from one platoon to a whole district."
+        ctas={<>
+          <Link to="/request" className="cc-btn cc-btn--primary">Request your school</Link>
+          <Link to="/features" className="cc-btn cc-btn--ghost">See features</Link>
+        </>}
+        cards={FEATURES.map(f => ({ mockup: f.mockup, tone: f.tone, label: f.label, to: featurePath(f) }))}
+        paused={paused} onPause={() => setPaused(p => !p)}
+      />
 
-      {/* Features */}
-      <section className="cc-band">
-        <div className="cc-wrap">
-          <div className="cc-section-head">
-            <p className="cc-eyebrow">One portal, every staff section</p>
-            <h2 className="cc-h2">Everything your battalion runs on</h2>
-            <p className="cc-lead">Each cadet sees what their position needs, from a squad leader to the battalion commander and the SAI.</p>
+      <Strip title="For everything your unit runs" items={PROGRAMS} />
+
+      <Statement text={STATEMENT}>
+        <span aria-hidden="true"><Mark size={32} /></span>
+        <span>{BRAND.name}<small>Made by {BRAND.company}, a company started by cadets</small></span>
+      </Statement>
+
+      <section className="sec band">
+        <div className="wrap">
+          <div className="head-c">
+            <h2 className="h2">Everything your battalion runs on</h2>
+            <p className="sub">Each cadet sees what their position needs, from a squad leader to the battalion commander and the SAI.</p>
           </div>
-          <div className="cc-grid cc-grid--3">
-            {FEATURES.map(({ icon: Icon, title, body, points }) => (
-              <article className="cc-card" key={title}>
-                <span className="cc-card__icon"><Icon size={20} /></span>
-                <h3 className="cc-h3">{title}</h3>
-                <p className="cc-body">{body}</p>
-                <ul>{points.map(p => <li key={p}><Check size={15} />{p}</li>)}</ul>
+          <div className="bento">
+            <article className="tile tile--big tile--demo" ref={demoRef}>
+              <div className="shot"><PortalPreview areaRef={demoRef} /></div>
+              <h3>One portal for the whole unit</h3>
+              <p>Try it: pick a page to see what a sample unit looks like inside.</p>
+            </article>
+            {TILES.map(([Icon, t, d, tags]) => (
+              <article className="tile" key={t}>
+                <h3><Icon aria-hidden strokeWidth={1.8} />{t}</h3>
+                <p>{d}</p>
+                <div className="tags">{tags.map(x => <span key={x}>{x}</span>)}</div>
               </article>
             ))}
           </div>
-          <p style={{ marginTop: 28 }}><Link to="/features" className="cc-link">All features <ArrowRight size={16} /></Link></p>
         </div>
       </section>
 
-      {/* Unit public site */}
-      <section className="cc-band cc-band--surface">
-        <div className="cc-wrap cc-split">
-          <div>
-            <p className="cc-eyebrow">Your unit's own website</p>
-            <h2 className="cc-h2">A public site for every unit</h2>
-            <p className="cc-lead">
-              Every school gets its own address with its name, colors and photos. Post your leadership, teams, events
-              and how to join. Staff update it from the portal, no web developer needed.
-            </p>
+      <section className="sec">
+        <div className="wrap">
+          <div className="head-s">
+            <h2 className="h2">Every staff section has its own tools</h2>
+            <p className="sub">Pick a section to see what it gets.</p>
           </div>
-          <div className="cc-urls" aria-label="Example unit addresses">
-            {['lincoln', 'westfield', 'riverside'].map(s => (
-              <div className="cc-url" key={s}>
-                <Globe size={18} />
-                <span className="cc-url__text"><span className="cc-url__sub">{s}</span><b>.cadetcadre.com</b></span>
-              </div>
+          <StaffSections />
+        </div>
+      </section>
+
+      <section className="sec sec--flush">
+        <div className="wrap">
+          <div className="head-s">
+            <h2 className="h2">What it looks like in use</h2>
+            <p className="sub">Shown with made-up names and schools.</p>
+          </div>
+          <div className="work">
+            {WORK.map(w => (
+              <article key={w.title}>
+                <Frame mockup={w.mockup} tone={w.tone} className={w.wide ? 'frame--wide' : ''} />
+                <div className="cap">
+                  <div><p className="meta">{w.meta}</p><h3>{w.title}</h3></div>
+                  <Link className="round" to={w.to} aria-label={`${w.meta}: ${w.title}`}><ArrowUpRight aria-hidden /></Link>
+                </div>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Audiences */}
-      <section className="cc-band">
-        <div className="cc-wrap">
-          <div className="cc-section-head">
-            <p className="cc-eyebrow">Who it's for</p>
-            <h2 className="cc-h2">From one unit to a whole district</h2>
+      <section className="sec band">
+        <div className="wrap">
+          <div className="head-c">
+            <h2 className="h2">Why schools can trust it</h2>
+            <p className="sub">Cadet records are student records, so these rules shape everything we build.</p>
           </div>
-          <div className="cc-grid cc-grid--2">
-            <article className="cc-card cc-aud">
-              <span className="cc-card__icon"><Building2 size={20} /></span>
-              <h3 className="cc-h3">For schools</h3>
-              <p className="cc-body">
-                Set up your unit, invite your cadre and cadets with a sign-up code, and give every staff section
-                its own tools.
-              </p>
-              <Link to="/for-schools" className="cc-btn cc-btn--ghost">For schools <ArrowRight size={16} /></Link>
-            </article>
-            <article className="cc-card cc-aud">
-              <span className="cc-card__icon"><Landmark size={20} /></span>
-              <h3 className="cc-h3">For districts</h3>
-              <p className="cc-body">
-                See enrollment, staffing and activity across every unit in your district, read-only, without asking each
-                school for a report.
-              </p>
-              <Link to="/for-districts" className="cc-btn cc-btn--ghost">For districts <ArrowRight size={16} /></Link>
-            </article>
+          <div className="why">
+            {WHY.map(([Icon, t, d]) => (
+              <div className="tile" key={t}><span className="icon"><Icon aria-hidden strokeWidth={1.8} /></span><h3>{t}</h3><p>{d}</p></div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="cc-band cc-band--navy">
-        <div className="cc-wrap">
-          <div className="cc-section-head">
-            <p className="cc-eyebrow">Getting started</p>
-            <h2 className="cc-h2">Stand up your unit in three steps</h2>
+      <section className="sec">
+        <div className="wrap pilot">
+          <div>
+            <h2 className="h2">Try it with your unit first</h2>
+            <p className="sub">Run CadetCadre for one semester, free, with no setup cost. Keep it only if it makes the work easier.</p>
+            <div className="ctas">
+              <Link to="/request" className="cc-btn cc-btn--primary">Request your school</Link>
+              <Link to="/for-schools" className="cc-btn cc-btn--ghost">For schools</Link>
+            </div>
           </div>
-          <div className="cc-steps">
-            <div className="cc-step">
-              <div className="cc-step__n">Step 01</div>
-              <h3 className="cc-h3">Request your school</h3>
-              <p className="cc-body">An instructor fills out a short form with the school, branch and the address you want.</p>
-            </div>
-            <div className="cc-step">
-              <div className="cc-step__n">Step 02</div>
-              <h3 className="cc-h3">We verify and approve</h3>
-              <p className="cc-body">CadetCadre confirms the request comes from your program, then opens your unit.</p>
-            </div>
-            <div className="cc-step">
-              <div className="cc-step__n">Step 03</div>
-              <h3 className="cc-h3">Bring in your battalion</h3>
-              <p className="cc-body">Share your sign-up code, approve cadets as they join and assign their positions.</p>
-            </div>
+          <div className="art">
+            <ol className="steps">
+              <li><i>1</i><span><b>Request your school</b>An instructor answers a few short questions.</span></li>
+              <li><i>2</i><span><b>We verify and approve</b>We confirm the request comes from your program, then open your unit.</span></li>
+              <li><i>3</i><span><b>Bring in your battalion</b>Share your sign-up code and approve cadets as they join.</span></li>
+            </ol>
           </div>
         </div>
       </section>
 
-      {/* Closing CTA */}
-      <section className="cc-band">
-        <div className="cc-wrap cc-cta">
-          <p className="cc-eyebrow">Built for the battalion</p>
-          <h2 className="cc-h2">The system your program deserves.</h2>
-          <p className="cc-lead">Request your school today. Questions about pricing or district plans? Get in touch.</p>
-          <div className="cc-hero__ctas">
-            <Link to="/request" className="cc-btn cc-btn--primary">Request your school</Link>
-            <Link to="/contact" className="cc-btn cc-btn--ghost">Contact us</Link>
+      <Faq
+        sub="What instructors ask before they start. If yours isn’t here, write to us."
+        cta={<Link to="/contact" className="cc-btn cc-btn--primary">Ask a question</Link>}
+        groups={FAQ}
+      />
+
+      <section className="sec">
+        <div className="wrap contact contact--cta">
+          <div className="art">
+            <svg className="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="10,36 32,14 54,36" stroke="#1B6CA8" /><polyline points="10,50 32,28 54,50" stroke="#C9A84C" />
+            </svg>
+            <Link to="/login"><span className="icon"><LogIn aria-hidden /></span><span><b>Already on CadetCadre?</b><small>Log in to your unit’s portal</small></span></Link>
+            <Link to="/find"><span className="icon"><Search aria-hidden /></span><span><b>Looking for a school?</b><small>Find a unit’s public site</small></span></Link>
           </div>
-          <p className="cc-hero__note" style={{ marginTop: 28 }}>
-            Clubs coming in {SISTER.when}: {SISTER.name}, {SISTER.pitch}, from {BRAND.company}.{' '}
-            <Link to="/contact" className="cc-link">Tell us about your school</Link>
-          </p>
+          <div>
+            <h2 className="h2">The system your program deserves</h2>
+            <p className="sub">Request your school today. Questions about pricing or district plans? Get in touch and we will reply by email.</p>
+            <div className="ctas">
+              <Link to="/request" className="cc-btn cc-btn--primary">Request your school</Link>
+              <Link to="/contact" className="cc-btn cc-btn--ghost">Contact us</Link>
+            </div>
+            <p className="fineprint">
+              {SISTER.name}, {SISTER.pitch}, is coming in {SISTER.when}. <a href={`https://${SISTER.domain}`}>Visit {SISTER.domain}</a>
+            </p>
+          </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

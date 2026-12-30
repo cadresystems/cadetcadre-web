@@ -1,7 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Award, CalendarDays, Package, Trophy, UserCircle, Globe, ShieldCheck, Check } from 'lucide-react';
+import { Users, Award, CalendarDays, Package, Trophy, UserCircle, Globe, ShieldCheck, ArrowUpRight } from 'lucide-react';
 import PageHero from './PageHero';
+import { Frame, Ticks } from '../Editorial';
+import { FEATURES, featurePath } from '../features';
+import { useRise } from '../motion';
 
 const GROUPS = [
   { icon: Users, title: 'Roster and personnel', points: [
@@ -30,25 +33,44 @@ const GROUPS = [
 ];
 
 export default function Features() {
+  useRise();
   return (
     <>
-      <PageHero eyebrow="Features" title="Everything your battalion runs on">
+      <PageHero title="Everything your battalion runs on"
+        ctas={<>
+          <Link to="/request" className="cc-btn cc-btn--primary">Request your school</Link>
+          <Link to="/for-districts" className="cc-btn cc-btn--ghost">For districts</Link>
+        </>}>
         One portal for every staff section, with each cadet seeing what their position needs.
       </PageHero>
-      <section className="cc-band">
-        <div className="cc-wrap">
-          <div className="cc-grid cc-grid--2">
-            {GROUPS.map(({ icon: Icon, title, points }) => (
-              <article className="cc-card" key={title}>
-                <span className="cc-card__icon"><Icon size={20} /></span>
-                <h2 className="cc-h3">{title}</h2>
-                <ul>{points.map(p => <li key={p}><Check size={15} />{p}</li>)}</ul>
-              </article>
+
+      <section className="sec">
+        <div className="wrap">
+          <div className="more more--two">
+            {FEATURES.map(f => (
+              <Link key={f.slug} to={featurePath(f)}>
+                <Frame mockup={f.mockup} tone={f.tone} />
+                <b>{f.label}<ArrowUpRight aria-hidden /></b>
+                <p>{f.title}</p>
+              </Link>
             ))}
           </div>
-          <div className="cc-hero__ctas" style={{ marginTop: 40 }}>
-            <Link to="/request" className="cc-btn cc-btn--primary">Request your school</Link>
-            <Link to="/for-districts" className="cc-btn cc-btn--ghost">For districts</Link>
+        </div>
+      </section>
+
+      <section className="sec band">
+        <div className="wrap">
+          <div className="head-c">
+            <h2 className="h2">The full list</h2>
+            <p className="sub">Everything included, for every unit.</p>
+          </div>
+          <div className="all">
+            {GROUPS.map(({ icon: Icon, title, points }) => (
+              <article className="tile" key={title}>
+                <h3><Icon aria-hidden strokeWidth={1.8} />{title}</h3>
+                <Ticks items={points} />
+              </article>
+            ))}
           </div>
         </div>
       </section>

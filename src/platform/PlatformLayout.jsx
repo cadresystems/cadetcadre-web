@@ -6,7 +6,9 @@ import { BRAND, SISTER } from './brand';
 import { PAGE_META, SITE_JSON_LD } from './pageMeta';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { openCookieSettings } from '../lib/analytics';
+import { useLightTheme } from '../hooks/useLightTheme';
 import './platform.css';
+import './editorial.css';
 import LoadRetry from '../components/LoadRetry';
 
 const NAV = [
@@ -50,48 +52,38 @@ function Nav() {
   );
 }
 
+const COLUMNS = [
+  ['Platform', [['/features', 'Features'], ['/for-schools', 'For Schools'], ['/for-districts', 'For Districts'], ['/#faq', 'Questions']]],
+  ['Get started', [['/request', 'Request your school'], ['/find', 'Find a school'], ['/login', 'Log in']]],
+  ['Company', [['/contact', 'Contact'], ['/privacy', 'Privacy'], ['/terms', 'Terms']]],
+];
+
 function Footer() {
-  const year = new Date().getFullYear();
   return (
-    <footer className="cc-footer">
-      <div className="cc-wrap">
-        <div className="cc-footer__grid">
+    <footer className="foot">
+      <div className="wrap">
+        <div className="cols">
           <div>
-            <Lockup size={26} />
-            <p className="cc-footer__motto">Command your program. One portal for your unit, from a single squad to a whole district.</p>
-            <p className="cc-footer__family">A <a href={BRAND.companyUrl}>{BRAND.company}</a> product. <a href={`https://${SISTER.domain}`}>{SISTER.name}</a>, {SISTER.pitch}, is coming in {SISTER.when}.</p>
+            <Lockup />
+            <p className="blurb">One portal for your JROTC unit, from a single squad to a whole district.</p>
+            <p className="blurb">A <a href={BRAND.companyUrl}>{BRAND.company}</a> product. <a href={`https://${SISTER.domain}`}>{SISTER.name}</a>, {SISTER.pitch}, is coming in {SISTER.when}.</p>
           </div>
-          <div>
-            <h4>Platform</h4>
-            <ul>
-              <li><Link to="/features">Features</Link></li>
-              <li><Link to="/for-schools">For Schools</Link></li>
-              <li><Link to="/for-districts">For Districts</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Get started</h4>
-            <ul>
-              <li><Link to="/request">Request your school</Link></li>
-              <li><Link to="/find">Find a school</Link></li>
-              <li><Link to="/login">Log in</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Company</h4>
-            <ul>
-              <li><Link to="/contact">Contact</Link></li>
-              <li><Link to="/privacy">Privacy</Link></li>
-              <li><Link to="/terms">Terms</Link></li>
-              <li><button type="button" className="cc-linkbtn" onClick={openCookieSettings}>Cookie settings</button></li>
-            </ul>
-          </div>
+          {COLUMNS.map(([title, links]) => (
+            <div key={title}>
+              <h4>{title}</h4>
+              <ul>
+                {links.map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}
+                {title === 'Company' && <li><button type="button" className="cc-linkbtn" onClick={openCookieSettings}>Cookie settings</button></li>}
+              </ul>
+            </div>
+          ))}
         </div>
-        <div className="cc-footer__legal">
-          <span>© {year} {BRAND.company}</span>
+        <div className="fine">
+          <span>© {new Date().getFullYear()} {BRAND.company}</span>
           <span>An independent product. Not affiliated with or endorsed by the U.S. Army, U.S. Army Cadet Command or any military service.</span>
         </div>
       </div>
+      <div className="giant" aria-hidden="true">{BRAND.name}</div>
     </footer>
   );
 }
@@ -105,9 +97,10 @@ function PageTags({ path }) {
 }
 
 export default function PlatformLayout() {
+  useLightTheme();
   const path = useLocation().pathname.replace(/\/+$/, '') || '/';
   return (
-    <div className="cc">
+    <div className="cc ed">
       {PAGE_META[path] && <PageTags path={path} />}
       <Nav />
       <main><LoadRetry /><Outlet /></main>
