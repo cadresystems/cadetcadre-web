@@ -97,7 +97,7 @@ export function legalPage(site, which, { nonce, noindex, link = (p) => p }) {
   const cur = (w) => (w === which ? ' aria-current="page"' : '');
   const body = `
 <header><div class="wrap">
-  <a class="lockup" href="${esc(link('/'))}" aria-label="${esc(s.name)} home">${mark(s.lower, 38)}<span class="wordmark"><span class="wordmark__name">${s.wordmark}</span>${s.sub ? `<span class="wordmark__sub">${esc(s.sub)}</span>` : ''}</span></a>
+  <a class="lockup" href="${esc(link('/'))}">${mark(s.lower, 38)}<span class="wordmark"><span class="wordmark__name">${s.wordmark}</span>${s.sub ? `<span class="wordmark__sub">${esc(s.sub)}</span>` : ''}</span><span class="sr-only"> home</span></a>
   <a class="back" href="${esc(link('/'))}">← Home</a>
 </div></header>
 <main>

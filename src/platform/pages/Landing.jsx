@@ -54,7 +54,7 @@ function StaffStrip() {
       <div id="cc-staff-panel" className="cc-staff is-open" role="tabpanel" aria-live="polite" aria-label={current.title}>
         <div className="cc-wrap cc-staff__inner" key={current.key}>
           <div>
-            <h3 className="cc-h3">{current.title}</h3>
+            <h2 className="cc-h3">{current.title}</h2>
             <p className="cc-body">{current.body}</p>
           </div>
           <ul>{current.points.map(p => <li key={p}><Check size={15} />{p}</li>)}</ul>

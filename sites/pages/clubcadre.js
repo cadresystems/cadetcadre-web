@@ -60,7 +60,7 @@ const CSS = `
 .app-body{padding:18px;display:grid;gap:14px}
 .app-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .kpi{border:1px solid #E6EBF1;border-radius:12px;padding:12px}
-.kpi small{display:block;font:600 10.5px/1 Rajdhani,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6B7B8F}
+.kpi small{display:block;font:600 10.5px/1 Rajdhani,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-muted)}
 .kpi b{display:block;margin-top:6px;font:700 24px/1 Rajdhani,Inter,sans-serif}
 .kpi .up{color:var(--green-ink,#1E7A57);font-size:12px;font-weight:600}
 .event{border:1px solid #E6EBF1;border-radius:12px;padding:14px;display:flex;gap:14px;align-items:center}
@@ -68,9 +68,9 @@ const CSS = `
 .date small{display:block;font:700 10.5px/1 Rajdhani,Inter,sans-serif;letter-spacing:.14em}
 .date b{display:block;font:700 22px/1.1 Rajdhani,Inter,sans-serif}
 .event .t{font-weight:600;font-size:15px}
-.event .m{font-size:13px;color:#6B7B8F}
+.event .m{font-size:13px;color:var(--ink-muted)}
 .code{margin-left:auto;text-align:right}
-.code small{display:block;font-size:11px;color:#6B7B8F}
+.code small{display:block;font-size:11px;color:var(--ink-muted)}
 .code b{font:700 18px/1 Rajdhani,Inter,sans-serif;letter-spacing:.2em;color:#0D1B2A}
 .members{border:1px solid #E6EBF1;border-radius:12px;overflow:hidden}
 .member{display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:14px}
@@ -138,28 +138,29 @@ const FAQ = [
 ];
 
 // Example clubs for the preview card. "Switch club" swaps between them and the
-// glow behind the card takes the club's colour. Names are made up.
+// glow behind the card takes the club's colour. White initials need a darker
+// shade (4.5:1): `badge`, where the colour itself is too light. Names are made up.
 const CLUBS = [
   { name: 'National Honor Society', short: 'NHS', color: '#1B6CA8',
     kpis: [['Members', '84', '+12 this year'], ['Attendance', '91%', 'last 30 days'], ['Service hrs', '1,240', '38 pending']],
     event: ['MAR', '14', 'Spring food drive', 'Library · 3:15 PM · 61 checked in', 'K7Q2'],
-    people: [['AR', 'Ava Reyes', '#1B6CA8', 'President'], ['MJ', 'Marcus Johnson', '#3FB68B', 'Treasurer'], ['LP', 'Lena Park', '#7C5CC4', '✓ 4 hrs approved']] },
-  { name: 'Key Club', short: 'KC', color: '#3FB68B',
+    people: [['AR', 'Ava Reyes', '#1B6CA8', 'President'], ['MJ', 'Marcus Johnson', '#1E7A57', 'Treasurer'], ['LP', 'Lena Park', '#7C5CC4', '✓ 4 hrs approved']] },
+  { name: 'Key Club', short: 'KC', color: '#3FB68B', badge: '#1E7A57',
     kpis: [['Members', '52', '+9 this year'], ['Attendance', '88%', 'last 30 days'], ['Service hrs', '2,015', '21 pending']],
     event: ['APR', '02', 'Beach cleanup', 'Pier park · 8:00 AM · 37 signed up', 'B3X9'],
-    people: [['SG', 'Sofia Garcia', '#3FB68B', 'President'], ['DK', 'Daniel Kim', '#1B6CA8', 'Secretary'], ['TW', 'Tyler Wright', '#D8664F', '✓ 6 hrs approved']] },
-  { name: 'Student Government', short: 'SG', color: '#E0A93B',
+    people: [['SG', 'Sofia Garcia', '#1E7A57', 'President'], ['DK', 'Daniel Kim', '#1B6CA8', 'Secretary'], ['TW', 'Tyler Wright', '#C4523B', '✓ 6 hrs approved']] },
+  { name: 'Student Government', short: 'SG', color: '#E0A93B', badge: '#8A6412',
     kpis: [['Members', '31', '4 grade reps'], ['Attendance', '96%', 'last 30 days'], ['Votes', '12', 'this semester']],
     event: ['FEB', '20', 'Prom planning', 'Room 204 · 2:45 PM · 29 checked in', 'H8M4'],
-    people: [['JL', 'Jordan Lee', '#E0A93B', 'President'], ['NP', 'Nia Patel', '#7C5CC4', 'Vice president'], ['OB', 'Omar Brooks', '#1B6CA8', 'Senior rep']] },
+    people: [['JL', 'Jordan Lee', '#8A6412', 'President'], ['NP', 'Nia Patel', '#7C5CC4', 'Vice president'], ['OB', 'Omar Brooks', '#1B6CA8', 'Senior rep']] },
   { name: 'Robotics', short: 'RB', color: '#7C5CC4',
     kpis: [['Members', '27', '3 build teams'], ['Attendance', '94%', 'last 30 days'], ['Build hrs', '612', 'this season']],
     event: ['JAN', '28', 'Regional qualifier', 'Gym · 9:00 AM · 24 going', 'R2D5'],
-    people: [['EC', 'Ethan Chen', '#7C5CC4', 'Team lead'], ['MR', 'Maya Rossi', '#3FB68B', 'Build lead'], ['IH', 'Isaac Hall', '#1B6CA8', '✓ 8 hrs logged']] },
-  { name: 'Drama Club', short: 'DR', color: '#D8664F',
+    people: [['EC', 'Ethan Chen', '#7C5CC4', 'Team lead'], ['MR', 'Maya Rossi', '#1E7A57', 'Build lead'], ['IH', 'Isaac Hall', '#1B6CA8', '✓ 8 hrs logged']] },
+  { name: 'Drama Club', short: 'DR', color: '#D8664F', badge: '#C4523B',
     kpis: [['Members', '45', '+15 this year'], ['Attendance', '89%', 'last 30 days'], ['Rehearsals', '18', 'before opening']],
     event: ['MAY', '09', 'Spring musical opening', 'Auditorium · 7:00 PM · 40 cast and crew', 'D6S1'],
-    people: [['CW', 'Chloe Webb', '#D8664F', 'President'], ['LM', 'Liam Moore', '#E0A93B', 'Stage manager'], ['AN', 'Aria Nguyen', '#7C5CC4', '✓ Lines checked']] },
+    people: [['CW', 'Chloe Webb', '#C4523B', 'President'], ['LM', 'Liam Moore', '#8A6412', 'Stage manager'], ['AN', 'Aria Nguyen', '#7C5CC4', '✓ Lines checked']] },
 ];
 
 // One template for the preview body, used on the server and (as source) in
@@ -278,7 +279,7 @@ ${statement({ id: 'about', text: STATEMENT, lower: COLORS.green, name: 'ClubCadr
         <div class="app-bar">${mark(COLORS.green, 24)}<b class="club-name">${CLUBS[0].name}</b>
           <div class="sw-wrap"><button type="button" class="sw" aria-haspopup="true" aria-expanded="false" aria-controls="club-menu">Switch club ▾</button>
             <ul class="sw-menu" id="club-menu" role="menu" aria-label="Clubs" hidden>
-              ${CLUBS.map((c, i) => `<li role="none"><button type="button" role="menuitemradio" aria-checked="${i === 0}" data-club="${i}"><span class="sq" style="background:${c.color}" aria-hidden="true">${c.short}</span>${c.name}</button></li>`).join('\n              ')}
+              ${CLUBS.map((c, i) => `<li role="none"><button type="button" role="menuitemradio" aria-checked="${i === 0}" data-club="${i}"><span class="sq" style="background:${c.badge || c.color}" aria-hidden="true">${c.short}</span>${c.name}</button></li>`).join('\n              ')}
             </ul></div></div>
         <div class="app-body" aria-live="polite">${appBody(CLUBS[0])}</div>
       </div></div>
