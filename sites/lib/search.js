@@ -29,8 +29,9 @@ export function searchTags(site) {
   };
 }
 
-export const sitemap = (origin) => `<?xml version="1.0" encoding="UTF-8"?>
+// `extra`: paths beyond the ones every version of the site has.
+export const sitemap = (origin, extra = []) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['/', '/privacy', '/terms'].map(p => `  <url><loc>${origin}${p}</loc></url>`).join('\n')}
+${['/', ...extra, '/privacy', '/terms'].map(p => `  <url><loc>${origin}${p}</loc></url>`).join('\n')}
 </urlset>
 `;

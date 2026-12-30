@@ -98,10 +98,16 @@ describe('search engines', () => {
   const FULL = { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' };
   it.each([['cadresystems.org', 'Cadre Systems'], ['clubcadre.com', 'ClubCadre']])('%s has a sitemap and its site name', async (host, name) => {
     expect(await (await get(`https://${host}/robots.txt`)).text()).toContain(`Sitemap: https://${host}/sitemap.xml`);
-    const map = await get(`https://${host}/sitemap.xml`);
+    const map = await get(`https://${host}/sitemap.xml`, FULL);
     expect(map.headers.get('Content-Type')).toContain('application/xml');
     const urls = [...(await map.text()).matchAll(/<loc>([^<]+)/g)].map(m => m[1]);
-    expect(urls).toEqual([`https://${host}/`, `https://${host}/privacy`, `https://${host}/terms`]);
+    expect(urls).toEqual(expect.arrayContaining([`https://${host}/`, `https://${host}/privacy`, `https://${host}/terms`]));
+    // Every feature page the home page links to is listed, and nothing else.
+    const home = await (await get(`https://${host}/`, FULL)).text();
+    const linked = new Set([...home.matchAll(/href="(\/features\/[a-z-]+)"/g)].map(m => `https://${host}${m[1]}`));
+    expect(linked.size).toBeGreaterThan(0);
+    expect(new Set(urls.filter(u => u.includes('/features/')))).toEqual(linked);
+    expect(await (await get(`https://${host}/sitemap.xml`)).text()).not.toContain('/features/');
     for (const u of urls) expect((await get(u, FULL)).status).toBe(200);
     for (const env of [FULL, HOLD]) {
       const text = await (await get(`https://${host}/`, env)).text();
