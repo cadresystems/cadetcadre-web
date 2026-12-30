@@ -487,10 +487,10 @@ p.cc-newschool { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 .cc-mock__side button.on { background: #EEF3F9; color: var(--command-navy); box-shadow: inset 2px 0 0 var(--brass); }
 .cc-mock__chip { color: var(--brass-ink); background: #FBF6E9; border-radius: 999px; padding: 4px 10px; }
 .cc-mock__stat { border-color: #E6EBF1; border-radius: 12px; }
-.cc-mock__stat small { color: #6B7B8F; }
+.cc-mock__stat small { color: #4F5F73; }
 .cc-mock__table { border-color: #E6EBF1; border-radius: 12px; }
 .cc-mock__row { border-top-color: #EEF2F6; }
-.cc-mock__row:first-child { background: #F8FAFC; color: #6B7B8F; }
+.cc-mock__row:first-child { background: #F8FAFC; color: #4F5F73; }
 .cc-mock__row .rank { color: var(--brass-ink); }
 .dark .cc .cc-mock__row .rank, .dark .cc .cc-mock__chip { color: #8A6D1F; }
 @media (max-width: 520px) { .cc-mock__side { border-bottom-color: #EEF2F6; } }

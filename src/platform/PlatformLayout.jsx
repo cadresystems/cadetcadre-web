@@ -70,7 +70,7 @@ function Footer() {
           </div>
           {COLUMNS.map(([title, links]) => (
             <div key={title}>
-              <h4>{title}</h4>
+              <h2>{title}</h2>
               <ul>
                 {links.map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}
                 {title === 'Company' && <li><button type="button" className="cc-linkbtn" onClick={openCookieSettings}>Cookie settings</button></li>}

@@ -81,7 +81,7 @@ section{padding:128px 0}
 .strip:hover .strip-in,.paused .strip-in{animation-play-state:paused}
 @keyframes strip{to{transform:translateX(-50%)}}
 .strip ul{list-style:none;margin:0;padding:0;display:flex}
-.strip li{display:flex;align-items:center;gap:12px;padding:0 34px;font:600 23px/1 Rajdhani,Inter,sans-serif;color:#5A6A7D;white-space:nowrap}
+.strip li{display:flex;align-items:center;gap:12px;padding:0 34px;font:600 23px/1 Rajdhani,Inter,sans-serif;color:#3B4B5E;white-space:nowrap}
 .strip li svg{width:24px;height:24px}
 @media (prefers-reduced-motion:reduce){.js .pause{display:none}.strip{-webkit-mask-image:none;mask-image:none}.strip-in{width:auto;justify-content:center}.strip ul{flex-wrap:wrap;justify-content:center;gap:18px 0;padding:0 24px}.strip ul[aria-hidden]{display:none}}
 
@@ -174,7 +174,7 @@ section{padding:128px 0}
 .foot .wrap{max-width:1240px}
 .foot .cols{grid-template-columns:2fr 1fr 1fr 1.3fr;gap:40px}
 .foot a{color:#AFBCCB}
-.foot h4{color:#fff}
+.foot h2{color:#fff}
 .foot .fine{margin-top:72px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;font-size:13.5px}
 .foot .fine span:last-child{max-width:80ch}
 .giant{margin:36px 0 -.17em;text-align:center;white-space:nowrap;font:700 var(--giant-size)/.8 Rajdhani,Inter,sans-serif;letter-spacing:-.01em;text-transform:uppercase;user-select:none;-webkit-user-select:none;color:transparent;background:linear-gradient(180deg,var(--giant-1),var(--giant-2) 92%);-webkit-background-clip:text;background-clip:text}
@@ -270,7 +270,7 @@ export function faqSection({ sub, cta, groups }) {
 
 // Inset navy footer. columns = [title, [[href, label], ...]].
 export function insetFooter({ lower, wordmark, blurb, columns, fine, giant }) {
-  const col = ([title, items]) => `<div><h4>${title}</h4><ul>${items.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('')}</ul></div>`;
+  const col = ([title, items]) => `<div><h2>${title}</h2><ul>${items.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('')}</ul></div>`;
   return `<footer class="foot"><div class="wrap">
   <div class="cols">
     <div><span class="lockup">${mark(lower, 38)}<span class="wordmark"><span class="wordmark__name">${wordmark}</span></span></span>
@@ -353,12 +353,13 @@ export function motionScript(nonce) {
     draw();kick();
   }
 
-  // The statement fills in word by word as it scrolls up the screen.
+  // The statement fills in word by word as it scrolls up the screen. Words
+  // start at 0.5 so they can be read (3:1 on white) before their turn.
   var say=document.querySelector('.say blockquote'),words=say?[].slice.call(say.querySelectorAll('span')):[],busy=false;
   function fill(){
     busy=false;
     var r=say.getBoundingClientRect(),h=innerHeight,p=(h*0.88-r.top)/(h*0.43+r.height);
-    words.forEach(function(w,i){w.style.opacity=Math.max(0.16,Math.min(1,(p*(words.length+5)-i)/5)).toFixed(2)});
+    words.forEach(function(w,i){w.style.opacity=Math.max(0.5,Math.min(1,(p*(words.length+5)-i)/5)).toFixed(2)});
   }
   if(words.length){var on=function(){if(!busy){busy=true;requestAnimationFrame(fill)}};addEventListener('scroll',on,{passive:true});addEventListener('resize',on);fill()}
 

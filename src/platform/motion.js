@@ -108,7 +108,8 @@ export function useFan(fanRef, paused) {
   }, [fanRef, paused]);
 }
 
-// The words of an element (each in its own span) fill in as it scrolls up the screen.
+// The words of an element (each in its own span) fill in as it scrolls up the
+// screen. They start at 0.5 so they can be read (3:1 on white) before their turn.
 export function useFillIn(ref) {
   useEffect(() => {
     const el = ref.current;
@@ -119,7 +120,7 @@ export function useFillIn(ref) {
       raf = 0;
       const r = el.getBoundingClientRect(), h = window.innerHeight;
       const p = (h * 0.88 - r.top) / (h * 0.43 + r.height);
-      words.forEach((w, i) => { w.style.opacity = Math.max(0.16, Math.min(1, (p * (words.length + 5) - i) / 5)).toFixed(2); });
+      words.forEach((w, i) => { w.style.opacity = Math.max(0.5, Math.min(1, (p * (words.length + 5) - i) / 5)).toFixed(2); });
     };
     const later = () => { if (!raf) raf = requestAnimationFrame(fill); };
     window.addEventListener('scroll', later, { passive: true });

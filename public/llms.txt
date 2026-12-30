@@ -1,6 +1,6 @@
 # CadetCadre
 
-> CadetCadre is the command portal for JROTC programs (Army, Air Force, Navy and Marine Corps): roster, boards, calendar, attendance, awards, logistics and teams in one place, from a single unit to a whole district. Each school also gets its own public site at <school>.cadetcadre.com. CadetCadre is a Cadre Systems product.
+> CadetCadre is the command portal for JROTC programs (Army, Air Force, Navy and Marine Corps): roster, boards, calendar, attendance, awards, logistics and teams in one place, from a single unit to a whole district. Each school also gets its own public site at <school>.cadetcadre.com. It is live now. CadetCadre (also written Cadet Cadre) is a Cadre Systems product.
 
 ## Public pages
 
@@ -13,7 +13,14 @@
 - [Contact](https://cadetcadre.com/contact)
 - [Privacy Policy](https://cadetcadre.com/privacy) and [Terms](https://cadetcadre.com/terms)
 
+## Related sites
+
+- [Cadre Systems](https://cadresystems.org/): The company that makes CadetCadre
+- [ClubCadre](https://clubcadre.com/): Its product for every other school club, coming 2027
+
 ## Notes
 
+- CadetCadre works beside the official systems a program reports in. It does not replace them.
+- Schools own their records. There are no ads, and student data is never sold.
 - Pages under /admin are the signed-in portal for cadets and staff and are not meant for indexing (see /robots.txt).
 - CadetCadre is independent and is not an official U.S. Army, Air Force, Navy, Marine Corps or school district site.

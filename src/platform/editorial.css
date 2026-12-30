@@ -92,7 +92,7 @@
   .strip-in{display:flex;width:max-content;animation:ed-strip 46s linear infinite}
   .strip:hover .strip-in,.paused .strip-in{animation-play-state:paused}
   .strip ul{list-style:none;margin:0;padding:0;display:flex}
-  .strip li{display:flex;align-items:center;gap:12px;padding:0 34px;font:600 23px/1 var(--display);color:#5A6A7D;white-space:nowrap}
+  .strip li{display:flex;align-items:center;gap:12px;padding:0 34px;font:600 23px/1 var(--display);color:#3B4B5E;white-space:nowrap}
   .strip li svg{width:24px;height:24px}
   @media (prefers-reduced-motion:reduce){.pause{display:none}.strip{-webkit-mask-image:none;mask-image:none}.strip-in{width:auto;justify-content:center}.strip ul{flex-wrap:wrap;justify-content:center;gap:18px 0;padding:0 24px}.strip ul[aria-hidden]{display:none}}
   .say{padding:176px 0;text-align:center}
@@ -337,7 +337,7 @@
     flex: 1; min-height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 18px; border: 0; border-radius: 14px; background: none; cursor: pointer;
     font: 600 20px/1.1 var(--display); color: var(--ink-muted); text-align: left; transition: background .15s, color .15s;
   }
-  .staff-list button b { width: 30px; font-weight: 700; color: var(--gold); }
+  .staff-list button b { width: 30px; font-weight: 700; color: var(--brass-ink); }
   .staff-list button:hover { color: var(--ink); background: var(--white); }
   .staff-list [aria-selected=true], .staff-list [aria-selected=true]:hover { background: var(--navy); color: #fff; }
   .staff-list [aria-selected=true] b { color: var(--accent); }
@@ -409,7 +409,7 @@
   .foot { position: relative; isolation: isolate; overflow: hidden; overflow: clip; background: var(--navy); border-radius: 28px 28px 0 0; margin: 0 20px; padding: 72px 0 0; color: #AFBCCB; font-size: 14px; }
   .foot .wrap { max-width: 1240px; }
   .foot .cols { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
-  .foot h4 { font: 600 12px/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: #fff; margin: 0 0 14px; }
+  .foot h2 { font: 600 12px/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: #fff; margin: 0 0 14px; }
   .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .foot a:hover, .foot .cc-linkbtn:hover { color: #fff; }
   .foot .cc-linkbtn { font-weight: 400; }

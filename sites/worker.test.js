@@ -117,6 +117,37 @@ describe('search engines', () => {
   });
 });
 
+describe('llms.txt', () => {
+  const FULL = { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' };
+  it.each([['cadresystems.org', '# Cadre Systems', CS_FEATURES], ['clubcadre.com', '# ClubCadre', CLUB_FEATURES]])('%s describes itself in plain text', async (host, title, features) => {
+    const res = await get(`https://${host}/llms.txt`, FULL);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('text/plain');
+    const text = await res.text();
+    expect(text.startsWith(`${title}\n`)).toBe(true);
+    expect(text).toContain('2027');
+    expect(text).not.toMatch(/undefined|<[a-z]|\$\d/);
+    for (const f of features) expect(text).toContain(`(https://${host}/features/${f.slug})`);
+    // Every link to this site opens a page.
+    for (const [, url] of text.matchAll(/\((https:[^)]+)\)/g)) if (new URL(url).host === host) expect((await get(url, FULL)).status).toBe(200);
+    // The holding page has no feature pages to list.
+    expect(await (await get(`https://${host}/llms.txt`)).text()).not.toContain('/features/');
+  });
+  it('keeps previews out of search', async () => {
+    expect((await get('https://x.workers.dev/llms.txt?site=clubcadre')).headers.get('X-Robots-Tag')).toBe('noindex');
+  });
+});
+
+describe('headings', () => {
+  const FULL = { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' };
+  const paths = (list) => ['/', '/privacy', '/terms', `/features/${list[0].slug}`];
+  it.each([...paths(CS_FEATURES).map((p) => `https://cadresystems.org${p}`), ...paths(CLUB_FEATURES).map((p) => `https://clubcadre.com${p}`)])('%s never skips a level', async (url) => {
+    const levels = [...(await (await get(url, FULL)).text()).matchAll(/<h([1-6])[ >]/g)].map((m) => +m[1]);
+    expect(levels[0]).toBe(1);
+    levels.forEach((l, i) => { if (i) expect(l - levels[i - 1]).toBeLessThanOrEqual(1); });
+  });
+});
+
 describe.each(['cadresystems.org', 'clubcadre.com'])('%s layout', (host) => {
   const load = async () => (await get(`https://${host}/`, { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' })).text();
   it('points every in-page link and tab at something on the page', async () => {
