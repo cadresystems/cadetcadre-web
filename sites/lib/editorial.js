@@ -6,7 +6,8 @@
 // Motion: the card fan, the program strip and the hero orbs move by themselves,
 // so they stop under prefers-reduced-motion and the first two have a pause
 // button. Motion the visitor drives (dragging or pointing at the fan, the
-// statement that fills in as you scroll) stays on for everyone.
+// statement that fills in as you scroll) stays on for everyone. Cards and
+// headings that rise in on scroll (revealScript) just show under it.
 
 import { esc, mark } from './brand.js';
 import { MOCKUPS, MOCKUP_CSS } from './mockups.js';
@@ -57,9 +58,12 @@ section{padding:128px 0}
 
 .fan{position:relative;height:440px;margin-top:52px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .fan:active{cursor:grabbing}
-.fan:focus-visible{outline-offset:-6px;border-radius:24px}
-.fan-card{position:absolute;left:50%;top:34px;width:300px;height:470px;margin-left:-150px;border-radius:22px;padding:18px;display:flex;flex-direction:column;overflow:hidden;text-align:left;will-change:transform;transform:translateX(calc(var(--i)*304px)) translateY(calc(var(--i)*var(--i)*26px)) rotate(calc(var(--i)*4.2deg))}
-.fan-card .label{align-self:flex-start;background:#fff;color:var(--ink);border-radius:999px;padding:8px 13px;font-size:12.5px;font-weight:500;line-height:1;margin-bottom:26px}
+.fan-card:focus-visible{border-radius:22px;outline:3px solid var(--ink);outline-offset:3px}
+.fan-card{color:var(--ink);text-decoration:none;-webkit-user-drag:none;-webkit-touch-callout:none;position:absolute;left:50%;top:34px;width:300px;height:470px;margin-left:-150px;border-radius:22px;padding:18px;display:flex;flex-direction:column;overflow:hidden;text-align:left;will-change:transform;transform:translateX(calc(var(--i)*304px)) translateY(calc(var(--i)*var(--i)*26px)) rotate(calc(var(--i)*4.2deg))}
+.fan-card .label{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;background:#fff;color:var(--ink);border-radius:999px;padding:8px 13px;font-size:12.5px;font-weight:500;line-height:1;margin-bottom:26px}
+.fan-card .label svg{width:12px;height:12px;color:var(--pop)}
+.fan-card:hover .label{background:var(--ink);color:#fff}
+.fan-card:hover .label svg{color:#fff}
 .fan-card .ui{transition:transform .25s ease-out}
 .fan-card:hover .ui{transform:translateY(-8px)}
 .t-navy{background:#14283D}.t-blue{background:#1B6CA8}.t-steel{background:#BFD6EE}.t-mist{background:#DCE4EC}.t-brass{background:#E6D7AC}.t-green{background:#BFE3D4}.t-forest{background:#1E7A57}
@@ -203,12 +207,19 @@ section{padding:128px 0}
   .foot .cols>:last-child{grid-column:1/-1}
 }
 @media (max-width:480px){.why{grid-template-columns:1fr}.tabs button{font-size:13.5px;padding:11px 4px}.faq details p{padding-right:22px}}
+/* Rise in on scroll: revealScript adds .rise to things still below the screen
+   and .in when they arrive, so nothing is hidden without JavaScript. */
+.rise{opacity:0;transform:translateY(32px)}
+.rise.in{opacity:1;transform:translateY(0);transition:opacity .6s ease-out,transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:var(--wait,0s)}
+@media (prefers-reduced-motion:reduce){.rise{opacity:1;transform:none}}
+@media print{.rise{opacity:1;transform:none}}
 ${MOCKUP_CSS}
 `;
 
 export const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
 
-// Hero: proof row, headline, buttons and the fan. cards = [mockup, tone, label].
+// Hero: proof row, headline, buttons and the fan. Each card is a link to the
+// page that explains it. cards = [mockup, tone, label, href].
 export function hero({ proof, title, sub, ctas, cards }) {
   const mid = (cards.length - 1) >> 1;
   return `<section class="hero">${ORBS}<div class="wrap">
@@ -219,8 +230,8 @@ export function hero({ proof, title, sub, ctas, cards }) {
     ${ctas}
   </div>
 </div>
-<div class="fan" tabindex="0" role="group" aria-label="Product examples: ${esc(cards.map((f) => f[2]).join(', '))}. Use the left and right arrow keys to move through them.">
-  ${cards.map(([m, tone, label], i) => `<div class="fan-card ${tone}" style="--i:${i - mid}" aria-hidden="true"><span class="label">${label}</span>${MOCKUPS[m]}</div>`).join('\n  ')}
+<div class="fan" role="group" aria-label="Features. Open one to see how it works.">
+  ${cards.map(([m, tone, label, href], i) => `<a class="fan-card ${tone}" href="${esc(href)}" draggable="false" style="--i:${i - mid}"><span class="label">${label}${ARROW}</span><div aria-hidden="true">${MOCKUPS[m]}</div></a>`).join('\n  ')}
 </div>
 <button class="pause" type="button" aria-label="Pause the moving cards"><svg class="i-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.4" height="12" rx="1"/><rect x="9.6" y="2" width="3.4" height="12" rx="1"/></svg><svg class="i-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11a.8.8 0 0 0 1.2.7l8.6-5.5a.8.8 0 0 0 0-1.4L5.2 1.8A.8.8 0 0 0 4 2.5z"/></svg></button>
 </section>`;
@@ -283,15 +294,17 @@ export function motionScript(nonce) {
 
   // Card fan: cards sit on an arc and wrap around. pos = how far it has moved.
   var fan=document.querySelector('.fan'),cards=[].slice.call(document.querySelectorAll('.fan-card'));
-  var pos=0,vel=0,lean=0,leanTo=0,drag=null,hover=false,seen=true,raf=0,last=0,goal=null;
+  var pos=0,vel=0,lean=0,leanTo=0,drag=null,hover=false,seen=true,raf=0,last=0,goal=null,skip=false;
+  function step(){return cards[0].offsetWidth+(innerWidth<=760?6:4)}
+  function keyed(){var a=document.activeElement;return fan.contains(a)&&a.matches(':focus-visible')}
   function draw(){
-    var step=cards[0].offsetWidth+(innerWidth<=760?6:4),n=cards.length,all=n*step;
+    var w=step(),n=cards.length,all=n*w;
     cards.forEach(function(c,i){
-      var x=(i-(n-1>>1))*step+pos+lean;x=((x+all/2)%all+all)%all-all/2;
+      var x=(i-(n-1>>1))*w+pos+lean;x=((x+all/2)%all+all)%all-all/2;
       c.style.transform='translate('+x.toFixed(2)+'px,'+(x*x*0.00029).toFixed(2)+'px) rotate('+(x*0.0138).toFixed(3)+'deg)';
     });
   }
-  function drifting(){return seen&&!still.matches&&!paused&&!hover&&!drag&&document.activeElement!==fan}
+  function drifting(){return seen&&!still.matches&&!paused&&!hover&&!drag&&!keyed()}
   function tick(t){
     var dt=Math.min(48,t-last||16);last=t;raf=0;
     if(goal!==null){var g=goal-pos;pos+=still.matches?g:g*0.16;if(Math.abs(goal-pos)<0.5){pos=goal;goal=null}}
@@ -303,21 +316,37 @@ export function motionScript(nonce) {
   }
   function kick(){if(!raf&&cards.length)raf=requestAnimationFrame(tick)}
   if(fan&&cards.length){
-    fan.addEventListener('pointerdown',function(e){if(e.button)return;drag={x:e.clientX,t:e.timeStamp};vel=0;goal=null;try{fan.setPointerCapture(e.pointerId)}catch(_){}kick()});
+    // A press that moves more than 6px is a drag; anything shorter is a click
+    // and opens the card. The pointer is captured only once it is a drag, so a
+    // plain click still lands on the link. A press that stops a fast spin
+    // doesn't open anything.
+    fan.addEventListener('pointerdown',function(e){skip=Math.abs(vel)>0.3;if(e.button)return;drag={x:e.clientX,x0:e.clientX,t:e.timeStamp,on:false};vel=0;goal=null;kick()});
     fan.addEventListener('pointermove',function(e){
-      if(drag){var d=e.clientX-drag.x,dt=Math.max(1,e.timeStamp-drag.t);pos+=d;vel=vel*0.6+(d/dt)*0.4;drag={x:e.clientX,t:e.timeStamp};kick()}
+      if(drag){
+        if(!drag.on){if(Math.abs(e.clientX-drag.x0)<=6)return;drag.on=skip=true;try{fan.setPointerCapture(e.pointerId)}catch(_){}}
+        var d=e.clientX-drag.x,dt=Math.max(1,e.timeStamp-drag.t);pos+=d;vel=vel*0.6+(d/dt)*0.4;drag.x=e.clientX;drag.t=e.timeStamp;kick();
+      }
       else if(e.pointerType==='mouse'){leanTo=-(e.clientX/innerWidth-0.5)*70;kick()}
     });
     var end=function(e){if(!drag)return;if(e.timeStamp-drag.t>80)vel=0;drag=null;kick()};
     fan.addEventListener('pointerup',end);fan.addEventListener('pointercancel',end);
+    fan.addEventListener('click',function(e){if(skip&&e.detail)e.preventDefault();skip=false});
+    fan.addEventListener('dragstart',function(e){e.preventDefault()});
     fan.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')hover=true});
-    fan.addEventListener('pointerleave',function(){hover=false;leanTo=0;kick()});
+    fan.addEventListener('pointerleave',function(){hover=false;leanTo=0;if(drag&&!drag.on)drag=null;kick()});
     fan.addEventListener('wheel',function(e){if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();goal=null;vel=0;pos-=e.deltaX;kick()},{passive:false});
+    // Keyboard: Tab or the arrow keys move between cards, and the focused card
+    // comes to the middle by the shortest way round.
     fan.addEventListener('keydown',function(e){
-      var k=e.key==='ArrowLeft'?1:e.key==='ArrowRight'?-1:0;if(!k)return;e.preventDefault();
-      goal=(goal===null?pos:goal)+k*(cards[0].offsetWidth+4);vel=0;kick();
+      var k=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,i=cards.indexOf(document.activeElement);if(!k||i<0)return;e.preventDefault();
+      cards[(i+k+cards.length)%cards.length].focus();
     });
-    fan.addEventListener('blur',kick);
+    fan.addEventListener('focusin',function(e){
+      var i=cards.indexOf(e.target);if(i<0||!keyed())return;
+      var all=cards.length*step(),d=-(i-(cards.length-1>>1))*step()-pos;
+      goal=pos+((d+all/2)%all+all)%all-all/2;vel=0;kick();
+    });
+    fan.addEventListener('focusout',kick);
     addEventListener('resize',draw);
     if(still.addEventListener)still.addEventListener('change',kick);
     if('IntersectionObserver' in window)new IntersectionObserver(function(es){seen=es[0].isIntersecting;kick()}).observe(fan);
@@ -341,6 +370,33 @@ export function motionScript(nonce) {
     t.addEventListener('keydown',function(e){var n=tabs.length,k={ArrowRight:(i+1)%n,ArrowLeft:(i+n-1)%n,Home:0,End:n-1}[e.key];if(k===undefined)return;e.preventDefault();pick(k,true)});
   });
   if(tabs.length)pick(0);
+})();
+</script>`;
+}
+
+// Headings, cards and grid items rise and fade in the first time they scroll
+// onto the screen. Things already on screen at load are left alone. Items that
+// arrive together follow each other by a beat. Both classes come off at the
+// end so an element's own hover styles work again.
+const RISE = '.head-c,.head-s,.bento>.tile,.work>article,.why>.tile,.pilot>div,.price>.tile,.faq>div,.contact>div,.programs>p,.say .by,.foot .cols>div,.feat .h2,.how>li,.whofor>.tile,.more>a';
+export function revealScript(nonce) {
+  return `<script nonce="${nonce}">
+(function(){
+  if(!('IntersectionObserver' in window)||!window.matchMedia||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  function done(el){el.classList.remove('rise','in');el.style.removeProperty('--wait')}
+  function show(el,i){
+    io.unobserve(el);el.style.setProperty('--wait',Math.min(i,4)*0.08+'s');el.classList.add('in');
+    setTimeout(function(){done(el)},1200);
+  }
+  var io=new IntersectionObserver(function(es){
+    es.filter(function(e){return e.isIntersecting||e.boundingClientRect.bottom<0}).forEach(function(e,i){show(e.target,i)});
+  },{rootMargin:'0px 0px -8% 0px'});
+  [].forEach.call(document.querySelectorAll('${RISE}'),function(el){
+    if(el.getBoundingClientRect().top<innerHeight)return;
+    el.classList.add('rise');io.observe(el);
+  });
+  // Tabbing into something that hasn't risen yet shows it at once.
+  document.addEventListener('focusin',function(e){var el=e.target.closest('.rise');if(el){io.unobserve(el);done(el)}});
 })();
 </script>`;
 }

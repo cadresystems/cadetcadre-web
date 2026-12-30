@@ -2,24 +2,15 @@
 // CADRESYSTEMS_SITE=full (see sites/README.md). Layout: lib/editorial.js.
 
 import { COLORS, baseCss, mark, page } from '../lib/brand.js';
-import { ARROW, EDITORIAL_CSS, faqSection, hero, insetFooter, motionScript, programStrip, statement } from '../lib/editorial.js';
+import { ARROW, EDITORIAL_CSS, faqSection, hero, insetFooter, motionScript, programStrip, revealScript, statement } from '../lib/editorial.js';
+import { FEATURE_CSS, featureMain, featurePath } from '../lib/feature.js';
 import { MOCKUPS } from '../lib/mockups.js';
 import { FULL_CSS, ICONS, form, scripts, topbar } from '../lib/parts.js';
+import { FEATURES } from '../features/cadresystems.js';
 
 const THEME = `
 :root{--pop:var(--blue);--o1:#4A90D9;--o2:#1B6CA8;--o3:#8FBBE6;--oo:.2;--glow:rgba(201,168,76,.3);--art-1:#8FBBE6;--art-2:#4A90D9;--giant-1:rgba(74,144,217,.34);--giant-2:rgba(74,144,217,.04);--giant-size:14.3vw}
 `;
-
-const FAN = [
-  ['uniforms', 't-steel', 'Uniform issue'],
-  ['awards', 't-brass', 'Ribbons and awards'],
-  ['site', 't-mist', 'A site for every school'],
-  ['unit', 't-blue', 'CadetCadre for JROTC'],
-  ['club', 't-green', 'ClubCadre for clubs'],
-  ['calendar', 't-steel', 'Unit calendar'],
-  ['district', 't-navy', 'District view'],
-  ['checkin', 't-mist', 'Event check-in'],
-];
 
 const PROGRAMS = [
   ['shield', 'JROTC units'], ['school', 'Honor societies'], ['users', 'Student government'], ['globe', 'Service clubs'],
@@ -63,18 +54,35 @@ const FAQ = [
   ]],
 ];
 
+const WORDMARK = 'Cadre <b>Systems</b>';
+
+// Top bar and footer. `at` turns a home page section ('#faq') into an href:
+// itself on the home page, '/#faq' on the others.
+const header = (at, home) => topbar({ lower: COLORS.steel, wordmark: WORDMARK, home, links: [['#products', 'Products'], ['#work', 'In use'], ['#about', 'About'], ['#faq', 'Questions']].map(([h, t]) => [at(h), t]), cta: { href: at('#contact'), label: 'Talk to us' } });
+
+const footer = (at, link) => insetFooter({
+    lower: COLORS.steel, wordmark: WORDMARK,
+    blurb: 'Software that runs student organizations. Home of CadetCadre, built for JROTC. ClubCadre, for every club, is coming in 2027.',
+    columns: [
+      ['Products', [['https://cadetcadre.com', 'CadetCadre'], ['https://clubcadre.com', 'ClubCadre']]],
+      ['Company', [[at('#about'), 'About'], [at('#faq'), 'Questions'], [link('/privacy'), 'Privacy'], [link('/terms'), 'Terms']]],
+      ['Get in touch', [[at('#contact'), 'Contact Cadre Systems'], ['https://cadetcadre.com/request', 'Request your JROTC unit'], ['https://clubcadre.com/#signup', 'Get early access for clubs']]],
+    ],
+    fine: 'Independent. Not affiliated with or endorsed by the U.S. military or any school district.',
+    giant: 'Cadre Systems',
+  });
+
 export function cadreSystemsPage({ nonce, noindex, turnstileKey, link = (p) => p }) {
-  const wordmark = 'Cadre <b>Systems</b>';
   const body = `
 <div id="top"></div>
-${topbar({ lower: COLORS.steel, wordmark, links: [['#products', 'Products'], ['#work', 'In use'], ['#about', 'About'], ['#faq', 'Questions']], cta: { href: '#contact', label: 'Talk to us' } })}
+${header((h) => h)}
 <main>
 ${hero({
     proof: `<span class="stack" aria-hidden="true"><span>${mark(COLORS.steel, 22)}</span><span>${mark(COLORS.brass, 22)}</span><span>${mark(COLORS.green, 22)}</span></span><span><b>Built by JROTC cadets</b>CadetCadre is live, ClubCadre opens in 2027</span>`,
     title: 'Software that runs <span class="hl">student organizations</span>',
     sub: 'We build the tools schools use to run JROTC units, clubs and honor societies, so students can lead and the adults in charge know what is happening.',
     ctas: '<a class="btn btn--primary" href="#contact">Talk to us</a><a class="btn btn--line" href="#products">See our products</a>',
-    cards: FAN,
+    cards: FEATURES.map((f) => [f.mockup, f.tone, f.label, link(featurePath(f))]),
   })}
 
 ${programStrip('For every program students lead', PROGRAMS)}
@@ -168,19 +176,10 @@ ${faqSection({
   </div>
 </div></section>
 </main>
-${insetFooter({
-    lower: COLORS.steel, wordmark,
-    blurb: 'Software that runs student organizations. Home of CadetCadre, built for JROTC. ClubCadre, for every club, is coming in 2027.',
-    columns: [
-      ['Products', [['https://cadetcadre.com', 'CadetCadre'], ['https://clubcadre.com', 'ClubCadre']]],
-      ['Company', [['#about', 'About'], ['#faq', 'Questions'], [link('/privacy'), 'Privacy'], [link('/terms'), 'Terms']]],
-      ['Get in touch', [['#contact', 'Contact Cadre Systems'], ['https://cadetcadre.com/request', 'Request your JROTC unit'], ['https://clubcadre.com/#signup', 'Get early access for clubs']]],
-    ],
-    fine: 'Independent. Not affiliated with or endorsed by the U.S. military or any school district.',
-    giant: 'Cadre Systems',
-  })}
+${footer((h) => h, link)}
 ${scripts({ nonce, turnstileKey })}
-${motionScript(nonce)}`;
+${motionScript(nonce)}
+${revealScript(nonce)}`;
   return page({
     title: 'Cadre Systems · Software that runs student organizations',
     description: 'Cadre Systems builds software for school programs that students lead: CadetCadre for JROTC, and ClubCadre for every club, coming 2027.',
@@ -189,5 +188,29 @@ ${motionScript(nonce)}`;
     nonce, noindex,
     css: baseCss(COLORS.steel, COLORS.blue) + FULL_CSS + EDITORIAL_CSS + THEME,
     body,
+  });
+}
+
+// /features/<slug>: the page behind a card in the fan. Null when there is none.
+export function cadreSystemsFeature(slug, { nonce, noindex, link = (p) => p }) {
+  const feature = FEATURES.find((f) => f.slug === slug);
+  if (!feature) return null;
+  const at = (hash) => `${link('/')}${hash}`;
+  const club = feature.product === 'club';
+  const ctas = club
+    ? '<a class="btn btn--primary" href="https://clubcadre.com/#signup">Get early access</a><a class="btn btn--line" href="https://clubcadre.com">Visit clubcadre.com</a>'
+    : '<a class="btn btn--primary" href="https://cadetcadre.com/request">Request your school</a><a class="btn btn--line" href="https://cadetcadre.com">Visit cadetcadre.com</a>';
+  return page({
+    title: `${feature.label} · Cadre Systems`,
+    description: feature.lead,
+    canonical: `https://cadresystems.org${featurePath(feature)}`,
+    themeColor: '#FFFFFF',
+    nonce, noindex,
+    css: baseCss(COLORS.steel, COLORS.blue) + FULL_CSS + EDITORIAL_CSS + THEME + FEATURE_CSS,
+    body: `${header(at, link('/'))}
+${featureMain({ feature, all: FEATURES, link, ctas, status: club ? 'ClubCadre · Coming 2027' : 'CadetCadre · Live now' })}
+${footer(at, link)}
+${scripts({ nonce })}
+${revealScript(nonce)}`,
   });
 }

@@ -18,6 +18,11 @@ there. ClubCadre copy uses no military words. The card fan and program strip
 stop under Reduce Motion; motion the visitor drives (dragging, pointing,
 scrolling) stays.
 
+Each card in the hero fan opens its own page, `/features/<slug>`, that explains
+the feature. The cards and their pages come from one list per site in
+`features/*.js` (add an entry there and both appear); `lib/feature.js` draws the
+page. Keep the copy to what the products really do.
+
 ## Preview the full sites
 
 The Worker's workers.dev address always shows the full sites, marked noindex:

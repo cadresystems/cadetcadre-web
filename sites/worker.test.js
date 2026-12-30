@@ -1,6 +1,8 @@
 // cadre-sites Worker: host routing, the holding/full flags, and the form
 // forwarding to CadetCadre's /api/contact.
 import { describe, it, expect, vi } from 'vitest';
+import { FEATURES as CS_FEATURES } from './features/cadresystems.js';
+import { FEATURES as CLUB_FEATURES } from './features/clubcadre.js';
 import worker, { resolve, toContact, clubPortalPath } from './worker.js';
 
 const HOLD = { CADRESYSTEMS_SITE: 'holding', CLUBCADRE_SITE: 'holding' };
@@ -103,6 +105,11 @@ describe.each(['cadresystems.org', 'clubcadre.com'])('%s layout', (host) => {
     const noScript = (await load()).replace(/<script[\s\S]*?<\/script>/g, '');
     expect(noScript).not.toMatch(/role="tabpanel"[^>]*hidden/);
     expect(noScript).not.toMatch(/<blockquote>[^<]*<span style/);
+  });
+  it('hides nothing for the scroll animation until the script runs', async () => {
+    const text = await load();
+    expect(text).toContain("classList.add('rise')");
+    expect(text.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).not.toMatch(/class="[^"]*\brise\b/);
   });
   it('loads no analytics or ad trackers', async () => {
     expect(await load()).not.toMatch(/googletagmanager|google-analytics|connect\.facebook|fbq\(|posthog/i);
@@ -218,4 +225,38 @@ describe('fonts', () => {
       expect(res.headers.get('Content-Security-Policy')).toContain("font-src 'self'");
     }
   });
+});
+
+describe.each([['cadresystems.org', CS_FEATURES], ['clubcadre.com', CLUB_FEATURES]])('%s feature pages', (host, features) => {
+  const FULL = { CADRESYSTEMS_SITE: 'full', CLUBCADRE_SITE: 'full' };
+  it('links every card in the fan to a page that explains it', async () => {
+    const home = await (await get(`https://${host}/`, FULL)).text();
+    const links = [...home.matchAll(/<a class="fan-card[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+    expect(links).toHaveLength(8);
+    expect(new Set(links).size).toBe(8);
+    for (const [i, path] of links.entries()) {
+      const res = await get(`https://${host}${path}`, FULL);
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      expect(text).toContain(`<h1>${features[i].title}</h1>`);
+      expect(text).toContain('How it works');
+      expect(text).toContain(`<link rel="canonical" href="https://${host}${path}">`);
+      expect(text).not.toContain('undefined');
+      if (host === 'clubcadre.com') expect(text).not.toMatch(/chain of command|battalion|cadets/i);
+      // Every link to a home page section points at one that is there.
+      expect(text).not.toMatch(/href="#/);
+      for (const [, id] of text.matchAll(/href="\/#([^"]+)"/g)) expect(home).toContain(`id="${id}"`);
+    }
+  });
+  it('sends unknown features, and any feature while on the holding page, home', async () => {
+    expect((await get(`https://${host}/features/nope`, FULL)).headers.get('Location')).toBe(`https://${host}/`);
+    expect((await get(`https://${host}/features/${features[0].slug}`, HOLD)).status).toBe(302);
+  });
+});
+
+it('keeps ?site=clubcadre on feature links on preview hosts', async () => {
+  const home = await (await get('https://x.workers.dev/?site=clubcadre')).text();
+  expect(home).toContain('href="/features/check-in?site=clubcadre"');
+  const text = await (await get('https://x.workers.dev/features/check-in?site=clubcadre')).text();
+  expect(text).toContain('href="/?site=clubcadre#signup"');
 });

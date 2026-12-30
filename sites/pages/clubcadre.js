@@ -5,9 +5,11 @@
 // website, so the pricing section is a teaser.
 
 import { COLORS, baseCss, mark, page } from '../lib/brand.js';
-import { EDITORIAL_CSS, faqSection, hero, insetFooter, motionScript, programStrip, statement } from '../lib/editorial.js';
+import { EDITORIAL_CSS, faqSection, hero, insetFooter, motionScript, programStrip, revealScript, statement } from '../lib/editorial.js';
+import { FEATURE_CSS, featureMain, featurePath } from '../lib/feature.js';
 import { MOCKUPS } from '../lib/mockups.js';
 import { FULL_CSS, ICONS, form, scripts, topbar } from '../lib/parts.js';
+import { FEATURES } from '../features/clubcadre.js';
 
 const CSS = `
 :root{--pop:#1E7A57;--o1:#3FB68B;--o2:#1B6CA8;--o3:#8FD3BA;--oo:.2;--art-1:#7FD0B1;--art-2:#3FB68B;--giant-1:rgba(63,182,139,.34);--giant-2:rgba(63,182,139,.04);--giant-size:20.6vw}
@@ -84,17 +86,6 @@ const CSS = `
 .price .feat .soon{color:var(--green)}
 @media (max-width:900px){.price{grid-template-columns:1fr}}
 `;
-
-const FAN = [
-  ['clubNews', 't-mist', 'Announcements'],
-  ['clubHours', 't-steel', 'Service hours'],
-  ['clubPage', 't-forest', 'A page for every club'],
-  ['club', 't-green', 'Club home'],
-  ['checkin', 't-navy', 'Event check-in'],
-  ['clubCalendar', 't-mist', 'Club calendar'],
-  ['clubOffice', 't-forest', 'Activities office view'],
-  ['clubRoles', 't-steel', 'Officer roles'],
-];
 
 const KINDS = [
   ['school', 'Honor societies'], ['users', 'Student government'], ['globe', 'Service clubs'], ['layers', 'Academic teams'],
@@ -241,19 +232,36 @@ function tiltScript(nonce) {
 </script>`;
 }
 
+const WORDMARK = 'Club<b>Cadre</b>';
+
+// Top bar and footer. `at` turns a home page section ('#faq') into an href:
+// itself on the home page, '/#faq' on the others.
+const header = (at, home) => topbar({ lower: COLORS.green, wordmark: WORDMARK, home, sub: 'A Cadre Systems product', links: [[at('#features'), 'Features'], [at('#how'), 'How it works'], [at('#pricing'), 'Pricing'], [at('#faq'), 'Questions'], ['https://app.clubcadre.com/club/login', 'Sign in']], cta: { href: at('#signup'), label: 'Get early access' } });
+
+const footer = (at, link) => insetFooter({
+    lower: COLORS.green, wordmark: WORDMARK,
+    blurb: 'ClubCadre is a Cadre Systems product for every club, team and honor society at your school. Coming 2027.',
+    columns: [
+      ['Product', [[at('#features'), 'Features'], [at('#how'), 'How it works'], [at('#pricing'), 'Pricing'], [at('#faq'), 'Questions']]],
+      ['Company', [['https://cadresystems.org', 'Cadre Systems'], ['https://cadetcadre.com', 'CadetCadre for JROTC'], [link('/privacy'), 'Privacy'], [link('/terms'), 'Terms']]],
+      ['Get started', [[at('#signup'), 'Get early access'], ['https://app.clubcadre.com/club/login', 'Sign in']]],
+    ],
+    fine: 'Independent. Not affiliated with or endorsed by any national club organization.',
+    giant: 'ClubCadre',
+  });
+
 export function clubCadrePage({ nonce, noindex, turnstileKey, link = (p) => p }) {
-  const wordmark = 'Club<b>Cadre</b>';
   const tags = (list) => `<div class="tags">${list.map((t) => `<span>${t}</span>`).join('')}</div>`;
   const body = `
 <div id="top"></div>
-${topbar({ lower: COLORS.green, wordmark, sub: 'A Cadre Systems product', links: [['#features', 'Features'], ['#how', 'How it works'], ['#pricing', 'Pricing'], ['#faq', 'Questions'], ['https://app.clubcadre.com/club/login', 'Sign in']], cta: { href: '#signup', label: 'Get early access' } })}
+${header((h) => h)}
 <main>
 ${hero({
     proof: '<span class="stack" aria-hidden="true"><span style="background:#1B6CA8">HS</span><span style="background:#7C5CC4">RB</span><span style="background:#C4523B">DR</span></span><span><b>Coming 2027</b>Early access is open to founding schools</span>',
     title: 'Run your <span class="hl">club</span>',
     sub: 'ClubCadre brings members, events, attendance and service hours for every club, team and honor society at your school into one place.',
     ctas: '<a class="btn btn--primary" href="#signup">Get early access</a><a class="btn btn--line" href="#features">See features</a>',
-    cards: FAN,
+    cards: FEATURES.map((f) => [f.mockup, f.tone, f.label, link(featurePath(f))]),
   })}
 
 ${programStrip('For every club at your school', KINDS)}
@@ -351,19 +359,10 @@ ${faqSection({
   </div>
 </div></section>
 </main>
-${insetFooter({
-    lower: COLORS.green, wordmark,
-    blurb: 'ClubCadre is a Cadre Systems product for every club, team and honor society at your school. Coming 2027.',
-    columns: [
-      ['Product', [['#features', 'Features'], ['#how', 'How it works'], ['#pricing', 'Pricing'], ['#faq', 'Questions']]],
-      ['Company', [['https://cadresystems.org', 'Cadre Systems'], ['https://cadetcadre.com', 'CadetCadre for JROTC'], [link('/privacy'), 'Privacy'], [link('/terms'), 'Terms']]],
-      ['Get started', [['#signup', 'Get early access'], ['https://app.clubcadre.com/club/login', 'Sign in']]],
-    ],
-    fine: 'Independent. Not affiliated with or endorsed by any national club organization.',
-    giant: 'ClubCadre',
-  })}
+${footer((h) => h, link)}
 ${scripts({ nonce, turnstileKey })}
 ${motionScript(nonce)}
+${revealScript(nonce)}
 ${tiltScript(nonce)}
 ${switcherScript(nonce)}`;
   return page({
@@ -374,5 +373,28 @@ ${switcherScript(nonce)}`;
     nonce, noindex,
     css: baseCss(COLORS.green, COLORS.greenInk) + FULL_CSS + EDITORIAL_CSS + CSS,
     body,
+  });
+}
+
+// /features/<slug>: the page behind a card in the fan. Null when there is none.
+export function clubCadreFeature(slug, { nonce, noindex, link = (p) => p }) {
+  const feature = FEATURES.find((f) => f.slug === slug);
+  if (!feature) return null;
+  const at = (hash) => `${link('/')}${hash}`;
+  return page({
+    title: `${feature.label} · ClubCadre`,
+    description: feature.lead,
+    canonical: `https://clubcadre.com${featurePath(feature)}`,
+    themeColor: '#FFFFFF',
+    nonce, noindex,
+    css: baseCss(COLORS.green, COLORS.greenInk) + FULL_CSS + EDITORIAL_CSS + CSS + FEATURE_CSS,
+    body: `${header(at, link('/'))}
+${featureMain({
+    feature, all: FEATURES, link, status: 'Coming 2027',
+    ctas: `<a class="btn btn--primary" href="${at('#signup')}">Get early access</a><a class="btn btn--line" href="${at('#features')}">See all features</a>`,
+  })}
+${footer(at, link)}
+${scripts({ nonce })}
+${revealScript(nonce)}`,
   });
 }
