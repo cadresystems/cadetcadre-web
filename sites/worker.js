@@ -19,8 +19,8 @@
 
 import { favicon } from './lib/brand.js';
 import { holdingPage } from './pages/holding.js';
-import { cadreSystemsPage } from './pages/cadresystems.js';
-import { clubCadrePage } from './pages/clubcadre.js';
+import { cadreSystemsFeature, cadreSystemsPage } from './pages/cadresystems.js';
+import { clubCadreFeature, clubCadrePage } from './pages/clubcadre.js';
 import { legalPage } from './lib/legal.js';
 
 const HOSTS = {
@@ -173,8 +173,15 @@ export default {
       const n = nonce();
       return html(legalPage(r.site, legal.slice(1), { nonce: n, noindex: r.preview, link }), n, r.preview);
     }
+    // The page behind each card in the hero fan (full sites only).
+    const slug = r.mode === 'full' && url.pathname.match(/^\/features\/([a-z-]+)\/?$/)?.[1];
+    if (slug) {
+      const n = nonce();
+      const feature = (r.site === 'clubcadre' ? clubCadreFeature : cadreSystemsFeature)(slug, { nonce: n, noindex: r.preview, link });
+      if (feature) return html(feature, n, r.preview);
+    }
     if (url.pathname !== '/' && url.pathname !== '/index.html') {
-      // One-page sites: send stray paths home (keeps preview params).
+      // Send stray paths home (keeps preview params).
       return Response.redirect(`${url.origin}/${url.search}`, 302);
     }
 

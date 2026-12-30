@@ -84,9 +84,10 @@ section{padding:96px 0;scroll-margin-top:72px}
 .cf-turnstile{margin:4px 0 10px;min-height:65px}
 `;
 
-export function topbar({ lower, wordmark, sub, links, cta }) {
+// `home` is where the logo goes: the top of the home page, or '/' elsewhere.
+export function topbar({ lower, wordmark, sub, links, cta, home = '#top' }) {
   return `<header class="topbar"><div class="wrap">
-  <a class="lockup" href="#top" aria-label="Home">${mark(lower, 38)}<span class="wordmark"><span class="wordmark__name">${wordmark}</span>${sub ? `<span class="wordmark__sub">${esc(sub)}</span>` : ''}</span></a>
+  <a class="lockup" href="${home}" aria-label="Home">${mark(lower, 38)}<span class="wordmark"><span class="wordmark__name">${wordmark}</span>${sub ? `<span class="wordmark__sub">${esc(sub)}</span>` : ''}</span></a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
   <nav class="nav" id="nav" aria-label="Main">
     ${links.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('\n    ')}
