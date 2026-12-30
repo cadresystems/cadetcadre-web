@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { Lockup } from './Brand';
 import { BRAND, SISTER } from './brand';
+import { PAGE_META, SITE_JSON_LD } from './pageMeta';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { openCookieSettings } from '../lib/analytics';
 import './platform.css';
 import LoadRetry from '../components/LoadRetry';
@@ -57,7 +59,7 @@ function Footer() {
           <div>
             <Lockup size={26} />
             <p className="cc-footer__motto">Command your program. One portal for your unit, from a single squad to a whole district.</p>
-            <p className="cc-footer__family">A {BRAND.company} product. {SISTER.name}, {SISTER.pitch}, is coming in {SISTER.when}.</p>
+            <p className="cc-footer__family">A <a href={BRAND.companyUrl}>{BRAND.company}</a> product. <a href={`https://${SISTER.domain}`}>{SISTER.name}</a>, {SISTER.pitch}, is coming in {SISTER.when}.</p>
           </div>
           <div>
             <h4>Platform</h4>
@@ -94,9 +96,19 @@ function Footer() {
   );
 }
 
+// Title, description and canonical of the page being shown.
+function PageTags({ path }) {
+  usePageMeta({ ...PAGE_META[path], path, fullTitle: true });
+  return path === '/'
+    ? <script type="application/ld+json">{JSON.stringify(SITE_JSON_LD)}</script>
+    : null;
+}
+
 export default function PlatformLayout() {
+  const path = useLocation().pathname.replace(/\/+$/, '') || '/';
   return (
     <div className="cc">
+      {PAGE_META[path] && <PageTags path={path} />}
       <Nav />
       <main><LoadRetry /><Outlet /></main>
       <Footer />

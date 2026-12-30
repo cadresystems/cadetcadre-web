@@ -2,6 +2,7 @@
 // (see sites/README.md). One screen: the lockup, a short line, a link to
 // CadetCadre, which is live now.
 
+import { searchTags } from '../lib/search.js';
 import { baseCss, esc, mark, page } from '../lib/brand.js';
 
 const SITES = {
@@ -88,7 +89,7 @@ ${mark(s.lower, 560).replace('class="mark"', 'class="ghost"')}
   <span><a href="${link('/privacy')}">Privacy</a> · <a href="${link('/terms')}">Terms</a></span>
 </div></footer>`;
   return page({
-    title: s.title, description: s.description, canonical: s.canonical, nonce, noindex,
+    title: s.title, description: s.description, canonical: s.canonical, ...searchTags(site), nonce, noindex,
     css: baseCss(s.accent, s.accentInk) + CSS, body,
   });
 }

@@ -1,6 +1,7 @@
 // cadresystems.org full site: the company page. Shown when
 // CADRESYSTEMS_SITE=full (see sites/README.md). Layout: lib/editorial.js.
 
+import { searchTags } from '../lib/search.js';
 import { COLORS, baseCss, mark, page } from '../lib/brand.js';
 import { ARROW, EDITORIAL_CSS, faqSection, hero, insetFooter, motionScript, programStrip, revealScript, statement } from '../lib/editorial.js';
 import { FEATURE_CSS, featureMain, featurePath } from '../lib/feature.js';
@@ -184,6 +185,7 @@ ${revealScript(nonce)}`;
     title: 'Cadre Systems · Software that runs student organizations',
     description: 'Cadre Systems builds software for school programs that students lead: CadetCadre for JROTC, and ClubCadre for every club, coming 2027.',
     canonical: 'https://cadresystems.org/',
+    ...searchTags('cadresystems'),
     themeColor: '#FFFFFF',
     nonce, noindex,
     css: baseCss(COLORS.steel, COLORS.blue) + FULL_CSS + EDITORIAL_CSS + THEME,
